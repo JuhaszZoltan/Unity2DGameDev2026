@@ -1,0 +1,98 @@
+# Unity 2D játékfejlesztés
+
+Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépítése az első sprite-tól a kész játékig. Azoknak szól, akik programozni már tudnak, de játékmotorral még nem dolgoztak. A fejezetek lépésről lépésre építenek fel egy mintajátékot, a végén pedig a saját projekt következik.
+
+**A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Fejezetenként címkét kap, így minden fejezet végi állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
+
+**Verzió:** [0.4](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.4) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+
+Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
+
+## Jegyzet
+
+[unity-notes.md](unity-notes.md)
+
+| Rész | # | Fejezet | Állapot |
+|---|---|---|---|
+| I. Alapok | 0 | Hogyan gondolkodik a Unity | első változat |
+| | 1 | Környezet, projekt, a szerkesztő ablakai | gépen ellenőrizve, képekkel |
+| | 2 | Sprite-ok, jelenet, parallaxis | gépen ellenőrizve, képekkel |
+| | 3 | Platformok és prefabok | gépen ellenőrizve, képekkel |
+| | 4 | A hős: sprite sheet, Rigidbody 2D, collider | gépen ellenőrizve, képekkel |
+| | 5 | Animáció | készül |
+| | 6 | Az első script: mozgás | készül |
+| | 7 | Ugrás | készül |
+| | 8 | Tűzgolyó | készül |
+| | 9 | Kamera | készül |
+| | 10 | Az első játék: lezuhanás, újraindítás | készül |
+| II. Harc | 11–17 | Sebzés és élet, közelharc, ellenségek, HUD, hang, Tilemap | készül |
+| III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
+| IV. Világ | 23–25 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
+| | 26 | Ráadás: a játék átvitele Androidra | készül |
+| V. Saját projekt | 27 | Csapatmunka, játékteszt, bemutató | készül |
+
+A jegyzet Unity 6.3 LTS-re (6000.3) készül, a Universal 2D sablonra. A képernyőképek a 6000.3.30f1 változatról valók.
+
+## Mappaszerkezet
+
+```text
+Unity2DGameDev2026/
+├── unity-notes.md            a jegyzet (ebből készül a PDF)
+├── gdd-template.md           üres game design document sablon a saját projekthez (angolul)
+├── img/
+│   ├── school_crest.png      az iskola címere a fedőlaphoz
+│   └── chNN-*.png, *.jpg     képernyőképek a Unity szerkesztőről, fejezetenként
+├── tools/
+│   ├── build.sh              a PDF újraépítése egy lépésben
+│   └── pdf/
+│       ├── build_collection.sh       Markdown → HTML (pandoc) → PDF (Chromium)
+│       ├── collection_preprocess.py  PDF-előkészítés: fedőlap, oldaltörések, összetartozó blokkok
+│       ├── build_pdf.js              HTML → PDF Playwrighttal, lábléccel
+│       ├── test_sheet.css            alapstílus
+│       ├── task_collection.css       fedőlap, dobozok, tördelés
+│       ├── notes.css                 a jegyzetek közös kiegészítései
+│       └── unity.css                 ennek a jegyzetnek a kiegészítései
+├── CHANGELOG.md
+├── LICENSE                   CC BY-NC-SA 4.0, teljes szöveg
+└── README.md
+```
+
+A `<!-- pdf-… -->` megjegyzések csak a PDF-építést vezérlik, a Markdown nézetben nem látszanak.
+
+## A fejezetek kipróbálása
+
+Kell hozzá: Unity Hub, Unity 6.3 LTS szerkesztő, Visual Studio 2026 a *Game development with Unity* workloaddal, és Git. A telepítést az 1. fejezet írja le lépésenként. Minden eszköz ingyenes.
+
+A grafika szabadon felhasználható (CC0) csomagokból való; a forrásokat a fejezetek és a mintaprojekt `CREDITS.md` fájlja sorolják fel.
+
+## A PDF elkészítése
+
+Kell hozzá: Python 3, [pandoc](https://pandoc.org/), Node.js és [Playwright](https://playwright.dev/) (Chromiummal), valamint az [Inter](https://rsms.me/inter/) betűtípus.
+
+```sh
+sh tools/build.sh
+```
+
+Az eredmény a `unity-notes.pdf`, amelyet a `.gitignore` kihagy a repóból. A kész PDF a kiadások (releases) oldaláról tölthető le.
+
+## Verziószámozás
+
+A verziószám a [Semantic Versioning](https://semver.org/lang/hu/) szerkezetét követi (MAJOR.MINOR.PATCH), egy jegyzetre alkalmazva:
+
+- **MAJOR:** az 1.0 akkor jelenik meg, amikor minden fejezet kész és lektorált.
+- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.4 a 0–4. fejezetet tartalmazza, és a mintaprojekt `v0.4` címkéjével jár párban.
+- **PATCH:** javítás, pontosítás, tördelés a meglévő fejezetekben (például 0.4.1).
+
+A változások részletei a [CHANGELOG.md](CHANGELOG.md) fájlban vannak.
+
+## Közreműködők
+
+Összeállította: [Juhász Zoltán](https://www.linkedin.com/in/juhaszzoltan/).
+
+Készült [Brian Sinasac](https://brian-sinasac.itch.io/) leckéi nyomán.
+
+Készült a [BMSZC Verebélÿ László Technikum](https://www.verebelyszki.hu/) számára.
+
+## Licenc
+
+[Creative Commons Nevezd meg! – Ne add el! – Így add tovább! 4.0 Nemzetközi](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.hu) (CC BY-NC-SA 4.0). Szabadon felhasználható és átdolgozható nem kereskedelmi célra, a szerző megnevezésével, és az átdolgozás is csak ugyanezzel a licenccel adható tovább. A teljes szöveg a [LICENSE](LICENSE) fájlban van.

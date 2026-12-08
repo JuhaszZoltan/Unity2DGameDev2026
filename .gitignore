@@ -1,0 +1,13 @@
+# A PDF a .md fájlból készül (sh tools/build.sh), nem verziózzuk
+unity-notes.pdf
+# A build ideiglenes fájljai
+*.tmp.md
+*.tmp.html
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Rendszerfájlok
+Thumbs.db
+desktop.ini
+.DS_Store
