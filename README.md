@@ -2,7 +2,7 @@
 
 Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépítése az első sprite-tól a kész játékig. Azoknak szól, akik programozni már tudnak, de játékmotorral még nem dolgoztak. A fejezetek lépésről lépésre építenek fel egy mintajátékot, a végén pedig a saját projekt következik.
 
-**A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Fejezetenként címkét kap, így minden fejezet végi állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
+**A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit, a 4. fejezettől címkét is kap, így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
 **Verzió:** [0.5](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.5) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
@@ -31,7 +31,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 26 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 27 | Csapatmunka, játékteszt, bemutató | készül |
 
-A jegyzet Unity 6.3 LTS-re (6000.3) készül, a Universal 2D sablonra. A képernyőképek a 6000.3.30f1 változatról valók.
+A jegyzet Unity 6.7 LTS-re (6000.7) készül, a Universal 2D sablonra. A képernyőképek a 6000.7.0f1 változatról valók.
 
 ## Mappaszerkezet
 
@@ -61,7 +61,7 @@ A `<!-- pdf-… -->` megjegyzések csak a PDF-építést vezérlik, a Markdown n
 
 ## A fejezetek kipróbálása
 
-Kell hozzá: Unity Hub, Unity 6.3 LTS szerkesztő, Visual Studio 2026 a *Game development with Unity* workloaddal, és Git. A telepítést az 1. fejezet írja le lépésenként. Minden eszköz ingyenes.
+Kell hozzá: Unity Hub, Unity 6.7 LTS szerkesztő, Visual Studio 2026 a *Game development with Unity* workloaddal, és Git. A telepítést az 1. fejezet írja le lépésenként. Minden eszköz ingyenes.
 
 A grafika szabadon felhasználható (CC0) csomagokból való; a forrásokat a fejezetek és a mintaprojekt `CREDITS.md` fájlja sorolják fel.
 

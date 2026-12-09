@@ -4,6 +4,20 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+### Változott
+
+- A jegyzet és a mintaprojekt Unity 6.7 LTS-re (6000.7.0f1) állt át. A 0–5. fejezet lépései, menünevei és ablakszövegei a 6.7-es szerkesztőhöz igazodnak, és minden képernyőkép újra készült.
+- 1. fejezet: a sablon maradékainak (`Readme`, `TutorialInfo`, `Scenes`) eltávolítása a 6.7 szerint; az új jelenet a **New Scene** ablakból, a *Lit 2D (URP)* sablonból készül; a Build Profiles ablak új elrendezése.
+- 3. fejezet: a Sprite Editor 6.7-es eszköztára és mentési ablaka; a prefab-példány Inspector-sora és az Overrides panel új szövegei.
+- 5. fejezet: az átmenetnél előbb a feltétel, utána a **Has Exit Time** kikapcsolása (fordított sorrendben a Console figyelmeztet); a **Samples** mező a fogaskerék menüből kapcsolható be.
+- A fejezetek végi állapotlinkek az 1–3. fejezetnél a mintaprojekt megfelelő commitjára mutatnak.
+
+### Hozzáadva
+
+- 1. fejezet: elnevezési szabály a GameObjectekre (angol, PascalCase, szóköz nélkül); a kamera és a fény neve minden jelenetben `MainCamera` és `GlobalLight2D`.
+- 2. fejezet: 2.7. pont, a háttérrétegek kijelölésének tiltása a Hierarchyben (Scene picking), képernyőképpel.
+- 3. fejezet: a kamera és a fény elrejtése a Scene nézetből a pályaépítés idejére (Scene visibility), képernyőképpel.
+
 ## [0.5] – 2026-12-09
 
 ### Hozzáadva
