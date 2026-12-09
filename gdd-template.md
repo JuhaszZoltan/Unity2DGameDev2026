@@ -8,7 +8,7 @@
 | Team | names and roles (design, code, art, audio, level) |
 | Document version | 0.1 |
 | Date | |
-| Engine | Unity 6.3 LTS, Universal 2D |
+| Engine | Unity 6.7 LTS, Universal 2D |
 
 > How to use this template: fill in section 1 first (the one-pager) and show it to your teacher before you build anything. Fill in the other sections before the second milestone. Keep it short: a table is better than a paragraph. Delete the hints in *italics* as you go. Update the change log whenever a decision changes.
 

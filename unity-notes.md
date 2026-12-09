@@ -64,7 +64,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 7 | Ugrás | gépen ellenőrizve, képekkel |
 | | 8 | Tűzgolyó | gépen ellenőrizve, képekkel |
 | | 9 | Kamera | gépen ellenőrizve, képekkel |
-| | 10 | Az első játék: lezuhanás, újraindítás | készül |
+| | 10 | Az első játék: lezuhanás, újraindítás | gépen ellenőrizve, képekkel |
 | II. Harc | 11–17 | Sebzés és élet, közelharc, ellenségek, HUD, hang, Tilemap | készül |
 | III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
 | IV. Világ | 23–25 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
@@ -3507,3 +3507,299 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | A Game nézetben vonalak és egy sárga pont látszik | a Cinemachine segédrajza, mert a `FollowCamera` van kijelölve | jelölj ki mást, vagy **Game View Guides**: *Disabled* |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.9` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.9).
+
+---
+
+# 10. fejezet: Az első játék: lezuhanás, újraindítás
+
+A fejezet végére a szakadéknak következménye lesz: ha a hős leesik, a pálya egy másodperc múlva elölről indul. Ez mindössze egy láthatatlan csík a pálya alatt és egy húszsoros script, mégis ettől lesz a futkározásból játék. A végén megállunk: rendet rakunk a projektben, és megírod a saját játékod tervét egy oldalon.
+
+**Új fogalmak:** vesztési feltétel (lose condition), kill zone, `SceneManager`, `LoadScene`, jelenet újratöltése, build index, `Invoke`, `nameof`, Find References In Scene, mérföldkő (milestone), one-pager.
+
+## 10.1 Mitől játék a játék?
+
+A hős fut, ugrik, lő, a kamera követi. Mégsem játék még: nem lehet benne hibázni. Ha a hős leesik a pálya széléről, a végtelenségig zuhan, és neked kell leállítanod a szerkesztőt.
+
+Egy játékban a hibának **tétje** van. Azt a szabályt, amely megmondja, mikor veszít a játékos, **vesztési feltételnek** (lose condition) hívjuk; a párja a győzelmi feltétel (win condition), az majd a pálya végén lévő kapuval érkezik. A Cinderwood terve (GDD) két vesztési feltételt ír le: elfogy a hős élete, vagy a hős kiesik a pályáról. Az élet a 11. fejezet dolga. A kiesést most oldjuk meg, mert ahhoz minden megvan: trigger collider (8. fejezet), tag (4. fejezet), és a pálya, amelyet újra lehet indítani.
+
+A megoldás a platformer játékok egyik legrégebbi fogása, a **kill zone**: egy nagy, láthatatlan érzékelő a pálya alatt. Ami beleesik, annak vége.
+
+## 10.2 A `KillZone` objektum
+
+1. Nyisd meg a `Level01` jelenetet. **GameObject > Create Empty**, a neve legyen `KillZone`. Maradjon a jelenet gyökerében, ne a `Level` gyereke legyen: nem a pálya egyik darabja, hanem a pálya szabálya.
+2. A Transform **Position** értéke legyen (21.5, -8, 0).
+3. **Add Component > Box Collider 2D.** Pipáld be az **Is Trigger** négyzetet, a **Size** legyen 120 × 2.
+
+<p class="figure"><img class="shot" src="img/ch10-killzone.jpg" alt="A Scene nézetben a pálya alatt hosszú zöld csík, az Inspectorban a KillZone Transform és Box Collider 2D componentje" width="747"></p>
+
+① A `KillZone` collidere: hosszú zöld csík a pálya alatt. ② Az új objektum a Hierarchy gyökerében. ③ **Position** (21.5, -8, 0). ④ **Is Trigger** bepipálva. ⑤ **Size** 120 × 2.
+
+**Miért éppen itt, és miért ekkora?**
+
+| Érték | Miért |
+|---|---|
+| Y = -8 | A kép alsó széle a 9. fejezet óta soha nem megy Y = -4.5 alá (ott van a `CameraBounds` alja). A csík teteje Y = -7-nél van: mire a hős eléri, már teljesen kiesett a képből. A játékos így azt látja, hogy a hős lezuhant, nem azt, hogy a levegőben megakadt valamin. |
+| X = 21.5 | A pálya közepe (a pálya X = -10-től 53-ig tart). |
+| szélesség 120 | A pálya 63 unit széles, a csík majdnem a kétszerese. A hős a pálya két végén túl is le tud esni, és zuhanás közben oldalra is sodródhat: a csíknak ott is alatta kell lennie. |
+| magasság 2 | Elég vastag ahhoz, hogy egy gyorsan zuhanó test se ugorja át két fizikai lépés között. |
+
+**Miért trigger?** Közönséges colliderként láthatatlan padló lenne: a hős megállna rajta a kép alatt, és semmi nem történne. A trigger nem állít meg semmit, csak szól, ha valaki belelóg (8.4. pont).
+
+## 10.3 Ki esett bele?
+
+Előbb csak figyelünk: a script kiírja, ki lépett a csíkba.
+
+1. Az `Assets/_Project/Scripts` mappában hozz létre egy új scriptet (**Assets > Create > MonoBehaviour Script**), a neve legyen `KillZone`.
+2. Írd bele:
+
+```csharp
+using UnityEngine;
+
+public class KillZone : MonoBehaviour
+{
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        Debug.Log($"A KillZone-ba esett: {other.name}");
+    }
+}
+```
+
+3. Mentsd el, és tedd rá a `KillZone` objektumra (**Add Component**, a keresőbe: `KillZone`).
+4. **Play.** Sétálj le a pálya bal széléről (**A**), és nézd a Console ablakot.
+
+<p class="figure"><img class="shot" src="img/ch10-log.jpg" alt="Play mód: a Game nézetben nincs ott a hős, a Console-ban egy üzenet, az Animator paraméterei között nagy negatív VelocityY" width="747"></p>
+
+① A Console üzenete: *A KillZone-ba esett: Player*. ② A Game nézet: a kamera megállt a pálya határán, a hős már nincs a képen. ③ Az Animator `VelocityY` paramétere: a hős még mindig zuhan, egyre gyorsabban.
+
+Az `OnTriggerEnter2D` a 8. fejezetből ismerős: ott a tűzgolyó kérdezte meg, kihez ért hozzá. Most fordított a helyzet: a csík áll egy helyben, és a hős esik bele. A 8.5. pont négy feltétele itt is teljesül: a csík trigger, a hősön van Rigidbody 2D, a csík `Default` layere és a hős `Player` layere a Layer Collision Matrix szerint ütközhet egymással, a metódus neve pedig betűre pontos.
+
+Állítsd le a játékot. A csíkba később más is beleeshet: egy ellenség, egy lelökött láda, egy zuhanás közben kilőtt tűzgolyó. Ezek miatt nem akarjuk újraindítani a pályát, ezért megkérdezzük, a hős érkezett-e. A hősön a 4. fejezet óta ott a `Player` tag:
+
+```csharp
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        // Csak a hős számít: egy tűzgolyó vagy egy leeső láda miatt nem indul újra a pálya.
+        if (!other.CompareTag("Player"))
+        {
+            return;
+        }
+
+        Debug.Log("A hős lezuhant.");
+    }
+```
+
+Ez a forma (a metódus elején kiszűrjük, ami nem érdekel, és visszatérünk) a **korai kilépés** (early return). A lényeg így nem kerül egy `if` belsejébe, és a metódus felülről lefelé olvasható: „ha nem a hős, nincs dolgunk; különben…”.
+
+## 10.4 Újraindítás: a `SceneManager`
+
+A jeleneteket a `SceneManager` osztály kezeli. Külön névtérben lakik, ezért a fájl elejére új `using` sor kell:
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+```
+
+A `Debug.Log` sor helyére pedig ez kerül:
+
+```csharp
+        Scene current = SceneManager.GetActiveScene();
+        SceneManager.LoadScene(current.buildIndex);
+```
+
+**`GetActiveScene`.** Visszaadja az éppen futó jelenetet. A `Scene` egy kis adatcsomag: benne van a jelenet neve (`name`), az útvonala (`path`) és a sorszáma (`buildIndex`).
+
+**`buildIndex`.** A jelenet sorszáma a **Scene List**ben. A 2. fejezetben vetted fel a listára a `Level01` jelenetet (**File > Build Profiles > Scene List**), ott kapta a 0-s sorszámot.
+
+**`LoadScene`.** Betölt egy jelenetet a sorszáma vagy a neve alapján; a `SceneManager.LoadScene("Level01")` ugyanezt tenné. Mi mégsem a nevet írjuk be: így a script bármelyik pályán működik, és akkor sem romlik el, ha a pályát egyszer átnevezed.
+
+> **Fontos:** a `LoadScene` csak olyan jelenetet tud betölteni, amely szerepel a Scene Listben. Ha a `Level01` nem lenne a listán, a hős lezuhanásakor hibaüzenet jelenne meg a Console-ban, és nem történne semmi.
+
+Mentsd a scriptet, és próbáld ki. Előtte lődd szét a ládát (**K**), aztán sétálj le a pálya széléről.
+
+<p class="figure"><img class="shot" src="img/ch10-restarted.jpg" alt="Újraindítás után: a hős a kezdőhelyén áll, a láda a helyén van, a Hierarchy összecsukva, az Inspector üres" width="747"></p>
+
+① A hős újra a kezdőhelyén áll. ② A szétlőtt láda megint ott van. ③ A Hierarchy összecsukódott: ezek már új objektumok. ④ Az Inspector üres, mert az az objektum, amelyet kijelöltél, megszűnt.
+
+**Mit jelent az, hogy „újratölt”?** A `LoadScene` a jelenet minden objektumát megsemmisíti (mindegyiken lefut az `OnDestroy`, ahogy az 1. fejezetben a `Spinner` scripten láttad), aztán a jelenetfájlból mindent újra felépít, és megint lefut minden `Awake` és `Start`. Ezért került vissza a láda, és ezért áll a hős ott, ahová a szerkesztőben tetted. A pálya újraindításához nem kell egyenként visszaállítanod semmit: a jelenetfájl a pálya kezdőállapota.
+
+Ennek ára is van: ami a jelenetben élt, az elveszett. Ha a hős gyűjtött volna tíz érmét, az is nullázódna. Egyelőre ezt akarjuk. Hogy mi maradhat meg két betöltés között (pontszám, beállítások, mentett állás), arra később külön fejezet lesz.
+
+## 10.5 Egy pillanatnyi szünet: `Invoke`
+
+Most a pálya abban a pillanatban indul újra, ahogy a hős eléri a csíkot. Ez túl hirtelen: a játékosnak idő kell, hogy felfogja, mi történt. Várjunk egy másodpercet.
+
+A kész script:
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// A pálya alatti "takarító" trigger: ha a hős beleesik, rövid szünet után újraindítja a pályát.
+/// Olyan GameObjectre való, amelyen trigger collider van.
+/// </summary>
+public class KillZone : MonoBehaviour
+{
+    [Tooltip("Ennyi másodperc telik el a lezuhanás és a pálya újraindulása között.")]
+    [SerializeField] private float _restartDelay = 1f;
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        // Csak a hős számít: egy tűzgolyó vagy egy leeső láda miatt nem indul újra a pálya.
+        if (!other.CompareTag("Player"))
+        {
+            return;
+        }
+
+        Invoke(nameof(RestartLevel), _restartDelay);
+    }
+
+    private void RestartLevel()
+    {
+        // Az éppen futó jelenetet töltjük be újra: minden objektuma a mentett állapotából indul.
+        Scene current = SceneManager.GetActiveScene();
+        SceneManager.LoadScene(current.buildIndex);
+    }
+}
+```
+
+Mentés után a `KillZone` objektumon megjelenik az új mező:
+
+<p class="figure"><img class="shot" src="img/ch10-killzone-script.png" alt="A Kill Zone (Script) component az Inspectorban, Restart Delay 1" width="300"></p>
+
+**`Invoke`.** A `MonoBehaviour` metódusa: „hívd meg ezt a metódusomat ennyi másodperc múlva”. Az első paramétere a metódus **neve szövegként**, a második a várakozás. Az újraindítás ezért külön metódusba került (`RestartLevel`): az `Invoke` csak paraméter nélküli metódust tud hívni.
+
+**`nameof`.** Írhatnánk azt is, hogy `Invoke("RestartLevel", _restartDelay)`. Csakhogy az idézőjelek között a fordító nem ellenőriz semmit: ha elgépeled, vagy később átnevezed a metódust, a kód lefordul, csak éppen nem indul újra a pálya. A `nameof(RestartLevel)` ugyanazt a szöveget adja, de a fordító ellenőrzi, hogy létezik-e ilyen nevű metódus, és a Visual Studio átnevezéskor ezt is átírja. Ahol egy metódus vagy mező nevét szövegként kell megadni, mindig `nameof`-ot írj.
+
+**Mi történik a várakozás alatt?** Semmi különös: a játék fut tovább, a hős zuhan a kép alatt, a kamera áll a pálya határán. Az `Invoke` a játék idejével számol: ha később szünetet építünk a játékba, és megállítjuk az időt, ez a visszaszámlálás is megáll.
+
+Próbáld ki: a lezuhanás után egy lélegzetvételnyi csend, aztán a pálya elölről indul. A 11. fejezetben a hős életet kap, és ezt a scriptet átalakítjuk: a `KillZone` nem maga indítja majd újra a pályát, csak megöli a hőst.
+
+<!-- pdf-page-break -->
+
+## 10.6 Rendrakás az első mérföldkőnél
+
+A projekt most ér az első **mérföldkőhöz** (milestone): a hős fut, ugrik, lő, meghal, és a pálya újraindul. A játékfejlesztők ezt az állapotot *first playable*-nek hívják: csúnya, rövid, de játszható. Ilyenkor érdemes megállni és rendet rakni, mielőtt újabb dolgok épülnek a tetejére. Ez nem új tananyag, hanem szokás; minden mérföldkőnél megismételjük.
+
+**1. A játék jelenetei.** **File > Build Profiles > Scene List.** A listában pontosan a játék jeleneteinek kell állniuk: most egyetlen sor, a `_Project/Scenes/Level01`, a 0-s sorszámmal. A `Sandbox` nincs a listán, és nem is kell odakerülnie.
+
+**2. Ami már nem kell.** A `Scripts` mappában két script maradt, amelyet a 9. fejezet óta semmi nem használ: a `DebugCameraPan` (a 2. fejezet próbakamerája) és a `CameraFollow` (a saját követő kameránk, amelyet a Cinemachine váltott le). Mielőtt törölsz valamit, győződj meg róla, hogy tényleg senki nem használja:
+
+- A Project ablakban kattints jobb gombbal a scriptre, és válaszd a **Find References In Scene** pontot. A Hierarchy keresőmezőjébe egy `ref` címke kerül a script nevével, a lista pedig csak azokat az objektumokat mutatja, amelyeken a script rajta van. A Scene nézet a többi objektumot kiszürkíti.
+- Ha a lista üres, a megnyitott jelenetben senki nem használja. A keresést a mező végén lévő **×** törli.
+
+<p class="figure"><img class="shot" src="img/ch10-find-references.jpg" alt="Find References In Scene a KillZone scriptre: a Hierarchy keresőmezőjében ref címke, a listában egyetlen objektum, a Scene nézet kiszürkítve" width="747"></p>
+
+A képen a próba a `KillZone` scripttel készült, amelyet használunk. ① A keresőmező a `ref` címkével; mellette az áll, hogy egy találat van. ② Az egyetlen találat: a `KillZone` objektum. ③ A Scene nézet minden mást kiszürkít. ④ A script, amelyre rákérdeztünk.
+
+> **Vigyázz:** a keresés csak a *megnyitott* jelenetet nézi. A `Spinner` scriptre a `Level01` jelenetben üres listát kapsz, pedig a `Sandbox` használja. Az üres lista tehát kérdés, nem ítélet: gondold végig, van-e másik jelenet vagy prefab, amelyik hivatkozhat rá.
+
+A `DebugCameraPan` és a `CameraFollow` scriptet egyik jelenet sem használja. Jelöld ki mindkettőt a Project ablakban (**Ctrl** + kattintás), és nyomd meg a **Delete** billentyűt (vagy jobb gomb, **Delete**). A szerkesztő megerősítést kér, mert az ilyen törlést a **Ctrl+Z** nem hozza vissza.
+
+**Miért itt töröljük, és nem a Fájlkezelőben?** Mert a szerkesztő a script mellől a `.meta` fájlt is eltünteti. A Fájlkezelőben könnyű ottfelejteni.
+
+**Nem kár értük?** Nem vesztek el: a 9. fejezet commitjában mindkettő megvan, a git bármikor visszaadja. Erre való a verziókezelés: amit a történet megőriz, azt a munkamappában nem kell „hátha még jó lesz” alapon tartogatni.
+
+**3. Ami marad.** A `Sandbox` jelenet, a `Spinner` script, a `TestBall` prefab és a `Bouncy` anyag a homokozó holmija: kísérletezni később is fogsz. A kész játékot nem hizlalják, mert abba csak az kerül be, amire a Scene List jelenetei hivatkoznak.
+
+**4. Üres Console.** Indítsd el a játékot, és játszd végig, amit eddig építettél: futás mindkét irányba, ugrás, rövid és hosszú ugrás, lövés mindkét irányba, a láda szétlövése, lezuhanás, újraindulás. A végén a Console legyen üres: se hiba, se figyelmeztetés.
+
+**5. Visszaállítási próba.** A commit után (10.8. pont) klónozd a repót egy másik mappába, vagy kérd meg a padtársadat, hogy klónozza a saját gépére, és nyissátok meg a Unity Hubból. Megnyílik hiba nélkül? Elindul a `Level01`? Az első megnyitás percekig tarthat, mert a szerkesztő újraépíti a `Library` mappát. Ha valami hiányzik, az azt jelenti, hogy a gépeden megvan, de a repóba nem került be: jobb most megtudni, mint a leadás előtti estén.
+
+## 10.7 Mérföldkő: a saját játékod egy oldalon
+
+Eddig a Cinderwoodot építetted, lépésről lépésre. Később saját játékot készítesz, és a tervezését most kezded el: mostanra tudod, mennyi munka egy hős, aki fut, ugrik és lő, tehát meg tudod becsülni, mi fér bele egy saját projektbe.
+
+A terv első változata egyetlen oldal, a neve **one-pager**. A stúdiókban is ezzel kezdődik minden játék: aki egy oldalon nem tudja elmondani, mit akar készíteni, az száz oldalon sem fogja.
+
+1. Nyisd meg a jegyzet repójában a `gdd-template.md` fájlt, és mentsd egy másolatát a saját repód `docs` mappájába `gdd.md` néven.
+2. Töltsd ki az **1. pontját** (One-pager), a többit hagyd üresen:
+
+| Sor | Mit írj bele |
+|---|---|
+| High concept | egyetlen mondat: ki a játékos, mit csinál, mitől jó |
+| Genre, Platform | műfaj; Windows, web vagy mindkettő |
+| Target audience | kinek szól, mennyi ideig tart egy menet |
+| Camera and view, Input | nézet és irányítás |
+| Scope | hány pálya, hány ellenség, hány képesség. Légy őszinte. |
+| Comparable games | két-három játék, és hogy melyikből mit veszel át |
+| Design pillars | három rövid elv, amelyhez minden későbbi döntést mérni lehet |
+
+3. Mutasd meg az oktatódnak, mielőtt bármit építenél belőle.
+
+Mintának ott a Cinderwood terve (a játék repójában: `docs/cinderwood-gdd.pdf`): az első oldala ugyanez a táblázat, kitöltve.
+
+> **Tanács a mérethez (scope):** a leggyakoribb hiba a túl nagy terv. Egy jól irányítható hős, egy pálya, két ellenségtípus és egy főellenség már teljes játék. Amit most egy oldalon ígérsz, azt neked kell megépítened.
+
+## 10.8 Összefoglalás, mentés
+
+| Objektum | Component | Szerep |
+|---|---|---|
+| `KillZone` | Box Collider 2D (trigger, 120 × 2), `KillZone` script | a pálya alja: ha a hős beleesik, egy másodperc múlva újraindul a pálya |
+
+| Új eszköz | Mire jó |
+|---|---|
+| `SceneManager.GetActiveScene()` | az éppen futó jelenet (név, útvonal, sorszám) |
+| `SceneManager.LoadScene(...)` | jelenet betöltése sorszám vagy név alapján; csak a Scene List jeleneteire működik |
+| `Invoke(nameof(Metódus), idő)` | paraméter nélküli metódus hívása késleltetve |
+| **Find References In Scene** | megmutatja, a megnyitott jelenetben mely objektumok használnak egy assetet |
+
+Mentsd a jelenetet (**Ctrl+S**), és commitolj:
+
+```
+git add .
+git commit -m "Chapter 10: kill zone and level restart; first milestone cleanup"
+git push
+```
+
+A változások között a két törölt script és a `.meta` fájljaik is ott lesznek: a törlés is változás, azt is commitolni kell.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Várakozás.** A **Restart Delay** legyen 0, aztán 3. Melyik túl hirtelen, melyik idegesítő? Keresd meg azt az értéket, amelyik neked a legjobb, és indokold meg.
+2. **Túl mélyen.** A `KillZone` **Position** Y értéke legyen -30. Mennyi idő telik el a lezuhanás és az újraindulás között? Miért rossz ez a játékosnak?
+3. **Túl keskeny.** A collider **Size** X értéke legyen 20. Keress olyan helyet a pályán, ahol a hős leesik, és a pálya mégsem indul újra.
+4. **Padló.** Vedd ki az **Is Trigger** pipát, és ess le. Hol áll meg a hős? Miért nem indul újra a pálya? (Segítség: nézd meg a metódus nevét.)
+5. **Tag nélkül.** A Hierarchyban jelöld ki a `Player` objektumot, és a **Tag** legyen `Untagged`. Ess le. Mi történik, és miért? Utána állítsd vissza a `Player` taget.
+6. **Ki jár még erre?** Írj a tag-ellenőrzés *elé* egy `Debug.Log` sort, amely kiírja az `other.name` értékét. Ess le, és zuhanás közben lőj néhányat (**K**). Mi kerül a Console-ba? A végén töröld a sort.
+7. **Halálos szakadék.** Készíts másolatot a `KillZone` objektumról (**Ctrl+D**), a neve legyen `PitKillZone`. Tedd a pálya egyik szakadékába, közvetlenül a talaj szintje alá, és a méretét igazítsd a szakadékhoz. Miben más így a lezuhanás? Melyik változat illik jobban egy gyors tempójú játékhoz?
+8. **Nehezebb: újraindítás gombbal.** Vegyél fel egy `Restart` akciót az **R** billentyűre (ahogy a 8.2. pontban a `Cast` akciót), és írj egy `LevelRestarter` scriptet, amely az `Update` metódusban figyeli, és megnyomására azonnal újratölti a jelenetet. Melyik objektumra tetted, és miért?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A `KillZone` a jelenet gyökerében van, a pozíciója (21.5, -8, 0). |
+| ☐ | A Box Collider 2D trigger, a mérete 120 × 2, és a csík a Scene nézetben a pálya teljes hossza alatt látszik. |
+| ☐ | A `KillZone` scriptben ott a `using UnityEngine.SceneManagement;` sor, az `Invoke` pedig `nameof`-fal kapja a metódus nevét. |
+| ☐ | A hős a pálya mindkét végén és minden szakadékában lezuhanva újraindítja a pályát. |
+| ☐ | Az újraindulás előtt körülbelül egy másodperc telik el. |
+| ☐ | Újraindulás után a szétlőtt láda megint a helyén van. |
+| ☐ | A Scene List egyetlen sora a `_Project/Scenes/Level01`. |
+| ☐ | A `Scripts` mappában nincs `DebugCameraPan` és `CameraFollow`. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | El tudod mondani, mit csinál a `LoadScene` a jelenet objektumaival, és miért kerül vissza a láda. |
+| ☐ | A saját játékod one-pagere elkészült, és az oktatód látta. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A hős lezuhan, és semmi nem történik | a `KillZone` script nincs az objektumon, vagy a csík nincs a hős alatt | nézd meg az Inspectorban és a Scene nézetben (10.2., 10.3. pont) |
+| A hős megáll a kép alatt egy láthatatlan padlón | a collider nem trigger | pipáld be az **Is Trigger** négyzetet |
+| A csíkba esik, mégsem indul újra | a hős tagje nem `Player`, vagy a tag neve a kódban el van gépelve | `Player` objektum, **Tag** lista; a kódban `"Player"` |
+| A fordító nem ismeri a `SceneManager` vagy a `Scene` nevet | hiányzik a `using` sor | `using UnityEngine.SceneManagement;` |
+| Lezuhanáskor hiba a Console-ban, a pálya nem töltődik be | a jelenet nincs a Scene Listben | **File > Build Profiles > Scene List > Add Open Scenes** (2. fejezet) |
+| A pálya indulás után azonnal újraindul, újra meg újra | a `KillZone` rossz helyen van, és a hős már induláskor belelóg (például Y = 8 lett -8 helyett) | **Position** (21.5, -8, 0) |
+| A pálya nagyon sokára indul újra | a `KillZone` túl mélyen van, vagy a **Restart Delay** túl nagy | Y = -8, **Restart Delay** 1 |
+| A várakozás letelik, és nem történik semmi | az `Invoke` szövegként kapta a nevet, és az nem egyezik a metóduséval | `Invoke(nameof(RestartLevel), _restartDelay)` |
+| Újraindulás után a Hierarchy összecsukódik, a kijelölés eltűnik | így működik: a jelenet minden objektuma új | nincs teendő |
+| A **Find References In Scene** után alig látszik valami a Hierarchyban | a keresőmezőben ott maradt a `ref` szűrő | a mező végén a **×** |
+| Törlés után egy objektumon hiányzó scriptre figyelmeztető component marad | olyan scriptet töröltél, amelyet valami még használt | `git restore` a törölt fájlokra (a `.meta` fájlra is), vagy vedd le a componentet |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.10` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.10).
