@@ -61,7 +61,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 4 | A hős: sprite sheet, Rigidbody 2D, collider | gépen ellenőrizve, képekkel |
 | | 5 | Animáció | gépen ellenőrizve, képekkel |
 | | 6 | Az első script: mozgás | gépen ellenőrizve, képekkel |
-| | 7 | Ugrás | készül |
+| | 7 | Ugrás | gépen ellenőrizve, képekkel |
 | | 8 | Tűzgolyó | készül |
 | | 9 | Kamera | készül |
 | | 10 | Az első játék: lezuhanás, újraindítás | készül |
@@ -1648,7 +1648,7 @@ A hat rombusz széthúzódott: az idővonalon most a 0, 1 … 5 jelnél áll egy
 ## 5.3 A második clip: Run
 
 1. A `Player` legyen kijelölve. Az Animation ablak bal felső sarkában áll a clip neve (`Player_Idle`): ez egy lenyíló lista. Nyisd le (felül keresőmező, alatta a meglévő clipek), és válaszd a **Create New Clip…** pontot.
-2. Mentsd `Player_Run` néven (a mentési ablak most már az előző clip mappájában nyílik).
+2. Mentsd `Player_Run` néven. A mentési ablak többnyire az előző clip mappájában nyílik, de nem mindig: mentés előtt nézd meg, hogy az `Assets/_Project/Animations/Player` mappában állsz-e.
 3. Húzd be a `Run` lap nyolc sprite-ját (`Run_0` … `Run_7`) az idővonalra.
 4. A **Samples** itt is legyen `10` (az új clip megint 60-nal indul).
 5. Játszd le: a varázsló helyben fut. Állítsd le, és kapcsold ki az előnézetet.
@@ -2113,3 +2113,579 @@ git push
 | Az Inspectorban átírt sebesség nem hat | a kódban írtad át az alapértéket, de az Inspector a régit őrzi | az Inspectorban írd át, vagy a component **⋮** menüjében **Reset** |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.6` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.6).
+
+---
+
+# 7. fejezet: Ugrás
+
+A fejezet végére a varázsló ugrik: csak a talajról, a gomb rövid megnyomására kicsit, hosszúra nagyot, és a levegőben külön mozdulata van az emelkedésre és az esésre. Közben megismersz három apró fogást, amelytől egy ugrás „jó érzés” lesz, pedig a játékos észre sem veszi őket.
+
+**Új fogalmak:** gombnyomás mint esemény (`WasPressedThisFrame`), Gravity Scale, talajérzékelés (`Physics2D.OverlapBox`), `LayerMask`, gizmo, Any State átmenet, coyote time, jump buffer, változó magasságú ugrás, `[Header]` és `[Tooltip]`.
+
+## 7.1 Mi kell egy jó ugráshoz?
+
+Az ugrás a platformjátékok legfontosabb mozdulata, és több részből áll, mint elsőre gondolnád:
+
+| # | Mi kell hozzá | Hol oldjuk meg |
+|---|---|---|
+| 1 | a gomb lenyomására a hős felfelé indul | 7.2 |
+| 2 | a magassága és az ideje a pályához illik | 7.3 |
+| 3 | csak a talajról lehet ugrani | 7.4 |
+| 4 | a levegőben más a mozdulata | 7.5 |
+| 5 | a játékos keze alatt megbocsátó és pontos | 7.6 |
+
+A `PlayerMovement` scriptet bővítjük, megint lépésenként, minden lépés után próbával.
+
+## 7.2 Az első változat: csak ugorjon
+
+Az akciók között ott a *Jump*: billentyűzeten a **Space**, gamepaden az alsó gomb. Három új mező kell (a `_moveSpeed` alá, illetve a többi privát mező közé):
+
+```csharp
+    [SerializeField] private float _jumpVelocity = 13.7f;
+```
+
+```csharp
+    private InputAction _jumpAction;
+    private bool _jumpRequested;
+```
+
+Az `Awake` végére:
+
+```csharp
+        _jumpAction = InputSystem.actions.FindAction("Jump");
+```
+
+Az `Update`-be, az irány kiszámítása után:
+
+```csharp
+        if (_jumpAction.WasPressedThisFrame())
+        {
+            _jumpRequested = true;
+        }
+```
+
+A `FixedUpdate` végére:
+
+```csharp
+        if (_jumpRequested)
+        {
+            _rigidbody.linearVelocityY = _jumpVelocity;
+            _jumpRequested = false;
+        }
+```
+
+Play, kattints a Game nézetbe, és nyomd meg a Space-t. A hős elrugaszkodik, és kirepül a képből; jó két és fél másodperc múlva esik vissza. Ha közben újra megnyomod a gombot, a levegőben is ugrik, akárhányszor. Ugrik, de ez még nem ugrás. Előbb nézzük meg, mit írtunk.
+
+**A gombnyomás esemény, nem állapot.** A mozgásnál azt kérdeztük, *merre áll* a kar (`ReadValue`). Az ugrásnál azt kérdezzük, *most nyomták-e le* a gombot. A `WasPressedThisFrame` egyetlen képkockában igaz: abban, amelyikben a gomb lement. Ha helyette az `IsPressed` állna ott, a nyomva tartott gombra a hős minden képkockában újra ugrana.
+
+**Miért kell a `_jumpRequested` mező?** A szabály nem változott: a bemenetet az `Update` olvassa, a fizikát a `FixedUpdate` mozgatja. Csakhogy a kettő nem felváltva fut. Gyors gépen két fizikai lépés között három-négy képkocka is eltelik, és a `WasPressedThisFrame` ezek közül csak egyben igaz. Ha a `FixedUpdate`-ben kérdeznénk meg, a lenyomások nagy részéről lemaradna: a gomb hol működne, hol nem. Ezért az `Update` feljegyzi a kérést egy `bool` mezőbe, a `FixedUpdate` pedig a következő fizikai lépésben végrehajtja, és letörli. A mozgásnál ugyanezt csinálta a `_moveInput`.
+
+**Miért sebességet állítunk, és nem erőt adunk?** Sok régebbi anyagban ezt látod: `rb.AddForce(new Vector2(0, jumpForce));`. Az erő hozzáadódik ahhoz, amit a test éppen csinál: ha a hős éppen esik, kisebbet ugrik, ha emelkedik, nagyobbat. Mi egyszerűen kimondjuk, mennyi legyen a függőleges sebesség az elrugaszkodás pillanatában. Így minden ugrás egyforma, és a szám jelent is valamit: 13,7 unit/másodperc. (Hogy miért éppen ennyi, az a következő pontból derül ki.)
+
+## 7.3 A gravitáció: Gravity Scale
+
+Hogy milyen magasra visz egy ugrás, azt két szám dönti el: az elrugaszkodás sebessége (v) és a gravitáció (g). A fizikaóráról ismerős lehet:
+
+- a csúcs magassága: **h = v² / (2 · g)**
+- a levegőben töltött idő (sík talajon): **t = 2 · v / g**
+
+A Unity gravitációja alapból 9,81 unit/s², mint a Földön. A mi hősünk viszont 1,7 unit magas, és egy képernyőnyi világban él: a földi gravitáció az ő léptékében holdbéli lebegés. Ezt láttad az előbb:
+
+| Gravity Scale | g | magasság (v = 13,7) | idő a levegőben |
+|---|---|---|---|
+| 1 | 9,81 | kb. 9,6 unit (a kamera 9 unitot lát függőlegesen) | 2,8 s |
+| 3 | 29,43 | kb. 3,2 unit | 0,93 s |
+
+A **Gravity Scale** a Rigidbody 2D szorzója: megmondja, hányszoros gravitáció hat erre az egy testre.
+
+1. Jelöld ki a `Player` objektumot, és a **Rigidbody 2D** componenten írd át a **Gravity Scale** értékét `3`-ra.
+2. Play. Az ugrás most alig egy másodperc, és a hős a saját magasságának nem egészen kétszeresére jut fel.
+
+A játék terve ezt a két számot rögzíti: 3,2 unit magas ugrás, 3-as Gravity Scale. A 13,7 ebből jön ki (a képletet megfordítva: v = √(2 · g · h)).
+
+**Miért nem a sebességet csökkentettük?** Kipróbálhatod: 1-es Gravity Scale mellett 7,9-es sebesség is 3,2 unit magasra visz, csak éppen 1,6 másodperc alatt. A hős úgy ugrik, mintha víz alatt lenne. A platformjátékok szinte mind erősebb gravitációval dolgoznak a valóságosnál, mert a gyors, határozott ugrást lehet pontosan irányítani.
+
+## 7.4 Csak a talajról: talajérzékelés
+
+A hős még mindig tud a levegőben ugrani. A scriptnek tudnia kell, áll-e valamin. Az ötlet egyszerű: **a hős talpánál megnézzük, van-e ott talaj.** A fizikától meg lehet kérdezni, hogy egy adott téglalap alakú területre belelóg-e valamilyen collider; mi egy lapos téglalapot teszünk a hős talpához.
+
+Új mezők:
+
+```csharp
+    [SerializeField] private Vector2 _groundCheckSize = new Vector2(0.6f, 0.1f);
+    [SerializeField] private LayerMask _groundLayer;
+```
+
+```csharp
+    private bool _isGrounded;
+```
+
+A `FixedUpdate` új tartalma:
+
+```csharp
+    private void FixedUpdate()
+    {
+        _isGrounded = Physics2D.OverlapBox(transform.position, _groundCheckSize, 0f, _groundLayer) != null;
+
+        _rigidbody.linearVelocityX = _moveInput * _moveSpeed;
+
+        if (_jumpRequested)
+        {
+            if (_isGrounded)
+            {
+                _rigidbody.linearVelocityY = _jumpVelocity;
+            }
+
+            _jumpRequested = false;
+        }
+    }
+```
+
+És egy új metódus az osztály végére:
+
+```csharp
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireCube(transform.position, _groundCheckSize);
+    }
+```
+
+Mentsd el, és **még ne indítsd el**. Jelöld ki a `Player` objektumot: a **Player Movement** componenten két új mező jelent meg. A **Ground Layer** értéke *Nothing*. Nyisd le, és pipáld be a **Ground** sort.
+
+<p class="figure"><img class="shot" src="img/ch07-ground-layer.png" alt="A Player Movement component az Inspectorban, a Ground Layer lenyitott listájával: Nothing, Everything, Default, TransparentFX, Ignore Raycast, Ground (kipipálva), Water, UI" width="300"></p>
+
+(A képen a component már a fejezet végi formájában látszik, címsorokkal és a 7.6. pont mezőivel; nálad most három mező áll benne.)
+
+Play: a hős a talajról ugrik, a levegőben nem.
+
+**`Physics2D.OverlapBox`.** Négy dolgot kap: a téglalap közepét, a méretét, az elforgatását (0) és azt, hogy mely layereken keressen. Visszaadja az első collidert, amelyik belelóg a téglalapba, vagy `null`-t, ha nincs ilyen. Nekünk csak az kell, hogy van-e: ezért a `!= null`.
+
+**Miért a `transform.position` a közepe?** A 4. fejezetben a sprite pivotját a talphoz tettük, a hős helye tehát a talpa közepe. A téglalap éppen ott ül, félig a talp fölött, félig alatta.
+
+**Miért 0,6 széles?** A kapszula 0,7 unit széles. Ha a téglalap szélesebb lenne nála, a fal mellett állva vagy a fal mentén esve oldalról is belelógna a talaj, és a hős a falról is elrugaszkodhatna. A keskenyebb téglalap csak azt látja, ami tényleg a talpa alatt van.
+
+**Mi az a `LayerMask`?** A 3. fejezetben a talajdarabok és a platformok a `Ground` layerre kerültek; akkor azt ígértem, hogy később lesz értelme. Most van: a `LayerMask` egy szűrő, amely megmondja, mely layerek érdekelnek. Enélkül a téglalap a hős **saját kapszuláját** is megtalálná, és a hős örökké „a talajon állna”. Az Inspectorban több sort is bepipálhatsz; ha a pályán később lesz például `Platform` layer is, az is ide kerül.
+
+A leggyakoribb hiba ebben a fejezetben, hogy a **Ground Layer** *Nothing* marad. A script hibátlan, a Console üres, a hős mégsem ugrik, mert a szűrőn semmi nem megy át.
+
+**Miért a `FixedUpdate` elején?** A testek a fizika lépéseiben mozdulnak el, két lépés között a válasz nem változhat. Elég lépésenként egyszer megkérdezni, és a lépés elején kérdezzük, hogy az ugrás már a friss választ lássa.
+
+**A gizmo.** A **gizmo** a Scene nézet segédrajza: a játékban nem látszik, csak neked segít. Ilyen a kamera fehér kerete és a colliderek zöld körvonala is. Az `OnDrawGizmosSelected` metódust a Unity a szerkesztőben hívja meg, amikor az objektum ki van jelölve: mi sárga keretet rajzolunk oda, ahol a talajt keressük. Jelöld ki a `Player` objektumot, és nagyíts a lábára a Scene nézetben.
+
+<p class="figure"><img class="shot" src="img/ch07-ground-check.jpg" alt="A varázsló a Scene nézetben, Play módban: körülötte a kapszula zöld körvonala, a talpánál lapos sárga téglalap" width="520"></p>
+
+① a Capsule Collider 2D körvonala · ② a sárga keret: itt keresi a script a talajt; keskenyebb a kapszulánál, és félig belelóg a talajba
+
+Amit nem látsz, azt nehéz beállítani. Ha egy script a világban „néz” valamit (távolságot, területet, irányt), rajzoltasd ki gizmóval.
+
+## 7.5 Animáció: emelkedés és esés
+
+A hős ugrás közben a helyben állás mozdulatát játssza. A 4. fejezetben két lapot is felszeleteltünk erre: `Jump` (felfelé, 2 képkocka) és `Fall` (lefelé, 2 képkocka).
+
+### Két új clip
+
+Az 5.3. pont lépései, kétszer:
+
+1. A `Player` legyen kijelölve. Az Animation ablak clipválasztó listájában **Create New Clip…**, a neve `Player_Jump`. **Nézd meg, melyik mappában áll a mentési ablak:** nem mindig az előző clip mappáját kínálja fel. A helye az `Assets/_Project/Animations/Player`.
+2. Húzd az idővonalra a `Jump` lap két sprite-ját (`Jump_0`, `Jump_1`), és a **Samples** legyen `10`.
+3. Ugyanígy készítsd el a `Player_Fall` clipet a `Fall_0` és a `Fall_1` sprite-ból.
+
+Az Animator ablakban megjelent két új szürke doboz. Húzd őket a többi fölé és mellé, hogy ne takarják egymást (a lenti ábrán látsz egy elrendezést).
+
+### Két új paraméter
+
+Az animációnak két dolgot kell tudnia: a talajon van-e a hős, és ha nincs, felfelé megy-e vagy lefelé.
+
+4. Az Animator ablak **Parameters** fülén a **+** gombbal vegyél fel egy **Bool** paramétert `IsGrounded` néven, és egy **Float** paramétert `VelocityY` néven.
+
+### Átmenetek az Any State dobozból
+
+A levegőbe a hős állásból és futásból is kerülhet, és az emelkedésből az esésbe is át kell váltania. Ez dobozonként két-két nyíl lenne. Erre való az **Any State**: a belőle induló átmenet **bármelyik állapotból** megtörténhet.
+
+5. Jobb gomb az **Any State** dobozon, **Make Transition**, majd kattints a `Player_Jump` dobozra.
+
+A Console-ban azonnal megjelenik egy figyelmeztetés: *Asset 'Player': Transition 'AnyState -> Player_Jump' in state 'AnyState' doesn't have an Exit Time or any condition, transition will be ignored*. Ezt most nem lehet megelőzni: az Any State átmenetei eleve kilépési idő nélkül jönnek létre (egy „bármelyik állapotnak” nincs vége, amit meg lehetne várni), feltétele pedig még nincs. A Unity csak annyit mond, hogy az átmenet így soha nem történne meg. A következő lépés megoldja.
+
+6. Kattints az új nyílra, és állítsd be az Inspectorban:
+
+| Beállítás | Érték |
+|---|---|
+| **Conditions**: **+** | a felkínált `Speed` helyett válaszd az `IsGrounded` paramétert, mellette: **false** |
+| **Conditions**: **+** még egyszer | `VelocityY`, **Greater**, `0.1` |
+| **Settings > Transition Duration (s)** | `0` |
+| **Settings > Can Transition To Self** | üres |
+
+7. Húzz egy másik nyilat az **Any State** dobozból a `Player_Fall` dobozra. A beállításai ugyanezek, csak a második feltétel: `VelocityY`, **Less**, `-0.1`.
+8. A Console-ban kattints a **Clear** gombra: a két figyelmeztetés a létrehozás pillanatáról szólt, és már nem igaz.
+
+<p class="figure"><img class="shot" src="img/ch07-any-state.jpg" alt="Az Animator ablak négy állapottal; az Any State dobozból nyíl vezet a Player_Jump és a Player_Fall dobozhoz; az Inspectorban az AnyState -> Player_Jump átmenet beállításai" width="747"></p>
+
+① a három paraméter · ② az **Any State** doboz · ③ a kijelölt átmenet (`AnyState -> Player_Jump`) · ④ **Has Exit Time** üres, **Transition Duration (s)**: 0 · ⑤ **Can Transition To Self** üres · ⑥ a két feltétel; több feltétel között **és** kapcsolat van
+
+**Can Transition To Self.** Az Any State-be a célállapot is beletartozik. Ha a pipa bent marad, a `Player_Jump` állapotból is indul átmenet a `Player_Jump` állapotba, mégpedig minden képkockában, amíg a feltétel igaz: a clip folyton elölről kezdődne, és a hős az első képkockába fagyva emelkedne.
+
+**Miért 0.1 és -0.1?** Az ugrás csúcsán a függőleges sebesség egy pillanatra nulla. A két határ között egyik feltétel sem igaz, a hős abban a mozdulatban marad, amelyikben volt: nem vibrál a két clip között.
+
+### Vissza a talajra
+
+9. Jobb gomb a `Player_Jump` dobozon, **Make Transition**, kattints a `Player_Idle` dobozra. Kattints a nyílra, és (az 5. fejezet sorrendjében) előbb a feltétel: `IsGrounded`, **true**; utána **Has Exit Time** üres, **Transition Duration (s)** `0`.
+10. Ugyanez a `Player_Fall` dobozról a `Player_Idle` dobozra.
+
+Ha a hős futva ér földet, a gép egy képkockára az állásba lép, onnan pedig a `Speed` miatt rögtön a futásba. Ezt nem lehet észrevenni.
+
+### A script három sora
+
+Az `Update` végén a `Speed` beállítása mellé kerül két társa:
+
+```csharp
+        _animator.SetFloat("Speed", Mathf.Abs(_rigidbody.linearVelocityX));
+        _animator.SetBool("IsGrounded", _isGrounded);
+        _animator.SetFloat("VelocityY", _rigidbody.linearVelocityY);
+```
+
+Play. Ugorj, és lépj le a talaj széléről is: a hős emelkedve az egyik, esve a másik mozdulatot játssza, földet érve megáll vagy fut tovább.
+
+**Nézd meg lassítva.** Az ugrás gyors, a szemed nem tudja követni. Ugorj, és a levegőben nyomd meg a **Pause** gombot (**Ctrl+Shift+P**); a mellette álló **Step** gombbal képkockánként léptethetsz. Közben minden látszik egyszerre:
+
+<p class="figure"><img class="shot" src="img/ch07-jump-paused.jpg" alt="A Unity szerkesztő megállított Play módban: a varázsló a levegőben, alatta a sárga keret; az Inspectorban a Sprite Jump_0; az Animator ablakban a Player_Jump állapot aktív" width="747"></p>
+
+① a játék áll (Pause) · ② a hős a levegőben, emelkedő mozdulatban · ③ a sárga keret alatt nincs talaj · ④ a Sprite Renderer éppen a `Jump_0` képet mutatja · ⑤ `IsGrounded` üres, a `VelocityY` pozitív · ⑥ az állapotgép a `Player_Jump` állapotban van
+
+## 7.6 A jó érzés: három apróság
+
+Az ugrás működik, és ha most abbahagynánk, a legtöbb játékos annyit mondana rá: „valahogy nehézkes”. Az okát nem tudná megmondani. A következő három fogás szinte minden platformjátékban benne van; a játéktervezők az ilyesmit **game feel** néven emlegetik.
+
+### Coyote time: még egy pillanat a perem után
+
+A játékos a platform legszélén akar elugrani, mert onnan jut a legmesszebbre. Az esetek felében egy-két képkockával elkésik: a hős már lelépett, a gomb nem csinál semmit, a hős lezuhan, a játékos pedig úgy érzi, a játék csalt. A megoldás: a perem elhagyása után még egy tizedmásodpercig engedjük az ugrást. (A név a rajzfilmek prérifarkasáról jön, aki a szakadék fölött is fut még egy darabig, amíg le nem néz.)
+
+Új mezők:
+
+```csharp
+    [SerializeField] private float _coyoteTime = 0.1f;
+```
+
+```csharp
+    private float _coyoteTimer;
+```
+
+A `FixedUpdate`-ben, a talajérzékelés sora után:
+
+```csharp
+        if (_isGrounded)
+        {
+            _coyoteTimer = _coyoteTime;
+        }
+        else
+        {
+            _coyoteTimer -= Time.fixedDeltaTime;
+        }
+```
+
+Az ugrás feltétele pedig az `_isGrounded` helyett:
+
+```csharp
+            if (_coyoteTimer > 0f)
+            {
+                _rigidbody.linearVelocityY = _jumpVelocity;
+                _coyoteTimer = 0f;
+            }
+```
+
+A `_coyoteTimer` egy **visszaszámláló**: amíg a hős a talajon áll, mindig feltöltjük; a levegőben fogy. Amíg nem fogyott el, ugorhat. Ugráskor lenullázzuk, különben az elrugaszkodás utáni tizedmásodpercben a levegőből még egyszer lehetne ugrani. Ezt a mintát (feltöltöm, fogyasztom, megnézem, van-e még) sokszor fogod használni: ilyen lesz a tűzgolyó töltési ideje és a sebzés utáni sérthetetlenség is.
+
+### Jump buffer: egy pillanattal a földet érés előtt
+
+A tükörképe: a játékos esés közben, egy hajszállal a földet érés **előtt** nyomja meg a gombot, mert rögtön tovább akar ugrani. A hős még a levegőben van, a kérés elvész. A megoldás: a gombnyomásra egy tizedmásodpercig emlékszünk.
+
+A `_jumpRequested` mező helyére visszaszámláló kerül:
+
+```csharp
+    [SerializeField] private float _jumpBufferTime = 0.1f;
+```
+
+```csharp
+    private float _jumpBufferTimer;
+```
+
+Az `Update`-ben a gombnyomás figyelése így változik:
+
+```csharp
+        if (_jumpAction.WasPressedThisFrame())
+        {
+            _jumpBufferTimer = _jumpBufferTime;
+        }
+        else
+        {
+            _jumpBufferTimer -= Time.deltaTime;
+        }
+```
+
+A `FixedUpdate`-ben pedig az egész ugrás ennyi lesz:
+
+```csharp
+        if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
+        {
+            _rigidbody.linearVelocityY = _jumpVelocity;
+            _jumpBufferTimer = 0f;
+            _coyoteTimer = 0f;
+        }
+```
+
+Olvasd ki hangosan: **ha nemrég kérték, és nemrég még talajon álltunk, ugrunk.** A két „nemrég” a két visszaszámláló. Az egyik az `Update`-ben fogy, ezért a `Time.deltaTime` (az előző képkocka óta eltelt idő) jár neki; a másik a `FixedUpdate`-ben, annak a `Time.fixedDeltaTime` (egy fizikai lépés hossza).
+
+### Változó magasság: rövid gomb, kis ugrás
+
+Eddig minden ugrás egyforma. A játékos viszont azt várja, hogy ha csak megérinti a gombot, a hős kicsit szökken, ha nyomva tartja, nagyot ugrik. A fogás: ha a játékos **emelkedés közben** elengedi a gombot, a függőleges sebességet megfelezzük.
+
+```csharp
+    [SerializeField] private float _jumpCutMultiplier = 0.5f;
+```
+
+```csharp
+    private bool _jumpCutRequested;
+```
+
+Az `Update`-be, a gombnyomás figyelése után:
+
+```csharp
+        if (_jumpAction.WasReleasedThisFrame() && _rigidbody.linearVelocityY > 0f)
+        {
+            _jumpCutRequested = true;
+        }
+```
+
+A `FixedUpdate` végére:
+
+```csharp
+        if (_jumpCutRequested)
+        {
+            if (_rigidbody.linearVelocityY > 0f)
+            {
+                _rigidbody.linearVelocityY *= _jumpCutMultiplier;
+            }
+
+            _jumpCutRequested = false;
+        }
+```
+
+A `WasReleasedThisFrame` a `WasPressedThisFrame` párja: abban az egy képkockában igaz, amelyikben a gombot elengedték. A kérést megint az `Update` jegyzi fel, és a `FixedUpdate` hajtja végre. Ha a hős közben már lefelé tart, nem nyúlunk hozzá: az esést nem lassítjuk.
+
+### Próbáld ki mind a hármat
+
+Egy tizedmásodpercet kézzel nehéz eltalálni, ezért a próbához túlozz. A `Player` Inspectorában:
+
+- Írd át a **Coyote Time** értékét `1`-re. Fuss le a talaj széléről, számolj magadban egy rövidet, és csak utána ugorj: a hős a levegőből rugaszkodik el.
+- Írd át a **Jump Buffer Time** értékét `1`-re. Ugorj, és még a levegőben nyomd meg újra a gombot: a hős földet érve magától újra ugrik.
+- Koppints röviden a gombra, aztán tartsd nyomva: az első kis szökkenés, a második teljes ugrás.
+
+A végén mindkét érték legyen megint `0.1`. A tizedmásodperc körüli érték a szokásos: ennyit a játékos nem vesz észre, csak azt érzi, hogy a hős azt csinálja, amit ő akart.
+
+### Rend az Inspectorban
+
+A componenten most hét mező áll egymás alatt. Két attribútum segít rendet tartani:
+
+```csharp
+    [Header("Ugrás")]
+    [Tooltip("Az elrugaszkodás függőleges sebessége unit/másodpercben.")]
+    [SerializeField] private float _jumpVelocity = 13.7f;
+```
+
+A `[Header]` címsort tesz a mező fölé, a `[Tooltip]` szövege pedig akkor jelenik meg, ha az egeret a mező neve fölé viszed. Aki a játékot hangolja (lehet, hogy egy csapattársad, aki nem programoz), annak ez a súgó.
+
+<p class="figure"><img class="shot" src="img/ch07-inspector.png" alt="A Player Movement component három címsorral: Futás (Move Speed 7), Ugrás (Jump Velocity 13.7, Coyote Time 0.1, Jump Buffer Time 0.1, Jump Cut Multiplier 0.5), Talajérzékelés (Ground Check Size 0.6 és 0.1, Ground Layer: Ground)" width="300"></p>
+
+## 7.7 A teljes script, a prefab és a commit
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerMovement : MonoBehaviour
+{
+    [Header("Futás")]
+    [SerializeField] private float _moveSpeed = 7f;
+
+    [Header("Ugrás")]
+    [SerializeField] private float _jumpVelocity = 13.7f;
+    [SerializeField] private float _coyoteTime = 0.1f;
+    [SerializeField] private float _jumpBufferTime = 0.1f;
+    [SerializeField] private float _jumpCutMultiplier = 0.5f;
+
+    [Header("Talajérzékelés")]
+    [SerializeField] private Vector2 _groundCheckSize = new Vector2(0.6f, 0.1f);
+    [SerializeField] private LayerMask _groundLayer;
+
+    private Rigidbody2D _rigidbody;
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
+    private InputAction _moveAction;
+    private InputAction _jumpAction;
+
+    private float _moveInput;
+    private bool _isGrounded;
+    private float _coyoteTimer;
+    private float _jumpBufferTimer;
+    private bool _jumpCutRequested;
+
+    private void Awake()
+    {
+        _rigidbody = GetComponent<Rigidbody2D>();
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
+        _moveAction = InputSystem.actions.FindAction("Move");
+        _jumpAction = InputSystem.actions.FindAction("Jump");
+    }
+
+    private void Update()
+    {
+        float x = _moveAction.ReadValue<Vector2>().x;
+
+        if (Mathf.Abs(x) < 0.2f)
+        {
+            _moveInput = 0f;
+        }
+        else
+        {
+            _moveInput = Mathf.Sign(x);
+        }
+
+        if (_jumpAction.WasPressedThisFrame())
+        {
+            _jumpBufferTimer = _jumpBufferTime;
+        }
+        else
+        {
+            _jumpBufferTimer -= Time.deltaTime;
+        }
+
+        if (_jumpAction.WasReleasedThisFrame() && _rigidbody.linearVelocityY > 0f)
+        {
+            _jumpCutRequested = true;
+        }
+
+        if (_moveInput > 0f)
+        {
+            _spriteRenderer.flipX = false;
+        }
+        else if (_moveInput < 0f)
+        {
+            _spriteRenderer.flipX = true;
+        }
+
+        _animator.SetFloat("Speed", Mathf.Abs(_rigidbody.linearVelocityX));
+        _animator.SetBool("IsGrounded", _isGrounded);
+        _animator.SetFloat("VelocityY", _rigidbody.linearVelocityY);
+    }
+
+    private void FixedUpdate()
+    {
+        _isGrounded = Physics2D.OverlapBox(transform.position, _groundCheckSize, 0f, _groundLayer) != null;
+
+        if (_isGrounded)
+        {
+            _coyoteTimer = _coyoteTime;
+        }
+        else
+        {
+            _coyoteTimer -= Time.fixedDeltaTime;
+        }
+
+        _rigidbody.linearVelocityX = _moveInput * _moveSpeed;
+
+        if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
+        {
+            _rigidbody.linearVelocityY = _jumpVelocity;
+            _jumpBufferTimer = 0f;
+            _coyoteTimer = 0f;
+        }
+
+        if (_jumpCutRequested)
+        {
+            if (_rigidbody.linearVelocityY > 0f)
+            {
+                _rigidbody.linearVelocityY *= _jumpCutMultiplier;
+            }
+
+            _jumpCutRequested = false;
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireCube(transform.position, _groundCheckSize);
+    }
+}
+```
+
+A mintaprojektben ugyanez a script magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel szerepel.
+
+**A prefab.** A Gravity Scale és a Ground Layer megint csak a jelenetben álló példányon van beállítva.
+
+1. Jelöld ki a `Player` objektumot, és nyisd le az **Overrides** listát. Két sor van benne: **Rigidbody 2D** (a Gravity Scale miatt) és **Player Movement (Script)** (a Ground Layer miatt).
+2. Kattints az **Apply All** gombra.
+
+<p class="figure"><img class="shot" src="img/ch07-overrides.png" alt="Az Inspector teteje a lenyitott Overrides listával: Player, alatta Rigidbody 2D és Player Movement (Script), Revert All és Apply All gomb" width="300"></p>
+
+Itt nincs zöld plusz: a két component a prefabban is megvan, csak egy-egy értékük tér el.
+
+Nézz rá a Console-ra (üresnek kell lennie), mentsd a scene-t, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 7: jump with ground check, coyote time, jump buffer, jump and fall animation"
+git push
+```
+
+## Próbáld ki
+
+A feladatokban a `Player` példány mezőit írod át, majd vissza. Ha egy mezőt visszaírsz az eredeti értékére, a neve előtt kék csík marad: a példány megjegyezte, hogy ez az érték az övé, hiába egyezik a prefabéval. Baj nincs belőle, de ha a prefabban később átírod ezt az értéket, a példány nem követi. Ezért a kísérletezés végén nyisd le az **Overrides** listát, és kattints a **Revert All** gombra; utána a listában ez áll: *No overrides*.
+
+1. **Számolj, aztán mérj.** Mekkora ugrást ad a 7.3. pont képlete, ha a **Jump Velocity** 10? És ha 17? Írd át, és nézd meg a pályán: melyik platformra jutsz fel az egyikkel, és melyikre nem? A végén legyen megint 13.7.
+2. **Ugyanakkora ugrás, más gravitáció.** Legyen a Gravity Scale 6. Számold ki, mekkora sebesség kell ugyanehhez a 3,2 unit magas ugráshoz, és próbáld ki. Milyen érzés? És 1-es Gravity Scale mellett 7,9-cel? Állítsd vissza 3-ra és 13.7-re.
+3. **A szűrő nélkül.** Állítsd a **Ground Layer** értékét *Everything*-re, ugorj, és a levegőben nyomd meg újra a gombot. Mi történik, és milyen mozdulatot játszik közben a hős? Miért? (Segítség: mit talál meg a sárga keret, amikor a hős a levegőben van?) Állítsd vissza: csak a **Ground** legyen bepipálva.
+4. **Szélesebb keret.** Írd át a **Ground Check Size** X értékét 1.2-re, és nézd meg a sárga keretet. Menj a hőssel egy fal mellé (például ugorj le az első szakadékba), és próbálj ugrani. Mit tapasztalsz? Állítsd vissza 0.6-ra.
+5. **Írasd ki.** Tedd a `FixedUpdate`-be, a talajérzékelés sora után ideiglenesen: `Debug.Log(_isGrounded);`, és a Console-ban kapcsold be a **Collapse** gombot. Ugorj egyet úgy, hogy a gombot nyomva tartod. Hányszor volt `False` az érték? Mennyi idő ez, ha egy fizikai lépés 0,02 másodperc? Egyezik a 7.3. pont táblázatával? Töröld ki a sort.
+6. **Dupla ugrás (nehezebb).** Vegyél fel egy `_airJumpsLeft` egész mezőt. A talajon mindig legyen 1; ha a hős a levegőben van, a coyote time lejárt, a játékos ugrást kér, és a számláló nagyobb nullánál, ugorjon, a számláló pedig csökkenjen eggyel. Illik ez a mi játékunkhoz? Ha kipróbáltad, vedd ki (a 18. fejezetben a képességek között még visszatérhet).
+
+## Ellenőrizd
+
+| | |
+|---|---|
+| ☐ | A hős a Space-re (gamepaden az alsó gombra) ugrik, és csak a talajról. |
+| ☐ | A `Player` Rigidbody 2D componentjén a **Gravity Scale** 3, a prefabban is. |
+| ☐ | A **Ground Layer** mezőben a **Ground** áll, a prefabban is. |
+| ☐ | Kijelölt `Player` mellett a Scene nézetben látszik a sárga keret a hős talpánál. |
+| ☐ | Emelkedve a `Player_Jump`, esve a `Player_Fall` clip megy; a peremről lelépve is az esés. |
+| ☐ | Rövid gombnyomásra kisebb az ugrás, mint hosszúra. |
+| ☐ | A **Coyote Time** és a **Jump Buffer Time** is 0.1. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | El tudod mondani, miért az `Update` figyeli a gombot, és miért a `FixedUpdate` ugrik. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A hős nem ugrik, és álltában is az esés mozdulatát játssza | a **Ground Layer** *Nothing* maradt | `Player`: Player Movement, **Ground Layer**: Ground |
+| A hős nem ugrik, hiba nincs | a talajdarabok nem a `Ground` layeren vannak, vagy a Game nézet nincs fókuszban | jelöld ki a `Ground_A` objektumot, és nézd meg a **Layer** mezőt (3. fejezet); kattints a Game nézetbe |
+| A hős a levegőben is ugrik, és közben áll | a **Ground Layer** *Everything* vagy *Default*: a keret a hős saját kapszuláját találja meg | csak a **Ground** legyen bepipálva |
+| A hős a falról is el tud rugaszkodni | a **Ground Check Size** X értéke nagyobb a kapszula szélességénél | X: 0.6 |
+| `NullReferenceException` az `Update`-ben az ugrás soránál | elírtad az akció nevét, vagy kimaradt a `FindAction("Jump")` sor az `Awake`-ből | a név `"Jump"` |
+| A gomb hol működik, hol nem | a `WasPressedThisFrame` a `FixedUpdate`-be került | a gombot az `Update` figyeli (7.2. pont) |
+| A nyomva tartott gombra a hős folyton ugrál | `IsPressed` áll a `WasPressedThisFrame` helyén | `WasPressedThisFrame` |
+| A hős lassan, lebegve ugrik, és kirepül a képből | a **Gravity Scale** 1 maradt | Rigidbody 2D: Gravity Scale 3 |
+| A hős alig emelkedik fel | a script minden lépésben nullázza a függőleges sebességet, vagy a **Jump Velocity** túl kicsi | a `FixedUpdate` csak a `linearVelocityX` értékét írja; Jump Velocity: 13.7 |
+| A hős a levegőben az első képkockába fagy | az Any State átmeneten bent maradt a **Can Transition To Self** pipa | vedd ki mindkét Any State átmenetnél |
+| A levegőben is az állás vagy a futás megy | hiányzik a két `Set…` sor, vagy elírtad a paraméter nevét | Console: *Parameter '…' does not exist.*; a nevek: `IsGrounded`, `VelocityY` |
+| A hős földet érve a levegős mozdulatban marad | hiányzik a visszavezető átmenet, vagy a feltétele nem `IsGrounded` **true** | 7.5. pont, 9–10. lépés |
+| A mozdulat késve vált | egy átmeneten bent maradt a **Has Exit Time**, vagy a **Transition Duration** nem 0 | nézd végig mind a négy új átmenetet |
+| Sárga figyelmeztetés: *doesn't have an Exit Time or any condition* | az átmenet létrehozásakor keletkezett, vagy egy átmenetnek tényleg nincs feltétele | add meg a feltételeket, majd a Console-ban **Clear**; ha Play után visszajön, keresd meg a feltétel nélküli nyilat |
+| Nem látszik a sárga keret | a `Player` nincs kijelölve, vagy a Scene nézet **Gizmos** gombja ki van kapcsolva | jelöld ki a `Player` objektumot; a Scene nézet eszköztárának jobb szélén kapcsold be a gizmókat |
+| Az új clip nincs az `Animations/Player` mappában | a mentési ablak másik mappát kínált fel | a Project ablakban húzd át a clipet a helyére (a Unity a hivatkozásokat megtartja) |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.7` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.7).

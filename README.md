@@ -21,7 +21,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 4 | A hős: sprite sheet, Rigidbody 2D, collider | gépen ellenőrizve, képekkel |
 | | 5 | Animáció | gépen ellenőrizve, képekkel |
 | | 6 | Az első script: mozgás | gépen ellenőrizve, képekkel |
-| | 7 | Ugrás | készül |
+| | 7 | Ugrás | gépen ellenőrizve, képekkel |
 | | 8 | Tűzgolyó | készül |
 | | 9 | Kamera | készül |
 | | 10 | Az első játék: lezuhanás, újraindítás | készül |
