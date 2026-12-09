@@ -63,7 +63,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 6 | Az első script: mozgás | gépen ellenőrizve, képekkel |
 | | 7 | Ugrás | gépen ellenőrizve, képekkel |
 | | 8 | Tűzgolyó | gépen ellenőrizve, képekkel |
-| | 9 | Kamera | készül |
+| | 9 | Kamera | gépen ellenőrizve, képekkel |
 | | 10 | Az első játék: lezuhanás, újraindítás | készül |
 | II. Harc | 11–17 | Sebzés és élet, közelharc, ellenségek, HUD, hang, Tilemap | készül |
 | III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
@@ -3172,3 +3172,338 @@ A feladatok egy részében a `Player` példány mezőit írod át. A végén nyi
 | A Console-ban szürke sor: *Default GameObject BitMask: Player already registered* | a layer nevének beírása közben keletkezett; nem hiba | **Clear** |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.8` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.8).
+
+---
+
+# 9. fejezet: Kamera
+
+A fejezet végére a kamera követi a hőst: kis késéssel siklik utána, egy kicsit előre néz arra, amerre a hős fut, és megáll a pálya szélén. Kétszer építjük meg. Előbb saját scripttel, mert tíz sorból megérted, mit csinál egy követő kamera. Utána a Unity kameracsomagjával, a **Cinemachine**-nel, mert amit a tíz sor nem tud, azt ott már megírták.
+
+**Új fogalmak:** `LateUpdate` a kamerán, `Vector3.SmoothDamp`, `ref` paraméter, csomag (package) és Package Manager, Cinemachine, Cinemachine Brain, Cinemachine Camera, Position Composer, holtsáv (dead zone), csillapítás (damping), előretekintés (lookahead), Confiner 2D, a scriptek futási sorrendje (execution order).
+
+## 9.1 Mit várunk a kamerától?
+
+A 6. fejezet hatodik feladatában a kamerát a hős gyerekévé tetted. Követte, de mereven: minden ugrásnál az egész világ ugrott vele, és zuhanás közben a hős mozdulatlanul állt a kép közepén. A játék terve (GDD) ennél többet kér:
+
+| # | Elvárás | Hol oldjuk meg |
+|---|---|---|
+| 1 | a kamera követi a hőst | 9.2 |
+| 2 | nem rángat: simán, kis késéssel megy utána | 9.2, 9.5 |
+| 3 | apró mozdulatokra nem mozdul (holtsáv) | 9.5 |
+| 4 | előre néz: abba az irányba többet mutat, amerre a hős halad | 9.5 |
+| 5 | függőlegesen lustább, mint vízszintesen | 9.5 |
+| 6 | soha nem mutat a pályán kívüli területet | 9.7 |
+
+Az első kettőt a saját scriptünk is tudja. A többihez csomagot telepítünk.
+
+## 9.2 Saját követő kamera
+
+1. Az `Assets/_Project/Scripts` mappában hozz létre egy új scriptet (**Assets > Create > MonoBehaviour Script**), a neve legyen `CameraFollow`.
+2. Írd bele:
+
+```csharp
+using UnityEngine;
+
+public class CameraFollow : MonoBehaviour
+{
+    [Tooltip("Akit a kamera követ (a Player objektum).")]
+    [SerializeField] private Transform _target;
+
+    [Tooltip("Mennyivel legyen a kamera közepe a célpont pivotjához képest eltolva.")]
+    [SerializeField] private Vector2 _offset = new Vector2(0f, 2.5f);
+
+    [Tooltip("Körülbelül ennyi másodperc alatt éri utol a kamera a célpontot. 0: mereven követi.")]
+    [SerializeField] private float _smoothTime = 0.2f;
+
+    // A SmoothDamp ebben tartja nyilván a kamera pillanatnyi sebességét két hívás között.
+    private Vector3 _velocity;
+
+    // LateUpdate, nem Update: ekkorra a hős ebben a képkockában már a végleges helyén van.
+    private void LateUpdate()
+    {
+        Vector3 goal = new Vector3(
+            _target.position.x + _offset.x,
+            _target.position.y + _offset.y,
+            transform.position.z);
+
+        transform.position = Vector3.SmoothDamp(transform.position, goal, ref _velocity, _smoothTime);
+    }
+}
+```
+
+3. Jelöld ki a `MainCamera` objektumot. A **Debug Camera Pan (Script)** component a 2. fejezet óta ül rajta, a 6. óta kikapcsolva. Mostantól nem kell: a component fejlécének jobb szélén kattints a **⋮** gombra, és válaszd a **Remove Component** sort. A script fájlja a `Scripts` mappában marad.
+4. **Add Component**, a keresőbe: `Camera Follow`. A **Target** rekeszbe húzd be a Hierarchyből a `Player` objektumot. Az **Offset** legyen 0 és 2.5, a **Smooth Time** 0.2.
+5. Mentsd a jelenetet, és indítsd el a játékot.
+
+<p class="figure"><img class="shot" src="img/ch09-camerafollow.png" alt="A MainCamera az Inspectorban: Transform, Camera, Audio Listener, Universal Additional Camera Data, alul a Camera Follow script a Target, Offset és Smooth Time mezővel" width="300"></p>
+
+A kamera az indulás pillanatában a helyéről (0, 0) odasiklik a hőshöz, aztán megy vele jobbra, balra, és ugráskor is.
+
+**Miért `LateUpdate`?** Ugyanazért, amiért a 2. fejezet `ParallaxLayer` scriptjében: a Unity minden képkockában előbb az összes `Update` metódust futtatja le, és csak utána az összes `LateUpdate` metódust. A kamerának azt kell tudnia, hol van a hős **ebben** a képkockában. Ha `Update`-ben számolna, előfordulhatna, hogy a hős csak utána mozdul el, és a kamera egy képkockával mindig le lenne maradva. Ez a szemnek remegés.
+
+**Miért marad a Z?** A kamera a 2D világ előtt áll, Z = -10-en, és onnan néz a Z = 0 síkra. Ha a hős pozícióját egy az egyben átvenné, a Z is 0 lenne: a kamera belecsúszna a képbe, és semmit nem látnál. Ezért a cél X és Y értéke a hősé, a Z a kameráé.
+
+**Miért kell az eltolás?** A hős pivotja a talpánál van (4. fejezet). Eltolás nélkül a talpa kerülne a kép közepére, és a képernyő alsó felét a föld töltené ki. A 2.5 unitos eltolással a kamera közepe a hős feje fölött van, a hős a kép alsó harmadában áll, és többet látsz abból, ami fölötte és előtte van.
+
+**Mit csinál a `SmoothDamp`?** Négy dolgot kap: hol van most a kamera, hová szeretne eljutni, mekkora a pillanatnyi sebessége, és nagyjából mennyi idő alatt érjen oda. Visszaadja, hol legyen a kamera ebben a képkockában. Minél messzebb a cél, annál gyorsabban indul, és a cél közelében lelassít: ettől „sima”.
+
+**Mi az a `ref`?** A harmadik paraméter előtt ott a `ref` szó. Ez azt jelenti, hogy a metódus nem a `_velocity` értékének másolatát kapja meg, hanem magát a változót: ki is olvassa, és bele is ír. A `SmoothDamp` így jegyzi meg két képkocka között, mekkora sebességgel haladt a kamera. Ezért mező a `_velocity`, és nem a metóduson belüli változó: annak minden képkockában elveszne az értéke.
+
+**Próbáld ki most.** Állítsd a **Smooth Time** értékét 0-ra, aztán 1-re, és fuss néhány kört. A 0 a merev kamera (ilyen volt a gyerekként felfűzött kamera is), az 1 mellett a hős kifut a képből, mire a kamera utoléri. A végén legyen megint 0.2.
+
+<p class="figure"><img class="shot" src="img/ch09-follow-play.jpg" alt="Play mód a saját kamerával: a hős a pálya bal végén áll, a talaj bal széle a kép közepe táján ér véget, tőle balra csak a háttér látszik; az Inspectorban a MainCamera a Camera Follow scripttel" width="747"></p>
+
+① a pálya bal vége előtt csak a háttér látszik ② a hős a kép alsó harmadában ③ a **Camera Follow** component
+
+**Ami hiányzik.** Sétálj el a pálya bal végéig: a kamera a talaj széle elé is benéz, ahol nincs semmi. Nincs holtsáv, tehát minden apró lépésre megmozdul. Előre sem néz. Mindhármat meg lehetne írni, de sok sor lenne, és sok hibalehetőség. Van rá kész eszköz.
+
+## 9.3 Csomagok és a Package Manager
+
+A Unity szerkesztő nem egyetlen nagy program: a képességei **csomagokban** (package) érkeznek. Az Input System, a 2D fizika szerkesztőeszközei, az Universal Render Pipeline mind csomag, amelyet a projektsablon már telepített. Ami nincs benne a sablonban, azt a **Package Manager** ablakban adod hozzá.
+
+A **Cinemachine** a Unity saját kameracsomagja: követő kamerák, holtsáv, pályahatár, kameraváltások, rázkódás.
+
+1. **Window > Package Management > Package Manager.**
+2. A bal oldali listában kattints a **Unity Registry** sorra: ez a Unity hivatalos csomagtára.
+3. A keresőmezőbe írd be: `Cinemachine`.
+4. Jelöld ki a **Packages** alatt a **Cinemachine** sort, és jobbra fent kattints az **Install** gombra. A telepítéshez internetkapcsolat kell. Várd meg, amíg a szerkesztő végez.
+5. Zárd be az ablakot.
+
+<p class="figure"><img class="shot" src="img/ch09-package-manager.png" alt="A Package Manager ablak: a keresőben Cinemachine, a Packages alatt a Cinemachine 6.7.0 sor kijelölve, jobbra a csomag leírása és az Install gomb" width="520"></p>
+
+① keresés ② a csomag és a verziója ③ **Install**
+
+Két helyen látod, hogy sikerült. A **GameObject** menüben megjelent egy **Cinemachine** almenü. A projekt `Packages/manifest.json` fájljába pedig bekerült egy új sor:
+
+```
+"com.unity.cinemachine": "6.7.0",
+```
+
+Ez a fájl benne van a gitben. Aki a projektedet letölti, annak a Unity az első megnyitáskor magától telepíti ugyanezt a csomagot, ugyanebben a verzióban: a csomagot magát nem kell feltöltened.
+
+**Ha az interneten keresel:** a Cinemachine mostani változata (a csomag leírása *Cinemachine 3* néven említi) sok mindent átnevezett. Régebbi videókban és leírásokban *Virtual Camera* és *Framing Transposer* szerepel: ezeknek a mai neve **Cinemachine Camera** és **Position Composer**. Ha egy leírásban olyan gombot keresel, amely nálad nincs, valószínűleg a régi változatról szól.
+
+## 9.4 Cinemachine Camera és Cinemachine Brain
+
+A Cinemachine nem cseréli le a kamerát. A képet továbbra is a `MainCamera` rajzolja. Két új szereplő jön:
+
+| Szereplő | Hol van | Mit csinál |
+|---|---|---|
+| **Cinemachine Camera** | külön GameObjecten | nem rajzol semmit: **leírja**, hol álljon a kamera, mit kövessen, mekkorát lásson |
+| **Cinemachine Brain** | a `MainCamera` objektumon | minden képkockában megnézi, melyik Cinemachine Camera az élő, és odaviszi a `MainCamera` objektumot |
+
+Olyan ez, mint a forgatáson az operatőr és az utasításai: a `MainCamera` a gép, a Cinemachine Camera a papír, amelyen az áll, mit kell mutatnia. Egy jelenetben több ilyen „papír” is lehet (például egy a pályához, egy a főellenség terméhez), és a Brain simán átúsztatja a képet egyikből a másikba. Nekünk most egy kell.
+
+1. **Két dolog ne mozgassa a kamerát.** Jelöld ki a `MainCamera` objektumot, és a **Camera Follow (Script)** componentet vedd le róla ugyanúgy, ahogy az előbb a másikat: **⋮ > Remove Component**. A script fájlja megmarad.
+2. **GameObject > Cinemachine > Targeted Cameras > 2D Camera.** A Hierarchyben megjelenik egy `CinemachineCamera` nevű objektum. Nevezd át: `FollowCamera`.
+3. Kattints a `MainCamera` objektumra: az Inspector alján ott az új **Cinemachine Brain** component. Ezt a szerkesztő tette rá, neked nem kell semmit állítanod rajta.
+
+<p class="figure"><img class="shot" src="img/ch09-brain.png" alt="A MainCamera az Inspectorban: a Camera Follow helyén a Cinemachine Brain component, a Live Camera mezőben a FollowCamera" width="300"></p>
+
+4. Jelöld ki a `FollowCamera` objektumot. A **Cinemachine Camera** componentben nyisd le a **Lens** részt, és az **Orthographic Size** mezőbe írd be: 4.5. (Az új kamera ezt az értéket a Scene nézet pillanatnyi nagyításából veszi át, ezért szinte biztosan nem annyi, amennyi kell.)
+5. A **Tracking Target** rekeszbe húzd be a Hierarchyből a `Player` objektumot.
+6. Nézd meg a **Procedural Components** részt: a **Position Control** értéke *Position Composer*, a **Rotation Control** értéke *None*. Ezt a *2D Camera* menüpont állította be. A Position Composer külön componentként is megjelent a Cinemachine Camera alatt: a következő pontban ezt állítjuk be.
+7. Mentsd a jelenetet, és indítsd el a játékot: a kamera követi a hőst.
+
+**A kép méretét mostantól itt állítod.** A 2. fejezetben a `MainCamera` **Size** mezőjébe írtuk a 4.5-öt. Amíg a Brain dolgozik, a `MainCamera` helyét és a lencse adatait is ő írja felül az élő Cinemachine Camera alapján. Ha a `MainCamera` Transformját vagy méretét kézzel átírod, a következő képkockában visszaáll: a `FollowCamera` objektumon állítsd.
+
+## 9.5 Position Composer: holtsáv, csillapítás, előretekintés
+
+Jelöld ki a `FollowCamera` objektumot, és a **Cinemachine Position Composer** componentben állítsd be ezeket:
+
+| Mező | Érték | Mit jelent |
+|---|---|---|
+| **Screen Position** | 0 / 0 | hová kerüljön a képernyőn a követett pont; a 0 / 0 a kép közepe |
+| **Dead Zone** | pipa; **Size** 0.1 / 0.2 | holtsáv: a kép szélességének tizede, magasságának ötöde. Amíg a követett pont ezen a téglalapon belül marad, a kamera nem mozdul |
+| **Target Offset** | 0 / 2.5 / 0 | a követett pont nem a hős pivotja (a talpa), hanem a fölötte 2.5 unittal lévő pont. Ugyanaz az eltolás, mint a saját scriptben |
+| **Damping** | 0.5 / 1.5 / 1 | csillapítás: nagyjából ennyi másodperc alatt hozza be a kamera a lemaradását vízszintesen (X) és függőlegesen (Y). A függőleges a nagyobb: ugráskor a kamera lustán indul el |
+| **Lookahead** | pipa; **Time** 0.3, **Smoothing** 5, **Ignore Y** pipa | előretekintés: a kamera nem azt a pontot követi, ahol a hős van, hanem ahol 0.3 másodperc múlva lesz, ha így halad tovább |
+
+<p class="figure"><img class="shot" src="img/ch09-composer-inspector.png" alt="A Cinemachine Position Composer component: Dead Zone pipa, Size 0.1 és 0.2, Target Offset 0, 2.5, 0, Damping 0.5, 1.5, 1, Lookahead pipa, Time 0.3, Smoothing 5, Ignore Y pipa" width="300"></p>
+
+① holtsáv ② a követett pont eltolása ③ csillapítás ④ előretekintés
+
+**Honnan a 0.3?** A GDD szerint a kamera 2 unittal néz előre. A hős 7 unit/másodperccel fut: 7 × 0.3 = 2.1. A **Smoothing** azt tompítja, hogy irányváltáskor a kamera ne csapódjon át egyik oldalról a másikra. Az **Ignore Y** miatt csak vízszintesen néz előre: ugráskor nem szalad el felfelé.
+
+**Miért lustább függőlegesen?** A platformerben a hős folyton ugrál. Ha a kamera minden ugrást azonnal lekövetne, a talaj fel-le járna a képen, és ez fárasztó. A holtsáv a kis szökkenéseket teljesen lenyeli, a nagy ugrást a kamera késve és lágyan követi.
+
+Indítsd el a játékot úgy, hogy a `FollowCamera` van kijelölve, és kattints a Game nézetbe. Segédvonalakat látsz:
+
+<p class="figure"><img class="shot" src="img/ch09-composer-play.jpg" alt="Play mód: a Game nézetben vízszintes és függőleges segédvonalak határolják a kép közepén a holtsávot, a hős feje fölött sárga pont; az Inspectorban a Cinemachine Camera Lens, Tracking Target, Game View Guides és Position Control mezője" width="747"></p>
+
+① a holtsáv téglalapja ② a követett pont (a hős fölött, futás közben előtte) ③ **Orthographic Size** ④ **Tracking Target** ⑤ **Game View Guides** ⑥ **Position Control**
+
+A sárga pont az, amit a kamera valójában követ: a hős pivotja, plusz az eltolás, plusz az előretekintés. Futás közben a hős elé szalad, megálláskor visszahúzódik fölé. A vonalak a holtsávot rajzolják ki; a szerkesztő a holtsávon kívüli részt halványan befesti, ezért a téglalapon belül a kép sötétebbnek látszik. Mindez csak a szerkesztő segédrajza: a kész játékban nincs benne. A **Game View Guides** listában kapcsolhatod ki (*Disabled*); az *Interactive* állásban a vonalakat a Game nézetben egérrel is odébb lehet húzni.
+
+Ezek kiinduló értékek. A jó kamera érzés dolga: a fejezet végi feladatokban elrontjuk egyenként mindegyiket, hogy lásd, melyik szám mit csinál.
+
+<!-- pdf-page-break -->
+
+## 9.6 A háttér is jöjjön velünk
+
+A 2. fejezet háttérképei pontosan egy képernyőnyi magasak (9 unit), és akkor a kamera csak vízszintesen mozgott. Most függőlegesen is mozog. Amint feljebb kerül, mint ahol eddig állt, a háttér fölött kilátszik egy egyszínű sáv a kamera háttérszínéből.
+
+A megoldás: a háttérrétegek vízszintesen maradjanak le a kameráról (ez a parallaxis), függőlegesen viszont menjenek vele teljesen. Nyisd meg a `ParallaxLayer` scriptet, és a `LateUpdate` metódust írd át erre:
+
+```csharp
+    private void LateUpdate()
+    {
+        Vector3 cameraPosition = _cameraTransform.position;
+        float followed = cameraPosition.x * _followFactor;
+        float lag = cameraPosition.x - followed;
+
+        // Ha a lemaradás eléri egy kép szélességét, a réteg egy képnyit előreugrik.
+        // A minta ismétlődik, ezért az ugrás a Game nézetben nem látszik.
+        float wrap = Mathf.Round(lag / _tileWidth) * _tileWidth;
+
+        transform.position = new Vector3(
+            _startPosition.x + followed + wrap,
+            _startPosition.y + cameraPosition.y,
+            _startPosition.z);
+    }
+```
+
+Két változás van: a kamera pozícióját egyszer olvassuk ki egy `Vector3` változóba, és az új pozíció Y értékéhez hozzáadjuk a kamera magasságát.
+
+A `public class ParallaxLayer` sor **fölé** pedig írd be ezt:
+
+```csharp
+// A háttérnek a kamera UTÁN kell igazodnia. A kamerát a Cinemachine mozgatja,
+// szintén a LateUpdate-ben; ez a sor mondja meg, hogy a mi LateUpdate-ünk később fusson az övénél.
+[DefaultExecutionOrder(100)]
+public class ParallaxLayer : MonoBehaviour
+```
+
+**Mi ez a sor?** A 9.2. pontban azt mondtuk: a `LateUpdate` azért jó a kamerának, mert a hős addigra a helyén van. Most a háttér van ugyanebben a helyzetben a kamerával: a Cinemachine Brain is a `LateUpdate`-ben teszi a helyére a kamerát, a háttér is ott igazodik hozzá. Azt viszont a Unity nem ígéri meg, hogy két különböző script `LateUpdate` metódusa közül melyik fut előbb. Ha a háttér futna előbb, a kamera **előző** képkockabeli helyéhez igazodna, és a háttér finoman remegne. Minden scriptnek van egy sorszáma, alapértelmezés szerint 0: a kisebb sorszámú fut előbb. A `[DefaultExecutionOrder(100)]` azt mondja: ez a script a többiek után jöjjön. Ugyanezt a **Edit > Project Settings > Script Execution Order** oldalon is be lehet állítani; a kódba írva az az előnye, hogy a script magával viszi.
+
+Mentsd a fájlt, menj vissza a Unitybe, és várd meg a fordítást. Play: ugrás közben sem látszik sáv a háttér fölött.
+
+**Szerkesztés közben más a kép.** Ha a játék nem fut, a Game nézetben a háttér fölött továbbra is láthatsz egy sávot. A Cinemachine szerkesztés közben is a hősre állítja a kamerát, a `ParallaxLayer` viszont csak játék közben fut. Ez nem hiba: ami számít, az a Play mód képe.
+
+## 9.7 Pályahatár: Confiner 2D
+
+A kamera még mindig benéz a pálya vége elé. Rajzolunk a pálya köré egy láthatatlan téglalapot, és megmondjuk a Cinemachine-nek, hogy a kamera képe nem lóghat ki belőle.
+
+**A téglalap.**
+
+1. **GameObject > Create Empty**, a neve legyen `CameraBounds`. A **Position** legyen 21.5 / 1.5 / 0.
+2. **Add Component > Box Collider 2D.** Pipáld be az **Is Trigger** négyzetet, a **Size** legyen 63 / 12.
+3. Kattints a Scene fülre, és görgess kifelé, amíg az egész pályát látod: a zöld keret a talaj bal szélétől a jobb széléig ér.
+
+| | Honnan | Meddig | Méret | Közép |
+|---|---|---|---|---|
+| vízszintesen | a `Ground_A` bal széle: -10 | a `Ground_D` jobb széle: 53 | 63 | 21.5 |
+| függőlegesen | -4.5 | 7.5 | 12 | 1.5 |
+
+Az alsó határ azért -4.5, mert amikor a hős a legalsó talajon áll, a kamera közepe 0 magasan van, és a 9 unit magas kép alja éppen -4.5-nél: ennél lejjebb soha nem kell látnunk. A felső határ bőven a legmagasabb platform fölött van. A saját pályádon mások lesznek a számok; a keretet az **Edit Collider** gombbal a Scene nézetben egérrel is igazíthatod.
+
+<p class="figure"><img class="shot" src="img/ch09-bounds-scene.jpg" alt="A Scene nézetben az egész pálya, körülötte zöld téglalap; az Inspectorban a CameraBounds objektum: Layer CameraBounds, Box Collider 2D Is Trigger pipával, Size 63 és 12" width="747"></p>
+
+① a zöld keret a collider ② saját layer (lásd lent) ③ **Is Trigger** ④ **Size** ⑤ a `CameraBounds` a Hierarchyben
+
+**A csapda.** Indítsd el a játékot, és lőj egyet (**K**). A tűzgolyó a hős kezében lobban el. Miért? A `CameraBounds` trigger, tehát a hőst nem állítja meg, a tűzgolyó viszont éppen azt figyeli, mihez ér hozzá (`OnTriggerEnter2D`), és ez a téglalap az egész pályát kitölti: a tűzgolyó már a belsejében születik meg. Az egyik „eltalálja” a másikat.
+
+Az eszközt a 8. fejezetből ismered: saját layer, és a Layer Collision Matrix.
+
+4. Jelöld ki a `CameraBounds` objektumot. Az Inspector tetején a **Layer** listában válaszd az **Add Layer…** sort, és a **User Layer 8** mezőbe írd be: `CameraBounds`.
+5. Jelöld ki újra a `CameraBounds` objektumot, és a **Layer** listában válaszd a `CameraBounds` sort.
+6. **Edit > Project Settings > Physics 2D > Layer Collision Matrix.** A `CameraBounds` oszlopában vedd ki **mind a kilenc** pipát. Zárd be az ablakot.
+
+<p class="figure"><img class="shot" src="img/ch09-bounds-matrix.png" alt="A Layer Collision Matrix: a bal szélső CameraBounds oszlop mind a kilenc négyzete üres" width="400"></p>
+
+① a `CameraBounds` layer semmivel nem ütközik
+
+Play, lövés: a tűzgolyó megint elrepül. A téglalap a fizika számára mostantól nem létezik. A Cinemachine-t ez nem zavarja: ő nem ütközést figyel, csak a collider **alakját** olvassa ki.
+
+**A Confiner.**
+
+7. Jelöld ki a `FollowCamera` objektumot. A **Cinemachine Camera** componentben az **Add Extension** listából válaszd a **CinemachineConfiner2D** sort.
+8. Az Inspector alján megjelent a **Cinemachine Confiner 2D** component, benne egy figyelmeztetés: *Bounding Shape 2D must be a PolygonCollider2D, BoxCollider2D, or CompositeCollider2D.* A **Bounding Shape 2D** rekeszbe húzd be a Hierarchyből a `CameraBounds` objektumot: a figyelmeztetés eltűnik.
+9. A **Damping** (0.5) és a **Slowing Distance** (5) maradjon: ezek azt állítják, milyen lágyan fékezzen a kamera a határhoz érve.
+10. Mentsd a jelenetet, és indítsd el a játékot.
+
+<p class="figure"><img class="shot" src="img/ch09-confiner-inspector.png" alt="A Cinemachine Confiner 2D component: Bounding Shape 2D mezőben a CameraBounds Box Collider 2D, Damping 0.5, Slowing Distance 5, Oversize Window, Invalidate Bounding Shape Cache gomb" width="300"></p>
+
+<p class="figure"><img class="shot" src="img/ch09-confiner-play.jpg" alt="Play mód a pálya bal szélén: a talaj bal vége pontosan a kép szélénél van, a hős a kép bal felén áll, a sárga követett pont a holtsávon kívül, balra van" width="747"></p>
+
+① a talaj széle a kép szélén: a kamera nem megy tovább balra ② a követett pont kívül került a holtsávon, a kamera mégsem mozdul ③ a holtsáv ④ a `FollowCamera` van kijelölve, ezért látszanak a segédvonalak
+
+A hős most már nem a kép közepén indul: a kamera szeretne balra menni, de a határ nem engedi. Fuss el jobbra: a kamera elindul, amint a hős a kép közepéhez ér. Ha leesel egy szakadékba, a kamera nem megy utánad: a határ alja megállítja, a hős pedig kizuhan a képből. Hogy ilyenkor mi történjen, az a következő fejezet dolga.
+
+**Ha később átalakítod a pályát,** a `CameraBounds` méretét is igazítsd hozzá. Ha a kamera ezután is a régi határnál állna meg, a Confiner componentben kattints az **Invalidate Bounding Shape Cache** gombra: a Confiner megjegyzi a collider alakját, ezzel a gombbal olvastatod be újra.
+
+## 9.8 Összefoglalás, mentés
+
+| Objektum | Component | Szerep |
+|---|---|---|
+| `MainCamera` | Camera, **Cinemachine Brain** | ő rajzolja a képet; a helyét a Brain írja |
+| `FollowCamera` | **Cinemachine Camera**, **Position Composer**, **Confiner 2D** | leírja, mit kövessen a kamera, hogyan, és meddig mehet |
+| `CameraBounds` | Box Collider 2D (trigger), `CameraBounds` layer | a pálya határa a kamerának |
+| a hat háttérréteg | `ParallaxLayer` | vízszintesen lemarad a kameráról, függőlegesen vele megy |
+
+**Saját script vagy Cinemachine?** A saját script tíz sor, minden sorát érted, és egy egyképernyős játékhoz vagy egy hétvégi game jamhez elég. A Cinemachine-t a stúdiókban is használják: amit ebben a fejezetben kattintgatással beállítottál, azt kézzel megírni és kijavítgatni napok munkája lenne. A kettő nem zárja ki egymást: aki megírta a sajátját, az érti, mit állít a csúszkákkal.
+
+A `Scripts` mappában most két script van, amelyet semmi nem használ: a `DebugCameraPan` és a `CameraFollow`. Egyelőre maradjanak; a 10. fejezet végén rendet rakunk a projektben.
+
+Mentsd a jelenetet (**Ctrl+S**), és commitolj:
+
+```
+git add .
+git commit -m "Chapter 9: follow camera with own script, then Cinemachine with dead zone, lookahead and level bounds"
+git push
+```
+
+A változások között ott lesz a `Packages/manifest.json` és a `Packages/packages-lock.json` is: ezek rögzítik, hogy a projekt a Cinemachine csomagot használja.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Csillapítás.** A Position Composer **Damping** X értéke legyen 0, aztán 3. Melyik a merev kamera? Melyiknél fut ki a hős a képből? Ezután az Y legyen 0, és ugorj néhányat: érted már, miért lustább a kamera függőlegesen?
+2. **Holtsáv.** A **Dead Zone Size** legyen 0.5 / 0.5. Lépkedj jobbra-balra a kép közepén: mikor mozdul meg a kamera? Mi a baja a nagy holtsávnak, amikor az ellenség a kép széle felől jön?
+3. **Előretekintés.** Kapcsold ki a **Lookahead** pipát, és fuss. Aztán kapcsold vissza, a **Time** legyen 1. Váltogasd gyorsan az irányt. Mi zavaró? Mit javít rajta, ha a **Smoothing** értékét 20-ra emeled?
+4. **Segédvonalak.** A `FollowCamera` **Game View Guides** értéke legyen *Disabled*. Mi tűnt el a Game nézetből? Változott-e közben a kamera viselkedése?
+5. **Túl kicsi határ.** A `CameraBounds` collider **Size** X értéke legyen 20. Fuss jobbra. Mi történik a kamerával, és mi a hőssel?
+6. **Megint a csapda.** Tedd vissza a `CameraBounds` objektumot a `Default` layerre, és lőj. Magyarázd el a padtársadnak, miért lobban el a tűzgolyó, és miért nem a hősbe ütközik bele.
+7. **Nagyítás.** A `FollowCamera` **Lens > Orthographic Size** értéke legyen 3, aztán 7. Melyiknél látsz többet a pályából? A 7-es értéknél a kép 14 unit magas, a határ csak 12: mit csinál ilyenkor a kamera?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A Package Managerben a Cinemachine telepítve van, a `Packages/manifest.json` fájlban ott a sora. |
+| ☐ | A `MainCamera` objektumon van Cinemachine Brain, és nincs rajta se `DebugCameraPan`, se `CameraFollow`. |
+| ☐ | A `FollowCamera` **Tracking Target** rekeszében a `Player` áll, a **Lens > Orthographic Size** 4.5. |
+| ☐ | A kamera követi a hőst, futás közben kicsit előre néz, megálláskor visszaáll. |
+| ☐ | Kis szökkenésre a kamera nem mozdul, nagy ugrást késve és lágyan követ. |
+| ☐ | Játék közben a háttér fölött és alatt nem látszik egyszínű sáv. |
+| ☐ | A pálya bal és jobb szélén a kamera megáll: a talaj vége előtt nem látszik üres terület. |
+| ☐ | A `CameraBounds` a saját layerén van, és a Layer Collision Matrixban az oszlopa üres. |
+| ☐ | A tűzgolyó ugyanúgy repül és talál, mint a 8. fejezet végén. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | El tudod mondani, mi a dolga a Cinemachine Brainnek és mi a Cinemachine Camerának. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| `UnassignedReferenceException` a `CameraFollow` scriptben | üres a **Target** rekesz | húzd be a `Player` objektumot |
+| A saját scripttel a kép eltűnik, csak a háttérszín látszik | a cél Z értéke a hősé lett | a `goal` harmadik értéke `transform.position.z` legyen |
+| A **GameObject** menüben nincs **Cinemachine** | a csomag nincs telepítve | 9.3. pont |
+| A Position Composerben sárga figyelmeztetés: *A Tracking Target is required in the CinemachineCamera.* | üres a **Tracking Target** rekesz | `FollowCamera`: húzd be a `Player` objektumot |
+| A kamera áll, nem követi a hőst | üres a **Tracking Target**, vagy a `FollowCamera` objektum ki van kapcsolva | nézd meg mindkettőt |
+| A hős óriási, vagy apró a képen | a **Lens > Orthographic Size** nem 4.5 | `FollowCamera`, Cinemachine Camera, Lens |
+| A `MainCamera` pozíciója nem írható át, mindig visszaugrik | a Cinemachine Brain írja | a `FollowCamera` beállításain változtass |
+| A kamera rángat vagy furcsán siklik | a `MainCamera` objektumon rajta maradt a `CameraFollow` vagy a bekapcsolt `DebugCameraPan` | vedd le: **⋮ > Remove Component** |
+| Játék közben egyszínű sáv a háttér fölött | a `ParallaxLayer` a régi: nem adja hozzá a kamera magasságát | 9.6. pont |
+| Ugyanez, de csak akkor, ha a játék nem fut | így működik: a `ParallaxLayer` csak Play módban fut | nincs teendő |
+| A háttér futás közben finoman remeg | hiányzik a `[DefaultExecutionOrder(100)]` sor | 9.6. pont |
+| A tűzgolyó a hős kezében lobban el | a `CameraBounds` a `Default` layeren maradt, vagy az oszlopában maradt pipa | 9.7. pont, 4–6. lépés |
+| A kamera nem áll meg a pálya szélén | üres a **Bounding Shape 2D** rekesz, vagy a collider nagyobb a pályánál | 9.7. pont |
+| A kamera a pálya közepén megáll, a hős kifut a képből | a `CameraBounds` kisebb a pályánál | igazítsd a **Size** és a **Position** értékét |
+| A Game nézetben vonalak és egy sárga pont látszik | a Cinemachine segédrajza, mert a `FollowCamera` van kijelölve | jelölj ki mást, vagy **Game View Guides**: *Disabled* |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.9` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.9).

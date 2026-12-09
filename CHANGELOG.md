@@ -14,6 +14,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ### Hozzáadva
 
+- 9. fejezet: kamera. Saját követő kamera (`LateUpdate`, `Vector3.SmoothDamp`, `ref`), csomagok és a Package Manager, a Cinemachine telepítése, Cinemachine Brain és Cinemachine Camera, Position Composer (holtsáv, csillapítás, előretekintés), a háttér függőleges követése és a scriptek futási sorrendje, pályahatár Confiner 2D-vel és saját layerrel; tíz képernyőképpel.
 - 8. fejezet: tűzgolyó. Saját `Cast` akció az Input Actions Editorban, `Player` és `PlayerAttack` layer a Layer Collision Matrixszal, Kinematic test és trigger collider, `OnTriggerEnter2D`, `Instantiate` és `Destroy`, két részecskerendszer (csóva és lobbanás), szétlőhető láda saját taggel, `PlayerCaster` script cooldownnal; hat képernyőképpel.
 - 7. fejezet: ugrás. A *Jump* akció mint esemény, Gravity Scale és az ugrás magassága, talajérzékelés (`Physics2D.OverlapBox`, `LayerMask`, gizmo), `Player_Jump` és `Player_Fall` clip Any State átmenetekkel, coyote time, jump buffer, változó magasságú ugrás, `[Header]` és `[Tooltip]`; hat képernyőképpel.
 - 6. fejezet: az első script, mozgás. A `PlayerMovement` négy lépésben (sebesség a Rigidbody 2D-n, irány a nyers bemenetből, `flipX`, az Animator `Speed` paramétere), az `Update` és a `FixedUpdate` munkamegosztása, a falra tapadó hős és a súrlódásmentes Physics Material 2D, a prefab frissítése; három képernyőképpel.

@@ -23,7 +23,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 6 | Az első script: mozgás | gépen ellenőrizve, képekkel |
 | | 7 | Ugrás | gépen ellenőrizve, képekkel |
 | | 8 | Tűzgolyó | gépen ellenőrizve, képekkel |
-| | 9 | Kamera | készül |
+| | 9 | Kamera | gépen ellenőrizve, képekkel |
 | | 10 | Az első játék: lezuhanás, újraindítás | készül |
 | II. Harc | 11–17 | Sebzés és élet, közelharc, ellenségek, HUD, hang, Tilemap | készül |
 | III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
