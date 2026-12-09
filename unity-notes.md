@@ -60,7 +60,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 3 | Platformok és prefabok | gépen ellenőrizve, képekkel |
 | | 4 | A hős: sprite sheet, Rigidbody 2D, collider | gépen ellenőrizve, képekkel |
 | | 5 | Animáció | gépen ellenőrizve, képekkel |
-| | 6 | Az első script: mozgás | készül |
+| | 6 | Az első script: mozgás | gépen ellenőrizve, képekkel |
 | | 7 | Ugrás | készül |
 | | 8 | Tűzgolyó | készül |
 | | 9 | Kamera | készül |
@@ -1809,3 +1809,307 @@ git push
 | Az új pályára tett `Player` nem animál | az Animator csak a régi példányon van, a prefabban nincs | 5.6. pont: Overrides > **Apply All** |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.5` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.5).
+
+---
+
+# 6. fejezet: Az első script: mozgás
+
+A fejezet végére a varázslót te irányítod: a billentyűzetre (vagy a gamepadre) jobbra és balra fut, arra néz, amerre megy, és magától vált az állás és a futás animációja között. Ugrani még nem tud (7. fejezet), és a kamera sem megy utána (9. fejezet).
+
+**Új fogalmak:** `linearVelocity`, az `Update` és a `FixedUpdate` munkamegosztása, akció olvasása (`ReadValue`), `flipX`, `Animator.SetFloat`, súrlódás (friction).
+
+## 6.1 Mit kell tudnia a scriptnek?
+
+A hősön eddig négy component dolgozott, mindegyik a maga dolgát tette, és egyik sem tudott a másikról. A mozgáshoz kell valaki, aki összeköti őket. Ez lesz a `PlayerMovement` script, és négy dolga van:
+
+| # | Mit csinál | Kivel beszél |
+|---|---|---|
+| 1 | megkérdezi, merre akar menni a játékos | az Input System *Move* akciója |
+| 2 | beállítja a hős vízszintes sebességét | Rigidbody 2D |
+| 3 | arra fordítja a hőst, amerre megy | Sprite Renderer |
+| 4 | megmondja az animációnak, milyen gyorsan megy a hős | Animator |
+
+A scriptet négy lépésben írjuk meg, és minden lépés után kipróbáljuk. Így ha valami nem megy, tudod, melyik három sorban keresd a hibát.
+
+**Előkészület: a kamera álljon.** A 2. fejezetben a `MainCamera` objektumra tettünk egy `DebugCameraPan` scriptet, amely ugyanarra a *Move* akcióra figyel, amelyre most a hős fog. Ha bekapcsolva marad, a gombokra a kamera is elindul. Jelöld ki a `MainCamera` objektumot, görgess az Inspector aljára, és a **Debug Camera Pan (Script)** component neve előtt vedd ki a pipát. A component a kamerán marad, csak nem fut; ha körül akarsz nézni a pályán, bármikor visszakapcsolhatod. A kamera a 9. fejezetig egy helyben áll: a hős ki tud sétálni a képből. Ez most nem hiba.
+
+## 6.2 Az első változat: csak menjen
+
+1. A Project ablakban nyisd meg az `Assets/_Project/Scripts` mappát. Jobb gomb, **Create > MonoBehaviour Script**, a neve `PlayerMovement`.
+2. Nyisd meg, és írd át erre:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerMovement : MonoBehaviour
+{
+    [SerializeField] private float _moveSpeed = 7f;
+
+    private Rigidbody2D _rigidbody;
+    private InputAction _moveAction;
+    private float _moveInput;
+
+    private void Awake()
+    {
+        _rigidbody = GetComponent<Rigidbody2D>();
+        _moveAction = InputSystem.actions.FindAction("Move");
+    }
+
+    private void Update()
+    {
+        _moveInput = _moveAction.ReadValue<Vector2>().x;
+    }
+
+    private void FixedUpdate()
+    {
+        _rigidbody.linearVelocityX = _moveInput * _moveSpeed;
+    }
+}
+```
+
+3. Mentsd el, válts a Unityre, és húzd a scriptet a Hierarchyben a `Player` objektumra. (Vagy: jelöld ki a `Player` objektumot, **Add Component**, és írd be: `PlayerMovement`; a listában *Player Movement* néven jelenik meg.)
+4. Play, majd kattints egyszer a Game nézetbe. Az **A** és a **D** billentyűre (vagy a nyilakra) a hős csúszik balra és jobbra. Még nem fordul meg, és a lába sem mozog, de megy.
+
+Három mező, három metódus. Nézzük végig.
+
+**`Awake`: mindent egyszer keresünk meg.** A `GetComponent<Rigidbody2D>()` megkeresi **ugyanezen a GameObjecten** a Rigidbody 2D componentet, és eltesszük egy mezőbe. A *Move* akciót ugyanígy: név szerint megkeressük, és eltesszük. A keresés lassú, a mező olvasása gyors, ezért keresni az `Awake`-ben szokás, nem képkockánként.
+
+**`Update`: a bemenetet olvassuk.** A *Move* akció értéke egy `Vector2`. Nekünk csak az `x` kell belőle: balra -1, jobbra +1, ha semmit nem nyomsz, 0. Ezt eltesszük a `_moveInput` mezőbe. Az `Update` minden képkockában lefut, így a játékos szándékáról mindig friss a tudásunk.
+
+**`FixedUpdate`: a fizikát mozgatjuk.** Itt adjuk át a szándékot a Rigidbody 2D-nek: a vízszintes sebessége legyen az irány szorozva a `_moveSpeed` értékével. A `FixedUpdate` a fizika ütemére fut, másodpercenként ötvenszer, közvetlenül a fizika lépése előtt. Ez a 0. fejezetben megígért szabály: **a bemenetet az `Update`-ben olvassuk, a fizikát a `FixedUpdate`-ben mozgatjuk.** A kettő között a `_moveInput` mező viszi át az üzenetet.
+
+**Miért `linearVelocityX`, és nem az egész sebesség?** A `linearVelocity` a test sebessége: egy `Vector2`, unit/másodpercben. Nekünk ebből csak a vízszintes rész a dolgunk. A függőleges részt a gravitáció intézi (a 7. fejezettől az ugrás is), ahhoz itt nem nyúlunk. Ezért csak az X-et írjuk. Régebbi anyagokban ugyanezt így látod: `rb.velocity = new Vector2(x, rb.velocity.y);`. A `velocity` nevet a Unity 6 `linearVelocity`-re cserélte.
+
+**Hol a `Time.deltaTime`?** A `DebugCameraPan` scriptben volt, itt nincs. Ott **elmozdulást** számoltunk: mennyit lépjen a kamera ebben az egy képkockában, ehhez a sebességet meg kellett szorozni az eltelt idővel. Itt **sebességet** adunk meg, unit/másodpercben, és a szorzást a fizika maga végzi el minden lépésben. Ha itt is szoroznál, a hős ötvenszer lassabb lenne.
+
+**Miért nem a Transformot toljuk, mint a kameránál?** Mert a hősön Rigidbody 2D van, és az ő helyéről a fizika dönt. Ha a Transformot közvetlenül írod át, a fizika háta mögött teleportálod a testet: belekerül a falba, a fizika kilöki, te újra beletolod. A szabály: **amin Rigidbody 2D van, azt a Rigidbody 2D-n keresztül mozgatjuk.** (A „Próbáld ki” 2. feladatában megnézheted, mi történik, ha nem.)
+
+**Miért 7?** A játék terve (GDD) szerint a hős futási sebessége 7 unit/másodperc. A kamera 16 unit széles képet lát, a hős tehát bő két másodperc alatt fut át a képernyőn. A `[SerializeField]` miatt az érték az Inspectorban is átírható: a jó sebességet nem kitalálni kell, hanem kipróbálni.
+
+## 6.3 Átlósan lassabb?
+
+Play módban tartsd lenyomva a **D** billentyűt, és nyomd le mellé a **W**-t is. A hős lelassul. A *Move* akció ugyanis négy irányt ismer (ez egy általános készlet, felülnézetes játékhoz is jó), és ha két irányt nyomsz egyszerre, az átlós vektort egységnyi hosszúra vágja: az `x` ilyenkor nem 1, hanem kb. 0,71.
+
+Ha kíváncsi vagy rá, írasd ki: tedd az `Update` végére ideiglenesen a `Debug.Log(_moveInput);` sort, és nézd a Console-t. Amikor megvagy, töröld ki. Ezt a fogást jegyezd meg: ha nem érted, mit csinál a kódod, **írasd ki, amit lát.**
+
+Egy oldalnézetes játékban a hős vagy megy, vagy áll. Ezért a nyers értékből csak az irányt tartjuk meg. Az `Update` új tartalma:
+
+```csharp
+    private void Update()
+    {
+        float x = _moveAction.ReadValue<Vector2>().x;
+
+        if (Mathf.Abs(x) < 0.2f)
+        {
+            _moveInput = 0f;
+        }
+        else
+        {
+            _moveInput = Mathf.Sign(x);
+        }
+    }
+```
+
+A `Mathf.Abs` az abszolút érték, a `Mathf.Sign` az előjel: pozitív számra 1, negatívra -1. Ha az érték a nullához közel van (0,2 alatt), állunk; különben teljes sebességgel megyünk arra, amerre az előjel mutat. A 0,2-es küszöb a gamepad miatt kell: a kar a középállásban sem mindig pontosan nullát ad.
+
+## 6.4 Merre néz a hős?
+
+A Sprite Rendereren van egy **Flip** jelölőpár; az X a képet a függőleges tengelye körül tükrözi. A 4. fejezetben ezért tettük a pivotot a test közepére: tükrözéskor a varázsló a kapszulában marad. Most a script kapcsolja a jelölőt.
+
+Egy új mező és egy új sor az `Awake`-be:
+
+```csharp
+    private SpriteRenderer _spriteRenderer;
+```
+
+```csharp
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+```
+
+Az `Update` végére pedig:
+
+```csharp
+        if (_moveInput > 0f)
+        {
+            _spriteRenderer.flipX = false;
+        }
+        else if (_moveInput < 0f)
+        {
+            _spriteRenderer.flipX = true;
+        }
+```
+
+Próbáld ki: a hős arra fordul, amerre megy, és megálláskor úgy marad.
+
+**Miért nem elég egy sor?** Rövidebb lenne így: `_spriteRenderer.flipX = _moveInput < 0f;`. Csakhogy ez megálláskor is lefut, a 0 pedig nem kisebb, mint 0: a balra futó hős megálláskor mindig visszafordulna jobbra. Ha a játékos nem nyom semmit, a hős maradjon úgy, ahogy volt; ezért van két ág, és a nullára egyik sem vonatkozik.
+
+## 6.5 Az animáció bekötése
+
+Az 5. fejezet végén te voltál a script: kézzel írtad a `Speed` paramétert az Animator ablakban. Most a script veszi át.
+
+Új mező, új sor az `Awake`-be:
+
+```csharp
+    private Animator _animator;
+```
+
+```csharp
+        _animator = GetComponent<Animator>();
+```
+
+És egyetlen sor az `Update` végére:
+
+```csharp
+        _animator.SetFloat("Speed", Mathf.Abs(_rigidbody.linearVelocityX));
+```
+
+Play: a hős elindulva fut, megállva lélegzik. Közben nézd az **Animator** ablakot: a `Speed` értéke magától ugrik 0 és 7 között, a kék sáv pedig hol az egyik, hol a másik dobozban fut.
+
+- A `SetFloat` első paramétere a paraméter **neve**, pontosan úgy, ahogy az Animator ablakban áll: nagy S-sel. Ha elírod (`speed`), a program lefordul, a hős megy, csak éppen nem fut, a Console pedig képkockánként egy sárga figyelmeztetést kap: *Parameter 'speed' does not exist.*
+- Az abszolút érték azért kell, mert balra a sebesség negatív, az átmenet feltétele viszont azt kérdezi, nagyobb-e 0.1-nél.
+- **Miért a tényleges sebességet adjuk át, és nem a `_moveInput` értékét?** Mert a kettő nem mindig ugyanaz. Ha a hős falnak megy, a játékos nyomja a gombot, a test mégis áll. A futó animáció ilyenkor hazudna; a tényleges sebességgel a hős a fal előtt megáll és lélegzik.
+
+## 6.6 A falra tapadó hős
+
+Indulj el jobbra, és a **D** billentyűt nyomva tartva lépj le a talaj széléről. A hős nem esik be a szakadékba: a szemközti falnak megy, megáll a levegőben, a falra tapadva, és ott marad, amíg a gombot nyomod. Ha elengeded, leesik.
+
+<p class="figure"><img class="shot" src="img/ch06-wall-stick.jpg" alt="Game nézet Play módban: a varázsló a szakadék túlsó falára tapadva lóg; az Inspectorban Position 6.645, -3.196" width="747"></p>
+
+① a hős a szakadék fölött lóg, a túlsó talajdarab oldalának feszülve · ② az Y értéke -3.2 körül áll (a talajon -2.495 volt): alig csúszott lejjebb, és nem esik tovább
+
+Ez nem a scripted hibája, hanem a fizikáé, pontosabban a **súrlódásé (friction)**. Amíg a gombot nyomod, a script másodpercenként ötvenszer nekitolja a hőst a falnak. Két egymásnak nyomott felület között súrlódás ébred, és ha elég erősen nyomod, a súrlódás megtartja a testet. Ugyanez történik, amikor a tenyereddel a falhoz szorítasz egy könyvet.
+
+A megoldást a 3. fejezetből ismered: a felület tulajdonságait a **Physics Material 2D** írja le.
+
+1. Az `Assets/_Project/Physics` mappában jobb gomb: **Create > 2D > Physics Material 2D**, a neve `NoFriction`.
+2. Jelöld ki, és az Inspectorban a **Friction** legyen `0`. A **Bounciness** marad 0.
+3. Jelöld ki a `Player` objektumot, és a **Capsule Collider 2D** **Material** rekeszébe húzd be a `NoFriction` assetet. (Vagy kattints a rekesz jobb szélén a kis körre, és válaszd ki a listából.)
+
+Próbáld ki újra: a hős most lecsúszik a fal mentén, és kiesik a pálya alján. (A szakadéknak nincs alja, semmi nem állítja meg. Állítsd le a játékot; a 10. fejezetben a lezuhanásnak következménye is lesz.)
+
+<p class="figure"><img class="shot" src="img/ch06-player-movement.jpg" alt="A Unity szerkesztő Play módban: a varázsló balra néz; az Inspectorban a Capsule Collider 2D anyaga NoFriction, alul a Player Movement component" width="747"></p>
+
+① a hős megállt, és arra néz, amerre utoljára ment · ② a **Capsule Collider 2D** **Material** rekeszében a `NoFriction` · ③ a **Player Movement (Script)** component; a **Move Speed** a `_moveSpeed` mező, amelyet a `[SerializeField]` tett láthatóvá
+
+**Nem fog így a talajon is csúszni, mint a jégen?** Nem. A hőst nem a súrlódás állítja meg, hanem a script: ha elengeded a gombot, a `_moveInput` értéke 0, és a következő fizikai lépésben a vízszintes sebesség is 0 lesz. A súrlódásra a mozgáshoz nincs szükségünk, ezért kapcsolhattuk ki.
+
+## 6.7 A teljes script, a prefab és a commit
+
+A script most így néz ki:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerMovement : MonoBehaviour
+{
+    [SerializeField] private float _moveSpeed = 7f;
+
+    private Rigidbody2D _rigidbody;
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
+    private InputAction _moveAction;
+    private float _moveInput;
+
+    private void Awake()
+    {
+        _rigidbody = GetComponent<Rigidbody2D>();
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
+        _moveAction = InputSystem.actions.FindAction("Move");
+    }
+
+    private void Update()
+    {
+        float x = _moveAction.ReadValue<Vector2>().x;
+
+        if (Mathf.Abs(x) < 0.2f)
+        {
+            _moveInput = 0f;
+        }
+        else
+        {
+            _moveInput = Mathf.Sign(x);
+        }
+
+        if (_moveInput > 0f)
+        {
+            _spriteRenderer.flipX = false;
+        }
+        else if (_moveInput < 0f)
+        {
+            _spriteRenderer.flipX = true;
+        }
+
+        _animator.SetFloat("Speed", Mathf.Abs(_rigidbody.linearVelocityX));
+    }
+
+    private void FixedUpdate()
+    {
+        _rigidbody.linearVelocityX = _moveInput * _moveSpeed;
+    }
+}
+```
+
+A mintaprojektben ugyanez a script magyarázó megjegyzésekkel szerepel.
+
+**A prefab.** A script és a súrlódásmentes anyag egyelőre csak a jelenetben álló példányon van meg.
+
+1. Jelöld ki a `Player` objektumot, és nyisd le az **Overrides** listát. Két sornak kell benne lennie: a **Capsule Collider 2D** (a Material miatt) és a **Player Movement** (új component).
+2. Ha csak ez a kettő van ott, kattints az **Apply All** gombra.
+
+<p class="figure"><img class="shot" src="img/ch06-overrides.png" alt="Az Inspector teteje a lenyitott Overrides listával: Player, alatta Capsule Collider 2D és Player Movement (Script) zöld pluszjellel, Revert All és Apply All gomb" width="300"></p>
+
+A **Player Movement (Script)** ikonján a zöld plusz azt jelzi, hogy a component új: a prefabban még nincs meg.
+
+Mentsd a scene-t, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 6: player movement with the Input System, facing and run animation"
+git push
+```
+
+## Próbáld ki
+
+1. **Hangolás menet közben.** Play módban írd át a `Player` Inspectorában a **Move Speed** értékét 3-ra, majd 12-re, és fuss egyet mindkettővel. Mi történik az értékkel, amikor leállítod a játékot? Hol kell átírnod, ha meg akarod tartani?
+2. **A fizika háta mögött.** Cseréld ki a `FixedUpdate` egyetlen sorát erre: `transform.Translate(_moveInput * _moveSpeed * Time.fixedDeltaTime, 0f, 0f);`. Kell hozzá egy fal: Play módban húzd be a Project ablakból a `PlatformStone` prefabot a Scene nézetbe, a hős elé a talajra (ami Play módban kerül a jelenetbe, az a leállításkor eltűnik). Menj neki. Mit csinál a hős? És az animáció? (Segítség: mit mutat most a `linearVelocityX`?) Állítsd vissza.
+3. **A lassított zuhanás.** Cseréld ki a `FixedUpdate` sorát erre: `_rigidbody.linearVelocity = new Vector2(_moveInput * _moveSpeed, 0f);`. Indítsd el a játékot, és figyeld, hogyan esik le a hős a kezdőhelyéről. Miért? Állítsd vissza.
+4. **Sprint.** Az akciók között van egy *Sprint* nevű is (bal Shift). Vedd fel a *Move* mintájára (`_sprintAction`), és a `FixedUpdate`-ben, ha a `_sprintAction.IsPressed()` igaz, a sebesség legyen másfélszeres. Az `IsPressed` gombhoz való: igaz, amíg a gomb le van nyomva.
+5. **Ki ír a paraméterbe?** Play módban tegyél a hős elé egy falat, ahogy a 2. feladatban, állj neki, és tartsd nyomva a gombot. Mit mutat az Animator ablakban a `Speed`? Írd át kézzel 5-re. Mi történik, és miért?
+6. **A legegyszerűbb kamera.** Állítsd le a játékot, és a Hierarchyben húzd a `MainCamera` objektumot a `Player` objektumra, hogy a gyereke legyen. Play. Mi lett jobb? Mi zavaró benne, főleg zuhanás közben? Állítsd vissza (**Ctrl+Z**, vagy húzd vissza a kamerát a Hierarchy üres részére, és a Position legyen megint 0, 0, -10): a 9. fejezetben rendes kamerát kap a hős.
+
+## Ellenőrizd
+
+| | |
+|---|---|
+| ☐ | A `PlayerMovement` script az `Assets/_Project/Scripts` mappában van, és a `Player` objektumon (a prefabban is) rajta van. |
+| ☐ | A hős az A/D billentyűre és a nyilakra is megy, és egyformán gyors akkor is, ha közben a W-t vagy az S-t nyomod. |
+| ☐ | A hős arra néz, amerre utoljára ment. |
+| ☐ | Menet közben a futás, állva az állás animációja megy; a `Speed` paramétert már nem te írod. |
+| ☐ | A falnak nyomva a hős nem tapad meg a levegőben, hanem lecsúszik. |
+| ☐ | A `MainCamera` objektumon a `DebugCameraPan` ki van kapcsolva. |
+| ☐ | Meg tudod mondani, miért az `Update` olvassa a bemenetet, és miért a `FixedUpdate` állítja a sebességet. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A hős nem mozdul, hibaüzenet nincs | a Game nézet nincs fókuszban, vagy a script nem a `Player` objektumon van | kattints a Game nézetbe; nézd meg a `Player` Inspectorát |
+| A hős helyett a kamera megy | a `DebugCameraPan` bekapcsolva maradt | `MainCamera`: vedd ki a pipát a component neve elől |
+| `NullReferenceException` a `PlayerMovement` `Update` metódusában | elírtad az akció nevét (`"Mov"`), ezért a `FindAction` semmit sem talált | a név `"Move"` (a kis- és nagybetű itt nem számít, a betűk igen) |
+| `NullReferenceException` az `Awake` metódusban | a projektben nincs beállítva projektszintű akciókészlet | **Edit > Project Settings > Input System Package**; lásd a 2. fejezet hibatábláját |
+| `MissingComponentException` vagy `NullReferenceException` a `FixedUpdate`-ben | a script olyan objektumra került, amelyen nincs Rigidbody 2D | a scriptet a `Player` objektumra tedd, máshonnan vedd le |
+| A hős megy, de nem fut (áll az animáció) | a paraméter neve nem egyezik (`speed`), vagy kimaradt a `SetFloat` sor | Console: *Parameter 'speed' does not exist.*; a név pontosan `"Speed"` (itt a kis- és nagybetű is számít) |
+| A hős háttal megy | a két `flipX` érték fel van cserélve | jobbra `false`, balra `true` |
+| A hős megálláskor mindig jobbra fordul | egy sorban írtad meg a tükrözést | 6.4. pont: két ág, a nullára egyik sem vonatkozik |
+| A hős nagyon lassú | `Time.deltaTime` került a sebesség mellé | a `FixedUpdate` sorában nincs szorzás idővel |
+| A hős a levegőben a falra tapad | a `NoFriction` nincs a kapszulán, vagy a Friction nem 0 | Capsule Collider 2D: Material; az asseten Friction 0 |
+| A hős lassan, lebegve esik | a script a függőleges sebességet is írja | csak a `linearVelocityX` értékét állítsd |
+| Az Inspectorban átírt sebesség nem hat | a kódban írtad át az alapértéket, de az Inspector a régit őrzi | az Inspectorban írd át, vagy a component **⋮** menüjében **Reset** |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.6` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.6).

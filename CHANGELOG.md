@@ -14,6 +14,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ### Hozzáadva
 
+- 6. fejezet: az első script, mozgás. A `PlayerMovement` négy lépésben (sebesség a Rigidbody 2D-n, irány a nyers bemenetből, `flipX`, az Animator `Speed` paramétere), az `Update` és a `FixedUpdate` munkamegosztása, a falra tapadó hős és a súrlódásmentes Physics Material 2D, a prefab frissítése; három képernyőképpel.
 - 1. fejezet: elnevezési szabály a GameObjectekre (angol, PascalCase, szóköz nélkül); a kamera és a fény neve minden jelenetben `MainCamera` és `GlobalLight2D`.
 - 2. fejezet: 2.7. pont, a háttérrétegek kijelölésének tiltása a Hierarchyben (Scene picking), képernyőképpel.
 - 3. fejezet: a kamera és a fény elrejtése a Scene nézetből a pályaépítés idejére (Scene visibility), képernyőképpel.
