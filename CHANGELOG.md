@@ -4,6 +4,14 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.5] – 2026-12-09
+
+### Hozzáadva
+
+- 5. fejezet: animáció. Az Animation és az Animator ablak, az `Idle` és a `Run` clip a felszeletelt sprite-okból, Animator Controller a `Speed` paraméterrel és két átmenettel, kézi próba Play módban, a prefab frissítése.
+- 1. fejezet: a sablon `SampleScene` jelenetének törlése és a Scene List kitakarítása; a hibatáblában új sor arra az esetre, ha a projekt megnyitás után üres jelenetet mutat.
+- 2. fejezet: a `Level01` felvétele a Scene Listbe (**File > Build Profiles**), képernyőképpel.
+
 ## [0.4] – 2026-12-08
 
 Az első kiadás: a 0–4. fejezet.
@@ -20,5 +28,6 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.4...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.5...HEAD
+[0.5]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.4...v0.5
 [0.4]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.4

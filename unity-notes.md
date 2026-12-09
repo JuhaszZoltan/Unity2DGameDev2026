@@ -59,7 +59,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 2 | Sprite-ok, jelenet, parallaxis | gépen ellenőrizve, képekkel |
 | | 3 | Platformok és prefabok | gépen ellenőrizve, képekkel |
 | | 4 | A hős: sprite sheet, Rigidbody 2D, collider | gépen ellenőrizve, képekkel |
-| | 5 | Animáció | készül |
+| | 5 | Animáció | gépen ellenőrizve, képekkel |
 | | 6 | Az első script: mozgás | készül |
 | | 7 | Ugrás | készül |
 | | 8 | Tűzgolyó | készül |
@@ -481,6 +481,14 @@ Mielőtt a játékhoz nyúlnánk, kell egy hely, ahol bármit kipróbálhatsz. E
 
 **A scene.** Válaszd a **File > New Scene** pontot, a felugró **New Scene** ablakban válaszd a **Lit 2D (URP)** sablont, és kattints a **Create** gombra. Figyelj, mert két 2D-s sablon van: a **Basic 2D (Built-in)** a régi rajzolórendszerhez tartozik, és első alkalommal éppen az lehet kijelölve. Nekünk az kell, amelyiknek a nevében ott az URP. Mentsd el a **Ctrl+S** billentyűvel az `Assets/_Project/Scenes` mappába `Sandbox` néven.
 
+**A sablon mintajelenete: ki vele.** A sablon hozott magával egy üres jelenetet, ez volt megnyitva az első indításkor: `Assets/Scenes/SampleScene`. Nem dolgozunk benne, és ha a projektben marad, később csak bajt okoz. Aki a projektet megnyitja (te egy újratelepítés után, vagy a csapattársad, aki a GitHubról töltötte le), jó eséllyel ezt találja meg elsőnek, üresnek látja, és azt hiszi, elveszett a munka. Most, hogy már a `Sandbox` van megnyitva, szabadulj meg tőle:
+
+1. A Project ablakban kattints jobb gombbal az `Assets/Scenes` mappára, és válaszd a **Delete** pontot, majd a megerősítő ablakban hagyd jóvá. Figyelj, hogy **ne** az `Assets/_Project/Scenes` mappát töröld: abban van a `Sandbox`.
+2. Nyisd meg a **File > Build Profiles** ablakot, és bal oldalt legfelül kattints a **Scene List** sorra. Ez a lista mondja meg, mely jelenetekből áll majd a kész játék. A sablon ide is beírta a mintajelenetet: a `Scenes/SampleScene` sor most szürke, a végén a **Deleted** felirat áll. Kattints rá jobb gombbal, és válaszd a **Remove Selection** pontot.
+3. A lista most üres. Ez így jó: az első pálya a 2. fejezetben kerül bele. Zárd be az ablakot.
+
+Az `Assets` mappában ezután három mappa marad: a saját `_Project` mappád, a sablon `Settings` mappája (ehhez ne nyúlj, a rajzolórendszer beállításai vannak benne) és később a letöltött csomagok mappája.
+
 **Egy négyzet.**
 
 1. A felső menüben válaszd a **GameObject > 2D Object > Sprites > Square** pontot. A Hierarchyben megjelenik egy `Square` nevű GameObject, a Scene nézetben egy fehér négyzet.
@@ -636,6 +644,7 @@ A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) 
 |---|---|
 | ☐ | A Hubban a projekt mellett 6000.3-mal kezdődő verziószám áll. |
 | ☐ | A projekt az `Assets/_Project` mappában tartja a `Scenes` és a `Scripts` mappát. |
+| ☐ | Az `Assets/Scenes` mappa (benne a `SampleScene`) már nincs a projektben, és a **Scene List** üres. |
 | ☐ | A `Sandbox` scene-ben a doboz leesik és megáll a talajon. |
 | ☐ | A szerkesztő Play módban más színű. |
 | ☐ | A scriptre duplán kattintva a Visual Studio nyílik meg, és a `transform.` begépelése után felajánlja a `Rotate` metódust. |
@@ -651,6 +660,7 @@ A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) 
 | A Play gombra a játék nem indul el, csak egy angol felirat jelenik meg a Scene nézetben | fordítási hiba | Console, piros sorok |
 | A doboz átesik a talajon | az egyiken nincs collider, vagy nem 2D-s component került rá | mindkettőn **Box Collider 2D** legyen, a dobozon **Rigidbody 2D** |
 | A négyzet nem látszik a Game nézetben | kívül van a kamera képén | jelöld ki, nézd meg a Position értékét; a kamera a (0, 0) körül néz |
+| Megnyitottad a projektet (új gépen, újratelepítés vagy letöltés után), és a jelenet üres, a címsorban *Untitled* áll | a Unity nem tudja, melyik jelenetben dolgoztál, ezért egy új, névtelen jelenettel indult | semmi nem veszett el: a Project ablakban nyisd meg az `Assets/_Project/Scenes` mappát, és kattints duplán a jelenetedre |
 
 **Állapot a fejezet végén:** a mintaprojekt repója az első címkéjét a 4. fejezet végén kapta: [Unity2DCinderwood2026, `v0.4`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4). Ez az állapot ennek a fejezetnek az eredményét is tartalmazza.
 
@@ -739,11 +749,16 @@ Ha ezt a számot az alapértelmezett 100-on hagyod, minden harmadakkora lesz, é
 ## 2.3 Az első pálya jelenete és a kamera
 
 1. **File > New Scene**, **Lit 2D (URP)** sablon, **Create**. Mentsd el `Level01` néven az `Assets/_Project/Scenes` mappába.
-2. Jelöld ki a **Main Camera** objektumot. Az Inspectorban a Camera componenten:
+2. Vedd fel a játék jelenetei közé: **File > Build Profiles**, bal oldalt **Scene List**, majd az **Add Open Scenes** gomb. A listában megjelenik a `_Project/Scenes/Level01` sor, a végén a 0-s sorszámmal: a kész játék a 0-s jelenettel indul. A `Sandbox` szándékosan nincs a listában, mert a homokozó nem része a játéknak. Zárd be az ablakot.
+3. Jelöld ki a **Main Camera** objektumot. Az Inspectorban a Camera componenten:
    - **Projection:** Orthographic (2D projektben ez az alapérték);
    - **Size:** `4.5`;
    - a háttérszín (az **Environment** részben a **Background**) legyen az erdő egének színe: a színmezőre kattintva megnyílik a színválasztó, ennek a **Hexadecimal** mezőjébe írd be: `63C1C4`.
-3. A **Game** nézet tetején a képarány-választóban (alapból *Free Aspect*) válaszd a **16:9 Aspect** értéket.
+4. A **Game** nézet tetején a képarány-választóban (alapból *Free Aspect*) válaszd a **16:9 Aspect** értéket.
+
+**Képernyőkép:** a **Build Profiles** ablak a 2. lépés után. Bal oldalt a **Scene List** van kijelölve, a listában egyetlen jelenet áll, a `Level01`, a sor végén a sorszámával.
+
+<p class="figure"><img class="shot" src="img/ch02-scene-list.png" alt="Build Profiles ablak, a Scene Listben a Level01 jelenet" width="480"></p>
 
 **Mi az az ortografikus kamera?** Olyan kamera, amelyben nincs távlat: ami messzebb van, nem látszik kisebbnek. 2D játékhoz ez kell, különben a rétegek torzulnának. A mélység érzetét nem a kamera adja, hanem mi csináljuk meg a 2.5. pontban.
 
@@ -959,6 +974,7 @@ git push
 | ☐ | A háttérképek az `Assets/ThirdParty/KarsioriWoods` mappában vannak, Pixels Per Unit 32, Filter Mode Point, Compression None. |
 | ☐ | A projekt gyökerében van `CREDITS.md`, benne a csomag sora. |
 | ☐ | A `Level01` scene kamerája 4.5-ös méretű, a Game nézet 16:9. |
+| ☐ | A **Scene List** egyetlen sora a `_Project/Scenes/Level01`. |
 | ☐ | Megvan a hat sorting layer, a megadott sorrendben. |
 | ☐ | A kamera mozgatásakor a rétegek különböző sebességgel csúsznak, és sehol nem látszik a kép széle. |
 | ☐ | Meg tudod mondani, mit jelent a 0, a 0.5 és az 1 Follow Factor. |
@@ -1507,3 +1523,241 @@ git push
 | Az animáció képei között a figura ide-oda ugrik (az 5. fejezetben derül ki) | a lapok nem ugyanazt a pivotot kapták | minden lapot ugyanazokkal a Slice-értékekkel vágj újra |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.4` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4). Innentől minden fejezet végén új címke készül (`v0.5`, `v0.6` …).
+
+---
+
+# 5. fejezet: Animáció
+
+A fejezet végére a varázsló él: állás közben lélegzik, és ha azt mondod neki, hogy fut, akkor fut. Azt, hogy **mikor** fusson, egyelőre kézzel állítod be; a 6. fejezetben ezt már a mozgást vezérlő script teszi meg.
+
+**Új fogalmak:** animation clip, keyframe, sample rate, Animator Controller, Animator component, state machine (állapotgép), state, transition, parameter.
+
+## 5.1 Három dolog, amit könnyű összekeverni
+
+A Unityben az animációhoz három külön dolog kell, és a nevük bosszantóan hasonlít.
+
+| Mi | Micsoda | Mit tud |
+|---|---|---|
+| **Animation clip** | asset (`.anim` fájl) | egyetlen mozdulat: mi változik és mikor. Nálunk: melyik pillanatban melyik képkocka látszik |
+| **Animator Controller** | asset (`.controller` fájl) | a clipek „térképe”: melyik mozdulatból melyikbe és milyen feltétellel lehet átmenni |
+| **Animator** | component a GameObjecten | lejátssza a hozzá rendelt Animator Controllert ezen az objektumon |
+
+Egy mondatban: a **clip** a mozdulat, a **controller** a szabály, az **Animator** a lejátszó. A hősnek most két clipje lesz (áll, fut), egy controllere és egy Animator componentje.
+
+Két ablak is tartozik hozzájuk, hasonlóan megtévesztő névvel:
+
+- az **Animation** ablakban egy clipet szerkesztesz (képkockák az időben);
+- az **Animator** ablakban a controllert szerkeszted (dobozok és nyilak).
+
+Nyisd meg mindkettőt a **Window > Animation** menüből (**Animation**, gyorsbillentyűje Ctrl+6, és **Animator**). Az Animation külön kis ablakban nyílik meg, az Animator fülként a Scene és a Game mellett. Egyik hely sem jó: az elsőhöz a Project ablakból kell majd képeket húzni, a második eltakarja a pályát. Rendezd át őket:
+
+1. Fogd meg az **Animation** ablak fülét, és húzd a Project ablak **jobb szélére**, amíg a Unity a jobb felét ki nem jelöli; ott engedd el. Az alsó sáv most két részre oszlik: balra a Project, jobbra az Animation. (Ha a Project és a Console **mellé, fülnek** tennéd, nem látnád egyszerre a kettőt, és nem tudnál az egyikből a másikba húzni.)
+2. Fogd meg az **Animator** fülét, és húzd az Animation füle mellé: ezek ketten osztozhatnak egy helyen.
+3. Az alsó sáv és a Scene közötti határvonalat húzd feljebb, hogy az alsó ablakoknak több hely jusson.
+
+A Project ablak így keskenyebb lett. A jobb alsó sarkában lévő csúszkát húzd teljesen balra: az ikonok helyett **lista** jelenik meg, abban könnyebb több képet kijelölni.
+
+## 5.2 Az első clip: Idle
+
+Nyisd meg a `Level01` scene-t, és hozd létre az `Assets/_Project/Animations/Player` mappát.
+
+1. Jelöld ki a Hierarchyben a `Player` objektumot. Az Animation ablak közepén ez áll: *To begin animating Player, create an Animator and an Animation Clip.* Alatta egy **Create** gomb. (Ha a felirat *No animatable object selected*, akkor nem GameObject van kijelölve, hanem például egy mappa.)
+2. Kattints a **Create** gombra. Megnyílik a **Create New Animation** mentési ablak: menj az `Assets/_Project/Animations/Player` mappába, a fájl neve a felkínált `New Animation` helyett legyen `Player_Idle`, és mentsd el.
+
+Ezzel a Unity négy dolgot csinált egyszerre:
+
+- létrehozta a `Player_Idle` clipet (még üres);
+- mellé létrehozott egy **Animator Controllert**, amelyet az objektumról nevezett el: `Player`;
+- a clipet betette a controllerbe, alapértelmezett állapotként;
+- a `Player` objektumra **Animator** componentet tett, és beállította rajta a controllert.
+
+Nézd meg mind a négyet: a Project ablakban a két új fájlt, az Inspectorban az Animator componentet (a **Controller** mezőben a `Player`), az Animator ablakban pedig egy narancssárga `Player_Idle` dobozt.
+
+3. Most kerüljenek a clipbe a képkockák. A Project ablakban menj az `Assets/ThirdParty/LuizMeloWizard` mappába, nyisd le az `Idle` lapot a neve előtti kis háromszöggel, kattints az `Idle_0` sprite-ra, majd a Shift nyomva tartásával az `Idle_5` sprite-ra: mind a hat ki van jelölve. Húzd őket az Animation ablak jobb oldalára, az idővonalra. (Közben a `Player` kijelölése megszűnik, de az Animation ablak megjegyzi, melyik clipen dolgozol.)
+
+Az idővonal elején hat kis rombusz jelent meg szorosan egymás mellett, a bal oldali listában pedig egy sor: **Player : Sprite**. A rombuszok a **keyframe**-ek (kulcskockák): egy keyframe azt rögzíti, hogy egy adott pillanatban egy tulajdonságnak mi az értéke. Itt a tulajdonság a Sprite Renderer **Sprite** mezője, az érték pedig az a kép, amelyik abban a pillanatban látszik. A clip tehát nem tartalmazza a képeket: csak azt írja le, hogy az idő múlásával **melyik mezőbe mit kell beírni**. Ugyanígy lehet animálni bármilyen más mezőt is: helyet, méretet, színt (a „Próbáld ki” 4. feladata).
+
+4. Nyomd meg az Animation ablak lejátszás gombját (a kis háromszög az ablak bal felső részén). A varázsló a Scene nézetben mozog, csak éppen eszeveszett gyorsan.
+
+**Sample rate.** A clip alapból másodpercenként 60 mintával (sample) dolgozik, és a hat képkocka hat egymást követő mintára került: az egész mozdulat egy tizedmásodperc. A kézzel rajzolt animáció ennél sokkal lassabb: a pixelgrafikás játékok többnyire másodpercenként 8–12 képkockát mutatnak.
+
+5. Az idővonal számsorának jobb végén van egy három pontos gomb (**⋮**; ne keverd össze az ablak fülének sorában lévővel). Kattints rá, és válaszd a **Show Sample Rate** pontot. A clip neve mellett megjelenik a **Samples** mező: írd át `60`-ról `10`-re, és nyomj Entert. (Ugyanebben a menüben van egy **Set Sample Rate** almenü is, de abban csak 24, 25, 30, 50 és 60 választható; nekünk kevesebb kell.)
+
+A hat rombusz széthúzódott: az idővonalon most a `0:0`, `0:1` … `0:5` jelnél áll egy-egy. Egy képkocka egy tizedmásodpercig látszik, a teljes mozdulat 0,6 másodperc. Játszd le újra: a varázsló nyugodtan lélegzik, a köpenye lebben.
+
+6. Állítsd le a lejátszást (ugyanazzal a gombbal), és kapcsold ki az előnézetet: a **Preview** gomb az Animation ablak bal felső sarkában a lejátszás leállítása után is bekapcsolva marad. Amíg be van kapcsolva, a Scene nézet az animáció éppen kiválasztott képkockáját mutatja.
+
+**Képernyőkép:** a `Player_Idle` clip a hat képkockával
+
+<p class="figure"><img class="shot" src="img/ch05-animation-idle.jpg" alt="A Unity szerkesztő: balra lent a Project ablak listanézetben a hat kijelölt Idle sprite-tal, mellette az Animation ablak hat keyframe-mel" width="747"></p>
+
+① a hat kijelölt sprite a Project ablak listájában · ② a clip neve (lenyíló lista) és a **Samples** mező · ③ a hat keyframe · ④ Preview, felvétel (piros kör) és a lejátszógombok · ⑤ az idővonal **⋮** menüje (Show Sample Rate)
+
+**Vigyázz a piros gombbal.** A Preview mellett van egy piros kör: ez a **felvétel (record)** mód. Amíg be van kapcsolva, minden, amit a kijelölt objektumon átállítasz (hely, méret, szín), keyframe-ként bekerül a clipbe. Hasznos eszköz, de ha véletlenül bekapcsolva marad, a clip tele lesz olyasmivel, amit nem akartál. Ha az Inspector mezői pirosak, felvétel megy: kapcsold ki.
+
+**Ismétlődik?** Kattints a Project ablakban a `Player_Idle` clipre (az `Animations/Player` mappában). Az Inspector tetején ott a hossza (**Length 0.600**, 10 FPS), alatta a **Loop Time** be van pipálva: a clip a végére érve elölről kezdődik. Az állásnak és a futásnak ez kell. Egy halálanimációnak nem: az egyszer játszódik le, és az utolsó képkockán megáll (11. fejezet).
+
+## 5.3 A második clip: Run
+
+1. A `Player` legyen kijelölve. Az Animation ablak bal felső részén, a lejátszógombok alatt van a clip neve (`Player_Idle`): ez egy lenyíló lista. Nyisd le, és válaszd a **Create New Clip…** pontot.
+2. Mentsd `Player_Run` néven (a mentési ablak most már az előző clip mappájában nyílik).
+3. Húzd be a `Run` lap nyolc sprite-ját (`Run_0` … `Run_7`) az idővonalra.
+4. A **Samples** itt is legyen `10` (az új clip megint 60-nal indul).
+5. Játszd le: a varázsló helyben fut. Állítsd le, és kapcsold ki az előnézetet.
+
+A clipek között a lenyíló listával válthatsz. Az Animator ablakban közben megjelent egy második, szürke doboz: `Player_Run`. Az új clip magától bekerült a controllerbe.
+
+## 5.4 Az Animator ablak: állapotok és nyilak
+
+Indítsd el a játékot. A varázsló lélegzik: a controller alapértelmezett állapota, a `Player_Idle` megy. A `Player_Run` soha nem kerül sorra, mert semmi nem vezet oda. Állítsd le, és nézd meg az Animator ablakot.
+
+Amit látsz, az egy **state machine (állapotgép)**: a programozás egyik legrégebbi és leghasznosabb mintája. Három szabálya van:
+
+- a gép mindig pontosan **egy állapotban (state)** van;
+- az állapotok között **átmenetek (transition)** vezetnek, mindegyik feltételhez kötve;
+- ha egy átmenet feltétele teljesül, a gép átlép a másik állapotba.
+
+Nálunk egy állapot egy clip lejátszását jelenti. A dobozok:
+
+| Doboz | Mit jelent |
+|---|---|
+| **Entry** (zöld) | a belépési pont; innen egy nyíl mutat az alapértelmezett állapotra |
+| `Player_Idle` (narancssárga) | az **alapértelmezett állapot**: ezzel indul a gép |
+| `Player_Run` (szürke) | egy másik állapot |
+| **Any State** (türkiz) | „bármelyik állapotból”: olyan átmenetekhez, amelyek mindenhonnan indulhatnak (például a halál; 11. fejezet) |
+| **Exit** (piros, jobbra, lehet, hogy görgetni kell hozzá) | kilépés; nekünk nem kell |
+
+A dobozokat az egérrel odébb húzhatod; a hátteret a középső egérgombbal (vagy Alt + bal gombbal) mozgathatod, a görgővel nagyíthatsz. Rendezd el úgy, hogy a `Player_Idle` az Entry mellett, a `Player_Run` pedig alatta legyen: a két doboz között így jól látszanak majd a nyilak.
+
+### A paraméter
+
+Az átmenet feltétele egy **parameter** értékét vizsgálja. A paraméter a controller saját változója: a kód írja (6. fejezet), az átmenetek olvassák.
+
+1. Az Animator ablak bal oldalán válaszd a **Parameters** fület (mellette a Layers áll). A lista még üres (*List is Empty*).
+2. Kattints a keresőmező melletti **+** gombra, és válaszd a **Float** típust. A felkínált `New Float` név helyett írd be: `Speed`, és nyomj Entert. A neve mellett ott az értéke: 0.
+
+A négy típus:
+
+| Típus | Mire való | Példa |
+|---|---|---|
+| **Float** | törtszám | `Speed`: milyen gyorsan megy a hős |
+| **Int** | egész szám | hányadik ütés a kombóban |
+| **Bool** | igaz vagy hamis, amíg át nem állítják | `IsGrounded`: a talajon áll-e |
+| **Trigger** | egyszeri jelzés: az első átmenet, amelyik felhasználja, vissza is állítja | `Attack`: most ütött |
+
+A névre figyelj: a kód szöveggel hivatkozik rá (`"Speed"`), és a kis- és nagybetű számít. Mi a paramétereket nagy kezdőbetűvel írjuk.
+
+### Az átmenetek
+
+3. Kattints a jobb gombbal a `Player_Idle` dobozra, válaszd a **Make Transition** pontot, majd kattints a `Player_Run` dobozra. Nyíl köti össze őket.
+4. Ugyanígy húzz egy nyilat visszafelé: a `Player_Run` dobozról a `Player_Idle` dobozra.
+5. Kattints a lefelé mutató nyílra (a kijelölt nyíl kék lesz). Az Inspector tetején ez áll: `Player_Idle -> Player_Run`. Állítsd be:
+
+| Beállítás | Érték | Miért |
+|---|---|---|
+| **Has Exit Time** | üres | lásd lent |
+| **Settings** (nyisd le a kis háromszöggel) **> Transition Duration (s)** | `0` | lásd lent |
+| **Conditions**: **+** | `Speed`, **Greater**, `0.1` | akkor fusson, ha mozog |
+
+A **+** gomb a feltételt rögtön kitölti az első paraméterrel (`Speed`, Greater, 0); neked csak a számot kell átírnod.
+
+6. Kattints a felfelé mutató nyílra (`Player_Run -> Player_Idle`), és állítsd be ugyanezt, csak a feltétel: `Speed`, **Less**, `0.1`. (Float paraméternél csak ez a kettő választható: Greater és Less.)
+
+Amikor kiveszed a pipát a Has Exit Time mellől, a szerkesztő alsó sorában sárga figyelmeztetés jelenik meg: *Transition 'Player_Idle -> Player_Run' in state 'Player_Idle' doesn't have an Exit Time or any condition, transition will be ignored.* Igaza van: az az átmenet, amelynek se kilépési ideje, se feltétele, soha nem történik meg. Amint megadod a feltételt, a figyelmeztetés már nem érvényes (a szövege a következő üzenetig ott marad).
+
+**Képernyőkép:** a kész állapotgép; a kijelölt átmenet az Inspectorban
+
+<p class="figure"><img class="shot" src="img/ch05-animator-transition.jpg" alt="Az Animator ablak két állapottal és két nyíllal; az Inspectorban a Player_Idle -> Player_Run átmenet beállításai" width="747"></p>
+
+① a `Speed` paraméter és az értéke · ② az alapértelmezett állapot narancssárga · ③ a két átmenet; a kijelölt kék · ④ **Has Exit Time** üres · ⑤ **Transition Duration (s)**: 0 · ⑥ **Conditions**: `Speed` Greater 0.1
+
+**Miért 0.1, és nem 0?** A `Speed` a 6. fejezetben a hős vízszintes sebessége lesz, és a fizika a „majdnem álló” testet sem mindig pontosan nullára állítja. Ha a határ 0 lenne, a hős egy ezrednyi csúszástól is futni kezdene. A 0.1 biztos távolság a nullától.
+
+**Has Exit Time.** Ha be van pipálva, az átmenet megvárja, amíg az aktuális clip elér egy adott pontig (ez az **Exit Time**), és csak akkor vált. Egy ütésnél ez kell: az ütés játszódjon végig, mielőtt a hős újra áll. A mozgásnál viszont pont az ellenkezője kell: amikor a játékos megnyomja a gombot, a futás **azonnal** induljon. A Unity minden új átmenetnél bepipálja; a leggyakoribb animációs hiba, hogy ott marad, és a hős fél másodpercig „csúszik” álló pózban, mire futni kezd.
+
+**Transition Duration.** A 3D-s animációban a Unity a két mozdulatot ennyi idő alatt egymásba úsztatja, hogy ne legyen ugrás a csontváz mozgásában. Két rajzolt képkockát nem lehet egymásba úsztatni: nálunk ez az idő csak késleltetné a váltást. Ezért 0.
+
+## 5.5 Próba: te vagy a script
+
+A paramétert még semmi nem állítja, de Play módban te is átírhatod.
+
+1. Indítsd el a játékot. Felül a Game nézet látszik, alul az Animator ablak: ezért kellett alulra tenni. Ha az Animator üres, jelöld ki a `Player` objektumot (az ablak a kijelölt objektum controllerét mutatja; a bal alsó sarkába ki is írja a nevét).
+2. Az Animator ablakban a `Player_Idle` doboz alján kék csík halad végig újra meg újra: ez az éppen futó állapot.
+3. A **Parameters** fülön írd át a `Speed` értékét `1`-re, és nyomj Entert. A kék csík átugrik a `Player_Run` dobozra, és a varázsló futni kezd (helyben: mozgatni még semmi nem mozgatja).
+4. Írd vissza `0`-ra: megáll.
+
+**Képernyőkép:** Play mód: a `Speed` értéke 1, a hős fut
+
+<p class="figure"><img class="shot" src="img/ch05-play-run.jpg" alt="Play mód: fent a Game nézetben a varázsló fut, lent az Animator ablakban a Player_Run állapot alján kék csík" width="747"></p>
+
+① a kézzel beírt érték · ② a kék csík az éppen futó állapotot mutatja · ③ a varázsló fut
+
+Play módban a paraméterek listája nem bővíthető (a **+** gomb szürke), és amit itt átírsz, az a játék leállításakor elvész: a `Speed` megint 0 lesz.
+
+Pontosan ezt fogja csinálni a 6. fejezet scriptje egyetlen sorral: minden képkockában beírja a `Speed` paraméterbe, hogy a hős éppen milyen gyorsan megy. A script nem tud arról, hogy vannak clipek és nyilak; csak egy számot közöl. Hogy abból a számból melyik mozdulat lesz, azt a controller dönti el. Ez a szétválasztás a state machine igazi haszna: az animációt úgy alakíthatod át, hogy a kódhoz nem nyúlsz, és fordítva.
+
+Állítsd le a játékot.
+
+## 5.6 A prefab frissítése
+
+A `Player` prefab-példány, az Animator componentet viszont a Unity csak erre az egy példányra tette rá. Az Inspectorban az Animator component ikonján kis zöld **+** jel mutatja, hogy ez a példány saját kiegészítése (override), és a prefabban még nincs benne.
+
+1. Jelöld ki a `Player` objektumot, és az Inspector tetején nyisd le az **Overrides** listát. Egy sor van benne: **Animator**. (Ha más is szerepel a listában, kattints rá: a Unity egymás mellett mutatja a prefab és a példány értékeit. Ami nem szándékos eltérés, azt a **Revert** gombbal dobd el.)
+2. Kattints az **Apply All** gombra.
+
+**Képernyőkép:** az Overrides lista: a példányon van egy Animator, amely a prefabban még nincs
+
+<p class="figure"><img class="shot" src="img/ch05-overrides.png" alt="Az Inspector teteje a lenyitott Overrides listával: Player, alatta Animator zöld pluszjellel, Revert All és Apply All gomb" width="300"></p>
+
+Most a prefabban is ott az Animator. Ellenőrizd: kattints a Project ablakban a `Player` prefabra, és nézd meg az Inspectorban.
+
+Mentsd a scene-t, és commitold:
+
+```
+git add .
+git commit -m "Chapter 5: Idle and Run clips, Animator Controller with Speed parameter"
+git push
+```
+
+## Próbáld ki
+
+1. **Gyorsabban, lassabban.** Írd át a `Player_Run` clip **Samples** értékét 6-ra, majd 16-ra, és játszd le. Melyik érték illik egy futó varázslóhoz? A végén állítsd vissza 10-re.
+2. **Has Exit Time.** Pipáld be az **Idle → Run** átmeneten a **Has Exit Time** jelölőt, és a **Settings** alatt írd az **Exit Time** értékét `0.9`-re. Play módban írd át a `Speed` értékét 1-re többször egymás után, mindig más pillanatban. Mikor indul el a futás? Miért zavarná ez a játékost? A végén vedd ki a pipát.
+3. **Az állapot sebessége.** Kattints az Animator ablakban a `Player_Run` dobozra: az Inspectorban van egy **Speed** mező (ez nem a mi paraméterünk, hanem az állapot lejátszási sebessége). Írd át 2-re, és nézd meg Play módban. Miben más ez, mint a Samples átírása? (Segítség: hány helyen használható ugyanaz a clip?) A végén legyen megint 1.
+4. **Nem csak képet lehet animálni.** Nyisd meg a `Sandbox` scene-t, jelöld ki a `Coin` objektumot, és készíts neki egy `Coin_Bob` nevű clipet az `Assets/_Project/Animations` mappába. Az Animation ablakban kattints az **Add Property** gombra, és a **Transform** alatt a **Position** sor végén a **+** jelre: a clip elejére és végére kulcs kerül az érme mostani helyével. Kattints az idővonal számsorán a 0:30 pontra, kapcsold be a **felvételt** (piros kör), és az Inspectorban növeld meg a **Position Y** értékét 0.5-tel. Kapcsold ki a felvételt, és indítsd el a játékot. Mit csinál az érme? Kattints az Animation ablak alján a **Curves** fülre: mit ábrázol a görbe?
+5. **Melyik a default?** Az Animator ablakban kattints a jobb gombbal a `Player_Run` dobozra, és válaszd a **Set as Layer Default State** pontot. Mi változott az ablakban? Mit csinál a hős a játék indulásakor, és mit, ha a `Speed` értéke 0 marad? Állítsd vissza: a default a `Player_Idle`.
+
+## Ellenőrizd
+
+| | |
+|---|---|
+| ☐ | Az `Assets/_Project/Animations/Player` mappában három fájl van: `Player_Idle`, `Player_Run` (clipek) és `Player` (Animator Controller). |
+| ☐ | Mindkét clip **Samples** értéke 10, és mindkettő ismétlődik (Loop Time). |
+| ☐ | A controllerben van egy `Speed` nevű Float paraméter, és két átmenet: Idle → Run (`Speed` Greater 0.1), Run → Idle (`Speed` Less 0.1). |
+| ☐ | Egyik átmeneten sincs bepipálva a **Has Exit Time**, és a **Transition Duration** mindkettőn 0. |
+| ☐ | Play módban a hős áll és lélegzik; ha a `Speed` értékét kézzel 1-re írod, azonnal fut, ha 0-ra, azonnal megáll. |
+| ☐ | A `Player` prefabban is benne van az Animator component. |
+| ☐ | Meg tudod mondani, mi a különbség a clip, az Animator Controller és az Animator component között. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| Az Animation ablakban nincs **Create** gomb, csak ennyi: *No animatable object selected* | nincs kijelölve GameObject | kattints a Hierarchyben a `Player` objektumra |
+| Alul sárga figyelmeztetés: *… doesn't have an Exit Time or any condition, transition will be ignored* | az átmenetről levetted a Has Exit Time pipát, de feltételt még nem adtál meg | **Conditions**: **+**, és állítsd be a feltételt |
+| A sprite-okat nem lehet az idővonalra húzni | nem a `Player` van kijelölve, vagy a clip csak olvasható | jelöld ki a `Player` objektumot a Hierarchyben (ne a Project ablakban a prefabot) |
+| Az animáció villámgyors | a **Samples** 60 maradt | Samples: 10 |
+| Nincs **Samples** mező | nincs bekapcsolva a megjelenítése | az idővonal jobb végén a **⋮** menüben **Show Sample Rate** |
+| A Project ablakból nem tudok az Animation ablakba húzni, mert az egyik eltakarja a másikat | a két ablak egy helyen, fülként osztozik | 5.1. pont: az Animation ablakot a Project **mellé** dokkold, ne fülnek |
+| A figura képkockánként ide-oda ugrik | a lapok nem egyforma rácsra és pivottal vannak vágva | 4.3. pont: minden lapot ugyanazokkal a Slice-értékekkel vágj újra |
+| Play módban a hős nem lélegzik, csak áll | nincs rajta Animator, vagy a Controller mezője üres | Animator component, **Controller**: `Player` |
+| A futás késve indul vagy késve áll le | az átmeneten maradt a **Has Exit Time**, vagy a **Transition Duration** nem 0 | az átmenet Inspectorában vedd ki a pipát, a Duration legyen 0 |
+| A hős a `Speed` átírására sem vált | az átmenetnek nincs feltétele, vagy rossz az iránya (Greater és Less felcserélve) | kattints a nyílra, és nézd meg a **Conditions** listát |
+| A hős helye, mérete magától megváltozik lejátszáskor | felvétel közben átállítottál valamit, és bekerült a clipbe | az Animation ablak bal oldali listájában jelöld ki a fölösleges sort (például `Position`), és töröld (Delete); csak a `Sprite` sor maradjon |
+| Az Animator ablak üres | nincs kijelölve animált objektum | kattints a `Player` objektumra, vagy a Project ablakban a `Player` controllerre |
+| Az új pályára tett `Player` nem animál | az Animator csak a régi példányon van, a prefabban nincs | 5.6. pont: Overrides > **Apply All** |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.5` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.5).

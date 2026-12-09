@@ -4,7 +4,7 @@ Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépít�
 
 **A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Fejezetenként címkét kap, így minden fejezet végi állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.4](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.4) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.5](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.5) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -19,7 +19,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 2 | Sprite-ok, jelenet, parallaxis | gépen ellenőrizve, képekkel |
 | | 3 | Platformok és prefabok | gépen ellenőrizve, képekkel |
 | | 4 | A hős: sprite sheet, Rigidbody 2D, collider | gépen ellenőrizve, képekkel |
-| | 5 | Animáció | készül |
+| | 5 | Animáció | gépen ellenőrizve, képekkel |
 | | 6 | Az első script: mozgás | készül |
 | | 7 | Ugrás | készül |
 | | 8 | Tűzgolyó | készül |
@@ -80,7 +80,7 @@ Az eredmény a `unity-notes.pdf`, amelyet a `.gitignore` kihagy a repóból. A k
 A verziószám a [Semantic Versioning](https://semver.org/lang/hu/) szerkezetét követi (MAJOR.MINOR.PATCH), egy jegyzetre alkalmazva:
 
 - **MAJOR:** az 1.0 akkor jelenik meg, amikor minden fejezet kész és lektorált.
-- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.4 a 0–4. fejezetet tartalmazza, és a mintaprojekt `v0.4` címkéjével jár párban.
+- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.5 a 0–5. fejezetet tartalmazza, és a mintaprojekt `v0.5` címkéjével jár párban.
 - **PATCH:** javítás, pontosítás, tördelés a meglévő fejezetekben (például 0.4.1).
 
 A változások részletei a [CHANGELOG.md](CHANGELOG.md) fájlban vannak.
