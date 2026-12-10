@@ -4,6 +4,18 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.13.1] – 2026-12-10
+
+### Változott
+
+- A 2. fejezettől minden fejezet elején ott a kiindulóállapot: a mintaprojekt előző fejezet végi címkéje, klónozási paranccsal. Aki egy későbbi fejezetnél csatlakozik, ebből az állapotból indulva követheti a fejezetet.
+- Előszó: új pont arról, hogyan nyitható meg egy címke állapota (klón vagy zip, Unity Hub, a jelenet megnyitása).
+- Az 1–3. fejezet végi állapotlinkje commit helyett a mintaprojekt `v0.1`–`v0.3` címkéjére mutat.
+
+### Javítva
+
+- Az előszó linkje a Cinderwood game design documentjére újra él.
+
 ## [0.13] – 2026-12-10
 
 ### Hozzáadva
@@ -68,7 +80,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13...v0.13.1
 [0.13]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.12...v0.13
 [0.12]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.5...v0.12
 [0.5]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.4...v0.5

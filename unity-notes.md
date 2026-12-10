@@ -42,7 +42,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 - A jegyzet Unity 6.7 LTS-re (6000.7) készült, a képernyőképek is ezen a verzión. A te gépeden apróságok eltérhetnek. Ahol kép helyett szürke, szaggatott keretes doboz áll, ott a kép később kerül be: a doboz leírja, mit kell látnod.
 - A **Próbáld ki** feladatoknál változtass meg valamit, és figyeld meg, mi történik. Itt tanulsz a legtöbbet.
 - A fejezet végi **Ellenőrizd** listán menj végig, mielőtt továbblépsz.
-- Ha elakadsz: a fejezetek végén ott a link a projekt **akkori állapotára** (a mintaprojekt repójának egy commitjára, a 4. fejezettől egy címkéjére: `v0.4`, `v0.5` …). A link a böngészőben nyílik meg, ott megnézheted, mit írtál másképp. Ha hiányoztál vagy végleg elakadtál, onnan le is töltheted az állapotot, és arról folytathatod.
+- Ha elakadsz: a fejezetek végén ott a link a projekt **akkori állapotára**, a mintaprojekt repójának egy címkéjére (`v0.N` az N. fejezet vége). A link a böngészőben nyílik meg, ott megnézheted, mit írtál másképp.
+- Ha később csatlakozol, vagy hiányoztál: a 2. fejezettől minden fejezet elején ott a **kiindulóállapot**, vagyis az előző fejezet végi címke, és a parancs, amellyel letöltheted. Git nélkül ugyanez zipként is letölthető a mintaprojekt README-jének táblázatából. A letöltött mappát a Unity Hub **Projects** lapján az **Add** gombbal add hozzá, és nyisd meg. Az első megnyitás percekig tart: a Unity ekkor építi fel a `Library` mappát, amely szándékosan nincs a repóban. Ha a megnyitás után üres jelenetet látsz, nyisd meg a jelenetet az `Assets/_Project/Scenes` mappából (1. fejezet, hibatábla). A fejezet közben behozandó grafikai csomagokat mindig a fejezet írja le.
 
 **Eszközök.** Unity 6.7 LTS (az LTS a hosszú távú támogatású kiadást jelenti: két évig javítják, ezért egy csapat végig ugyanazzal dolgozhat), Visual Studio 2026, Git. Minden ingyenes.
 
@@ -674,7 +675,7 @@ A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) 
 | A négyzet nem látszik a Game nézetben | kívül van a kamera képén | jelöld ki, nézd meg a Position értékét; a kamera a (0, 0) körül néz |
 | Megnyitottad a projektet (új gépen, újratelepítés vagy letöltés után), és a jelenet üres, a címsorban *Untitled* áll | a Unity nem tudja, melyik jelenetben dolgoztál, ezért egy új, névtelen jelenettel indult | semmi nem veszett el: a Project ablakban nyisd meg az `Assets/_Project/Scenes` mappát, és kattints duplán a jelenetedre |
 
-**Állapot a fejezet végén:** a mintaprojekt repójában minden fejezet végét egy commit rögzíti. Ennek a fejezetnek az állapota: [Unity2DCinderwood2026, 1. fejezet](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/f84b4c976aa30530a69b13fec80d14b77d5f3faf).
+**Állapot a fejezet végén:** a mintaprojekt repójában minden fejezet végét egy commit rögzíti, és ez a commit címkét kap (`v0.N` az N. fejezet vége). Ennek a fejezetnek az állapota: [Unity2DCinderwood2026, `v0.1` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.1).
 
 ---
 
@@ -683,6 +684,12 @@ A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) 
 A fejezet végére megvan a játék első pályájának díszlete: egy hatrétegű, mélységében mozgó erdő. Közben megtanulod, hogyan kerül egy kép a projektbe, mi dönti el, mekkora lesz a világban, mi rajzolódik mi elé, és megírod az első olyan scriptet, ami már a játék része.
 
 **Új fogalmak:** sprite, importbeállítás, Pixels Per Unit, ortografikus kamera, sorting layer, parallaxis, Input System (első találkozás), Scene picking.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.1` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.1). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.1 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
 
 ## 2.1 A grafika: honnan van, és szabad-e használni
 
@@ -1033,7 +1040,7 @@ git push
 | A billentyűkre nem mozdul a kamera | a Game nézet nincs fókuszban | kattints egyszer a Game nézetbe |
 | A Scene nézetben egy objektumra kattintva nem jelölődik ki | ki van kapcsolva a kijelölhetősége (Scene picking) | a Hierarchyben a sora elején kattints az áthúzott kéz ikonra |
 
-**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, 2. fejezet](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/b963f0e8a7a91badf61024f45d9f59ba78049126).
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.2` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.2).
 
 ---
 
@@ -1042,6 +1049,12 @@ git push
 A fejezet végére a díszlet elé felépül az első pályaszakasz: talaj, szakadékok, lebegő platformok. Három képdarabból és három prefabból rakod össze, és egy pattogó próbagolyóval ki is próbálod, hogy tényleg megáll rajta valami.
 
 **Új fogalmak:** tilesheet, Sprite Editor, 9-slicing, Scene visibility, layer, prefab a gyakorlatban (példány, override, prefab variant), Physics Material 2D.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.2` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.2). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.2 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
 
 ## 3.1 Mi van a csempelapon?
 
@@ -1346,7 +1359,7 @@ git push
 | A Hierarchyben csak egy objektum látszik, a pálya „eltűnt” | prefab szerkesztő módban maradtál | a Hierarchy tetején a **<** nyíl |
 | Egy objektum a Game nézetben látszik, a Scene nézetben nem | el van rejtve (Scene visibility) | a Hierarchyben a sora elején kattints az áthúzott szem ikonra |
 
-**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, 3. fejezet](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/281c7d41ee51275d62aef2e8e2390372cc6219fd).
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.3` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.3).
 
 ---
 
@@ -1355,6 +1368,12 @@ git push
 A fejezet végére ott áll a pályán a játék főhőse, a varázslótanonc: leesik a talajra, megáll rajta, nem borul fel, és prefabként bármelyik pályára betehető. Mozogni és animálódni még nem fog; azt a következő két fejezet adja hozzá.
 
 **Új fogalmak:** sprite sheet, képkocka (frame), rácsos szeletelés, pivot, Capsule Collider 2D, a Rigidbody 2D beállításai (Collision Detection, Interpolate, Constraints), tag.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.3` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.3). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.3 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
 
 ## 4.1 A hős grafikája
 
@@ -1578,7 +1597,7 @@ git push
 | Az Inspectorban nincs **Open Sprite Editor**, vagy szürke | több kép van kijelölve | egyetlen lapot jelölj ki |
 | Az animáció képei között a figura ide-oda ugrik (az 5. fejezetben derül ki) | a lapok nem ugyanazt a pivotot kapták | minden lapot ugyanazokkal a Slice-értékekkel vágj újra |
 
-**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.4` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4). Innentől minden fejezet végén új címke készül (`v0.5`, `v0.6` …).
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.4` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4).
 
 ---
 
@@ -1587,6 +1606,12 @@ git push
 A fejezet végére a varázsló él: állás közben lélegzik, és ha azt mondod neki, hogy fut, akkor fut. Azt, hogy **mikor** fusson, egyelőre kézzel állítod be; a 6. fejezetben ezt már a mozgást vezérlő script teszi meg.
 
 **Új fogalmak:** animation clip, keyframe, sample rate, Animator Controller, Animator component, state machine (állapotgép), state, transition, parameter.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.4` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.4 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
 
 ## 5.1 Három dolog, amit könnyű összekeverni
 
@@ -1825,6 +1850,12 @@ git push
 A fejezet végére a varázslót te irányítod: a billentyűzetre (vagy a gamepadre) jobbra és balra fut, arra néz, amerre megy, és magától vált az állás és a futás animációja között. Ugrani még nem tud (7. fejezet), és a kamera sem megy utána (9. fejezet).
 
 **Új fogalmak:** `linearVelocity`, az `Update` és a `FixedUpdate` munkamegosztása, akció olvasása (`ReadValue`), `flipX`, `Animator.SetFloat`, súrlódás (friction).
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.5` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.5). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.5 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
 
 ## 6.1 Mit kell tudnia a scriptnek?
 
@@ -2129,6 +2160,12 @@ git push
 A fejezet végére a varázsló ugrik: csak a talajról, a gomb rövid megnyomására kicsit, hosszúra nagyot, és a levegőben külön mozdulata van az emelkedésre és az esésre. Közben megismersz három apró fogást, amelytől egy ugrás „jó érzés” lesz, pedig a játékos észre sem veszi őket.
 
 **Új fogalmak:** gombnyomás mint esemény (`WasPressedThisFrame`), Gravity Scale, talajérzékelés (`Physics2D.OverlapBox`), `LayerMask`, gizmo, Any State átmenet, coyote time, jump buffer, változó magasságú ugrás, `[Header]` és `[Tooltip]`.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.6` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.6). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.6 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
 
 ## 7.1 Mi kell egy jó ugráshoz?
 
@@ -2706,6 +2743,12 @@ A fejezet végére a varázsló lő: gombnyomásra tűzgolyó indul arra, amerre
 
 **Új fogalmak:** Input Actions Editor, saját akció és kötés (binding), Layer Collision Matrix, Kinematic test, trigger, `OnTriggerEnter2D`, `Instantiate` és `Destroy` a gyakorlatban, `transform.right`, `Quaternion`, cooldown, Particle System (részecskerendszer), burst, prefab szerkesztő mód gyerekobjektummal, saját tag.
 
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.7` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.7). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.7 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
 ## 8.1 Miből áll egy lövés?
 
 | # | Mi kell hozzá | Hol oldjuk meg |
@@ -3189,6 +3232,12 @@ A fejezet végére a kamera követi a hőst: kis késéssel siklik utána, egy k
 
 **Új fogalmak:** `LateUpdate` a kamerán, `Vector3.SmoothDamp`, `ref` paraméter, csomag (package) és Package Manager, Cinemachine, Cinemachine Brain, Cinemachine Camera, Position Composer, holtsáv (dead zone), csillapítás (damping), előretekintés (lookahead), Confiner 2D, a scriptek futási sorrendje (execution order).
 
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.8` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.8). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.8 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
 ## 9.1 Mit várunk a kamerától?
 
 A 6. fejezet hatodik feladatában a kamerát a hős gyerekévé tetted. Követte, de mereven: minden ugrásnál az egész világ ugrott vele, és zuhanás közben a hős mozdulatlanul állt a kép közepén. A játék terve (GDD) ennél többet kér:
@@ -3524,6 +3573,12 @@ A fejezet végére a szakadéknak következménye lesz: ha a hős leesik, a pál
 
 **Új fogalmak:** vesztési feltétel (lose condition), kill zone, `SceneManager`, `LoadScene`, jelenet újratöltése, build index, `Invoke`, `nameof`, Find References In Scene, mérföldkő (milestone), one-pager.
 
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.9` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.9). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.9 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
 ## 10.1 Mitől játék a játék?
 
 A hős fut, ugrik, lő, a kamera követi. Mégsem játék még: nem lehet benne hibázni. Ha a hős leesik a pálya széléről, a végtelenségig zuhan, és neked kell leállítanod a szerkesztőt.
@@ -3819,6 +3874,12 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 A fejezet végére a hősnek tíz életpontja lesz. A tüske kettőt elvesz belőle, a hős ilyenkor hátralökődik és villog, és ha az élete elfogy, a pálya újraindul. A láda sem törik össze többé az első tűzgolyótól. Mindezt egyetlen `Health` script szolgálja ki: ugyanaz kerül a hősre, a ládára, és a következő fejezetekben az ellenségekre is.
 
 **Új fogalmak:** életerő (health), sebzés (damage), veszélyforrás (hazard), interface (`IDamageable`), `TryGetComponent`, `OnTriggerStay2D`, védett idő (invulnerability), időbélyeg (`Time.time`), Sleeping Mode, C# esemény (`event`, `Action`), feliratkozás és leiratkozás (`OnEnable`, `OnDisable`), visszalökés (knockback), az Inspector Debug módja.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.10` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.10). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.10 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
 
 ## 11.1 Mit kér a terv?
 
@@ -4528,6 +4589,12 @@ A fejezet végére a varázsló a botjával is tud ütni, és minden tettének m
 
 **Új fogalmak:** közelharc (melee), a támadás három szakasza (felvezetés, találat, lecsengés), találati kör (hitbox), `Physics2D.OverlapCircleAll`, `LayerMask`, Trigger paraméter és `SetTrigger`, Animator-réteg (layer, Override, Weight), üres állapot, Animation Event.
 
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.11` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.11). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.11 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
 ## 12.1 Mit kér a terv?
 
 A Cinderwood terve (GDD) a hős két képességéről ezt írja:
@@ -5020,6 +5087,12 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 A fejezet végére a pályán goblin járőrözik: fordul a szakadék szélén, észrevesz, megtorpan, aztán rád ront. Ha hozzád ér, sebez; ha te találod el, megrándul, és a harmadik botütésre összeesik. Közben megtanulod, hogyan lehet egy viselkedést **állapotgépként** megírni kódban. A fejezet végén a játék megkapja az első szünetét is: az **Esc** megállítja az időt.
 
 **Új fogalmak:** ellenség, találati test (hurtbox), járőrözés (patrol), észlelési zóna (detection zone), perem (ledge), állapotgép kódban (state machine), `enum`, `switch`, `[Header]` csoportok ismét, `Physics2D.OverlapBox` és `OverlapCircle` mint érzékelő, `Rigidbody2D.simulated`, szünet, `Time.timeScale`, action map ki- és bekapcsolása.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.12` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.12). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.12 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
 
 ## 13.1 Mit kér a terv?
 
