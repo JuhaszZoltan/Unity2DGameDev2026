@@ -2,9 +2,23 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását követi, a verziószámok a [Semantic Versioning](https://semver.org/lang/hu/) szerint változnak. A MINOR szám a legutolsó kész fejezet sorszáma.
 
-## [Unreleased]
+## [0.4] – 2026-12-10
 
-## [0.5] – 2026-12-09
+### Változott
+
+- A 0–4. fejezet szövege és ábrái utólag egységesítve: megegyeznek a 0.12-es kiadás megfelelő fejezeteivel (2. fejezet: tipikus hiba az egyező rajzolási sorrendről (2.4. pont); 4. fejezet: a hős collidere két képponttal a fűbe engedi a talpat). Ez az állapot a mintaprojekt `v0.4` címkéjének párja.
+- A jegyzet és a mintaprojekt Unity 6.7 LTS-re (6000.7.0f1) állt át. A 0–5. fejezet lépései, menünevei és ablakszövegei a 6.7-es szerkesztőhöz igazodnak, és minden képernyőkép újra készült.
+- 1. fejezet: a sablon maradékainak (`Readme`, `TutorialInfo`, `Scenes`) eltávolítása a 6.7 szerint; az új jelenet a **New Scene** ablakból, a *Lit 2D (URP)* sablonból készül; a Build Profiles ablak új elrendezése.
+- 3. fejezet: a Sprite Editor 6.7-es eszköztára és mentési ablaka; a prefab-példány Inspector-sora és az Overrides panel új szövegei.
+- A fejezetek végi állapotlinkek az 1–3. fejezetnél a mintaprojekt megfelelő commitjára mutatnak.
+
+### Hozzáadva
+
+- 1. fejezet: elnevezési szabály a GameObjectekre (angol, PascalCase, szóköz nélkül); a kamera és a fény neve minden jelenetben `MainCamera` és `GlobalLight2D`.
+- 2. fejezet: 2.7. pont, a háttérrétegek kijelölésének tiltása a Hierarchyben (Scene picking), képernyőképpel.
+- 3. fejezet: a kamera és a fény elrejtése a Scene nézetből a pályaépítés idejére (Scene visibility), képernyőképpel.
+
+## [0.5] – 2026-12-09 (Unity 6.3 LTS)
 
 ### Hozzáadva
 
@@ -12,7 +26,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 - 1. fejezet: a sablon `SampleScene` jelenetének törlése és a Scene List kitakarítása; a hibatáblában új sor arra az esetre, ha a projekt megnyitás után üres jelenetet mutat.
 - 2. fejezet: a `Level01` felvétele a Scene Listbe (**File > Build Profiles**), képernyőképpel.
 
-## [0.4] – 2026-12-08
+## [0.4] – 2026-12-08 (Unity 6.3 LTS)
 
 Az első kiadás: a 0–4. fejezet.
 

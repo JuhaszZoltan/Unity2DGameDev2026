@@ -7,7 +7,7 @@
 <p>Budapesti Műszaki Szakképzési Centrum<br><strong><a href="https://www.verebelyszki.hu/">Verebélÿ László Technikum</a></strong></p>
 </div>
 <p class="cover-title">Unity 2D játékfejlesztés</p>
-<p class="cover-sub">Egy platformer felépítése az első sprite-tól a kész játékig · Unity 6.3 LTS</p>
+<p class="cover-sub">Egy platformer felépítése az első sprite-tól a kész játékig · Unity 6.7 LTS</p>
 -->
 
 <div class="credits">
@@ -39,12 +39,12 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 
 - A fejezeteket sorban dolgozd fel, a gépnél ülve. Minden lépésnél le van írva, **hol** kell kattintani, és **mit kell látnod** utána.
 - A menüket így jelöljük: **Edit > Project Settings** azt jelenti: az *Edit* menüben a *Project Settings* pont.
-- A képernyőképek Unity 6.3 LTS-en (6000.3.30f1) készültek; a te gépeden apróságok eltérhetnek. Ahol kép helyett szürke, szaggatott keretes doboz áll, ott a kép később kerül be: a doboz leírja, mit kell látnod.
+- A jegyzet Unity 6.7 LTS-re (6000.7) készült, a képernyőképek is ezen a verzión. A te gépeden apróságok eltérhetnek. Ahol kép helyett szürke, szaggatott keretes doboz áll, ott a kép később kerül be: a doboz leírja, mit kell látnod.
 - A **Próbáld ki** feladatoknál változtass meg valamit, és figyeld meg, mi történik. Itt tanulsz a legtöbbet.
 - A fejezet végi **Ellenőrizd** listán menj végig, mielőtt továbblépsz.
-- Ha elakadsz: a fejezetek végén ott a link a projekt **akkori állapotára** (a repó egy címkéjére; az első címke, a `v0.4`, a 4. fejezet végi állapot). A link a böngészőben nyílik meg, ott megnézheted, mit írtál másképp. Ha hiányoztál vagy végleg elakadtál, onnan le is töltheted az állapotot, és arról folytathatod.
+- Ha elakadsz: a fejezetek végén ott a link a projekt **akkori állapotára** (a mintaprojekt repójának egy commitjára, a 4. fejezettől egy címkéjére: `v0.4`, `v0.5` …). A link a böngészőben nyílik meg, ott megnézheted, mit írtál másképp. Ha hiányoztál vagy végleg elakadtál, onnan le is töltheted az állapotot, és arról folytathatod.
 
-**Eszközök.** Unity 6.3 LTS (az LTS a hosszú távú támogatású kiadást jelenti: két évig javítják, ezért egy csapat végig ugyanazzal dolgozhat), Visual Studio 2026, Git. Minden ingyenes.
+**Eszközök.** Unity 6.7 LTS (az LTS a hosszú távú támogatású kiadást jelenti: két évig javítják, ezért egy csapat végig ugyanazzal dolgozhat), Visual Studio 2026, Git. Minden ingyenes.
 
 **Elnevezés.** A kódban minden azonosító angol, ahogy a szakmában szokás. A stílus a Microsoft C#-konvencióját és a Unity ajánlását követi: az osztály, a metódus és a publikus tag `PascalCase`, a helyi változó és a paraméter `camelCase`, a privát mező `_camelCase`.
 
@@ -59,7 +59,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 2 | Sprite-ok, jelenet, parallaxis | gépen ellenőrizve, képekkel |
 | | 3 | Platformok és prefabok | gépen ellenőrizve, képekkel |
 | | 4 | A hős: sprite sheet, Rigidbody 2D, collider | gépen ellenőrizve, képekkel |
-| | 5 | Animáció | gépen ellenőrizve, képekkel |
+| | 5 | Animáció | készül |
 | | 6 | Az első script: mozgás | készül |
 | | 7 | Ugrás | készül |
 | | 8 | Tűzgolyó | készül |
@@ -348,7 +348,7 @@ Három program kell. Ha az iskolai gépen dolgozol, valószínűleg már fent va
 | Program | Mire való | Honnan |
 |---|---|---|
 | **Unity Hub** | innen telepíted a Unity szerkesztőt, és innen nyitod meg a projekteket | unity.com/download |
-| **Unity 6.3 LTS** (a verziószáma 6000.3-mal kezdődik) | maga a szerkesztő (Unity Editor) | a Hubból |
+| **Unity 6.7 LTS** (a verziószáma 6000.7-tel kezdődik) | maga a szerkesztő (Unity Editor) | a Hubból |
 | **Visual Studio 2026 Community** | ebben írod a C# scripteket | visualstudio.microsoft.com |
 
 A lépések:
@@ -356,7 +356,7 @@ A lépések:
 1. Telepítsd a **Unity Hubot**, és indítsd el.
 2. Jelentkezz be egy Unity-fiókkal (Unity ID). Ha nincs, a Hubból ingyen létrehozható. A Hub ezután felajánlja az ingyenes **Personal** licencet; fogadd el. Tanuláshoz és hobbiprojekthez ez elég.
 3. A Hub bal oldalán válaszd az **Installs** lapot, és jobb felül kattints az **Install Editor** gombra.
-4. Az **Official releases** lapon keresd meg a **Unity 6.3 LTS** sort, és kattints a mellette lévő **Install** gombra. Figyelj: a lista tetején nem ez áll, hanem egy újabb, **Recommended** jelzésű kiadás. Mi a 6.3 LTS-t használjuk, mert az a hosszú távon támogatott (LTS, Long Term Support) változat, és a jegyzet minden lépése ezen készült. Fontos, hogy a csapatban mindenki **ugyanazt** a verziót telepítse.
+4. Az **Official releases** lapon keresd meg a **Unity 6.7 LTS** sort, és kattints a mellette lévő **Install** gombra. Most ez áll a lista tetején, **Recommended** jelzéssel. Ha nálad már egy újabb kiadás van legfelül, akkor is a 6.7 LTS-t válaszd: ez a hosszú távon támogatott (LTS, Long Term Support) változat, és a jegyzet minden lépése ezen készült. Fontos, hogy a csapatban mindenki **ugyanazt** a verziót telepítse.
 5. A következő ablak a modulokat kínálja fel. Ezeket pipáld be:
    - **Web Build Support**: ezzel lesz a játékból böngészőben futó változat;
    - a Visual Studio telepítését **csak akkor**, ha még nincs a gépeden.
@@ -366,17 +366,17 @@ Ha egy modul kimaradt, később is pótolható: az **Installs** lapon a verzió 
 
 **Képernyőkép:** a Hub **Installs** lapja telepítés után. A verzió sorában kis címkék mutatják a telepített modulokat (itt Android, Web és Windows); jobbra a **Manage** gomb.
 
-<p class="figure"><img class="shot" src="img/ch01-hub-installs.png" alt="Unity Hub, Installs lap a telepített Unity 6.3 LTS sorával" width="560"></p>
+<p class="figure"><img class="shot" src="img/ch01-hub-installs.png" alt="Unity Hub, Installs lap a telepített Unity 6.7 LTS sorával" width="560"></p>
 
 Ha a Visual Studio már korábban fent volt, ellenőrizd, hogy telepítve van-e hozzá a Unity-támogatás: indítsd el a **Visual Studio Installer** programot, a Visual Studio 2026 soránál kattints a **Modify** gombra, és pipáld be a **Game development with Unity** workloadot. E nélkül a Visual Studio nem ismeri a Unity osztályait, és nem segít a kódkiegészítéssel.
 
 ## 1.2 Az új projekt
 
 1. A Hubban válaszd a **Projects** lapot, és kattints a **New project** gombra.
-2. Bal felül ellenőrizd, hogy az **Editor version** a 6.3 LTS (6000.3-mal kezdődik).
-3. A sablonok közül válaszd a **Universal 2D** kártyát; alapból ez az első. Ha nem látod, a kereső melletti legördülő listát állítsd **Core**-ra. Ha a kártyán letöltés ikon van, a sablont előbb le kell tölteni: kattints rá, és várd meg.
+2. Bal felül ellenőrizd, hogy az **Editor version** a 6.7 LTS (6000.7-tel kezdődik).
+3. A sablonok közül válaszd a **Universal 2D** kártyát. Ez az első a sorban, de a Hub előre a mellette lévő **Universal 3D** kártyát jelöli ki, ezért kattints át rá. Ha nem látod, a kereső melletti legördülő listát állítsd **Core**-ra. Ha a kártyán letöltés ikon van, a sablont előbb le kell tölteni: kattints rá, és várd meg.
 4. Jobb oldalon:
-   - **Project name:** írd be, hogy `Cinderwood`. Gépelés közben a mező alatt lenyílik egy lista, és ebben alapból a **Create new Unity Cloud project** sor van kijelölve. Te a **Create new local project** sort válaszd: a projekt a saját gépeden lesz, a megosztásáról a Git gondoskodik majd.
+   - **Project name:** írd be, hogy `Cinderwood`. Gépelés közben a mező alatt lenyílik egy lista három lehetőséggel: **Create new Unity project ID**, **Create new local project**, **Link to existing Unity project ID**. Te a **Create new local project** sort válaszd (ha nem ez van kijelölve): a projekt a saját gépeden lesz, a megosztásáról a Git gondoskodik majd. A mező elején ilyenkor egy kis monitor ikon áll.
    - **Location:** kattints a mezőre, és a mappaválasztóban jelölj ki egy olyan mappát, amit megtalálsz, és aminek az útvonalában nincs ékezet és szóköz, például `C:\UnityProjects`. A Unity ezen belül maga hozza létre a `Cinderwood` mappát.
    - a **Use AI Assistant** és a **Use Unity CLI** jelölőnégyzet maradjon üres;
    - a **Source control provider** beállításnál ne válassz szolgáltatót. A projektet az 1.7. pontban saját kezűleg tesszük Gitbe, hogy lásd, mi történik.
@@ -392,7 +392,7 @@ Az első megnyitás percekig tart, mert a Unity ilyenkor tölti le és dolgozza 
 
 <p class="figure"><img class="shot" src="img/ch01-hub-new-project.png" alt="Unity Hub, New project oldal a Universal 2D sablonnal" width="747"></p>
 
-**Miért ez a sablon?** A „Universal” az **URP**-re (Universal Render Pipeline) utal: ez a Unity mai rajzolórendszere. A „2D” azt jelenti, hogy a projekt eleve 2D-re van beállítva: a kamera síkban néz, a képeket a Unity sprite-ként importálja, és fent vannak a 2D-s csomagok (sprite-szerkesztő, tilemap, animáció). Régebbi oktatóanyagokban a „2D (Built-In Render Pipeline)” sablont látod; az kifutó megoldás, új projektet nem érdemes rá építeni.
+**Miért ez a sablon?** A „Universal” az **URP**-re (Universal Render Pipeline) utal: ez a Unity mai rajzolórendszere. A „2D” azt jelenti, hogy a projekt eleve 2D-re van beállítva: a kamera síkban néz, a képeket a Unity sprite-ként importálja, és fent vannak a 2D-s csomagok (sprite-szerkesztő, tilemap, animáció). Régebbi oktatóanyagokban a „2D (Built-In Render Pipeline)” sablont látod. Ez a lista végén még megvan, de a kártyáján figyelmeztető háromszög áll: a Built-In Render Pipeline a Unity 6.5 óta kivezetés alatt áll (deprecated), új projektet nem építünk rá.
 
 ## 1.3 Mi van a projekt mappájában
 
@@ -429,11 +429,11 @@ Amikor a projekt megnyílik, ezt az elrendezést látod. Ha valamit elhúztál v
 |   Light 2D    |                                  |                     |
 +---------------+----------------------------------+                     |
 |  Project   |   Console                           |                     |
-|  Assets > Scenes, Settings ...                   |                     |
+|  Assets > Scenes, Settings, TutorialInfo ...     |                     |
 +--------------------------------------------------+---------------------+
 ```
 
-**Képernyőkép:** a szerkesztő alapelrendezése az új projekttel; a Hierarchyben a Main Camera van kijelölve, ezért az Inspector a kamera componentjeit mutatja.
+**Képernyőkép:** a szerkesztő alapelrendezése az új projekttel; a Hierarchyben a Main Camera van kijelölve, ezért az Inspector a kamera componentjeit mutatja. A Project ablakban a sablon mappái: `Scenes`, `Settings`, `TutorialInfo`, mellettük a `Readme` fájl.
 
 <p class="figure"><img class="shot" src="img/ch01-editor-layout.jpg" alt="A Unity szerkesztő alapelrendezése számozott jelölőkkel" width="747"></p>
 
@@ -450,7 +450,7 @@ Amikor a projekt megnyílik, ezt az elrendezést látod. Ha valamit elhúztál v
 
 Felül középen három gomb van: **Play** (indítás), **Pause** (szünet) és **Step** (egy képkocka léptetése).
 
-Az új scene-ben két GameObject van. A **Main Camera** adja a Game nézet képét. A **Global Light 2D** egy fény, ami az egész jelenetet egyenletesen megvilágítja. A fényekről a 24. fejezet szól; addig ne töröld és ne állítgasd. Kattints rájuk a Hierarchyben, és nézd meg az Inspectorban, milyen componentekből állnak.
+Az új scene-ben két GameObject van. A **Main Camera** adja a Game nézet képét. A **Global Light 2D** egy fény, ami az egész jelenetet egyenletesen megvilágítja. A fényekről a 24. fejezet szól; addig ne töröld és ne állítgasd. Kattints rájuk a Hierarchyben, és nézd meg az Inspectorban, milyen componentekből állnak. (A nevüket az 1.5. pontban mindjárt átírjuk.)
 
 ### Mozgás a Scene nézetben
 
@@ -479,15 +479,25 @@ Mielőtt a játékhoz nyúlnánk, kell egy hely, ahol bármit kipróbálhatsz. E
 
 **A mappák.** A Project ablakban kattints jobb gombbal az `Assets` mappára, és válaszd a **Create > Folder** pontot. A mappa neve `_Project` legyen (az aláhúzás miatt mindig a lista elejére kerül). Ezen belül hozd létre a `Scenes` és a `Scripts` mappát. A saját munkád ezentúl mind az `Assets/_Project` alá kerül, így soha nem keveredik össze a letöltött csomagokkal.
 
-**A scene.** Válaszd a **File > New Scene** pontot, a felugró **New Scene** ablakban válaszd a **Lit 2D (URP)** sablont, és kattints a **Create** gombra. Figyelj, mert két 2D-s sablon van: a **Basic 2D (Built-in)** a régi rajzolórendszerhez tartozik, és első alkalommal éppen az lehet kijelölve. Nekünk az kell, amelyiknek a nevében ott az URP. Mentsd el a **Ctrl+S** billentyűvel az `Assets/_Project/Scenes` mappába `Sandbox` néven.
+**A scene.** Válaszd a **File > New Scene** pontot (**Ctrl+N**). A felugró **New Scene** ablakban a **Lit 2D (URP)** sablon van kijelölve: ez kell nekünk, kattints a **Create** gombra. A listában **Built-in** nevű sablonok is vannak **Deprecated** jelzéssel; ezek a régi rajzolórendszerhez tartoznak, ne válaszd őket. Mentsd el a **Ctrl+S** billentyűvel az `Assets/_Project/Scenes` mappába `Sandbox` néven.
 
-**A sablon mintajelenete: ki vele.** A sablon hozott magával egy üres jelenetet, ez volt megnyitva az első indításkor: `Assets/Scenes/SampleScene`. Nem dolgozunk benne, és ha a projektben marad, később csak bajt okoz. Aki a projektet megnyitja (te egy újratelepítés után, vagy a csapattársad, aki a GitHubról töltötte le), jó eséllyel ezt találja meg elsőnek, üresnek látja, és azt hiszi, elveszett a munka. Most, hogy már a `Sandbox` van megnyitva, szabadulj meg tőle:
+**A nevek.** Az új jelenetben megint ott a kamera és a fény, `Main Camera` és `Global Light 2D` néven. Nevezd át őket: jelöld ki a Hierarchyben, nyomd meg az **F2** billentyűt, és írd be: `MainCamera`, illetve `GlobalLight2D`. A jegyzet innentől így hivatkozik rájuk, és minden új jelenetben ez lesz az első lépés. A szabály, amelyet a projektben végig tartunk:
 
-1. A Project ablakban kattints jobb gombbal az `Assets/Scenes` mappára, és válaszd a **Delete** pontot, majd a megerősítő ablakban hagyd jóvá. Figyelj, hogy **ne** az `Assets/_Project/Scenes` mappát töröld: abban van a `Sandbox`.
-2. Nyisd meg a **File > Build Profiles** ablakot, és bal oldalt legfelül kattints a **Scene List** sorra. Ez a lista mondja meg, mely jelenetekből áll majd a kész játék. A sablon ide is beírta a mintajelenetet: a `Scenes/SampleScene` sor most szürke, a végén a **Deleted** felirat áll. Kattints rá jobb gombbal, és válaszd a **Remove Selection** pontot.
-3. A lista most üres. Ez így jó: az első pálya a 2. fejezetben kerül bele. Zárd be az ablakot.
+- a GameObject neve **angol**, a szavak nagybetűvel kezdődnek, **szóköz nélkül** (PascalCase): `MainCamera`, `Player`;
+- ha egy üres objektum csak arra való, hogy másokat összefogjon, a szerepéről kapja a nevét: `Background`, `Level`;
+- ha ugyanabból több van a pályán, aláhúzás után betűjelet kapnak: `Ground_A`, `Ground_B`;
+- a fájlok neve azt mondja meg, kié és mi: `Player_Idle`, `Woods_Ground`.
 
-Az `Assets` mappában ezután három mappa marad: a saját `_Project` mappád, a sablon `Settings` mappája (ehhez ne nyúlj, a rajzolórendszer beállításai vannak benne) és később a letöltött csomagok mappája.
+Miért nem jó a szóköz? A nevekre keresni fogsz, kódból is hivatkozol majd rájuk, és a csapatban mindenkinek ugyanúgy kell leírnia őket. Az egységes név ezt teszi könnyűvé. Az átnevezés semmit nem ront el: a Unity a kamerát nem a neve, hanem a `MainCamera` **tag** alapján találja meg (a tagekről a 4. fejezetben lesz szó).
+
+**A sablon maradékai: ki velük.** A sablon hozott magával egy üres jelenetet, ez volt megnyitva az első indításkor: `Assets/Scenes/SampleScene`. Mellette ott van egy `Readme` fájl és a hozzá tartozó `TutorialInfo` mappa, amelyek csak a sablont mutatják be. Egyikkel sem dolgozunk, és ha a projektben maradnak, később csak bajt okoznak. Aki a projektet megnyitja (te egy újratelepítés után, vagy a csapattársad, aki a GitHubról töltötte le), jó eséllyel a mintajelenetet találja meg elsőnek, üresnek látja, és azt hiszi, elveszett a munka. Most, hogy már a `Sandbox` van megnyitva, szabadulj meg tőlük:
+
+1. A Project ablakban kattints az `Assets` mappában a `Readme` fájlra. Az Inspectorban megjelenik a sablon leírása, az alján a **Remove Readme Assets** gomb. Kattints rá. A Unity megkérdezi: *All contents under Assets/TutorialInfo will be removed, are you sure you want to proceed?* Válaszd a **Proceed** gombot: a `Readme` és a `TutorialInfo` mappa eltűnik.
+2. Kattints jobb gombbal az `Assets/Scenes` mappára, és válaszd a **Delete** pontot. A megerősítő ablak (*Delete selected asset?*) kiírja a mappa útvonalát, és figyelmeztet, hogy a törlés nem vonható vissza: ellenőrizd, hogy `Assets/Scenes` áll benne, és hagyd jóvá. **Ne** az `Assets/_Project/Scenes` mappát töröld: abban van a `Sandbox`.
+3. Nyisd meg a **File > Build Profiles** ablakot, és bal oldalt legfelül kattints a **Scene List** sorra. Ez a lista mondja meg, mely jelenetekből áll majd a kész játék. A sablon ide is beírta a mintajelenetet: a `Scenes/SampleScene` sor most szürke, a végén a **Deleted** felirat áll. Kattints rá jobb gombbal, és válaszd a **Remove Selection** pontot.
+4. A lista most üres. Ez így jó: az első pálya a 2. fejezetben kerül bele. Zárd be az ablakot.
+
+Az `Assets` mappában ezután két mappa marad: a saját `_Project` mappád és a sablon `Settings` mappája (ehhez ne nyúlj, a rajzolórendszer beállításai vannak benne). Később ide kerül még a letöltött csomagok mappája.
 
 **Egy négyzet.**
 
@@ -504,8 +514,6 @@ Az `Assets` mappában ezután három mappa marad: a saját `_Project` mappád, a
 
 A szerkesztő magától a **Game** nézetre vált, a négyzet leesik, és kizuhan a képből. Nem írtál egyetlen sor kódot sem: a dobozba beletetted a „hat rám a fizika” képességet. Állítsd le a játékot ugyanazzal a Play gombbal.
 
-Play módban a Hierarchyben megjelenik egy `DontDestroyOnLoad` nevű sor is. Ez a Unity saját jelenete, nem a tiéd; ne törődj vele, leállításkor eltűnik.
-
 **Legyen min megállnia.**
 
 8. Hozz létre még egy négyzetet (**GameObject > 2D Object > Sprites > Square**), a neve legyen `Ground`.
@@ -516,7 +524,7 @@ Play módban a Hierarchyben megjelenik egy `DontDestroyOnLoad` nevű sor is. Ez 
 
 Most a doboz megáll a talajon. Vedd észre, hogy a `Ground` nem esik le, pedig nincs alatta semmi: nincs rajta Rigidbody 2D, tehát a fizika nem mozgatja. Collidere viszont van, tehát neki lehet ütközni.
 
-**Képernyőkép:** a `Sandbox` scene Play módban. A doboz a talajon áll; a Hierarchyben a négy objektum és a `DontDestroyOnLoad` sor, az Inspectorban a `Box` componentjei egymás alatt: Transform, Sprite Renderer, Rigidbody 2D, Box Collider 2D.
+**Képernyőkép:** a `Sandbox` scene Play módban. A doboz a talajon áll; a Hierarchyben a négy objektum (`MainCamera`, `GlobalLight2D`, `Box`, `Ground`), az Inspectorban a `Box` componentjei egymás alatt: Transform, Sprite Renderer, Rigidbody 2D, alatta folytatódik a Box Collider 2D.
 
 <p class="figure"><img class="shot" src="img/ch01-sandbox-play.jpg" alt="A Sandbox scene Play módban, a doboz a talajon áll" width="747"></p>
 
@@ -527,7 +535,7 @@ Indítsd el a játékot, és **játék közben** írd át a `Box` Rigidbody 2D c
 Ez szándékos. Play módban bármit szabadon kipróbálhatsz, a Unity a leállításkor mindent visszaállít. A baj akkor van, ha elfelejted, hogy éppen Play módban vagy, és tíz percig „dolgozol”. Hogy ez ne fordulhasson elő, színezd át a szerkesztőt Play módban:
 
 1. **Edit > Preferences**, bal oldalon **Colors**.
-2. A **General** csoportban a **Playmode tint** színt állítsd valami feltűnőre, például halvány pirosra.
+2. Nyisd le a **General** csoportot (a csoportok csukva jelennek meg), és a **Playmode tint** színt állítsd valami feltűnőre, például halvány pirosra.
 
 Innentől ha a szerkesztő piros, tudod: amit most állítasz, az el fog veszni.
 
@@ -539,7 +547,7 @@ Innentől ha a szerkesztő piros, tudod: amit most állítasz, az el fog veszni.
 2. Jobb gomb, **Create > MonoBehaviour Script**. (Ugyanez megvan a **Create > Scripting** almenüben is, a többi scriptfajta mellett.) A fájl neve szerkeszthető állapotban jelenik meg (`NewMonoBehaviourScript`): írd át `Spinner`-re, és nyomj Entert. A nevet **most** add meg jól: ebből lesz az osztály neve is. Ha később nevezed át a fájlt, az osztály neve a kódban nem változik vele.
 3. Kattints duplán a fájlra. Megnyílik a Visual Studio.
 
-Ha nem a Visual Studio nyílik meg: **Edit > Preferences > External Tools**, és az **External Script Editor** listából válaszd a Visual Studiót (a sor neve *Visual Studio Community 2026*, mögötte a verziószám).
+Ha nem a Visual Studio nyílik meg: **Edit > Preferences > External Tools**, és az **External Script Editor** listából válaszd a Visual Studiót (a sor neve *Visual Studio*, mögötte szögletes zárójelben a verziószám).
 
 A Unity egy kész vázat ad. Írd át erre:
 
@@ -642,9 +650,10 @@ A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) 
 
 | | |
 |---|---|
-| ☐ | A Hubban a projekt mellett 6000.3-mal kezdődő verziószám áll. |
+| ☐ | A Hubban a projekt mellett 6000.7-tel kezdődő verziószám áll. |
 | ☐ | A projekt az `Assets/_Project` mappában tartja a `Scenes` és a `Scripts` mappát. |
-| ☐ | Az `Assets/Scenes` mappa (benne a `SampleScene`) már nincs a projektben, és a **Scene List** üres. |
+| ☐ | Az `Assets/Scenes` mappa (benne a `SampleScene`), a `Readme` és a `TutorialInfo` már nincs a projektben, és a **Scene List** üres. |
+| ☐ | A `Sandbox` scene-ben a kamera neve `MainCamera`, a fényé `GlobalLight2D`. |
 | ☐ | A `Sandbox` scene-ben a doboz leesik és megáll a talajon. |
 | ☐ | A szerkesztő Play módban más színű. |
 | ☐ | A scriptre duplán kattintva a Visual Studio nyílik meg, és a `transform.` begépelése után felajánlja a `Rotate` metódust. |
@@ -662,7 +671,7 @@ A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) 
 | A négyzet nem látszik a Game nézetben | kívül van a kamera képén | jelöld ki, nézd meg a Position értékét; a kamera a (0, 0) körül néz |
 | Megnyitottad a projektet (új gépen, újratelepítés vagy letöltés után), és a jelenet üres, a címsorban *Untitled* áll | a Unity nem tudja, melyik jelenetben dolgoztál, ezért egy új, névtelen jelenettel indult | semmi nem veszett el: a Project ablakban nyisd meg az `Assets/_Project/Scenes` mappát, és kattints duplán a jelenetedre |
 
-**Állapot a fejezet végén:** a mintaprojekt repója az első címkéjét a 4. fejezet végén kapta: [Unity2DCinderwood2026, `v0.4`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4). Ez az állapot ennek a fejezetnek az eredményét is tartalmazza.
+**Állapot a fejezet végén:** a mintaprojekt repójában minden fejezet végét egy commit rögzíti. Ennek a fejezetnek az állapota: [Unity2DCinderwood2026, 1. fejezet](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/f84b4c976aa30530a69b13fec80d14b77d5f3faf).
 
 ---
 
@@ -670,7 +679,7 @@ A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) 
 
 A fejezet végére megvan a játék első pályájának díszlete: egy hatrétegű, mélységében mozgó erdő. Közben megtanulod, hogyan kerül egy kép a projektbe, mi dönti el, mekkora lesz a világban, mi rajzolódik mi elé, és megírod az első olyan scriptet, ami már a játék része.
 
-**Új fogalmak:** sprite, importbeállítás, Pixels Per Unit, ortografikus kamera, sorting layer, parallaxis, Input System (első találkozás).
+**Új fogalmak:** sprite, importbeállítás, Pixels Per Unit, ortografikus kamera, sorting layer, parallaxis, Input System (első találkozás), Scene picking.
 
 ## 2.1 A grafika: honnan van, és szabad-e használni
 
@@ -733,6 +742,8 @@ Kattints az egyik háttérképre. Az Inspector most nem egy GameObject component
 
 Ismételd meg a `Decorations` mappa képeivel (ott a Mesh Type maradhat).
 
+A többi sorhoz ne nyúlj. Amíg a Mesh Type értéke Tight, alatta egy **Mesh Triangulation** sor is látszik; Full Rect mellett eltűnik, mert ott nincs mit beállítani rajta.
+
 **Képernyőkép:** az Inspector a hét kijelölt háttérképpel (a fejlécben: *7 Texture 2Ds Import Settings*), a beállított értékekkel, közvetlenül az **Apply** előtt.
 
 <p class="figure"><img class="shot" src="img/ch02-import-settings.png" alt="Importbeállítások az Inspectorban hét kijelölt képpel" width="300"></p>
@@ -748,9 +759,9 @@ Ha ezt a számot az alapértelmezett 100-on hagyod, minden harmadakkora lesz, é
 
 ## 2.3 Az első pálya jelenete és a kamera
 
-1. **File > New Scene**, **Lit 2D (URP)** sablon, **Create**. Mentsd el `Level01` néven az `Assets/_Project/Scenes` mappába.
+1. **File > New Scene**, **Lit 2D (URP)** sablon, **Create**. Mentsd el `Level01` néven az `Assets/_Project/Scenes` mappába. Az 1. fejezet szabálya szerint nevezd át a két objektumot: `MainCamera`, `GlobalLight2D`.
 2. Vedd fel a játék jelenetei közé: **File > Build Profiles**, bal oldalt **Scene List**, majd az **Add Open Scenes** gomb. A listában megjelenik a `_Project/Scenes/Level01` sor, a végén a 0-s sorszámmal: a kész játék a 0-s jelenettel indul. A `Sandbox` szándékosan nincs a listában, mert a homokozó nem része a játéknak. Zárd be az ablakot.
-3. Jelöld ki a **Main Camera** objektumot. Az Inspectorban a Camera componenten:
+3. Jelöld ki a `MainCamera` objektumot. Az Inspectorban a Camera componenten:
    - **Projection:** Orthographic (2D projektben ez az alapérték);
    - **Size:** `4.5`;
    - a háttérszín (az **Environment** részben a **Background**) legyen az erdő egének színe: a színmezőre kattintva megnyílik a színválasztó, ennek a **Hexadecimal** mezőjébe írd be: `63C1C4`.
@@ -794,10 +805,12 @@ Ha most a Game nézetre nézel, valószínűleg rossz a kép: a rétegek összev
 
 A sprite-ok sorrendjét **nem** a Z koordinátával állítjuk, és nem azzal, hogy a Hierarchyben hol állnak.
 
+> **Tipikus hiba: „a szerkesztőben még jó volt”.** Ha két egymást fedő sprite-nak a Sorting Layere **és** az Order in Layer értéke is egyezik, a Unity további szempontok alapján dönt (például a kamerától mért távolság szerint). Ha azok is egyeznek, marad egy belső sorrend, amelyről a dokumentáció annyit mond: nem garantált, és nem tudod befolyásolni. A gyakorlatban ez azt jelenti, hogy ami ma a Scene nézetben jól néz ki, az Play módban, a projekt újranyitása után vagy a kész buildben fordítva is megjelenhet: a hős egyszer a láda előtt áll, másszor mögötte. Ez nem a Unity hibája, hanem egy ki nem mondott döntés. A szabály: **ha két sprite fedheti egymást, legyen különböző a Sorting Layerük vagy az Order in Layer értékük.** Ha valami „magától jó”, attól még nincs eldöntve.
+
 **A játék sorting layerei.** Hozzuk létre most mindet, később nem kell ide visszajönni.
 
 1. **Edit > Project Settings > Tags and Layers**, nyisd le a **Sorting Layers** részt.
-2. A lista alatti **+** gombbal vedd fel ezeket, ebben a sorrendben (a `Default` marad legfelül). Az új sor `New Layer 1` néven jön létre, a neve rögtön átírható.
+2. A lista alatti **+** gombbal vedd fel ezeket, ebben a sorrendben (a `Default` marad legfelül). Az új sor `New Layer 1` néven jön létre; kattints a név mezőjébe, és írd át.
 
 | Sorting layer | Mi kerül rá |
 |---|---|
@@ -897,10 +910,10 @@ Sorról sorra:
 **Bekötés.**
 
 1. Jelöld ki a hat réteget egyszerre, **Add Component > Parallax Layer**.
-2. Még mindig mind kijelölve: húzd a `Main Camera` objektumot a Hierarchyből a **Camera Transform** rekeszbe. (GameObjectet húzol be, de a rekesz `Transform` típusú: a Unity a behúzott objektum Transform componentjét teszi bele.)
+2. Még mindig mind kijelölve: húzd a `MainCamera` objektumot a Hierarchyből a **Camera Transform** rekeszbe. (GameObjectet húzol be, de a rekesz `Transform` típusú: a Unity a behúzott objektum Transform componentjét teszi bele.)
 3. A **Follow Factor** értékét egyenként állítsd be a 2.4. pont táblázata szerint.
 
-**Képernyőkép:** az Inspector a `Woods2` réteggel a bekötés után. A Sprite Renderer alatt a **Parallax Layer (Script)**: a Camera Transform rekeszben a Main Camera, a Follow Factor csúszkán 0.65.
+**Képernyőkép:** az Inspector a `Woods2` réteggel a bekötés után. A Sprite Renderer alatt a **Parallax Layer (Script)**: a Camera Transform rekeszben a `MainCamera (Transform)`, a Follow Factor csúszkán 0.65.
 
 <p class="figure"><img class="shot" src="img/ch02-woods2-inspector.png" alt="Az Inspector a Woods2 réteggel és a Parallax Layer componenttel" width="300"></p>
 
@@ -939,11 +952,32 @@ public class DebugCameraPan : MonoBehaviour
 - A *Move* akció értéke egy `Vector2`: az `x` balra -1, jobbra +1, különben 0. Nekünk most csak az `x` kell.
 - Itt **kell** a `Time.deltaTime`: sebességet (unit/másodperc) váltunk át egy képkockányi elmozdulásra.
 
-Tedd a scriptet a **Main Camera** objektumra, és nyomd meg a Playt. Az **A** és a **D** billentyűvel vagy a nyilakkal a kamera oldalra megy, és az erdő rétegei egymáshoz képest elcsúsznak: a fekete törzsek gyorsan suhannak, a távoli halvány fák alig mozdulnak.
+Tedd a scriptet a `MainCamera` objektumra, és nyomd meg a Playt. Az **A** és a **D** billentyűvel vagy a nyilakkal a kamera oldalra megy, és az erdő rétegei egymáshoz képest elcsúsznak: a fekete törzsek gyorsan suhannak, a távoli halvány fák alig mozdulnak.
 
 Hagyd futni a játékot, és kattints át a **Scene** fülre (a játék közben is fut tovább, csak a billentyűzetet akkor a Game nézet nem kapja meg; húzd a két nézetet egymás mellé). Itt látszik a trükk: a rétegek időnként egy képnyit ugranak. A Game nézetben ebből semmi nem vehető észre.
 
 A `DebugCameraPan` ideiglenes: a 9. fejezetben, amikor a kamera a hőst követi, levesszük a kameráról.
+
+## 2.7 A háttér ne legyen útban: Scene picking
+
+A következő fejezetekben a Scene nézetben rakod le a talajt, a platformokat, a hőst. Közben a kattintásaid nagy része a háttérre esne: a hat réteg a teljes képet kitölti, és a Unity azt jelöli ki, amire kattintasz. Egy rossz mozdulat, és nem a platform megy arrébb, hanem az erdő egyik rétege.
+
+Ezt a Hierarchy bal szélén lévő két keskeny oszlop előzi meg. Az ikonjuk akkor jelenik meg, amikor az egeret egy sor fölé viszed:
+
+- a **szem** az objektumot a Scene nézetben elrejti (ezt a 3. fejezetben használjuk);
+- a **kéz** azt kapcsolja, hogy az objektum a Scene nézetben **kijelölhető-e**. Ennek a neve **Scene picking**.
+
+1. Vidd az egeret a Hierarchyben a `Background` sora fölé, és kattints a sor elején a **kéz** ikonra.
+2. A `Background` és mind a hat gyereke áthúzott kezet kap. A gyerekek öröklik a szülő beállítását.
+3. Kattints a Scene nézetben az erdőre: nem jelölődik ki semmi.
+
+A rétegek ettől még ugyanúgy látszanak, és a Hierarchyben a nevükre kattintva továbbra is kijelölheted őket, ha állítani kell rajtuk valamit. Visszakapcsolni ugyanott lehet: kattints újra a kézre.
+
+**Képernyőkép:** a Hierarchy a kikapcsolt kijelölhetőséggel. A `Background` és a hat réteg sora előtt áthúzott kéz áll; a `Level01` sorában a halványabb jel azt mutatja, hogy a jelenetnek csak egy része van letiltva.
+
+<p class="figure"><img class="shot" src="img/ch02-scene-picking.png" alt="A Hierarchy ablak: a Background és a hat réteg sora előtt áthúzott kéz ikon; mellette a Scene nézet az erdővel" width="747"></p>
+
+> **Ez nem a jelenet része.** A kijelölhetőség és a láthatóság a te szerkesztőd beállítása: a jelenet fájljába nem kerül be (a címsorban csillag sem jelenik meg utána), és a játékban semmit nem változtat. Gitbe sem megy fel: a csapattársad a saját gépén maga kapcsolja be.
 
 **Commit.** Zárd le a fejezetet:
 
@@ -973,11 +1007,12 @@ git push
 |---|---|
 | ☐ | A háttérképek az `Assets/ThirdParty/KarsioriWoods` mappában vannak, Pixels Per Unit 32, Filter Mode Point, Compression None. |
 | ☐ | A projekt gyökerében van `CREDITS.md`, benne a csomag sora. |
-| ☐ | A `Level01` scene kamerája 4.5-ös méretű, a Game nézet 16:9. |
+| ☐ | A `Level01` scene kamerája (`MainCamera`) 4.5-ös méretű, a Game nézet 16:9. |
 | ☐ | A **Scene List** egyetlen sora a `_Project/Scenes/Level01`. |
 | ☐ | Megvan a hat sorting layer, a megadott sorrendben. |
 | ☐ | A kamera mozgatásakor a rétegek különböző sebességgel csúsznak, és sehol nem látszik a kép széle. |
 | ☐ | Meg tudod mondani, mit jelent a 0, a 0.5 és az 1 Follow Factor. |
+| ☐ | A Scene nézetben az erdőre kattintva semmi nem jelölődik ki; a Hierarchyben a rétegek továbbra is kijelölhetők. |
 | ☐ | A fejezet állapota commitolva van. |
 
 ## Ha valami nem megy
@@ -988,12 +1023,14 @@ git push
 | A háttér apró a kép közepén | Pixels Per Unit 100 maradt, vagy a kamera Size értéke nem 4.5 | importbeállítás: 32; Camera: Size 4.5 |
 | Sárga figyelmeztetés a Sprite Rendereren Tiled módban | a sprite Mesh Type értéke Tight | importbeállítás: **Full Rect**, **Apply** |
 | Egy réteg nem látszik | másik réteg takarja, vagy `Default` sorting layeren maradt | Sorting Layer és Order in Layer a táblázat szerint |
+| Két sprite közül hol az egyik, hol a másik takar (a szerkesztőben jó, Play módban vagy a buildben nem) | a Sorting Layerük és az Order in Layer értékük is egyezik, így a sorrend nincs eldöntve | adj nekik eltérő Order in Layer értéket (a nagyobb takar) |
 | Mozgás közben a kép szélén üres sáv villan be | a Size szélessége nem 48, vagy a Tile Width nem 16 | Sprite Renderer: Size 48 × 9; Parallax Layer: Tile Width 16 |
 | `NullReferenceException` a `DebugCameraPan` `Awake` metódusában | a projektben nincs beállítva projektszintű akciókészlet | **Edit > Project Settings > Input System Package**: ha üres, **Create a new project-wide Action Asset** |
-| `UnassignedReferenceException` a `ParallaxLayer` scriptben | üresen maradt a Camera Transform rekesz | húzd be a Main Camerát mind a hat rétegen |
+| `UnassignedReferenceException` a `ParallaxLayer` scriptben | üresen maradt a Camera Transform rekesz | húzd be a `MainCamera` objektumot mind a hat rétegen |
 | A billentyűkre nem mozdul a kamera | a Game nézet nincs fókuszban | kattints egyszer a Game nézetbe |
+| A Scene nézetben egy objektumra kattintva nem jelölődik ki | ki van kapcsolva a kijelölhetősége (Scene picking) | a Hierarchyben a sora elején kattints az áthúzott kéz ikonra |
 
-**Állapot a fejezet végén:** a mintaprojekt repója az első címkéjét a 4. fejezet végén kapta: [Unity2DCinderwood2026, `v0.4`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4). Ez az állapot ennek a fejezetnek az eredményét is tartalmazza.
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, 2. fejezet](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/b963f0e8a7a91badf61024f45d9f59ba78049126).
 
 ---
 
@@ -1001,7 +1038,7 @@ git push
 
 A fejezet végére a díszlet elé felépül az első pályaszakasz: talaj, szakadékok, lebegő platformok. Három képdarabból és három prefabból rakod össze, és egy pattogó próbagolyóval ki is próbálod, hogy tényleg megáll rajta valami.
 
-**Új fogalmak:** tilesheet, Sprite Editor, 9-slicing, layer, prefab a gyakorlatban (példány, override, prefab variant), Physics Material 2D.
+**Új fogalmak:** tilesheet, Sprite Editor, 9-slicing, Scene visibility, layer, prefab a gyakorlatban (példány, override, prefab variant), Physics Material 2D.
 
 ## 3.1 Mi van a csempelapon?
 
@@ -1034,11 +1071,11 @@ A 2. fejezetben minden fájl egy sprite volt. Itt egy fájlból több sprite les
 
 3. **Apply**, majd kattints az **Open Sprite Editor** gombra. (Régebbi verzióban a gomb felirata Sprite Editor.)
 
-Megnyílik a **Sprite Editor** ablak a csempelappal. Itt téglalapokat jelölsz ki a képen; minden téglalapból egy sprite lesz.
+Megnyílik a **Sprite Editor** ablak a csempelappal, a teljes képernyőt kitöltve. Itt téglalapokat jelölsz ki a képen; minden téglalapból egy sprite lesz. Az ablak eszköztárán balra a **Slice** és a **Trim**, jobbra a **Revert** és az **Apply** gomb áll.
 
 <!-- pdf-page-break -->
 
-A Unity importáláskor már megpróbálta magától felszeletelni a lapot, ezért a képen eleve van néhány téglalap. Nem ott vannak, ahol nekünk kellenek, úgyhogy először eltüntetjük őket.
+A Unity importáláskor már megpróbálta magától felszeletelni a lapot, ezért a képen eleve van négy téglalap (`Tilesheet - WOODS_0` és társai). Nem ott vannak, ahol nekünk kellenek, úgyhogy először eltüntetjük őket.
 
 4. Kattints egy meglévő téglalapra, és nyomd meg a **Delete** billentyűt. Ismételd, amíg egy sem marad.
 5. A bal egérgombot nyomva tartva húzz egy új téglalapot a kép bármelyik részén. Nem kell pontosnak lennie: a helyét és a méretét számmal adod meg.
@@ -1051,7 +1088,7 @@ A Unity importáláskor már megpróbálta magától felszeletelni a lapot, ezé
 | `Woods_Platform` | 416 | 96 | 96 | 32 | 32 | 0 | 32 | 0 |
 | `Woods_PlatformStone` | 384 | 160 | 128 | 32 | 32 | 0 | 32 | 0 |
 
-8. Kattints az ablak jobb felső részén az **Apply** gombra, és zárd be a Sprite Editort.
+8. Kattints az ablak jobb felső részén az **Apply** gombra, és zárd be a Sprite Editort. (Ha az Apply kimaradt, bezáráskor a Unity rákérdez: *Unsaved Changes Detected*. Itt a **Save** ugyanazt teszi, mint az Apply.)
 
 **Az Y alulról számol.** A Sprite Editorban a (0, 0) pont a kép **bal alsó** sarka, ahogy a Unity világában is felfelé nő az y. A füves platform felülről a 6. sorban van, az alja tehát 288 − 6 × 32 = 96 képpontra van a kép aljától.
 
@@ -1086,6 +1123,18 @@ Hogy a részek nyúljanak vagy ismétlődjenek, azt a Sprite Renderer **Draw Mod
 
 Nyisd meg a `Level01` scene-t.
 
+**Előbb tegyünk rendet a Scene nézetben.** A kép közepén ott a kamera ikonja és fehér kerete, mellette a fény jele. Pályaépítés közben csak útban vannak: eltakarják, amit lerakunk, és könnyű véletlenül rájuk kattintani. A 2. fejezetben a háttér kijelölhetőségét kapcsoltuk ki a kéz ikonnal; most a mellette lévő **szem** ikon jön, a **Scene visibility**.
+
+- Vidd az egeret a Hierarchyben a `MainCamera` sora fölé, és kattints a sor elején a **szem** ikonra. Tedd ugyanezt a `GlobalLight2D` sorával.
+
+A két sor előtt áthúzott szem áll, a Scene nézetből pedig eltűnt a kamera kerete és a két ikon. A Scene nézet eszköztárán a szem gomb mellett megjelent egy **2**-es: ennyi objektum van elrejtve. A gombra kattintva az elrejtett objektumok átmenetileg újra látszanak.
+
+A szem csak a **Scene nézetre** hat. A kamera ugyanúgy adja a Game nézet képét, a fény ugyanúgy világít, a játék semmit nem vesz észre belőle. És ahogy a kéz, ez is a te szerkesztőd beállítása: a jelenet fájljába nem kerül be.
+
+**Képernyőkép:** a Hierarchy és a Scene nézet az elrejtés után. A `MainCamera` és a `GlobalLight2D` sora előtt áthúzott szem, a háttér rétegei előtt a 2. fejezet áthúzott keze; a Scene nézet eszköztárán a szem gomb mellett a 2-es szám.
+
+<p class="figure"><img class="shot" src="img/ch03-scene-visibility.png" alt="A Hierarchy ablak áthúzott szem ikonnal a MainCamera és a GlobalLight2D sora előtt; a Scene nézetben az erdő a kamera kerete nélkül" width="747"></p>
+
 1. Hozz létre egy üres GameObjectet (jobb gomb a Hierarchy üres részén, **Create Empty**, vagy **Ctrl+Shift+N**), a neve `Level`, a helye (0, 0, 0). Ez lesz a pályaelemek „mappája”, ahogy a `Background` a rétegeké.
 2. Húzd a `Woods_Ground` sprite-ot a Project ablakból a Hierarchyben a `Level` objektumra. Nevezd át `Ground`-ra. Ne ijedj meg, ha nem látod: az új sprite a `Default` sorting layerre kerül, vagyis az erdő **mögé**. A Scene nézetben egyelőre csak a kijelölés kerete látszik belőle; a 4. lépés hozza előre.
 3. A Transformon a **Position** legyen (-3, -4, 0). A **Scale** maradjon (1, 1, 1).
@@ -1111,12 +1160,12 @@ A Scene nézetben a kijelölt talaj körül vékony zöld keret mutatja a collid
 **Layer.** A 7. fejezetben a hősnek tudnia kell, hogy talajon áll-e. Ehhez meg kell tudnunk különböztetni a talajt minden mástól; erre való a **layer**.
 
 7. Az Inspector tetején, a név alatt nyisd le a **Layer** listát, és válaszd az **Add Layer…** pontot.
-8. Az Inspectorban megnyílik a **Tags & Layers** oldal. Az első üres sorba (**User Layer 3**) írd be: `Ground`.
+8. Az Inspectorban megnyílik a **Tags and Layers** oldal. Az első üres sorba (**User Layer 3**) írd be: `Ground`.
 9. Jelöld ki újra a `Ground` objektumot, és a **Layer** listából válaszd a `Ground` értéket.
 
 > **Layer és sorting layer: két külön dolog.** A **sorting layer** (2. fejezet) a Sprite Renderer beállítása, és csak azt dönti el, mi rajzolódik mi elé. A **layer** a GameObjecté, és a fizikának meg a kódnak szól: mi ütközik mivel, mit keres egy vizsgálat. A talajunk sorting layere `World`, a layere `Ground`. A hasonló név sok fejtörést okoz; ha valami „nem ütközik” vagy „nem látszik”, először azt nézd meg, melyik rétegről beszélsz.
 
-**Képernyőkép:** a kész `Ground` a `Level01` scene-ben. A Scene nézetben a 14 × 3-as talaj az erdő előtt (a fehér keret a kamera képe); az Inspectorban felül a Layer, alatta a Sprite Renderer és a Box Collider 2D az Auto Tiling üzenetével.
+**Képernyőkép:** a kész `Ground` a `Level01` scene-ben. A Scene nézetben a 14 × 3-as talaj az erdő előtt; az Inspectorban felül a Layer, alatta a Sprite Renderer és a Box Collider 2D az Auto Tiling üzenetével. A Project ablakban a csempelap lenyitva, alatta a három sprite.
 
 <p class="figure"><img class="shot" src="img/ch03-ground-inspector.jpg" alt="A Ground objektum a Scene nézetben és az Inspectorban" width="747"></p>
 
@@ -1130,9 +1179,9 @@ A pályán négy talajdarab lesz, a játékban később negyven. Ha mindet így,
 Két dolog történt:
 
 - a mappában megjelent a `Ground` **prefab asset** (kék kocka ikonnal): ez a minta;
-- a Hierarchyben a `Ground` neve és ikonja kék lett, a sora végén pedig megjelent egy kis **>** nyíl (ez megnyitja a mintát): ő már nem önálló objektum, hanem a minta egy **példánya (instance)**. Az Inspectorban a neve alatt új sor mutatja, melyik prefabhoz tartozik.
+- a Hierarchyben a `Ground` neve és ikonja kék lett, a sora végén pedig megjelent egy kis **>** nyíl (ez megnyitja a mintát): ő már nem önálló objektum, hanem a minta egy **példánya (instance)**. Az Inspectorban a neve alatt új sor mutatja, melyik prefabhoz tartozik (**Prefab**), alatta az **Overrides** lista, a **Select** és az **Open** gomb.
 
-**Új példány.** Húzd a `Ground` prefabot a Project ablakból a Hierarchyben a `Level` objektumra. (Vagy jelölj ki egy meglévő példányt, és nyomd meg a **Ctrl+D** billentyűt: ez megkettőzi.) Az új példány mindenben egyezik a mintával; neked csak a helyét és a méretét kell megadnod.
+**Új példány.** Húzd a `Ground` prefabot a Project ablakból a Hierarchyben a `Level` objektumra. (Vagy jelölj ki egy meglévő példányt, és nyomd meg a **Ctrl+D** billentyűt: ez megkettőzi.) Az új példány mindenben egyezik a mintával; neked csak a helyét és a méretét kell megadnod. A helyét mindig írd be: a `Level` sorára húzott példány a (0, 0, 0) pontra kerül, a Hierarchy üres részére húzott viszont oda, ahová a Scene nézet éppen néz.
 
 Nevezd át a meglévő talajt `Ground_A`-ra, és készíts még hármat:
 
@@ -1149,7 +1198,7 @@ A Scene nézetben görgővel távolíts, hogy az egészet lásd.
 
 A Transform **Position** és **Rotation** felirata minden példányon félkövér. Ez természetes: minden példány máshol van, a helyét a Unity eleve a példány saját értékének tekinti, és az eltérések listájában (3.7. pont) nem is sorolja fel.
 
-**A minta szerkesztése.** A Project ablakban kattints duplán a `Ground` prefabra. A pálya eltűnik, a Scene nézetben és a Hierarchyben csak a prefab látszik: ez a **prefab szerkesztő mód**. Amit itt átírsz, az a mintába kerül, és minden példány megkapja (kivéve, ahol override van az adott értéken). Külön menteni nem kell: a Scene nézet tetején az **Auto Save** be van pipálva. A módból a Hierarchy tetején lévő **<** nyíllal lépsz ki.
+**A minta szerkesztése.** A Project ablakban kattints duplán a `Ground` prefabra. A pálya eltűnik, a Scene nézetben és a Hierarchyben csak a prefab látszik: ez a **prefab szerkesztő mód**. Amit itt átírsz, az a mintába kerül, és minden példány megkapja (kivéve, ahol override van az adott értéken). Külön menteni nem kell: a Scene nézet tetején az **Auto Save** be van pipálva. A Hierarchy fejlécében ilyenkor a prefab neve áll, előtte egy **<** nyíl: ezzel lépsz ki a módból.
 
 Most még nincs mit átírni rajta; a 3.7. pontban egy másik prefabon kipróbáljuk.
 
@@ -1201,7 +1250,7 @@ Szerkesztés közben az erdő csak a pálya elejét fedi: a rétegek 48 unit sz�
 
 > **Miért egész szám minden hely?** Mert az objektum helye a **közepe**. Egy páros szélességű elem (2, 4, 10, 14) akkor illeszkedik a mezők rácsára, ha a közepe egész x-en van; egy páratlan magasságú (1, 3, 5) akkor, ha a közepe egész y-on. Ezért ilyen méretekkel dolgozunk. A „Próbáld ki” 1. feladata megmutatja, mi történik, ha nem.
 
-**Képernyőkép:** a teljes pályaszakasz távolítva. A Hierarchyben a `Level` gyerekei kék névvel (előttük kék csík, ahol override van); a Project ablakban a `Prefabs` mappa a két prefabbal és a csíkos ikonú varianttal. Az erdő csak a pálya elejéig ér.
+**Képernyőkép:** a teljes pályaszakasz távolítva. A Hierarchyben a `Level` gyerekei kék névvel (előttük kék csík, ahol override van: ahol a méretet átírtad); a Project ablakban a `Prefabs` mappa a két prefabbal és a csíkos ikonú varianttal. Az erdő csak a pálya elejéig ér.
 
 <p class="figure"><img class="shot" src="img/ch03-level-overview.jpg" alt="A teljes pályaszakasz a Scene nézetben, a prefabok a Project ablakban" width="747"></p>
 
@@ -1219,11 +1268,11 @@ Indítsd el a játékot. A golyók leesnek, és megállnak a talajon, illetve a 
 **Override, a gyakorlatban.** Állítsd le a játékot.
 
 5. Jelöld ki a **második** golyót a Hierarchyben, és a Sprite Renderer **Color** mezőjében állítsd pirosra. A Color felirata félkövér lett: override.
-6. Nyisd meg a `TestBall` **prefabot** (dupla kattintás a Project ablakban), és ott állítsd a színt sárgára. Lépj ki.
+6. Nyisd meg a `TestBall` **prefabot** (dupla kattintás a Project ablakban), és ott állítsd a színt sárgára (a színválasztó **Hexadecimal** mezőjébe: `FFDD00`). Lépj ki.
 
 Két golyó sárga, a második piros maradt: az override erősebb, mint a minta. Ha egy példány nem veszi át, amit a prefabon átírtál, szinte mindig ez az oka.
 
-7. Jelöld ki a piros golyót. Az Inspector tetején nyisd le az **Overrides** listát: itt látszik, miben tér el a mintától. A **Revert All** visszaállítja a mintára (most ezt válaszd), az **Apply All** pedig fordítva: a példány értékeit írja be a mintába, tehát minden más példány is megkapja.
+7. Jelöld ki a piros golyót. Az Inspector tetején nyisd le az **Overrides** listát (*Review, Revert or Apply Overrides*): itt látszik, miben tér el a mintától. A **Revert All** visszaállítja a mintára (most ezt válaszd), az **Apply All** pedig fordítva: a példány értékeit írja be a mintába, tehát minden más példány is megkapja.
 
 **Pattogjon!** Azt, hogy egy felület mennyire csúszik és mennyire pattan, a **Physics Material 2D** írja le.
 
@@ -1267,6 +1316,7 @@ git push
 |---|---|
 | ☐ | A `Tilesheet - WOODS` Sprite Mode értéke Multiple, és három sprite van benne a megadott nevekkel és borderekkel. |
 | ☐ | A `Prefabs` mappában négy prefab van: `Ground`, `Platform`, `PlatformStone` (variant), `TestBall`. |
+| ☐ | A Scene nézetben nem látszik a kamera kerete és a fény ikonja; a Game nézet képe ettől nem változott. |
 | ☐ | A pályaelemek a `Level` objektum gyerekei, mind prefab-példány, a Scale értékük (1, 1, 1). |
 | ☐ | Minden talajon és platformon van Box Collider 2D bepipált Auto Tilinggel, és a layerük `Ground`. |
 | ☐ | A próbagolyó megáll a talajon és a platformokon. |
@@ -1291,8 +1341,9 @@ git push
 | A prefabon átírt érték egy példányon nem jelenik meg | a példányon override van | a példányon **Overrides > Revert All** |
 | A scene-ben átírtam valamit, de a többi példány nem változott | a példányt szerkesztetted, nem a mintát | nyisd meg a prefabot (dupla kattintás), vagy a példányon **Overrides > Apply All** |
 | A Hierarchyben csak egy objektum látszik, a pálya „eltűnt” | prefab szerkesztő módban maradtál | a Hierarchy tetején a **<** nyíl |
+| Egy objektum a Game nézetben látszik, a Scene nézetben nem | el van rejtve (Scene visibility) | a Hierarchyben a sora elején kattints az áthúzott szem ikonra |
 
-**Állapot a fejezet végén:** a mintaprojekt repója az első címkéjét a 4. fejezet végén kapta: [Unity2DCinderwood2026, `v0.4`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4). Ez az állapot ennek a fejezetnek az eredményét is tartalmazza.
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, 3. fejezet](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/281c7d41ee51275d62aef2e8e2390372cc6219fd).
 
 ---
 
@@ -1342,9 +1393,9 @@ Minden képkocka 231 × 190 képpont, de a varázsló ebből csak nagyjából 57
 
 | Beállítás | Érték | Megjegyzés |
 |---|---|---|
-| **Sprite Mode** | Multiple | egy fájlban több kép van (a Unity 6.3 eleve így hozza be) |
+| **Sprite Mode** | Multiple | egy fájlban több kép van (a Unity eleve így hozza be) |
 | **Pixels Per Unit** | **48** | lásd lent |
-| **Mesh Type** | Tight | maradhat: ezeket a képeket nem csempézzük |
+| **Mesh Type** | Tight | maradhat: ezeket a képeket nem csempézzük (az alatta lévő **Mesh Triangulation** sor is maradjon) |
 | **Filter Mode** | Point (no filter) | |
 | **Compression** | None | |
 
@@ -1374,17 +1425,17 @@ A 3. fejezetben kézzel húztál három téglalapot. Itt a képkockák egyforma 
 
 A többi mező maradjon: **Slice on Import** üresen, **Offset** és **Padding** 0, **Keep Empty Rects** üresen. A Pixel Size alapértéke 64 × 64; ahogy átírod, a képen piros vonalak mutatják előre, hol lesznek a vágások. Ha a hat figura egy-egy piros keretbe került, jó a méret.
 
-**Képernyőkép:** a Slice panel a helyes értékekkel; a piros rács a vágás előnézete, a fehér keretek még a Unity automatikus téglalapjai
+**Képernyőkép:** a Slice panel a helyes értékekkel; a piros rács a vágás előnézete, a figurák körüli fehér keretek még a Unity automatikus téglalapjai. A panel alján a **Method** alatt a Unity el is magyarázza, mit tesz a Delete Existing
 
-<p class="figure"><img class="shot" src="img/ch04-slice-settings.png" alt="A Sprite Editor Slice panelje: Grid By Cell Size, 231 × 190, Pivot Custom, Pixels, 106 és 49, Delete Existing" width="560"></p>
+<p class="figure"><img class="shot" src="img/ch04-slice-settings.png" alt="A Sprite Editor Slice panelje: Grid By Cell Size, 231 × 190, Pivot Custom, Pixels, 106 és 49, Delete Existing" width="747"></p>
 
 3. Kattints a panel alján a **Slice** gombra. A lapon hat egyforma téglalap jelenik meg. (A **Delete Existing** miatt a Unity előbb eldobja az automatikus téglalapokat.)
 4. Kattints az egyik téglalapra: a neve `Idle_0`, `Idle_1` …, a mérete 231 × 190, és a figura talpánál egy kis kék karika látszik. Ez a **pivot**.
-5. Kattints fent, jobbra az **Apply** gombra, és zárd be az ablakot. Ha Apply nélkül zárod be, a Unity rákérdez („You have unapplied changes…”): **Save**.
+5. Kattints fent, jobbra az **Apply** gombra, és zárd be az ablakot. Ha Apply nélkül zárod be, a Unity rákérdez (*Unsaved Changes Detected*): **Save**.
 
 **Képernyőkép:** szeletelés után: a kijelölt `Idle_4` képkocka, a talpánál a pivot kék karikája
 
-<p class="figure"><img class="shot" src="img/ch04-slice-result.png" alt="A felszeletelt Idle lap: a kijelölt képkocka kerete, a pivot karikája a varázsló talpánál, jobbra lent a Sprite panel" width="560"></p>
+<p class="figure"><img class="shot" src="img/ch04-slice-result.png" alt="A felszeletelt Idle lap: a kijelölt képkocka kerete, a pivot karikája a varázsló talpánál, jobbra lent a Sprite panel" width="747"></p>
 
 A Sprite panelen a pivot most két furcsa számmal szerepel: 0.4588745 és 0.2578947. Ugyanaz a pont, csak a panel **Normalized** módban, a téglalap arányában írja ki: 106 / 231 ≈ 0,459 és 49 / 190 ≈ 0,258. Nem kell hozzányúlni.
 
@@ -1397,7 +1448,7 @@ Ezért a pivotot a **talpához** tesszük:
 
 Ettől három dolog lesz egyszerű:
 
-- A hős Positionje azt jelenti: **itt áll a talpa.** Ha a talaj teteje y = -2.5, a talajon álló hős Y értéke is -2.5.
+- A hős Positionje azt jelenti: **itt áll a talpa.** Ha a talaj teteje y = -2.5, a talajon álló hős Y értéke is e körül lesz (a 4.6. pontban szándékosan két képponttal lejjebb engedjük, a fűbe).
 - Ha a hős megfordul (a képét tükrözzük), a teste a helyén marad, mert a tükrözés tengelye a teste közepén megy át.
 - Mind a nyolc lap ugyanazt a pivotot kapja, ezért amikor az animáció az egyik mozdulatról a másikra vált, a figura nem ugrik odébb.
 
@@ -1446,11 +1497,13 @@ A hősnek fizikai alak is kell. Kézenfekvő lenne a Box Collider 2D, de a tégl
 
 | Beállítás | Érték |
 |---|---|
-| **Offset** | X `0`, Y `0.85` |
+| **Offset** | X `0`, Y `0.9125` |
 | **Size** | X `0.7`, Y `1.7` |
 | **Direction** | Vertical (ez az alapérték) |
 
-**Honnan jönnek a számok?** A varázsló teste a botja nélkül nagyjából 32 képpont széles és 86 magas, vagyis 0,67 × 1,8 unit. A collider ennél egy hajszállal alacsonyabb (1.7), hogy a csuklya hegye ne akadjon be alacsony helyeken. Az Offset a collider **közepe** a pivothoz képest: a pivot a talpnál van, a kapszula 1.7 magas, a közepe tehát 0.85-tel van a talp fölött. Így a kapszula alja pontosan a talpnál van.
+**Honnan jönnek a számok?** A varázsló teste a botja nélkül nagyjából 32 képpont széles és 86 magas, vagyis 0,67 × 1,8 unit. A collider ennél egy hajszállal alacsonyabb (1.7), hogy a csuklya hegye ne akadjon be alacsony helyeken. Az Offset a collider **közepe** a pivothoz képest. A pivot a talpnál van, a kapszula 1.7 magas: ha a közepe 0.85-tel lenne a talp fölött, az alja pontosan a talpnál lenne. Mi egy kicsit feljebb tesszük, 0.9125-re.
+
+**Miért nem 0.85?** Mert akkor a hős a fű **tetején** állna, mint egy asztallapon. A talaj csempéinek felső két képpontsora a fűszálak világos csúcsa; szebb, ha a láb ezek közé lép. Egy csempe-képpont 1 / 32 = 0,03125 unit (a csempék Pixels Per Unit értéke 32), kettő 0,0625. Ennyivel emeljük meg a kapszulát: 0.85 + 0.0625 = 0.9125. A fizika a kapszula alját állítja meg a talajon, a talp pedig két képponttal lejjebb, a fűben van. Pixelgrafikánál az ilyen egy-két képpontos igazítás sokat számít: ettől „áll” a figura a világban, és nem lebeg fölötte.
 
 A bot, a kinyújtott kéz és a varázslat **nincs** a colliderben, és ez így jó: a collider azt mondja meg, hol van a hős **teste**. Az, hogy a bot mit talál el, külön kérdés lesz (12. fejezet).
 
@@ -1460,15 +1513,15 @@ A Scene nézetben vékony világoszöld vonal mutatja a kapszulát (jelöld ki a
 
 <p class="figure"><img class="shot" src="img/ch04-player-components.jpg" alt="A Unity szerkesztő: a Scene nézetben a varázsló a kapszulával, az Inspectorban a Rigidbody 2D és a Capsule Collider 2D" width="747"></p>
 
-① a varázsló körül a kapszula világoszöld vonala, az alja a talpánál · ② a `Player` a Hierarchy gyökerében · ③ Rigidbody 2D: Continuous, Interpolate, Freeze Rotation Z · ④ Capsule Collider 2D: Offset 0 és 0.85, Size 0.7 × 1.7
+① a varázsló körül a kapszula világoszöld vonala, az alja egy hajszállal a talp fölött · ② a `Player` a Hierarchy gyökerében · ③ Rigidbody 2D: Continuous, Interpolate, Freeze Rotation Z · ④ Capsule Collider 2D: Offset 0 és 0.9125, Size 0.7 × 1.7
 
 ## 4.7 Próba és prefab
 
-Nyomd meg a Playt. A varázsló leesik, és megáll a talajon. Jelöld ki, és nézd meg a Transformot: a **Position Y** értéke **-2.495**, vagyis ott van, ahol a `Ground_A` teteje (-2.5). Ezt adta a talphoz tett pivot. (Az öt ezrednyi különbség nem hiba: a fizika a testek között hajszálnyi rést tart, hogy ne akadjanak egymásba. Szemmel nem látszik.)
+Nyomd meg a Playt. A varázsló leesik, és megáll a talajon. Jelöld ki, és nézd meg a Transformot: a **Position Y** értéke **-2.5575**. A `Ground_A` teteje -2.5 magasan van, a talp tehát nagyjából két képponttal alatta, a fűben: ezt adta a talphoz tett pivot és a megemelt kapszula. (A számolt -2.5625-től öt ezreddel tér el, és ez nem hiba: a fizika a testek között hajszálnyi rést tart, hogy ne akadjanak egymásba. Szemmel nem látszik.)
 
-**Képernyőkép:** Play mód: a hős a talajon áll, a Position Y értéke -2.495
+**Képernyőkép:** Play mód: a hős a talajon áll, a Position Y értéke -2.5575
 
-<p class="figure"><img class="shot" src="img/ch04-play-standing.jpg" alt="Game nézet Play módban: a varázsló a talajon áll az erdő előtt; az Inspectorban Position -6, -2.495, 0" width="747"></p>
+<p class="figure"><img class="shot" src="img/ch04-play-standing.jpg" alt="Game nézet Play módban: a varázsló a talajon áll az erdő előtt; az Inspectorban Position -6, -2.5575, 0" width="747"></p>
 
 Állítsd le a játékot, és készíts a hősből prefabot:
 
@@ -1489,7 +1542,7 @@ git push
 1. **Mekkora lenne 32-vel?** Az `Idle` lap importbeállításában írd át a Pixels Per Unit értékét 32-re (**Apply**). Mekkora lett a hős a platformokhoz képest? És a zöld kapszula? Miért nem változott? Állítsd vissza 48-ra.
 2. **Pivot középen.** A Sprite Editorban az `Idle_0` téglalapon állítsd a **Pivot** értékét Centerre (**Apply**). Hol van most a varázsló a kapszulához képest? Hol „áll” Play módban? Állítsd vissza (Custom, Pixels, 106 és 49).
 3. **Eldől.** Vedd ki a pipát a **Freeze Rotation Z** mellől, a Transformon írd a **Rotation Z** értékét 10-re (a hős kicsit megdől), és indítsd el. Mi történik? Mennyi a Rotation Z a végén? Most pipáld vissza a Freeze Rotation Z-t, és indítsd el újra, még mindig 10 fokkal megdöntve. Mi a különbség? A végén a Rotation Z legyen megint 0.
-4. **A szakadék széle: kapszula és doboz.** Tedd a hőst a (4.2, 1, 0) helyre: a közepe épp túllóg a `Ground_A` jobb szélén (x = 4). Indítsd el, és közben figyeld a Position Y értékét. Hová lesz a hős? Állítsd le, kapcsold ki a Capsule Collider 2D componentet (a neve előtti jelölőnégyzettel), és tegyél a hősre egy ugyanekkora **Box Collider 2D** componentet (Offset 0 és 0.85, Size 0.7 × 1.7). Ejtsd le megint ugyanonnan. Mi a különbség? Melyik viselkedést szeretnéd egy platformjátékban? A végén töröld a dobozt, kapcsold vissza a kapszulát, és tedd vissza a hőst a (-6, 1, 0) helyre.
+4. **A szakadék széle: kapszula és doboz.** Tedd a hőst a (4.2, 1, 0) helyre: a közepe épp túllóg a `Ground_A` jobb szélén (x = 4). Indítsd el, és közben figyeld a Position Y értékét. Hová lesz a hős? Állítsd le, kapcsold ki a Capsule Collider 2D componentet (a neve előtti jelölőnégyzettel), és tegyél a hősre egy ugyanekkora **Box Collider 2D** componentet (Offset 0 és 0.9125, Size 0.7 × 1.7). Ejtsd le megint ugyanonnan. Mi a különbség? Melyik viselkedést szeretnéd egy platformjátékban? A végén töröld a dobozt, kapcsold vissza a kapszulát, és tedd vissza a hőst a (-6, 1, 0) helyre.
 5. **Tükrözés.** Pipáld be a Sprite Rendereren a **Flip X** jelölőnégyzetet. A varázsló megfordul; a teste a kapszulában marad? Mi történne, ha a pivot X értéke 106 helyett 60 lenne?
 6. **Nézd végig az `Attack1` képkockáit** a Project ablakban (az egyes sprite-okra kattintva az Inspector alján látod a képet). Hányadik képkockán csap le a bot? Jegyezd fel: a 12. fejezetben erre a képkockára időzítjük a sebzést.
 
@@ -1513,7 +1566,7 @@ git push
 |---|---|---|
 | A lap alatt nem annyi sprite van, mint a táblázatban | a Pixel Size nem 231 × 190, vagy a Type Automatic maradt | Sprite Editor, **Slice**: Grid By Cell Size, 231 × 190, Delete Existing |
 | A hős óriási, vagy apró | a Pixels Per Unit nem 48 | importbeállítás: 48, **Apply** |
-| A hős a talajba süllyedve vagy fölötte lebegve áll meg | a pivot nem a talpnál van, vagy a collider Offset értéke más | Sprite Editor: Custom Pivot 106, 49 (Pixels); collider: Offset 0, 0.85 |
+| A hős a talajba süllyedve vagy fölötte lebegve áll meg | a pivot nem a talpnál van, vagy a collider Offset értéke más | Sprite Editor: Custom Pivot 106, 49 (Pixels); collider: Offset 0, 0.9125 |
 | A hős nem látszik | a `Default` sorting layeren maradt, az erdő mögött | Sprite Renderer: Sorting Layer `Characters` |
 | A hős átesik a talajon | nincs rajta collider, vagy 3D-s collider került rá | **Capsule Collider 2D** (a „2D” a végén) |
 | A hős nem esik le | nincs rajta Rigidbody 2D, vagy a Body Type nem Dynamic | Rigidbody 2D, Body Type: Dynamic |
@@ -1523,241 +1576,3 @@ git push
 | Az animáció képei között a figura ide-oda ugrik (az 5. fejezetben derül ki) | a lapok nem ugyanazt a pivotot kapták | minden lapot ugyanazokkal a Slice-értékekkel vágj újra |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.4` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.4). Innentől minden fejezet végén új címke készül (`v0.5`, `v0.6` …).
-
----
-
-# 5. fejezet: Animáció
-
-A fejezet végére a varázsló él: állás közben lélegzik, és ha azt mondod neki, hogy fut, akkor fut. Azt, hogy **mikor** fusson, egyelőre kézzel állítod be; a 6. fejezetben ezt már a mozgást vezérlő script teszi meg.
-
-**Új fogalmak:** animation clip, keyframe, sample rate, Animator Controller, Animator component, state machine (állapotgép), state, transition, parameter.
-
-## 5.1 Három dolog, amit könnyű összekeverni
-
-A Unityben az animációhoz három külön dolog kell, és a nevük bosszantóan hasonlít.
-
-| Mi | Micsoda | Mit tud |
-|---|---|---|
-| **Animation clip** | asset (`.anim` fájl) | egyetlen mozdulat: mi változik és mikor. Nálunk: melyik pillanatban melyik képkocka látszik |
-| **Animator Controller** | asset (`.controller` fájl) | a clipek „térképe”: melyik mozdulatból melyikbe és milyen feltétellel lehet átmenni |
-| **Animator** | component a GameObjecten | lejátssza a hozzá rendelt Animator Controllert ezen az objektumon |
-
-Egy mondatban: a **clip** a mozdulat, a **controller** a szabály, az **Animator** a lejátszó. A hősnek most két clipje lesz (áll, fut), egy controllere és egy Animator componentje.
-
-Két ablak is tartozik hozzájuk, hasonlóan megtévesztő névvel:
-
-- az **Animation** ablakban egy clipet szerkesztesz (képkockák az időben);
-- az **Animator** ablakban a controllert szerkeszted (dobozok és nyilak).
-
-Nyisd meg mindkettőt a **Window > Animation** menüből (**Animation**, gyorsbillentyűje Ctrl+6, és **Animator**). Az Animation külön kis ablakban nyílik meg, az Animator fülként a Scene és a Game mellett. Egyik hely sem jó: az elsőhöz a Project ablakból kell majd képeket húzni, a második eltakarja a pályát. Rendezd át őket:
-
-1. Fogd meg az **Animation** ablak fülét, és húzd a Project ablak **jobb szélére**, amíg a Unity a jobb felét ki nem jelöli; ott engedd el. Az alsó sáv most két részre oszlik: balra a Project, jobbra az Animation. (Ha a Project és a Console **mellé, fülnek** tennéd, nem látnád egyszerre a kettőt, és nem tudnál az egyikből a másikba húzni.)
-2. Fogd meg az **Animator** fülét, és húzd az Animation füle mellé: ezek ketten osztozhatnak egy helyen.
-3. Az alsó sáv és a Scene közötti határvonalat húzd feljebb, hogy az alsó ablakoknak több hely jusson.
-
-A Project ablak így keskenyebb lett. A jobb alsó sarkában lévő csúszkát húzd teljesen balra: az ikonok helyett **lista** jelenik meg, abban könnyebb több képet kijelölni.
-
-## 5.2 Az első clip: Idle
-
-Nyisd meg a `Level01` scene-t, és hozd létre az `Assets/_Project/Animations/Player` mappát.
-
-1. Jelöld ki a Hierarchyben a `Player` objektumot. Az Animation ablak közepén ez áll: *To begin animating Player, create an Animator and an Animation Clip.* Alatta egy **Create** gomb. (Ha a felirat *No animatable object selected*, akkor nem GameObject van kijelölve, hanem például egy mappa.)
-2. Kattints a **Create** gombra. Megnyílik a **Create New Animation** mentési ablak: menj az `Assets/_Project/Animations/Player` mappába, a fájl neve a felkínált `New Animation` helyett legyen `Player_Idle`, és mentsd el.
-
-Ezzel a Unity négy dolgot csinált egyszerre:
-
-- létrehozta a `Player_Idle` clipet (még üres);
-- mellé létrehozott egy **Animator Controllert**, amelyet az objektumról nevezett el: `Player`;
-- a clipet betette a controllerbe, alapértelmezett állapotként;
-- a `Player` objektumra **Animator** componentet tett, és beállította rajta a controllert.
-
-Nézd meg mind a négyet: a Project ablakban a két új fájlt, az Inspectorban az Animator componentet (a **Controller** mezőben a `Player`), az Animator ablakban pedig egy narancssárga `Player_Idle` dobozt.
-
-3. Most kerüljenek a clipbe a képkockák. A Project ablakban menj az `Assets/ThirdParty/LuizMeloWizard` mappába, nyisd le az `Idle` lapot a neve előtti kis háromszöggel, kattints az `Idle_0` sprite-ra, majd a Shift nyomva tartásával az `Idle_5` sprite-ra: mind a hat ki van jelölve. Húzd őket az Animation ablak jobb oldalára, az idővonalra. (Közben a `Player` kijelölése megszűnik, de az Animation ablak megjegyzi, melyik clipen dolgozol.)
-
-Az idővonal elején hat kis rombusz jelent meg szorosan egymás mellett, a bal oldali listában pedig egy sor: **Player : Sprite**. A rombuszok a **keyframe**-ek (kulcskockák): egy keyframe azt rögzíti, hogy egy adott pillanatban egy tulajdonságnak mi az értéke. Itt a tulajdonság a Sprite Renderer **Sprite** mezője, az érték pedig az a kép, amelyik abban a pillanatban látszik. A clip tehát nem tartalmazza a képeket: csak azt írja le, hogy az idő múlásával **melyik mezőbe mit kell beírni**. Ugyanígy lehet animálni bármilyen más mezőt is: helyet, méretet, színt (a „Próbáld ki” 4. feladata).
-
-4. Nyomd meg az Animation ablak lejátszás gombját (a kis háromszög az ablak bal felső részén). A varázsló a Scene nézetben mozog, csak éppen eszeveszett gyorsan.
-
-**Sample rate.** A clip alapból másodpercenként 60 mintával (sample) dolgozik, és a hat képkocka hat egymást követő mintára került: az egész mozdulat egy tizedmásodperc. A kézzel rajzolt animáció ennél sokkal lassabb: a pixelgrafikás játékok többnyire másodpercenként 8–12 képkockát mutatnak.
-
-5. Az idővonal számsorának jobb végén van egy három pontos gomb (**⋮**; ne keverd össze az ablak fülének sorában lévővel). Kattints rá, és válaszd a **Show Sample Rate** pontot. A clip neve mellett megjelenik a **Samples** mező: írd át `60`-ról `10`-re, és nyomj Entert. (Ugyanebben a menüben van egy **Set Sample Rate** almenü is, de abban csak 24, 25, 30, 50 és 60 választható; nekünk kevesebb kell.)
-
-A hat rombusz széthúzódott: az idővonalon most a `0:0`, `0:1` … `0:5` jelnél áll egy-egy. Egy képkocka egy tizedmásodpercig látszik, a teljes mozdulat 0,6 másodperc. Játszd le újra: a varázsló nyugodtan lélegzik, a köpenye lebben.
-
-6. Állítsd le a lejátszást (ugyanazzal a gombbal), és kapcsold ki az előnézetet: a **Preview** gomb az Animation ablak bal felső sarkában a lejátszás leállítása után is bekapcsolva marad. Amíg be van kapcsolva, a Scene nézet az animáció éppen kiválasztott képkockáját mutatja.
-
-**Képernyőkép:** a `Player_Idle` clip a hat képkockával
-
-<p class="figure"><img class="shot" src="img/ch05-animation-idle.jpg" alt="A Unity szerkesztő: balra lent a Project ablak listanézetben a hat kijelölt Idle sprite-tal, mellette az Animation ablak hat keyframe-mel" width="747"></p>
-
-① a hat kijelölt sprite a Project ablak listájában · ② a clip neve (lenyíló lista) és a **Samples** mező · ③ a hat keyframe · ④ Preview, felvétel (piros kör) és a lejátszógombok · ⑤ az idővonal **⋮** menüje (Show Sample Rate)
-
-**Vigyázz a piros gombbal.** A Preview mellett van egy piros kör: ez a **felvétel (record)** mód. Amíg be van kapcsolva, minden, amit a kijelölt objektumon átállítasz (hely, méret, szín), keyframe-ként bekerül a clipbe. Hasznos eszköz, de ha véletlenül bekapcsolva marad, a clip tele lesz olyasmivel, amit nem akartál. Ha az Inspector mezői pirosak, felvétel megy: kapcsold ki.
-
-**Ismétlődik?** Kattints a Project ablakban a `Player_Idle` clipre (az `Animations/Player` mappában). Az Inspector tetején ott a hossza (**Length 0.600**, 10 FPS), alatta a **Loop Time** be van pipálva: a clip a végére érve elölről kezdődik. Az állásnak és a futásnak ez kell. Egy halálanimációnak nem: az egyszer játszódik le, és az utolsó képkockán megáll (11. fejezet).
-
-## 5.3 A második clip: Run
-
-1. A `Player` legyen kijelölve. Az Animation ablak bal felső részén, a lejátszógombok alatt van a clip neve (`Player_Idle`): ez egy lenyíló lista. Nyisd le, és válaszd a **Create New Clip…** pontot.
-2. Mentsd `Player_Run` néven (a mentési ablak most már az előző clip mappájában nyílik).
-3. Húzd be a `Run` lap nyolc sprite-ját (`Run_0` … `Run_7`) az idővonalra.
-4. A **Samples** itt is legyen `10` (az új clip megint 60-nal indul).
-5. Játszd le: a varázsló helyben fut. Állítsd le, és kapcsold ki az előnézetet.
-
-A clipek között a lenyíló listával válthatsz. Az Animator ablakban közben megjelent egy második, szürke doboz: `Player_Run`. Az új clip magától bekerült a controllerbe.
-
-## 5.4 Az Animator ablak: állapotok és nyilak
-
-Indítsd el a játékot. A varázsló lélegzik: a controller alapértelmezett állapota, a `Player_Idle` megy. A `Player_Run` soha nem kerül sorra, mert semmi nem vezet oda. Állítsd le, és nézd meg az Animator ablakot.
-
-Amit látsz, az egy **state machine (állapotgép)**: a programozás egyik legrégebbi és leghasznosabb mintája. Három szabálya van:
-
-- a gép mindig pontosan **egy állapotban (state)** van;
-- az állapotok között **átmenetek (transition)** vezetnek, mindegyik feltételhez kötve;
-- ha egy átmenet feltétele teljesül, a gép átlép a másik állapotba.
-
-Nálunk egy állapot egy clip lejátszását jelenti. A dobozok:
-
-| Doboz | Mit jelent |
-|---|---|
-| **Entry** (zöld) | a belépési pont; innen egy nyíl mutat az alapértelmezett állapotra |
-| `Player_Idle` (narancssárga) | az **alapértelmezett állapot**: ezzel indul a gép |
-| `Player_Run` (szürke) | egy másik állapot |
-| **Any State** (türkiz) | „bármelyik állapotból”: olyan átmenetekhez, amelyek mindenhonnan indulhatnak (például a halál; 11. fejezet) |
-| **Exit** (piros, jobbra, lehet, hogy görgetni kell hozzá) | kilépés; nekünk nem kell |
-
-A dobozokat az egérrel odébb húzhatod; a hátteret a középső egérgombbal (vagy Alt + bal gombbal) mozgathatod, a görgővel nagyíthatsz. Rendezd el úgy, hogy a `Player_Idle` az Entry mellett, a `Player_Run` pedig alatta legyen: a két doboz között így jól látszanak majd a nyilak.
-
-### A paraméter
-
-Az átmenet feltétele egy **parameter** értékét vizsgálja. A paraméter a controller saját változója: a kód írja (6. fejezet), az átmenetek olvassák.
-
-1. Az Animator ablak bal oldalán válaszd a **Parameters** fület (mellette a Layers áll). A lista még üres (*List is Empty*).
-2. Kattints a keresőmező melletti **+** gombra, és válaszd a **Float** típust. A felkínált `New Float` név helyett írd be: `Speed`, és nyomj Entert. A neve mellett ott az értéke: 0.
-
-A négy típus:
-
-| Típus | Mire való | Példa |
-|---|---|---|
-| **Float** | törtszám | `Speed`: milyen gyorsan megy a hős |
-| **Int** | egész szám | hányadik ütés a kombóban |
-| **Bool** | igaz vagy hamis, amíg át nem állítják | `IsGrounded`: a talajon áll-e |
-| **Trigger** | egyszeri jelzés: az első átmenet, amelyik felhasználja, vissza is állítja | `Attack`: most ütött |
-
-A névre figyelj: a kód szöveggel hivatkozik rá (`"Speed"`), és a kis- és nagybetű számít. Mi a paramétereket nagy kezdőbetűvel írjuk.
-
-### Az átmenetek
-
-3. Kattints a jobb gombbal a `Player_Idle` dobozra, válaszd a **Make Transition** pontot, majd kattints a `Player_Run` dobozra. Nyíl köti össze őket.
-4. Ugyanígy húzz egy nyilat visszafelé: a `Player_Run` dobozról a `Player_Idle` dobozra.
-5. Kattints a lefelé mutató nyílra (a kijelölt nyíl kék lesz). Az Inspector tetején ez áll: `Player_Idle -> Player_Run`. Állítsd be:
-
-| Beállítás | Érték | Miért |
-|---|---|---|
-| **Has Exit Time** | üres | lásd lent |
-| **Settings** (nyisd le a kis háromszöggel) **> Transition Duration (s)** | `0` | lásd lent |
-| **Conditions**: **+** | `Speed`, **Greater**, `0.1` | akkor fusson, ha mozog |
-
-A **+** gomb a feltételt rögtön kitölti az első paraméterrel (`Speed`, Greater, 0); neked csak a számot kell átírnod.
-
-6. Kattints a felfelé mutató nyílra (`Player_Run -> Player_Idle`), és állítsd be ugyanezt, csak a feltétel: `Speed`, **Less**, `0.1`. (Float paraméternél csak ez a kettő választható: Greater és Less.)
-
-Amikor kiveszed a pipát a Has Exit Time mellől, a szerkesztő alsó sorában sárga figyelmeztetés jelenik meg: *Transition 'Player_Idle -> Player_Run' in state 'Player_Idle' doesn't have an Exit Time or any condition, transition will be ignored.* Igaza van: az az átmenet, amelynek se kilépési ideje, se feltétele, soha nem történik meg. Amint megadod a feltételt, a figyelmeztetés már nem érvényes (a szövege a következő üzenetig ott marad).
-
-**Képernyőkép:** a kész állapotgép; a kijelölt átmenet az Inspectorban
-
-<p class="figure"><img class="shot" src="img/ch05-animator-transition.jpg" alt="Az Animator ablak két állapottal és két nyíllal; az Inspectorban a Player_Idle -> Player_Run átmenet beállításai" width="747"></p>
-
-① a `Speed` paraméter és az értéke · ② az alapértelmezett állapot narancssárga · ③ a két átmenet; a kijelölt kék · ④ **Has Exit Time** üres · ⑤ **Transition Duration (s)**: 0 · ⑥ **Conditions**: `Speed` Greater 0.1
-
-**Miért 0.1, és nem 0?** A `Speed` a 6. fejezetben a hős vízszintes sebessége lesz, és a fizika a „majdnem álló” testet sem mindig pontosan nullára állítja. Ha a határ 0 lenne, a hős egy ezrednyi csúszástól is futni kezdene. A 0.1 biztos távolság a nullától.
-
-**Has Exit Time.** Ha be van pipálva, az átmenet megvárja, amíg az aktuális clip elér egy adott pontig (ez az **Exit Time**), és csak akkor vált. Egy ütésnél ez kell: az ütés játszódjon végig, mielőtt a hős újra áll. A mozgásnál viszont pont az ellenkezője kell: amikor a játékos megnyomja a gombot, a futás **azonnal** induljon. A Unity minden új átmenetnél bepipálja; a leggyakoribb animációs hiba, hogy ott marad, és a hős fél másodpercig „csúszik” álló pózban, mire futni kezd.
-
-**Transition Duration.** A 3D-s animációban a Unity a két mozdulatot ennyi idő alatt egymásba úsztatja, hogy ne legyen ugrás a csontváz mozgásában. Két rajzolt képkockát nem lehet egymásba úsztatni: nálunk ez az idő csak késleltetné a váltást. Ezért 0.
-
-## 5.5 Próba: te vagy a script
-
-A paramétert még semmi nem állítja, de Play módban te is átírhatod.
-
-1. Indítsd el a játékot. Felül a Game nézet látszik, alul az Animator ablak: ezért kellett alulra tenni. Ha az Animator üres, jelöld ki a `Player` objektumot (az ablak a kijelölt objektum controllerét mutatja; a bal alsó sarkába ki is írja a nevét).
-2. Az Animator ablakban a `Player_Idle` doboz alján kék csík halad végig újra meg újra: ez az éppen futó állapot.
-3. A **Parameters** fülön írd át a `Speed` értékét `1`-re, és nyomj Entert. A kék csík átugrik a `Player_Run` dobozra, és a varázsló futni kezd (helyben: mozgatni még semmi nem mozgatja).
-4. Írd vissza `0`-ra: megáll.
-
-**Képernyőkép:** Play mód: a `Speed` értéke 1, a hős fut
-
-<p class="figure"><img class="shot" src="img/ch05-play-run.jpg" alt="Play mód: fent a Game nézetben a varázsló fut, lent az Animator ablakban a Player_Run állapot alján kék csík" width="747"></p>
-
-① a kézzel beírt érték · ② a kék csík az éppen futó állapotot mutatja · ③ a varázsló fut
-
-Play módban a paraméterek listája nem bővíthető (a **+** gomb szürke), és amit itt átírsz, az a játék leállításakor elvész: a `Speed` megint 0 lesz.
-
-Pontosan ezt fogja csinálni a 6. fejezet scriptje egyetlen sorral: minden képkockában beírja a `Speed` paraméterbe, hogy a hős éppen milyen gyorsan megy. A script nem tud arról, hogy vannak clipek és nyilak; csak egy számot közöl. Hogy abból a számból melyik mozdulat lesz, azt a controller dönti el. Ez a szétválasztás a state machine igazi haszna: az animációt úgy alakíthatod át, hogy a kódhoz nem nyúlsz, és fordítva.
-
-Állítsd le a játékot.
-
-## 5.6 A prefab frissítése
-
-A `Player` prefab-példány, az Animator componentet viszont a Unity csak erre az egy példányra tette rá. Az Inspectorban az Animator component ikonján kis zöld **+** jel mutatja, hogy ez a példány saját kiegészítése (override), és a prefabban még nincs benne.
-
-1. Jelöld ki a `Player` objektumot, és az Inspector tetején nyisd le az **Overrides** listát. Egy sor van benne: **Animator**. (Ha más is szerepel a listában, kattints rá: a Unity egymás mellett mutatja a prefab és a példány értékeit. Ami nem szándékos eltérés, azt a **Revert** gombbal dobd el.)
-2. Kattints az **Apply All** gombra.
-
-**Képernyőkép:** az Overrides lista: a példányon van egy Animator, amely a prefabban még nincs
-
-<p class="figure"><img class="shot" src="img/ch05-overrides.png" alt="Az Inspector teteje a lenyitott Overrides listával: Player, alatta Animator zöld pluszjellel, Revert All és Apply All gomb" width="300"></p>
-
-Most a prefabban is ott az Animator. Ellenőrizd: kattints a Project ablakban a `Player` prefabra, és nézd meg az Inspectorban.
-
-Mentsd a scene-t, és commitold:
-
-```
-git add .
-git commit -m "Chapter 5: Idle and Run clips, Animator Controller with Speed parameter"
-git push
-```
-
-## Próbáld ki
-
-1. **Gyorsabban, lassabban.** Írd át a `Player_Run` clip **Samples** értékét 6-ra, majd 16-ra, és játszd le. Melyik érték illik egy futó varázslóhoz? A végén állítsd vissza 10-re.
-2. **Has Exit Time.** Pipáld be az **Idle → Run** átmeneten a **Has Exit Time** jelölőt, és a **Settings** alatt írd az **Exit Time** értékét `0.9`-re. Play módban írd át a `Speed` értékét 1-re többször egymás után, mindig más pillanatban. Mikor indul el a futás? Miért zavarná ez a játékost? A végén vedd ki a pipát.
-3. **Az állapot sebessége.** Kattints az Animator ablakban a `Player_Run` dobozra: az Inspectorban van egy **Speed** mező (ez nem a mi paraméterünk, hanem az állapot lejátszási sebessége). Írd át 2-re, és nézd meg Play módban. Miben más ez, mint a Samples átírása? (Segítség: hány helyen használható ugyanaz a clip?) A végén legyen megint 1.
-4. **Nem csak képet lehet animálni.** Nyisd meg a `Sandbox` scene-t, jelöld ki a `Coin` objektumot, és készíts neki egy `Coin_Bob` nevű clipet az `Assets/_Project/Animations` mappába. Az Animation ablakban kattints az **Add Property** gombra, és a **Transform** alatt a **Position** sor végén a **+** jelre: a clip elejére és végére kulcs kerül az érme mostani helyével. Kattints az idővonal számsorán a 0:30 pontra, kapcsold be a **felvételt** (piros kör), és az Inspectorban növeld meg a **Position Y** értékét 0.5-tel. Kapcsold ki a felvételt, és indítsd el a játékot. Mit csinál az érme? Kattints az Animation ablak alján a **Curves** fülre: mit ábrázol a görbe?
-5. **Melyik a default?** Az Animator ablakban kattints a jobb gombbal a `Player_Run` dobozra, és válaszd a **Set as Layer Default State** pontot. Mi változott az ablakban? Mit csinál a hős a játék indulásakor, és mit, ha a `Speed` értéke 0 marad? Állítsd vissza: a default a `Player_Idle`.
-
-## Ellenőrizd
-
-| | |
-|---|---|
-| ☐ | Az `Assets/_Project/Animations/Player` mappában három fájl van: `Player_Idle`, `Player_Run` (clipek) és `Player` (Animator Controller). |
-| ☐ | Mindkét clip **Samples** értéke 10, és mindkettő ismétlődik (Loop Time). |
-| ☐ | A controllerben van egy `Speed` nevű Float paraméter, és két átmenet: Idle → Run (`Speed` Greater 0.1), Run → Idle (`Speed` Less 0.1). |
-| ☐ | Egyik átmeneten sincs bepipálva a **Has Exit Time**, és a **Transition Duration** mindkettőn 0. |
-| ☐ | Play módban a hős áll és lélegzik; ha a `Speed` értékét kézzel 1-re írod, azonnal fut, ha 0-ra, azonnal megáll. |
-| ☐ | A `Player` prefabban is benne van az Animator component. |
-| ☐ | Meg tudod mondani, mi a különbség a clip, az Animator Controller és az Animator component között. |
-| ☐ | A fejezet állapota commitolva van. |
-
-<!-- pdf-page-break -->
-
-## Ha valami nem megy
-
-| Tünet | Valószínű ok | Megoldás |
-|---|---|---|
-| Az Animation ablakban nincs **Create** gomb, csak ennyi: *No animatable object selected* | nincs kijelölve GameObject | kattints a Hierarchyben a `Player` objektumra |
-| Alul sárga figyelmeztetés: *… doesn't have an Exit Time or any condition, transition will be ignored* | az átmenetről levetted a Has Exit Time pipát, de feltételt még nem adtál meg | **Conditions**: **+**, és állítsd be a feltételt |
-| A sprite-okat nem lehet az idővonalra húzni | nem a `Player` van kijelölve, vagy a clip csak olvasható | jelöld ki a `Player` objektumot a Hierarchyben (ne a Project ablakban a prefabot) |
-| Az animáció villámgyors | a **Samples** 60 maradt | Samples: 10 |
-| Nincs **Samples** mező | nincs bekapcsolva a megjelenítése | az idővonal jobb végén a **⋮** menüben **Show Sample Rate** |
-| A Project ablakból nem tudok az Animation ablakba húzni, mert az egyik eltakarja a másikat | a két ablak egy helyen, fülként osztozik | 5.1. pont: az Animation ablakot a Project **mellé** dokkold, ne fülnek |
-| A figura képkockánként ide-oda ugrik | a lapok nem egyforma rácsra és pivottal vannak vágva | 4.3. pont: minden lapot ugyanazokkal a Slice-értékekkel vágj újra |
-| Play módban a hős nem lélegzik, csak áll | nincs rajta Animator, vagy a Controller mezője üres | Animator component, **Controller**: `Player` |
-| A futás késve indul vagy késve áll le | az átmeneten maradt a **Has Exit Time**, vagy a **Transition Duration** nem 0 | az átmenet Inspectorában vedd ki a pipát, a Duration legyen 0 |
-| A hős a `Speed` átírására sem vált | az átmenetnek nincs feltétele, vagy rossz az iránya (Greater és Less felcserélve) | kattints a nyílra, és nézd meg a **Conditions** listát |
-| A hős helye, mérete magától megváltozik lejátszáskor | felvétel közben átállítottál valamit, és bekerült a clipbe | az Animation ablak bal oldali listájában jelöld ki a fölösleges sort (például `Position`), és töröld (Delete); csak a `Sprite` sor maradjon |
-| Az Animator ablak üres | nincs kijelölve animált objektum | kattints a `Player` objektumra, vagy a Project ablakban a `Player` controllerre |
-| Az új pályára tett `Player` nem animál | az Animator csak a régi példányon van, a prefabban nincs | 5.6. pont: Overrides > **Apply All** |
-
-**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.5` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.5).
