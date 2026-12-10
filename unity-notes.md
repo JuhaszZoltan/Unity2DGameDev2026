@@ -3967,10 +3967,13 @@ Jöhet az első **veszélyforrás** (hazard): valami, ami a pályán áll, és s
 | Transform | **Position** | (-0.5, 0.0775, 0) |
 | Transform | **Scale** | (0.5, 0.5, 1) |
 | Sprite Renderer | **Sorting Layer** | `World` |
+| Sprite Renderer | **Order in Layer** | `-1` |
 
 4. Készíts róla két másolatot (**Ctrl+D**): a `Spike_B` **Position** X értéke legyen `0`, a `Spike_C` értéke `0.5`.
 
 **Honnan jön a 0.0775?** A beépített háromszög pivotja nem az alján van, hanem a súlypontjában, a magassága harmadánál. Fél méretben a háromszög alja 0,14 unittal van a pivot alatt. Ha a Position Y értéke 0 lenne, a tüske félig a földben állna; ha 0.14, akkor pontosan a fű tetején. Mi a 4. fejezetben a hős talpát két képponttal (0,0625 unittal) a fűbe engedtük, és a tüskét ugyanoda tesszük: 0.14 − 0.0625 = 0.0775. Így a tüske a fűből nő ki, nem a tetején egyensúlyoz.
+
+**Miért -1 az Order in Layer?** A tüske és a talaj ugyanazon a sorting layeren van (`World`). Ha az Order in Layer értékük is egyezik, semmi nem mondja meg, melyik kerül a másik elé: lehet, hogy ma a fű takarja a tüske alját, holnap fordítva. A -1 kimondja, hogy a tüske a talaj **mögött** van, így a fű mindig eltakarja az alját. Jegyezd meg a szabályt: ha két sprite fedi egymást, a sorrendjüket ne bízd a véletlenre.
 
 5. Jelöld ki a `Spikes` objektumot (a szülőt): **Add Component > Box Collider 2D**.
 
@@ -4508,5 +4511,6 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | A hős meghal, de a pálya nem indul újra | a `PlayerDeath` nincs a hősön, vagy a `Health` **Destroy On Death** pipája bent maradt, és a hős megszűnt | `Player`: Player Death; a pipa üres |
 | A szakadékba esve nem történik semmi | a `KillZone` még a régi script, a hősön pedig nincs `Health` | 11.7. pont |
 | A tüskék a levegőben lebegnek vagy a földbe süllyednek | a háromszögek Position Y értéke más | mindhárom gyereken Y `0.0775`, a `Spikes` Y értéke `-2.5` |
+| A tüskék alja kilóg a fű elé | a háromszögek Order in Layer értéke nem kisebb a talajénál | mindhárom gyereken **Order in Layer** `-1` |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.11` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.11).
