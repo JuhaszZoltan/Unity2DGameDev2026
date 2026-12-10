@@ -65,7 +65,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 8 | Tűzgolyó | gépen ellenőrizve, képekkel |
 | | 9 | Kamera | gépen ellenőrizve, képekkel |
 | | 10 | Az első játék: lezuhanás, újraindítás | gépen ellenőrizve, képekkel |
-| II. Harc | 11–17 | Sebzés és élet, közelharc, ellenségek, HUD, hang, Tilemap | készül |
+| II. Harc | 11 | Sebzés és élet | gépen ellenőrizve, képekkel |
+| | 12–17 | Közelharc, ellenségek, HUD, hang, Tilemap | készül |
 | III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
 | IV. Világ | 23–25 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 26 | Ráadás: a játék átvitele Androidra | készül |
@@ -1445,7 +1446,7 @@ Ezért a pivotot a **talpához** tesszük:
 
 Ettől három dolog lesz egyszerű:
 
-- A hős Positionje azt jelenti: **itt áll a talpa.** Ha a talaj teteje y = -2.5, a talajon álló hős Y értéke is -2.5.
+- A hős Positionje azt jelenti: **itt áll a talpa.** Ha a talaj teteje y = -2.5, a talajon álló hős Y értéke is e körül lesz (a 4.6. pontban szándékosan két képponttal lejjebb engedjük, a fűbe).
 - Ha a hős megfordul (a képét tükrözzük), a teste a helyén marad, mert a tükrözés tengelye a teste közepén megy át.
 - Mind a nyolc lap ugyanazt a pivotot kapja, ezért amikor az animáció az egyik mozdulatról a másikra vált, a figura nem ugrik odébb.
 
@@ -1494,11 +1495,13 @@ A hősnek fizikai alak is kell. Kézenfekvő lenne a Box Collider 2D, de a tégl
 
 | Beállítás | Érték |
 |---|---|
-| **Offset** | X `0`, Y `0.85` |
+| **Offset** | X `0`, Y `0.9125` |
 | **Size** | X `0.7`, Y `1.7` |
 | **Direction** | Vertical (ez az alapérték) |
 
-**Honnan jönnek a számok?** A varázsló teste a botja nélkül nagyjából 32 képpont széles és 86 magas, vagyis 0,67 × 1,8 unit. A collider ennél egy hajszállal alacsonyabb (1.7), hogy a csuklya hegye ne akadjon be alacsony helyeken. Az Offset a collider **közepe** a pivothoz képest: a pivot a talpnál van, a kapszula 1.7 magas, a közepe tehát 0.85-tel van a talp fölött. Így a kapszula alja pontosan a talpnál van.
+**Honnan jönnek a számok?** A varázsló teste a botja nélkül nagyjából 32 képpont széles és 86 magas, vagyis 0,67 × 1,8 unit. A collider ennél egy hajszállal alacsonyabb (1.7), hogy a csuklya hegye ne akadjon be alacsony helyeken. Az Offset a collider **közepe** a pivothoz képest. A pivot a talpnál van, a kapszula 1.7 magas: ha a közepe 0.85-tel lenne a talp fölött, az alja pontosan a talpnál lenne. Mi egy kicsit feljebb tesszük, 0.9125-re.
+
+**Miért nem 0.85?** Mert akkor a hős a fű **tetején** állna, mint egy asztallapon. A talaj csempéinek felső két képpontsora a fűszálak világos csúcsa; szebb, ha a láb ezek közé lép. Egy csempe-képpont 1 / 32 = 0,03125 unit (a csempék Pixels Per Unit értéke 32), kettő 0,0625. Ennyivel emeljük meg a kapszulát: 0.85 + 0.0625 = 0.9125. A fizika a kapszula alját állítja meg a talajon, a talp pedig két képponttal lejjebb, a fűben van. Pixelgrafikánál az ilyen egy-két képpontos igazítás sokat számít: ettől „áll” a figura a világban, és nem lebeg fölötte.
 
 A bot, a kinyújtott kéz és a varázslat **nincs** a colliderben, és ez így jó: a collider azt mondja meg, hol van a hős **teste**. Az, hogy a bot mit talál el, külön kérdés lesz (12. fejezet).
 
@@ -1508,15 +1511,15 @@ A Scene nézetben vékony világoszöld vonal mutatja a kapszulát (jelöld ki a
 
 <p class="figure"><img class="shot" src="img/ch04-player-components.jpg" alt="A Unity szerkesztő: a Scene nézetben a varázsló a kapszulával, az Inspectorban a Rigidbody 2D és a Capsule Collider 2D" width="747"></p>
 
-① a varázsló körül a kapszula világoszöld vonala, az alja a talpánál · ② a `Player` a Hierarchy gyökerében · ③ Rigidbody 2D: Continuous, Interpolate, Freeze Rotation Z · ④ Capsule Collider 2D: Offset 0 és 0.85, Size 0.7 × 1.7
+① a varázsló körül a kapszula világoszöld vonala, az alja egy hajszállal a talp fölött · ② a `Player` a Hierarchy gyökerében · ③ Rigidbody 2D: Continuous, Interpolate, Freeze Rotation Z · ④ Capsule Collider 2D: Offset 0 és 0.9125, Size 0.7 × 1.7
 
 ## 4.7 Próba és prefab
 
-Nyomd meg a Playt. A varázsló leesik, és megáll a talajon. Jelöld ki, és nézd meg a Transformot: a **Position Y** értéke **-2.495**, vagyis ott van, ahol a `Ground_A` teteje (-2.5). Ezt adta a talphoz tett pivot. (Az öt ezrednyi különbség nem hiba: a fizika a testek között hajszálnyi rést tart, hogy ne akadjanak egymásba. Szemmel nem látszik.)
+Nyomd meg a Playt. A varázsló leesik, és megáll a talajon. Jelöld ki, és nézd meg a Transformot: a **Position Y** értéke **-2.5575**. A `Ground_A` teteje -2.5 magasan van, a talp tehát nagyjából két képponttal alatta, a fűben: ezt adta a talphoz tett pivot és a megemelt kapszula. (A számolt -2.5625-től öt ezreddel tér el, és ez nem hiba: a fizika a testek között hajszálnyi rést tart, hogy ne akadjanak egymásba. Szemmel nem látszik.)
 
-**Képernyőkép:** Play mód: a hős a talajon áll, a Position Y értéke -2.495
+**Képernyőkép:** Play mód: a hős a talajon áll, a Position Y értéke -2.5575
 
-<p class="figure"><img class="shot" src="img/ch04-play-standing.jpg" alt="Game nézet Play módban: a varázsló a talajon áll az erdő előtt; az Inspectorban Position -6, -2.495, 0" width="747"></p>
+<p class="figure"><img class="shot" src="img/ch04-play-standing.jpg" alt="Game nézet Play módban: a varázsló a talajon áll az erdő előtt; az Inspectorban Position -6, -2.5575, 0" width="747"></p>
 
 Állítsd le a játékot, és készíts a hősből prefabot:
 
@@ -1537,7 +1540,7 @@ git push
 1. **Mekkora lenne 32-vel?** Az `Idle` lap importbeállításában írd át a Pixels Per Unit értékét 32-re (**Apply**). Mekkora lett a hős a platformokhoz képest? És a zöld kapszula? Miért nem változott? Állítsd vissza 48-ra.
 2. **Pivot középen.** A Sprite Editorban az `Idle_0` téglalapon állítsd a **Pivot** értékét Centerre (**Apply**). Hol van most a varázsló a kapszulához képest? Hol „áll” Play módban? Állítsd vissza (Custom, Pixels, 106 és 49).
 3. **Eldől.** Vedd ki a pipát a **Freeze Rotation Z** mellől, a Transformon írd a **Rotation Z** értékét 10-re (a hős kicsit megdől), és indítsd el. Mi történik? Mennyi a Rotation Z a végén? Most pipáld vissza a Freeze Rotation Z-t, és indítsd el újra, még mindig 10 fokkal megdöntve. Mi a különbség? A végén a Rotation Z legyen megint 0.
-4. **A szakadék széle: kapszula és doboz.** Tedd a hőst a (4.2, 1, 0) helyre: a közepe épp túllóg a `Ground_A` jobb szélén (x = 4). Indítsd el, és közben figyeld a Position Y értékét. Hová lesz a hős? Állítsd le, kapcsold ki a Capsule Collider 2D componentet (a neve előtti jelölőnégyzettel), és tegyél a hősre egy ugyanekkora **Box Collider 2D** componentet (Offset 0 és 0.85, Size 0.7 × 1.7). Ejtsd le megint ugyanonnan. Mi a különbség? Melyik viselkedést szeretnéd egy platformjátékban? A végén töröld a dobozt, kapcsold vissza a kapszulát, és tedd vissza a hőst a (-6, 1, 0) helyre.
+4. **A szakadék széle: kapszula és doboz.** Tedd a hőst a (4.2, 1, 0) helyre: a közepe épp túllóg a `Ground_A` jobb szélén (x = 4). Indítsd el, és közben figyeld a Position Y értékét. Hová lesz a hős? Állítsd le, kapcsold ki a Capsule Collider 2D componentet (a neve előtti jelölőnégyzettel), és tegyél a hősre egy ugyanekkora **Box Collider 2D** componentet (Offset 0 és 0.9125, Size 0.7 × 1.7). Ejtsd le megint ugyanonnan. Mi a különbség? Melyik viselkedést szeretnéd egy platformjátékban? A végén töröld a dobozt, kapcsold vissza a kapszulát, és tedd vissza a hőst a (-6, 1, 0) helyre.
 5. **Tükrözés.** Pipáld be a Sprite Rendereren a **Flip X** jelölőnégyzetet. A varázsló megfordul; a teste a kapszulában marad? Mi történne, ha a pivot X értéke 106 helyett 60 lenne?
 6. **Nézd végig az `Attack1` képkockáit** a Project ablakban (az egyes sprite-okra kattintva az Inspector alján látod a képet). Hányadik képkockán csap le a bot? Jegyezd fel: a 12. fejezetben erre a képkockára időzítjük a sebzést.
 
@@ -1561,7 +1564,7 @@ git push
 |---|---|---|
 | A lap alatt nem annyi sprite van, mint a táblázatban | a Pixel Size nem 231 × 190, vagy a Type Automatic maradt | Sprite Editor, **Slice**: Grid By Cell Size, 231 × 190, Delete Existing |
 | A hős óriási, vagy apró | a Pixels Per Unit nem 48 | importbeállítás: 48, **Apply** |
-| A hős a talajba süllyedve vagy fölötte lebegve áll meg | a pivot nem a talpnál van, vagy a collider Offset értéke más | Sprite Editor: Custom Pivot 106, 49 (Pixels); collider: Offset 0, 0.85 |
+| A hős a talajba süllyedve vagy fölötte lebegve áll meg | a pivot nem a talpnál van, vagy a collider Offset értéke más | Sprite Editor: Custom Pivot 106, 49 (Pixels); collider: Offset 0, 0.9125 |
 | A hős nem látszik | a `Default` sorting layeren maradt, az erdő mögött | Sprite Renderer: Sorting Layer `Characters` |
 | A hős átesik a talajon | nincs rajta collider, vagy 3D-s collider került rá | **Capsule Collider 2D** (a „2D” a végén) |
 | A hős nem esik le | nincs rajta Rigidbody 2D, vagy a Body Type nem Dynamic | Rigidbody 2D, Body Type: Dynamic |
@@ -1976,7 +1979,7 @@ Indulj el jobbra, és a **D** billentyűt nyomva tartva lépj le a talaj szélé
 
 <p class="figure"><img class="shot" src="img/ch06-wall-stick.jpg" alt="Game nézet Play módban: a varázsló a szakadék túlsó falára tapadva lóg; az Inspectorban Position 6.645, -3.196" width="747"></p>
 
-① a hős a szakadék fölött lóg, a túlsó talajdarab oldalának feszülve · ② az Y értéke -3.2 körül áll (a talajon -2.495 volt): alig csúszott lejjebb, és nem esik tovább
+① a hős a szakadék fölött lóg, a túlsó talajdarab oldalának feszülve · ② az Y értéke -3.2 körül áll (a talajon -2.5575 volt): alig csúszott lejjebb, és nem esik tovább
 
 Ez nem a scripted hibája, hanem a fizikáé, pontosabban a **súrlódásé (friction)**. Amíg a gombot nyomod, a script másodpercenként ötvenszer nekitolja a hőst a falnak. Két egymásnak nyomott felület között súrlódás ébred, és ha elég erősen nyomod, a súrlódás megtartja a testet. Ugyanez történik, amikor a tenyereddel a falhoz szorítasz egy könyvet.
 
@@ -2291,7 +2294,7 @@ Az 5.3. pont lépései, kétszer:
 2. Húzd az idővonalra a `Jump` lap két sprite-ját (`Jump_0`, `Jump_1`), és a **Samples** legyen `10`.
 3. Ugyanígy készítsd el a `Player_Fall` clipet a `Fall_0` és a `Fall_1` sprite-ból.
 
-Az Animator ablakban megjelent két új szürke doboz. Húzd őket a többi fölé és mellé, hogy ne takarják egymást (a lenti ábrán látsz egy elrendezést).
+Az Animator ablakban megjelent két új szürke doboz. Mielőtt nyilakat húznál, **rendezd el a dobozokat**: az **Any State** kerüljön magasra, a `Player_Idle` fölé, alá balra a `Player_Jump`, jobbra a `Player_Fall` (a lenti ábrán látod). Így az átmenetek nyilai nem keresztezik egymást. Az állapotgépet te is olvasni fogod, hetek múlva is, és olvasni csak azt lehet, amiben a vonalak nem gabalyodnak össze. Tartsd meg ezt a szokást: valahányszor új állapot kerül a gráfba, előbb helyet keresel neki, és csak utána kötöd be.
 
 ### Két új paraméter
 
@@ -3803,3 +3806,707 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Törlés után egy objektumon hiányzó scriptre figyelmeztető component marad | olyan scriptet töröltél, amelyet valami még használt | `git restore` a törölt fájlokra (a `.meta` fájlra is), vagy vedd le a componentet |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.10` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.10).
+
+---
+
+# 11. fejezet: Sebzés és élet
+
+A fejezet végére a hősnek tíz életpontja lesz. A tüske kettőt elvesz belőle, a hős ilyenkor hátralökődik és villog, és ha az élete elfogy, a pálya újraindul. A láda sem törik össze többé az első tűzgolyótól. Mindezt egyetlen `Health` script szolgálja ki: ugyanaz kerül a hősre, a ládára, és a következő fejezetekben az ellenségekre is.
+
+**Új fogalmak:** életerő (health), sebzés (damage), veszélyforrás (hazard), interface (`IDamageable`), `TryGetComponent`, `OnTriggerStay2D`, védett idő (invulnerability), időbélyeg (`Time.time`), Sleeping Mode, C# esemény (`event`, `Action`), feliratkozás és leiratkozás (`OnEnable`, `OnDisable`), visszalökés (knockback), az Inspector Debug módja.
+
+## 11.1 Mit kér a terv?
+
+A Cinderwood terve (GDD) ezt írja a sebzésről:
+
+| Mi | Érték |
+|---|---|
+| a hős életereje | 10 |
+| a tüske sebzése | 2, és visszalök |
+| a tűzgolyó sebzése | 3 |
+| sebzés után | a hős 0,8 másodpercig sebezhetetlen, villog, és hátralökődik |
+| vesztési feltétel | az életerő elfogy, vagy a hős kiesik a pályáról |
+
+A kiesést a 10. fejezetben megoldottuk. Most az életerő jön, és vele egy tervezési kérdés. A szereplők három csoportba sorolhatók:
+
+| Akinek élete van | Aki sebez | Aki reagál a sebzésre |
+|---|---|---|
+| a hős, a láda, később az ellenségek | a tüske, a tűzgolyó, a `KillZone` | a hős villog, hátralökődik, meghal; a láda eltűnik |
+
+A 8. fejezetben a tűzgolyó maga döntötte el, mi lesz azzal, amit eltalált: megnézte, `Breakable`-e a tagje, és ha igen, megszüntette. Egy ládával ez még működik. De ha így folytatnánk, a tűzgolyónak tudnia kellene, hogy a goblint hogyan kell megsebezni, a gombát hogyan, a főellenséget hogyan; és ugyanezt a tüskének, a botnak, a lengő rönknek is. Minden új támadás és minden új célpont az összes többit érintené.
+
+A megoldás az, hogy szétválasztjuk a három szerepet:
+
+- aki sebez, az csak annyit mond: „kaptál ennyi sebzést, innen”;
+- akinek élete van, az maga tartja számon, és maga dönti el, mikor fogyott el;
+- aki reagál, az nem a sebzést figyeli, hanem azt, amit az életerő **bejelent**.
+
+A fejezet ezt a három lépést járja végig.
+
+## 11.2 A szerződés: `IDamageable`
+
+Az első lépéshez az kell, hogy a tűzgolyó bármit meg tudjon sebezni anélkül, hogy tudná, mi az. A C# erre az **interface**-t adja: egy listát arról, hogy valami **mit tud**, anélkül, hogy megmondaná, **hogyan** csinálja. Olyan, mint egy konnektor szabványa: a töltőt nem érdekli, milyen erőmű van a fal mögött, csak az, hogy a dugó beleillik.
+
+1. Az `Assets/_Project/Scripts` mappában: **Assets > Create > Scripting > Empty C# Script**, a neve legyen `IDamageable`. (A szokott **MonoBehaviour Script** most nem jó: az interface nem component.)
+2. Nyisd meg, és a teljes tartalmát cseréld le erre:
+
+```csharp
+using UnityEngine;
+
+public interface IDamageable
+{
+    void TakeDamage(int amount, Vector2 sourcePosition);
+}
+```
+
+**Mit jelent ez?** Aki `IDamageable`, annak van egy `TakeDamage` metódusa: meg lehet neki mondani, mennyi sebzést kapott (`amount`), és honnan (`sourcePosition`; a visszalökés irányához kell majd). Az interface-ben a metódusnak nincs törzse, csak a fejléce áll ott pontosvesszővel: a törzset az az osztály írja meg, amelyik vállalja a szerződést.
+
+**A név.** Az interface neve nagy `I` betűvel kezdődik, utána jellemzően egy tulajdonság áll: *damageable*, vagyis sebezhető. Később lesz még ilyen: ami felvehető, ami használható.
+
+> **Az interface nem kerül GameObjectre.** Hiába keresed az Add Component listájában: nem component, csak egy ígéret. Componentre az az osztály való, amelyik megvalósítja.
+
+## 11.3 Az életerő: `Health`
+
+A második lépés az a script, amelyik az életpontokat számon tartja.
+
+1. Hozz létre egy új scriptet (**Assets > Create > MonoBehaviour Script**), a neve `Health`.
+2. Az első változat:
+
+```csharp
+using UnityEngine;
+
+public class Health : MonoBehaviour, IDamageable
+{
+    [SerializeField] private int _maxHealth = 3;
+    [SerializeField] private bool _destroyOnDeath = true;
+
+    private int _currentHealth;
+
+    public bool IsDead => _currentHealth <= 0;
+
+    private void Awake()
+    {
+        _currentHealth = _maxHealth;
+    }
+
+    public void TakeDamage(int amount, Vector2 sourcePosition)
+    {
+        if (IsDead)
+        {
+            return;
+        }
+
+        _currentHealth = Mathf.Max(_currentHealth - amount, 0);
+
+        if (IsDead && _destroyOnDeath)
+        {
+            Destroy(gameObject);
+        }
+    }
+}
+```
+
+**`: MonoBehaviour, IDamageable`.** Az osztály neve után most két dolog áll. Az első az ősosztály (ettől component), a második az interface, amelyet az osztály megvalósít. Ha a `TakeDamage` metódust kihagynád vagy más paraméterekkel írnád meg, a fordító szólna: aki vállalta a szerződést, annak teljesítenie kell.
+
+**`IsDead => …`.** Csak olvasható tulajdonság rövid alakja: aki lekérdezi, mindig a nyíl utáni kifejezés pillanatnyi értékét kapja. Nem tárolunk külön „halott” jelzőt, amelyet elfelejthetnénk átállítani: az halott, akinek nulla az életereje.
+
+**`Mathf.Max(…, 0)`.** Az életerő nem mehet nulla alá. Ha a ládának 2 pontja maradt, és 3 sebzést kap, az eredmény 0, nem -1.
+
+**Két érték, két mező.** A `_maxHealth` a tervező beállítása, az Inspectorban látszik. A `_currentHealth` a játék közben változó érték: `private`, és nincs rajta `[SerializeField]`, mert senkinek nem kell kézzel átírnia.
+
+### A láda
+
+3. A Project ablakban kattints duplán a `Crate` prefabra (prefab szerkesztő mód, 8.6. pont).
+4. **Add Component > Health.** A **Max Health** legyen `6`, a **Destroy On Death** maradjon bepipálva. Lépj ki a prefabból.
+
+### A tűzgolyó
+
+A `Firebolt` scriptben két változtatás kell. A mezők közé kerül a sebzés:
+
+```csharp
+    [SerializeField] private int _damage = 3;
+```
+
+Az `OnTriggerEnter2D` metódusban pedig a tag vizsgálata helyére ez:
+
+```csharp
+        if (other.TryGetComponent(out IDamageable target))
+        {
+            target.TakeDamage(_damage, transform.position);
+        }
+```
+
+**`TryGetComponent`.** A `GetComponent` rokona. Megkeresi az objektumon a kért típusú componentet; ha van, beteszi az `out` után megadott változóba, és `true` értéket ad, ha nincs, `false` értéket. Keresés és ellenőrzés egy lépésben.
+
+**Interface-t is kereshetsz.** A kacsacsőrök között most nem egy osztály, hanem az `IDamageable` áll: a Unity bármilyen componentet megtalál, amelyik megvalósítja. A tűzgolyó nem tudja, és nem is akarja tudni, hogy ládát, goblint vagy varázskaput talált-e el. Ha sebezhető, megsebzi.
+
+A `Breakable` tagre a kódnak ezentúl nincs szüksége. A ládán maradhat, nem zavar.
+
+5. Mentsd a scripteket, és **Play**. Lőj a ládára (**K**): az első tűzgolyó után a láda még áll, a másodikra eltűnik (6 − 3 − 3).
+
+### Belenézni egy private mezőbe: Debug mód
+
+A láda életereje `private` mező, az Inspector nem mutatja. Hibakereséshez mégis jó lenne látni.
+
+6. Jelöld ki a `Crate` objektumot. Az Inspector fülének jobb szélén kattints a **⋮** gombra, és válaszd a **Debug** sort.
+
+Az Inspector tetején megjelenik egy sáv: **Inspector mode: Debug**. Ebben a módban minden component a nyers adatait mutatja, a `private` mezőket is, szürkével: a **Health** alatt ott a **Current Health**. Indítsd el a játékot, lőj egyet, és nézd, ahogy 6-ból 3 lesz. A sáv jobb szélén az **Exit Debug** gomb visz vissza a megszokott nézetbe.
+
+> **A Debug mód csak nézelődésre való.** Itt a Unity belső mezői is látszanak és átírhatók; amit nem ismersz, azt ne bántsd.
+
+## 11.4 Tüskék
+
+Jöhet az első **veszélyforrás** (hazard): valami, ami a pályán áll, és sebez, ha hozzáérsz. A csomagban nincs tüske, ezért helykitöltőt készítünk három fehér háromszögből; a formáját később bármikor lecserélheted.
+
+1. A Hierarchyben kattints jobb gombbal a `Level` sorra: **Create Empty**. A neve legyen `Spikes`, a **Position** (2.5, -2.5, 0). (Ha nem a `Level` gyereke lett, húzd rá.) A -2.5 a talaj teteje: a `Spikes` nullpontja a fű vonalán van.
+2. Jobb gomb a `Spikes` soron: **2D Object > Sprites > Triangle.** Az új háromszög a `Spikes` gyereke. A neve legyen `Spike_A`.
+3. A `Spike_A` beállításai:
+
+| Component | Beállítás | Érték |
+|---|---|---|
+| Transform | **Position** | (-0.5, 0.0775, 0) |
+| Transform | **Scale** | (0.5, 0.5, 1) |
+| Sprite Renderer | **Sorting Layer** | `World` |
+
+4. Készíts róla két másolatot (**Ctrl+D**): a `Spike_B` **Position** X értéke legyen `0`, a `Spike_C` értéke `0.5`.
+
+**Honnan jön a 0.0775?** A beépített háromszög pivotja nem az alján van, hanem a súlypontjában, a magassága harmadánál. Fél méretben a háromszög alja 0,14 unittal van a pivot alatt. Ha a Position Y értéke 0 lenne, a tüske félig a földben állna; ha 0.14, akkor pontosan a fű tetején. Mi a 4. fejezetben a hős talpát két képponttal (0,0625 unittal) a fűbe engedtük, és a tüskét ugyanoda tesszük: 0.14 − 0.0625 = 0.0775. Így a tüske a fűből nő ki, nem a tetején egyensúlyoz.
+
+5. Jelöld ki a `Spikes` objektumot (a szülőt): **Add Component > Box Collider 2D**.
+
+| Beállítás | Érték |
+|---|---|
+| **Is Trigger** | bepipálva |
+| **Offset** | X `0`, Y `0.15` |
+| **Size** | X `1.5`, Y `0.3` |
+
+A három tüske együtt 1,5 unit széles, a collider ezt fedi le a fű vonalától 0,3 unit magasságig. A tüskék hegye ennél kicsit magasabban van, és ez szándékos.
+
+> **A játékos javára tévedj.** A sebző collider legyen egy hajszállal kisebb annál, amit a szem lát. Ha a játékos úgy látja, hogy épp nem ért hozzá a tüskéhez, de a játék szerint igen, azt igazságtalannak érzi. Fordítva soha senki nem panaszkodik.
+
+<p class="figure"><img class="shot" src="img/ch11-spikes.jpg" alt="A Scene nézetben három fehér háromszög a füvön, a Hierarchyben a Spikes objektum három gyerekkel, az Inspectorban a Spikes Transform és Box Collider 2D componentje" width="747"></p>
+
+① a `Spikes` a `Level` gyereke, alatta a három háromszög · ② a tüskék a fű vonalán, körülöttük a trigger zöld kerete · ③ **Is Trigger** bepipálva
+
+### A sebző script
+
+6. Új script `DamageOnTouch` néven:
+
+```csharp
+using UnityEngine;
+
+public class DamageOnTouch : MonoBehaviour
+{
+    [SerializeField] private int _damage = 2;
+
+    private void OnTriggerStay2D(Collider2D other)
+    {
+        if (other.TryGetComponent(out IDamageable target))
+        {
+            target.TakeDamage(_damage, transform.position);
+        }
+    }
+}
+```
+
+7. Tedd rá a `Spikes` objektumra. A **Damage** értéke maradjon `2`.
+
+**`OnTriggerStay2D`.** A 8. fejezetben az `OnTriggerEnter2D` metódust használtuk: az egyszer fut le, a belépés pillanatában. A `Stay` változat mindaddig újra meg újra lefut, amíg valaki a triggerben van. A tüskéhez ez illik: aki benne áll, az nem ússza meg egyetlen szúrással.
+
+A script ugyanaz a három sor, mint a tűzgolyóban. Ez az interface haszna: a tüske sem tudja, kit szúr meg.
+
+<p class="figure"><img class="shot" src="img/ch11-spikes-inspector.png" alt="A Spikes Inspectora: Box Collider 2D Is Trigger pipával, Offset 0 és 0.15, Size 1.5 és 0.3; alatta a Damage On Touch script, Damage 2" width="300"></p>
+
+① **Is Trigger** · ② **Offset** és **Size** · ③ **Damage:** 2
+
+8. Készíts a tüskéből prefabot: húzd a `Spikes` sort a Hierarchyből a Project ablak `Prefabs` mappájába.
+
+### A hős életet kap
+
+9. Jelöld ki a `Player` objektumot: **Add Component > Health.** A **Max Health** legyen `10`, a **Destroy On Death** pipát pedig **vedd ki**.
+
+**Miért nem szűnik meg a hős?** A ládánál a halál egyszerű: eltűnik. A hősre viszont sok minden hivatkozik (a kamera őt követi, a scriptjei rajta futnak), és a halála után még dolgunk van vele: meg kell mutatni, hogy meghalt, aztán újra kell indítani a pályát. Hogy a halál mit jelent, azt a hősnél mi akarjuk megírni.
+
+10. Kapcsold az Inspectort Debug módba, indítsd el a játékot, lődd szét a ládát (vagy ugord át), és sétálj a tüskék közé.
+
+A **Current Health** egy szempillantás alatt 10-ről 0-ra esik, és ezen kívül semmi nem történik. Két baj van:
+
+- A tüske másodpercenként ötvenszer sebez, mert a `Stay` minden fizikai lépésben lefut. A hős tizedmásodperc alatt meghal, és esélye sincs kilépni.
+- A játékos semmit nem lát az egészből. A hős áll a tüskében, és nulla élettel is vígan fut tovább.
+
+Az elsőt a védett idő oldja meg, a másodikat az események.
+
+## 11.5 Védett idő
+
+Szinte minden akciójátékban van egy rövid idő a sebzés után, amíg a hős nem sebezhető újra. Enélkül egyetlen hiba az összes életedbe kerülne; így viszont a hiba után kapsz egy lélegzetvételnyi időt, hogy kimenekülj. A neve **védett idő** (invulnerability; a játékosok *i-frame*-nek is hívják).
+
+A `Health` scriptbe három új sor kerül. A mezők közé:
+
+```csharp
+    [SerializeField] private float _invulnerableTime = 0f;
+```
+
+```csharp
+    private float _invulnerableUntil;
+```
+
+Az `IsDead` alá:
+
+```csharp
+    public bool IsInvulnerable => Time.time < _invulnerableUntil;
+```
+
+A `TakeDamage` pedig így változik:
+
+```csharp
+    public void TakeDamage(int amount, Vector2 sourcePosition)
+    {
+        if (IsDead || IsInvulnerable)
+        {
+            return;
+        }
+
+        _currentHealth = Mathf.Max(_currentHealth - amount, 0);
+
+        if (IsDead)
+        {
+            if (_destroyOnDeath)
+            {
+                Destroy(gameObject);
+            }
+
+            return;
+        }
+
+        _invulnerableUntil = Time.time + _invulnerableTime;
+    }
+```
+
+**Időbélyeg.** A `Time.time` a játék órája: azt mutatja, hány másodperc telt el az indulás óta. Sebzéskor felírjuk, meddig tart a védelem (`most + 0,8`), és amíg az óra ennél kevesebbet mutat, minden találat lepereg. Ez másik módszer, mint a 7. és a 8. fejezet visszaszámlálói: ott minden képkockában levontuk az eltelt időt egy számlálóból, ehhez pedig `Update` kellett. Az időbélyeghez nem kell: egyszer felírjuk, és csak akkor nézünk rá, amikor valaki rákérdez.
+
+1. Mentsd a scriptet. A `Player` objektumon az **Invulnerable Time** legyen `0.8`. (A ládán marad 0: a ládának nem jár védelem.)
+2. **Play.** Sétálj a tüskék közé, **állj meg**, és figyeld a **Current Health** értékét.
+
+Tízből nyolc lett. Aztán… semmi. Várhatsz tíz másodpercet is, nyolc marad, pedig a védett idő rég lejárt, és a hős nyakig áll a tüskében.
+
+### Az alvó test csapdája
+
+Ez a Unity fizikájának egyik takarékossági fogása. Az a Rigidbody 2D, amelyik egy ideje nem mozdul, **elalszik**: a fizika nem számol vele, amíg valami fel nem ébreszti (nekimegy valami, vagy megmozdítod). Száz mozdulatlan ládánál ez rengeteg munkát megspórol. Csakhogy az alvó testről a fizika a triggereknek sem szól: az `OnTriggerStay2D` egyszerűen nem fut le többé. A mozdulatlanul álló hőst a tüske „elfelejti”.
+
+3. A `Player` objektumon a **Rigidbody 2D** componentben a **Sleeping Mode** legyen **Never Sleep**.
+
+| Sleeping Mode | Jelentése |
+|---|---|
+| **Never Sleep** | a test soha nem alszik el |
+| **Start Awake** | ébren indul, és elalhat, ha megnyugszik (ez az alapérték) |
+| **Start Asleep** | alva indul, és akkor ébred fel, ha valami hozzáér |
+
+4. Próbáld ki újra: a tüskében álló hős élete most 0,8 másodpercenként csökken: 10, 8, 6, 4, 2, 0.
+
+A hősnél ez a beállítás nem kerül semmibe: úgyis szinte mindig mozog, és csak egy van belőle. A ládákon, köveken hagyd meg az alapértéket.
+
+> **Jegyezd meg a tünetet:** ha egy `Stay` esemény „néha nem jön”, és éppen akkor nem, amikor a szereplő áll, először a Sleeping Mode-ra gyanakodj.
+
+## 11.6 Aki figyel, az értesül: események
+
+Jöhet a harmadik lépés: a reakció. A hősnek hátra kell lökődnie és villognia kell. Kézenfekvő lenne ezt a `Health` scriptbe írni, a `TakeDamage` végére. Csakhogy a `Health` a ládán is ott van, és ott lesz a goblinon is: a láda nem villog, a goblin pedig másképp fog reagálni, mint a hős. Ha minden reakciót a `Health` intézne, pár fejezet múlva tele lenne „ha hős, akkor…, ha goblin, akkor…” elágazásokkal.
+
+Fordítsuk meg. A `Health` ne tudja, ki mit csinál, ha megsérül; csak **jelentse be**, hogy megsérült. Akit érdekel, az figyel rá, és teszi a dolgát. Erre való a C# **eseménye** (event).
+
+Gondolj a csengőre az iskolában. A csengő nem tudja, ki hallja: megszólal, és kész. A diákok kimennek szünetre, a büfés kinyit, a portás becsukja a kaput. Ha jövőre új büfés jön, a csengőhöz nem kell hozzányúlni.
+
+A `Health` teljes, végleges változata:
+
+```csharp
+using System;
+using UnityEngine;
+
+public class Health : MonoBehaviour, IDamageable
+{
+    [SerializeField] private int _maxHealth = 3;
+    [SerializeField] private float _invulnerableTime = 0f;
+    [SerializeField] private bool _destroyOnDeath = true;
+
+    private int _currentHealth;
+    private float _invulnerableUntil;
+
+    public event Action<Vector2> Damaged;
+    public event Action Died;
+
+    public int CurrentHealth => _currentHealth;
+    public int MaxHealth => _maxHealth;
+    public bool IsDead => _currentHealth <= 0;
+    public bool IsInvulnerable => Time.time < _invulnerableUntil;
+
+    private void Awake()
+    {
+        _currentHealth = _maxHealth;
+    }
+
+    public void TakeDamage(int amount, Vector2 sourcePosition)
+    {
+        if (IsDead || IsInvulnerable)
+        {
+            return;
+        }
+
+        _currentHealth = Mathf.Max(_currentHealth - amount, 0);
+
+        if (IsDead)
+        {
+            Die();
+            return;
+        }
+
+        _invulnerableUntil = Time.time + _invulnerableTime;
+        OnDamaged(sourcePosition);
+    }
+
+    public void Kill()
+    {
+        if (IsDead)
+        {
+            return;
+        }
+
+        _currentHealth = 0;
+        Die();
+    }
+
+    private void Die()
+    {
+        OnDied();
+
+        if (_destroyOnDeath)
+        {
+            Destroy(gameObject);
+        }
+    }
+
+    private void OnDamaged(Vector2 sourcePosition)
+    {
+        Damaged?.Invoke(sourcePosition);
+    }
+
+    private void OnDied()
+    {
+        Died?.Invoke();
+    }
+}
+```
+
+**`using System;`** Az `Action` típus a .NET `System` névteréből jön, nem a Unityből.
+
+**`public event Action Died;`** Ez a csengő. Az `event` szó mondja meg, hogy eseményről van szó; az `Action` azt, hogy aki figyel rá, annak egy paraméter nélküli, `void` metódust kell adnia. Az `Action<Vector2>` ugyanez egy `Vector2` paraméterrel: a `Damaged` esemény azt is elárulja, honnan jött a sebzés.
+
+**A név múlt idejű.** Az esemény arról szól, ami megtörtént: *Damaged* (megsérült), *Died* (meghalt). Nem parancs, hanem hír.
+
+**`Died?.Invoke();`** Így szólal meg a csengő: az `Invoke` sorban meghív mindenkit, aki feliratkozott. A `?.` azért kell, mert ha senki nem iratkozott fel, az esemény értéke `null`, és a sima `.Invoke()` hibát dobna. A ládára senki nem figyel, ott ez a sor egyszerűen nem csinál semmit.
+
+**`OnDamaged`, `OnDied`.** Az eseményt külön kis metódus váltja ki, a neve `On` + az esemény neve. Így a kódban egyetlen helyen dől el, hogyan szól az esemény, és a `TakeDamage` olvasható marad. Kívülről senki nem tudja megszólaltatni: az `event` szó miatt más osztály csak fel- és leiratkozhat.
+
+**`Die` és `Kill`.** A halál most két helyről jöhet: a sebzésből, és az új `Kill` metódusból, amely a védett időtől függetlenül, azonnal öl (a 11.7. pontban a `KillZone` hívja). A közös teendő a `Die` metódusba került.
+
+**`CurrentHealth`, `MaxHealth`.** Kívülről olvasható, de nem írható értékek. Most még senki nem használja őket; az életcsík (15. fejezet) ebből fog rajzolni.
+
+### A `PlayerMovement` kap egy ajtót
+
+A visszalökés annyi, hogy a hős sebességét egy pillanatra mi állítjuk be. Csakhogy a `PlayerMovement` minden fizikai lépésben felülírja a vízszintes sebességet azzal, amit a játékos nyom: a lökésünk egy ötvenedmásodpercig élne. A mozgásért felelős scriptnek kell tehát egy metódus, amellyel rövid időre el lehet venni tőle az irányítást.
+
+A `PlayerMovement` mezői közé:
+
+```csharp
+    private float _controlLockTimer;
+```
+
+Új metódus (például az `Awake` után):
+
+```csharp
+    public void Knockback(Vector2 velocity, float duration)
+    {
+        _rigidbody.linearVelocity = velocity;
+        _controlLockTimer = duration;
+    }
+```
+
+A `FixedUpdate` metódusban pedig a vízszintes sebesség beállítása (`_rigidbody.linearVelocityX = …`) **elé**:
+
+```csharp
+        if (_controlLockTimer > 0f)
+        {
+            _controlLockTimer -= Time.fixedDeltaTime;
+            _jumpCutRequested = false;
+            return;
+        }
+```
+
+Amíg a számláló tart, a `FixedUpdate` nem nyúl a sebességhez: a hőst a lökés és a gravitáció viszi. (A `_jumpCutRequested` törlése azért kell, hogy a lökés közben elengedett ugrásgomb ne vágja el utólag a következő ugrást.) Ez az első `public` metódus a hős scriptjeiben: ajtó, amelyen át más scriptek szólhatnak a mozgásnak.
+
+### A hős reakciója: `PlayerHurt`
+
+```csharp
+using UnityEngine;
+
+public class PlayerHurt : MonoBehaviour
+{
+    [SerializeField] private Vector2 _knockbackVelocity = new Vector2(6f, 8f);
+    [SerializeField] private float _knockbackDuration = 0.2f;
+    [SerializeField] private float _flashInterval = 0.1f;
+
+    private Health _health;
+    private PlayerMovement _movement;
+    private SpriteRenderer _spriteRenderer;
+
+    private void Awake()
+    {
+        _health = GetComponent<Health>();
+        _movement = GetComponent<PlayerMovement>();
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+    }
+
+    private void OnEnable()
+    {
+        _health.Damaged += Health_Damaged;
+    }
+
+    private void OnDisable()
+    {
+        _health.Damaged -= Health_Damaged;
+    }
+
+    private void Health_Damaged(Vector2 sourcePosition)
+    {
+        float direction = 1f;
+
+        if (sourcePosition.x > transform.position.x)
+        {
+            direction = -1f;
+        }
+
+        Vector2 velocity = new Vector2(direction * _knockbackVelocity.x, _knockbackVelocity.y);
+        _movement.Knockback(velocity, _knockbackDuration);
+    }
+
+    private void Update()
+    {
+        if (_health.IsInvulnerable)
+        {
+            int phase = Mathf.FloorToInt(Time.time / _flashInterval);
+            _spriteRenderer.enabled = phase % 2 == 0;
+        }
+        else
+        {
+            _spriteRenderer.enabled = true;
+        }
+    }
+}
+```
+
+**Feliratkozás: `+=`.** A `_health.Damaged += Health_Damaged;` sor jelentése: „ha megszólal a `Damaged`, hívd meg az én `Health_Damaged` metódusomat”. Zárójel nincs a metódus neve után: nem meghívjuk, hanem átadjuk.
+
+**Leiratkozás: `-=`.** Amit felvettél, azt add is le. Ha egy objektum megszűnik, de a feliratkozása megmarad, az esemény egy már nem létező objektum metódusát hívná, és hibát kapnál. A szabály egyszerű, és mindig ugyanaz: feliratkozás az `OnEnable` metódusban, leiratkozás az `OnDisable` metódusban. Ezt a Unity akkor hívja, amikor a component be-, illetve kikapcsol (a megszűnés előtt is).
+
+**A feliratkozó neve.** `Health_Damaged`: kinek az eseménye, aláhúzás, melyik esemény. Ránézésre látszik róla, hogy nem mi hívjuk, hanem egy esemény.
+
+**Az irány.** A lökés a sebzés forrásától **elfelé** visz. Ha a tüske a hőstől jobbra van, a hős balra repül; ezért kellett a `TakeDamage` második paramétere. A `_knockbackVelocity` X értéke a vízszintes, Y értéke a függőleges sebesség: a hős ívben pattan hátra.
+
+**A villogás.** Amíg a védett idő tart, a script ki-be kapcsolja a Sprite Renderert. A `Time.time / _flashInterval` egész része tizedmásodpercenként eggyel nő; ha páros, a hős látszik, ha páratlan, nem. A villogás így két dolgot mond egyszerre a játékosnak: megsérültél, és most egy kis ideig nem eshet bajod.
+
+1. Mentsd a scripteket, és tedd a `PlayerHurt` scriptet a `Player` objektumra. Az értékek maradhatnak: **Knockback Velocity** (6, 8), **Knockback Duration** 0.2, **Flash Interval** 0.1.
+2. **Play.** Lődd szét a ládát, és fuss a tüskékbe.
+
+<p class="figure"><img class="shot" src="img/ch11-hurt.jpg" alt="Megállított Play mód: a hős a tüskéktől balra a levegőben; az Inspector Debug módban, a Health alatt Current Health 8; az Animator ablakban Speed 6 és pozitív VelocityY" width="747"></p>
+
+① a hős hátrafelé repül · ② a tüskék · ③ az Inspector Debug módban van · ④ **Current Health:** 8, alatta az időbélyeg, ameddig a védelem tart · ⑤ az Animator paraméterei: a hős 6-os sebességgel halad, és emelkedik
+
+A hős a levegőben a `Player_Jump`, majd a `Player_Fall` mozdulatot mutatja: az Animator csak annyit lát, hogy a hős nincs a talajon. A sérülésnek saját mozdulata is van a varázsló képei között; azt a 12. fejezetben kötjük be.
+
+## 11.7 A halál
+
+Nulla életnél megszólal a `Died` esemény, de még senki nem figyel rá. A hős halálát külön script intézi:
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class PlayerDeath : MonoBehaviour
+{
+    [SerializeField] private float _restartDelay = 1f;
+    [SerializeField] private Color _deadColor = new Color(0.35f, 0.35f, 0.35f, 1f);
+
+    private Health _health;
+    private PlayerMovement _movement;
+    private PlayerCaster _caster;
+    private Rigidbody2D _rigidbody;
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
+
+    private void Awake()
+    {
+        _health = GetComponent<Health>();
+        _movement = GetComponent<PlayerMovement>();
+        _caster = GetComponent<PlayerCaster>();
+        _rigidbody = GetComponent<Rigidbody2D>();
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
+    }
+
+    private void OnEnable()
+    {
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Died -= Health_Died;
+    }
+
+    private void Health_Died()
+    {
+        _movement.enabled = false;
+        _caster.enabled = false;
+
+        _rigidbody.linearVelocityX = 0f;
+
+        _animator.enabled = false;
+        _spriteRenderer.color = _deadColor;
+
+        Invoke(nameof(RestartLevel), _restartDelay);
+    }
+
+    private void RestartLevel()
+    {
+        Scene current = SceneManager.GetActiveScene();
+        SceneManager.LoadScene(current.buildIndex);
+    }
+}
+```
+
+**Mit csinál a `Health_Died`?** A halott hős nem fut és nem varázsol: a két script `enabled` értéke hamis lesz, ettől nem fut tovább az `Update` és a `FixedUpdate` metódusuk. (Ugyanez a pipa, amelyet az Inspectorban a component neve előtt látsz.) A hős vízszintesen megáll; függőlegesen a gravitáció viszi tovább, hogy a levegőben meghalt hős leessen. Az Animator megáll az utolsó képkockán, a hős pedig elsötétül: a `color` a sprite minden képpontját megszorozza, a sötétszürkétől a figura árnyékszerű lesz. Helykitöltő ez is, amíg a halál mozdulata el nem készül (12. fejezet).
+
+**Az újraindítás** ismerős: szóról szóra az, amit a 10. fejezetben a `KillZone` scriptbe írtál. Most ide költözik, mert ide tartozik: a pálya nem attól indul újra, hogy valaki leesett, hanem attól, hogy **a hős meghalt**, akármitől.
+
+1. Tedd a `PlayerDeath` scriptet a `Player` objektumra. A **Restart Delay** legyen `1`.
+
+<p class="figure"><img class="shot" src="img/ch11-player-inspector.png" alt="A Player Inspectora: Health (Max Health 10, Invulnerable Time 0.8, Destroy On Death üres), Player Hurt (Knockback Velocity 6 és 8, Knockback Duration 0.2, Flash Interval 0.1), Player Death (Restart Delay 1, sötétszürke Dead Color)" width="300"></p>
+
+① **Health:** 10 élet, 0,8 másodperc védett idő, a pipa üres · ② **Player Hurt** · ③ **Player Death**
+
+### A `KillZone` leegyszerűsödik
+
+A `KillZone` eddig maga indította újra a pályát. Mostantól csak megöli azt, ami beleesik; a többi a halott dolga. A teljes script:
+
+```csharp
+using UnityEngine;
+
+public class KillZone : MonoBehaviour
+{
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.TryGetComponent(out Health health))
+        {
+            health.Kill();
+        }
+    }
+}
+```
+
+Eltűnt belőle a tag vizsgálata, a `SceneManager`, az `Invoke` és a **Restart Delay** mező is. Cserébe többet tud: bárkit megöl, akinek élete van. Ha egyszer egy goblin esik a szakadékba, ő is meghal, és a pálya ettől nem indul újra, mert a goblin halálára más figyel majd, mint a hősére.
+
+**Miért `Kill`, és miért nem egy nagy sebzés?** A `TakeDamage(9999, …)` a védett idő alatt leperegne: az a hős, akit egy tüske épp a szakadékba lökött, sértetlenül zuhanna a végtelenbe. A szakadék nem sebez, hanem öl; ezért kapott külön metódust.
+
+**Miért `Health`, és miért nem `IDamageable`?** Mert a `Kill` nincs benne a szerződésben. Sebezni bármit lehet, ami sebezhető; megölni csak azt, aminek élete van.
+
+2. Mentsd a scripteket. **Play.** Lődd szét a ládát, és menj bele ötször a tüskékbe: 8, 6, 4, 2, 0.
+
+<p class="figure"><img class="shot" src="img/ch11-dead.jpg" alt="Play mód: a hős sötét árnyékként áll a tüskéknél; az Inspectorban az Animator, a Player Movement és a Player Caster előtt nincs pipa" width="747"></p>
+
+① a halott hős: sötét, mozdulatlan · ② az **Animator**, a **Player Movement** és a **Player Caster** kikapcsolt
+
+Egy másodperc múlva a pálya újraindul: a hős a kezdőhelyén áll, tíz élettel, a láda megint ott van.
+
+3. Próbáld ki a szakadékot is: a hős lezuhan, és a pálya ugyanúgy újraindul, mint eddig. A játékos nem lát különbséget, a kódban viszont már egyetlen út vezet az újraindításhoz.
+
+## 11.8 A teljes kép, a prefab és a commit
+
+A fejezet scriptjeinek végleges formája a 11.2., a 11.4., a 11.6. és a 11.7. pontban áll. A mintaprojektben ugyanezek magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel szerepelnek.
+
+Ki kivel beszél?
+
+| Script | Hol van | Mit tud | Kiről tud |
+|---|---|---|---|
+| `IDamageable` | sehol (szerződés) | megmondja, mit jelent sebezhetőnek lenni | senkiről |
+| `Health` | hős, láda | számolja az életet, bejelenti a sérülést és a halált | senkiről |
+| `DamageOnTouch` | tüske | sebzi, ami hozzáér | csak az `IDamageable` szerződésről |
+| `Firebolt` | tűzgolyó | sebzi, amit eltalál | csak az `IDamageable` szerződésről |
+| `KillZone` | a pálya alatt | megöli, ami beleesik | a `Health` scriptről |
+| `PlayerHurt` | hős | sérüléskor lök és villogtat | a `Health` és a `PlayerMovement` scriptről |
+| `PlayerDeath` | hős | halálkor mindent leállít, és újraindítja a pályát | a `Health`, a `PlayerMovement` és a `PlayerCaster` scriptről |
+
+Nézd meg a jobb szélső oszlopot. A `Health` senkiről nem tud, mégis mindenki rá épül; aki sebez, az nem tudja, kit sebez; aki reagál, az nem tudja, mi sebzett. A 13. fejezetben a goblin úgy kap életet, hogy ezekhez a scriptekhez hozzá sem nyúlunk.
+
+**A prefab.** A `Player` új componentjei megint csak a jelenetbeli példányon vannak.
+
+1. Jelöld ki a `Player` objektumot, és nyisd le az **Overrides** listát. Ott van benne a **Rigidbody 2D** (a Sleeping Mode miatt), és zöld pluszjellel a **Health**, a **Player Hurt** és a **Player Death**.
+2. **Apply All.**
+
+Kapcsold vissza az Inspectort a megszokott nézetbe (**Exit Debug**), nézz rá a Console-ra (üresnek kell lennie), mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 11: damage and health (IDamageable, Health events, spikes, knockback, death)"
+git push
+```
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Mennyi védelem jár?** A hős **Invulnerable Time** értéke legyen 0.2, aztán 3. Melyik túl szigorú, melyik túl engedékeny? Mit tud megtenni a játékos három másodperc védelemmel, amit a tervező nem akart?
+2. **A lökés.** Próbáld ki a **Knockback Velocity** értékét (0, 0), (15, 4) és (2, 14) beállítással, a **Knockback Duration** értékét pedig 1-gyel. Melyiknél érzed, hogy a játék elvette tőled a hőst? Mi lenne, ha a tüske egy szakadék szélén állna?
+3. **A villogás üteme.** A **Flash Interval** legyen 0.03, aztán 0.3. Melyik idegesítő, melyiknél nem látszik, hogy a hős védett?
+4. **Átfutni rajta.** Fuss neki a tüskéknek jobbra, és a lökés után azonnal fuss tovább jobbra. Át tudsz jutni rajtuk egyetlen sebzéssel? Hová érkezel? Hiba ez, vagy lehetőség? (Sok játékban a gyakorlott játékosok szándékosan így rövidítenek.)
+5. **Az alvó hős.** Állítsd vissza a `Player` **Sleeping Mode** értékét **Start Awake**-re. Állj a tüskék közé mozdulatlanul, és figyeld a **Current Health** értékét Debug módban. Aztán lépj egy aprót. Mit látsz?
+6. **Szívós láda.** A `Crate` prefab **Max Health** értéke legyen 1, aztán 7. Hány tűzgolyó kell hozzá? Számold ki előre, és utána ellenőrizd.
+7. **Sebezhető, de nem él.** Készíts egy `Target` scriptet, amely megvalósítja az `IDamageable` interface-t, de nincs életereje: a `TakeDamage` metódusa csak véletlenszerű színre festi a saját Sprite Rendererét (`Random.ColorHSV()`). Tedd egy új négyzetre a pályán (collider is kell rá), és lőj rá. Mihez kellett hozzányúlnod a `Firebolt` scriptben?
+8. **Nehezebb: aki a ládát gyászolja.** Írj egy `DeathLogger` scriptet, amely feliratkozik a saját GameObjectjén lévő `Health` `Died` eseményére, és kiírja a Console-ba: „Meghalt: ” és az objektum neve. Tedd a `Crate` prefabra, és lődd szét a ládát. Mikor fut le a leiratkozás?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Az `IDamageable` interface egyetlen metódust ír elő: `TakeDamage(int amount, Vector2 sourcePosition)`. |
+| ☐ | A `Crate` prefabon van `Health` (Max Health 6, Destroy On Death bepipálva); a láda a második tűzgolyóra tűnik el. |
+| ☐ | A `Spikes` prefab három háromszögből áll, a szülőn trigger Box Collider 2D és `DamageOnTouch` van, és a tüskék a fűből nőnek ki. |
+| ☐ | A `Player` objektumon a `Health` értékei: 10, 0.8, a pipa üres; a Rigidbody 2D **Sleeping Mode** értéke Never Sleep. |
+| ☐ | A tüske két életpontot vesz le, a hős hátralökődik és villog. |
+| ☐ | A tüskében mozdulatlanul álló hős élete tovább fogy. |
+| ☐ | Nulla életnél a hős elsötétül, nem irányítható, és a pálya körülbelül egy másodperc múlva újraindul. |
+| ☐ | A szakadékba esve a pálya ugyanúgy újraindul; a `KillZone` scriptben nincs `SceneManager`. |
+| ☐ | A Console üres. |
+| ☐ | El tudod mondani, mi a különbség az `OnTriggerEnter2D` és az `OnTriggerStay2D` között, és mire való a védett idő. |
+| ☐ | El tudod mondani, miért nem a `Health` script villogtatja a hőst, és mit jelent a `+=` és a `-=` egy eseménynél. |
+| ☐ | A `Player` prefabra alkalmaztad a változásokat, és a fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A fordító szerint a `Health` nem valósítja meg az `IDamageable` interface-t | a `TakeDamage` neve, paraméterei vagy a `public` szó eltér | a fejléc pontosan: `public void TakeDamage(int amount, Vector2 sourcePosition)` |
+| Az `IDamageable` nem tehető rá semmire | az interface nem component | nem is kell: a `Health` scriptet tedd az objektumra |
+| A fordító nem ismeri az `Action` nevet | hiányzik a `using` sor | `using System;` a `Health` elején |
+| A láda az első tűzgolyótól eltűnik | a `Firebolt` scriptben bent maradt a régi, taget vizsgáló rész, vagy a láda **Max Health** értéke 3 vagy kevesebb | a tag vizsgálata helyett `TryGetComponent`; Max Health 6 |
+| A láda soha nem törik össze | a `Crate` prefabon nincs `Health`, vagy a **Destroy On Death** nincs bepipálva | `Crate` prefab: Health, pipa |
+| A tüske nem sebez | a collider nem trigger, a `DamageOnTouch` nem a `Spikes` szülőn van, vagy a hősön nincs `Health` | 11.4. pont |
+| A tüske csak egyszer sebez, pedig a hős benne áll | a hős teste elaludt | Rigidbody 2D: **Sleeping Mode**, Never Sleep |
+| A hős a tüskében azonnal meghal | az **Invulnerable Time** 0 maradt | `Player`: 0.8 |
+| A hős megsérül, de nem lökődik hátra | a `Knockback` hívása megtörténik, de a `FixedUpdate` azonnal felülírja a sebességet | a `_controlLockTimer` vizsgálata a vízszintes sebesség beállítása **előtt** legyen |
+| A hős a sérülés után láthatatlan marad | a `PlayerHurt` `Update` metódusából hiányzik az `else` ág | az `else` ágban `_spriteRenderer.enabled = true;` |
+| Sérüléskor `NullReferenceException` a Console-ban | a `PlayerHurt` vagy a `PlayerDeath` olyan objektumon van, amelyről hiányzik valamelyik keresett component | mindkét script a `Player` objektumra való, a `Health` mellé |
+| A hős meghal, de a pálya nem indul újra | a `PlayerDeath` nincs a hősön, vagy a `Health` **Destroy On Death** pipája bent maradt, és a hős megszűnt | `Player`: Player Death; a pipa üres |
+| A szakadékba esve nem történik semmi | a `KillZone` még a régi script, a hősön pedig nincs `Health` | 11.7. pont |
+| A tüskék a levegőben lebegnek vagy a földbe süllyednek | a háromszögek Position Y értéke más | mindhárom gyereken Y `0.0775`, a `Spikes` Y értéke `-2.5` |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.11` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.11).
