@@ -2,9 +2,9 @@
 
 Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépítése az első sprite-tól a kész játékig. Azoknak szól, akik programozni már tudnak, de játékmotorral még nem dolgoztak. A fejezetek lépésről lépésre építenek fel egy mintajátékot, a végén pedig a saját projekt következik.
 
-**A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit, a 4. fejezettől címkét is kap, így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
+**A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit és címke (`v0.N` az N. fejezet vége), így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.5](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.5) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.12](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.12) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -82,7 +82,7 @@ Az eredmény a `unity-notes.pdf`, amelyet a `.gitignore` kihagy a repóból. A k
 A verziószám a [Semantic Versioning](https://semver.org/lang/hu/) szerkezetét követi (MAJOR.MINOR.PATCH), egy jegyzetre alkalmazva:
 
 - **MAJOR:** az 1.0 akkor jelenik meg, amikor minden fejezet kész és lektorált.
-- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.5 a 0–5. fejezetet tartalmazza, és a mintaprojekt `v0.5` címkéjével jár párban.
+- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.12 a 0–12. fejezetet tartalmazza, és a mintaprojekt `v0.12` címkéjével jár párban. A korábbi állapotok a `v0.4`–`v0.11` címkén érhetők el.
 - **PATCH:** javítás, pontosítás, tördelés a meglévő fejezetekben (például 0.4.1).
 
 A változások részletei a [CHANGELOG.md](CHANGELOG.md) fájlban vannak.
