@@ -4,7 +4,7 @@ Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépít�
 
 **A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit, a 4. fejezettől címkét is kap, így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.5](https://github.com/JuhaszZoltan/Unity2DGameDev2026/tree/v0.5) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.6](https://github.com/JuhaszZoltan/Unity2DGameDev2026/tree/v0.6) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -20,7 +20,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 3 | Platformok és prefabok | gépen ellenőrizve, képekkel |
 | | 4 | A hős: sprite sheet, Rigidbody 2D, collider | gépen ellenőrizve, képekkel |
 | | 5 | Animáció | gépen ellenőrizve, képekkel |
-| | 6 | Az első script: mozgás | készül |
+| | 6 | Az első script: mozgás | gépen ellenőrizve, képekkel |
 | | 7 | Ugrás | készül |
 | | 8 | Tűzgolyó | készül |
 | | 9 | Kamera | készül |
