@@ -2,14 +2,15 @@
 
 A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását követi, a verziószámok a [Semantic Versioning](https://semver.org/lang/hu/) szerint változnak. A MINOR szám a legutolsó kész fejezet sorszáma.
 
-## [0.4] – 2026-12-10
+## [0.5] – 2026-12-10
 
 ### Változott
 
-- A 0–4. fejezet szövege és ábrái utólag egységesítve: megegyeznek a 0.12-es kiadás megfelelő fejezeteivel (2. fejezet: tipikus hiba az egyező rajzolási sorrendről (2.4. pont); 4. fejezet: a hős collidere két képponttal a fűbe engedi a talpat). Ez az állapot a mintaprojekt `v0.4` címkéjének párja.
+- A 0–5. fejezet szövege és ábrái utólag egységesítve: megegyeznek a 0.12-es kiadás megfelelő fejezeteivel (2. fejezet: tipikus hiba az egyező rajzolási sorrendről (2.4. pont); 4. fejezet: a hős collidere két képponttal a fűbe engedi a talpat). Ez az állapot a mintaprojekt `v0.5` címkéjének párja.
 - A jegyzet és a mintaprojekt Unity 6.7 LTS-re (6000.7.0f1) állt át. A 0–5. fejezet lépései, menünevei és ablakszövegei a 6.7-es szerkesztőhöz igazodnak, és minden képernyőkép újra készült.
 - 1. fejezet: a sablon maradékainak (`Readme`, `TutorialInfo`, `Scenes`) eltávolítása a 6.7 szerint; az új jelenet a **New Scene** ablakból, a *Lit 2D (URP)* sablonból készül; a Build Profiles ablak új elrendezése.
 - 3. fejezet: a Sprite Editor 6.7-es eszköztára és mentési ablaka; a prefab-példány Inspector-sora és az Overrides panel új szövegei.
+- 5. fejezet: az átmenetnél előbb a feltétel, utána a **Has Exit Time** kikapcsolása (fordított sorrendben a Console figyelmeztet); a **Samples** mező a fogaskerék menüből kapcsolható be.
 - A fejezetek végi állapotlinkek az 1–3. fejezetnél a mintaprojekt megfelelő commitjára mutatnak.
 
 ### Hozzáadva
