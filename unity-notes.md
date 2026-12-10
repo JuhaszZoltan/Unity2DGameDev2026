@@ -67,11 +67,12 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 10 | Az első játék: lezuhanás, újraindítás | gépen ellenőrizve, képekkel |
 | II. Harc | 11 | Sebzés és élet | gépen ellenőrizve, képekkel |
 | | 12 | Közelharc és akcióanimációk | gépen ellenőrizve, képekkel |
-| | 13–17 | Ellenségek, HUD, hang, Tilemap | készül |
-| III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
-| IV. Világ | 23–25 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
-| | 26 | Ráadás: a játék átvitele Androidra | készül |
-| V. Saját projekt | 27 | Csapatmunka, játékteszt, bemutató | készül |
+| | 13 | Az első ellenség és a szünet | gépen ellenőrizve, képekkel |
+| | 14–17 | További ellenségek, HUD, hang, Tilemap | készül |
+| III. Rendszerek | 18–23 | Képességek, inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
+| IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
+| | 27 | Ráadás: a játék átvitele Androidra | készül |
+| V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
 
 ---
 
@@ -452,7 +453,7 @@ Amikor a projekt megnyílik, ezt az elrendezést látod. Ha valamit elhúztál v
 
 Felül középen három gomb van: **Play** (indítás), **Pause** (szünet) és **Step** (egy képkocka léptetése).
 
-Az új scene-ben két GameObject van. A **Main Camera** adja a Game nézet képét. A **Global Light 2D** egy fény, ami az egész jelenetet egyenletesen megvilágítja. A fényekről a 24. fejezet szól; addig ne töröld és ne állítgasd. Kattints rájuk a Hierarchyben, és nézd meg az Inspectorban, milyen componentekből állnak. (A nevüket az 1.5. pontban mindjárt átírjuk.)
+Az új scene-ben két GameObject van. A **Main Camera** adja a Game nézet képét. A **Global Light 2D** egy fény, ami az egész jelenetet egyenletesen megvilágítja. A fényekről a 25. fejezet szól; addig ne töröld és ne állítgasd. Kattints rájuk a Hierarchyben, és nézd meg az Inspectorban, milyen componentekből állnak. (A nevüket az 1.5. pontban mindjárt átírjuk.)
 
 ### Mozgás a Scene nézetben
 
@@ -638,7 +639,7 @@ Ellenőrizd a GitHubon: az `Assets`, a `Packages` és a `ProjectSettings` mappa 
 
 A jegyzet a Gitet parancssorból mutatja, mert így látszik, mi történik. Ha grafikus klienst (például GitHub Desktop) vagy a fejlesztőkörnyezeted beépített Gitjét szereted, ugyanezeket a lépéseket ott is megteheted.
 
-A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) a 27. fejezet szól. Addig elég ennyi: **minden fejezet végén commit.**
+A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) a 28. fejezet szól. Addig elég ennyi: **minden fejezet végén commit.**
 
 ## Próbáld ki
 
@@ -1407,7 +1408,7 @@ Két apróság, amit közben látsz. Amíg több kép van kijelölve, az **Open 
 
 **Miért nem 32, mint az erdőnél?** Számoljunk. A varázsló 86 képpont magas. 32-es értékkel 86 / 32 ≈ 2,7 unit, vagyis majdnem három csempe magas lenne: nem férne el a platformok alatt, és a 16 × 9 csempés képernyőn óriásnak hatna. 48-as értékkel 86 / 48 ≈ **1,8 unit**: ez illik a pályához, és megfelel a GDD-nek (a hős feje fölött 3 mező szabad hely van).
 
-A Pixels Per Unit tehát nem a kép adottsága, hanem **a te döntésed** arról, mekkora legyen valami a világban. Ára is van: a hős képpontjai így kisebbek, mint a talajéi (egy talaj-képpont 1/32, egy hős-képpont 1/48 unit). Szigorú pixelgrafikában ezt kerülik; nálunk ez a kompromisszum ára annak, hogy két kész csomagból dolgozunk, és egyiket sem rajzoljuk át. A játék szereplői (a hős és később az ellenségek) mind 48-as értéket kapnak, a környezet mind 32-eset.
+A Pixels Per Unit tehát nem a kép adottsága, hanem **a te döntésed** arról, mekkora legyen valami a világban. Ára is van: a hős képpontjai így kisebbek, mint a talajéi (egy talaj-képpont 1/32, egy hős-képpont 1/48 unit). Szigorú pixelgrafikában ezt kerülik; nálunk ez a kompromisszum ára annak, hogy két kész csomagból dolgozunk, és egyiket sem rajzoljuk át. A hős 48-as értéket kap, a környezet 32-eset; az ellenségeknél a 13. fejezetben újra számolunk.
 
 ## 4.3 Szeletelés rácsra és a pivot
 
@@ -5011,3 +5012,816 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Sárga figyelmeztetés az Animation Event Inspectorában azonos nevű metódusokról | a hős több scriptjében is van `OnEnable`, `OnDisable` | nincs teendő (12.8. pont) |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.12` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.12).
+
+---
+
+# 13. fejezet: Az első ellenség és a szünet
+
+A fejezet végére a pályán goblin járőrözik: fordul a szakadék szélén, észrevesz, megtorpan, aztán rád ront. Ha hozzád ér, sebez; ha te találod el, megrándul, és a harmadik botütésre összeesik. Közben megtanulod, hogyan lehet egy viselkedést **állapotgépként** megírni kódban. A fejezet végén a játék megkapja az első szünetét is: az **Esc** megállítja az időt.
+
+**Új fogalmak:** ellenség, találati test (hurtbox), járőrözés (patrol), észlelési zóna (detection zone), perem (ledge), állapotgép kódban (state machine), `enum`, `switch`, `[Header]` csoportok ismét, `Physics2D.OverlapBox` és `OverlapCircle` mint érzékelő, `Rigidbody2D.simulated`, szünet, `Time.timeScale`, action map ki- és bekapcsolása.
+
+## 13.1 Mit kér a terv?
+
+A Cinderwood terve (GDD) az első ellenségről ezt írja:
+
+| Ellenség | Élet | Sebzés | Viselkedés |
+|---|---|---|---|
+| **Goblin** | 6 | 2 (érintésre) | Egy platformon járőrözik. Ha a játékos az észlelési zónájába lép, felé fordul, 0,35 másodpercig megtorpan (felvezetés), aztán rohamoz, amíg a játékos el nem hagyja a zónát, vagy a goblin a platform szélére nem ér. |
+
+És mellé egy rajzot:
+
+```
+           a hős a zónába lép           0,35 mp letelt
+  [Patrol] ------------------> [WindUp] --------------> [Charge]
+      ^                                                     |
+      |        a hős elhagyja a zónát, vagy perem jön       |
+      +-----------------------------------------------------+
+
+  bármelyik állapot --elfogy az élet--> [Dead]
+```
+
+Ilyen rajzot láttál már: az 5. fejezetben az Animator ablakban. Dobozok és nyilak; a doboz egy **állapot**, a nyíl egy **átmenet**, és a goblin egyszerre mindig pontosan egy dobozban van. Ez az **állapotgép** (state machine). Az Animator állapotgépe azt döntötte el, melyik *mozdulat* látszik. Ez a mostani azt dönti el, mit *csinál* a goblin, és ezt már nem ablakban rajzoljuk, hanem kódban írjuk meg.
+
+Miért jó így gondolkodni? Próbáld meg a goblin viselkedését egyetlen mondatban, „ha…, akkor…, kivéve ha…” szerkezettel elmondani. Három „kivéve” után belegabalyodsz. Az állapotgépnél elég két kérdés: **melyik állapotban mit csinál**, és **mitől lép át egy másikba**. A kettő külön megválaszolható, és a rajzról leolvasható.
+
+A tervhez képest egy állapottal több lesz. A 12. fejezetben a hős megrándult, ha megsérült; a goblinnak is jár ennyi, különben a játékos nem látja, hogy talált. Öt állapotunk lesz:
+
+| Állapot | Mit csinál | Mitől lép tovább |
+|---|---|---|
+| `Patrol` (járőr) | lassan sétál, a peremnél és a falnál megfordul | ha meglátja a hőst: `WindUp` |
+| `WindUp` (felvezetés) | áll, a hős felé néz | 0,35 másodperc után: `Charge` |
+| `Charge` (roham) | gyorsan fut egyenesen előre | ha a hős kikerül a zónából, vagy perem jön: `Patrol` |
+| `Hurt` (sérülés) | hátracsúszik, pirosan felvillan | 0,3 másodperc után: `Patrol` |
+| `Dead` (halott) | összeesik, nem mozdul | soha; másfél másodperc múlva eltűnik |
+
+A felvezetés ismerős a 12. fejezetből: a goblin elszánta magát, de még nem támad. Ez az a harmad másodperc, amíg a játékos reagálhat: elugorhat, vagy megüthet. **Felvezetés nélkül az ellenség igazságtalan.**
+
+## 13.2 A goblin képei
+
+| | |
+|---|---|
+| Csomag | **Monsters Creatures Fantasy** |
+| Szerző | LuizMelo |
+| Honnan | `luizmelo.itch.io/monsters-creatures-fantasy` |
+| Fájl | `Monsters_Creatures_Fantasy.zip` |
+| Licenc | CC0 (közkincs) |
+
+Ugyanaz a rajzoló, mint a varázslónál, ezért a két figura stílusa illik egymáshoz. A csomagban négy szörny van (goblin, gomba, repülő szem, csontváz); most a `Goblin` mappa öt képe kell:
+
+| Fájl | Mozdulat | Képkockák |
+|---|---|---|
+| `Idle.png` | áll | 4 |
+| `Run.png` | fut | 8 |
+| `Take Hit.png` | találat éri | 4 |
+| `Death.png` | összeesik | 4 |
+| `Attack.png` | üt | 8 |
+
+Minden képkocka 150 × 150 képpont, és a goblin ebből nagyjából 36 képpont magas. Az `Attack` lapot is behozzuk, de ebben a fejezetben nem kötjük be: a mi goblinunk a testével sebez.
+
+Vedd fel a csomagot a `CREDITS.md` fájlba:
+
+```
+| Monsters Creatures Fantasy | LuizMelo | https://luizmelo.itch.io/monsters-creatures-fantasy | CC0 |
+```
+
+1. A Project ablakban hozd létre az `Assets/ThirdParty/LuizMeloMonsters/Goblin` mappát, és hozd be az öt képet (2.2. pont).
+2. Jelöld ki mind az ötöt, és az Inspectorban állítsd be, ahogy a 4.2. pontban a varázslónál, **egy különbséggel**:
+
+| Beállítás | Érték |
+|---|---|
+| **Sprite Mode** | Multiple |
+| **Pixels Per Unit** | **32** |
+| **Filter Mode** | Point (no filter) |
+| **Compression** | None |
+
+3. **Apply.**
+
+**Miért 32, ha a varázsló 48-at kapott?** A 4. fejezetben azt mondtuk: a Pixels Per Unit a te döntésed arról, mekkora legyen valami a világban. Számoljunk újra. A goblin 36 képpont magas. 48-as értékkel 36 / 48 = 0,75 unit lenne: a hős térdéig érne, és a tűzgolyó, amely a hős kezének magasságában repül, elsuhanna a feje fölött. 32-es értékkel 36 / 32 ≈ **1,1 unit**: valamivel magasabb egy csempénél, a hős mellkasáig ér. Ekkora ellenfelet jól látni, el lehet találni, és át lehet ugrani. Ráadásul a goblin képpontjai így pontosan akkorák, mint a talajéi.
+
+4. Szeleteld fel mind az öt lapot a **Sprite Editor** ablakban, ahogy a 4.3. pontban: **Slice**, majd
+
+| Mező | Érték |
+|---|---|
+| **Type** | Grid By Cell Size |
+| **Pixel Size** | X `150`, Y `150` |
+| **Pivot** | Custom |
+| **Pivot Unit Mode** | Pixels |
+| **Custom Pivot** | X `75`, Y `49` |
+
+**Slice**, **Apply**. A lapok alatt annyi sprite-nak kell lennie, amennyit a fenti táblázat mutat (4, 8, 4, 4, 8).
+
+A pivot megint a talp: a goblin lába a képkocka aljától 49 képpontra áll, a teste vízszintesen a képkocka közepén (75) van. Mivel mind az öt lap ugyanazt a pivotot kapja, a figura a mozdulatok között nem fog ugrálni.
+
+> **Két `Idle_0` a projektben.** A sprite a lap nevéről kapja a nevét, ezért a goblin álló képkockái ugyanúgy `Idle_0`, `Idle_1`… nevűek, mint a varázslóéi. A Unity nem keveri össze őket, mert nem a név, hanem a fájl azonosítja a képet. Te viszont összekeverheted, ha névre keresel. Ebben a fejezetben a képeket mindig a `LuizMeloMonsters/Goblin` mappából húzd be.
+
+## 13.3 Két új layer: Enemy és EnemyAttack
+
+Mielőtt a goblin a pályára lép, el kell dönteni, kivel ütközik. Gondold végig, mit szeretnénk:
+
+- a goblin **álljon meg a talajon**, mint a hős;
+- a hős tűzgolyója **találja el** a goblint;
+- a goblin és a hős **ne lökdösse egymást**: ha a goblin teste szilárd akadály lenne, a roham egyszerűen eltolná a hőst a platformról, vagy a hős a goblin fejére állhatna;
+- a goblin **érintése sebezzen**.
+
+Az utolsó kettő ellentmondani látszik: ne ütközzenek, de az érintés számítson. A megoldás két külön collider két külön layeren: a goblin **teste** a talajjal és a hős támadásaival ütközik, a hőssel nem; a goblin **sebző zónája** egy trigger, amely csak a hőst látja.
+
+1. Nyisd meg a **Tags and Layers** oldalt (**Edit > Project Settings > Tags and Layers**, vagy az Inspector **Layer** listájának **Add Layer…** pontja), és vegyél fel két új layert: a **User Layer 9** neve legyen `Enemy`, a **User Layer 10** neve `EnemyAttack`.
+
+<p class="figure"><img class="shot" src="img/ch13-layers.png" alt="A Tags and Layers oldal Layers listája: User Layer 3 Ground, 6 Player, 7 PlayerAttack, 8 CameraBounds, 9 Enemy, 10 EnemyAttack" width="560"></p>
+
+> **Szürke sor a Console-ban.** Az `EnemyAttack` begépelése közben a mezőben egy pillanatra az `Enemy` szó áll, ami már foglalt név, ezért a Console egy szürke sort kaphat: *Default GameObject BitMask: Enemy already registered*. Nem hiba; **Clear**.
+
+2. Az új layer alapból **mindennel** ütközik, a 9. fejezet `CameraBounds` határával is. Nyisd meg a **Physics 2D** oldal **Layer Collision Matrix** fülét (8.3. pont), és vedd ki a pipát ezekből a párokból:
+
+| Pár | Miért nem ütközik |
+|---|---|
+| Enemy / Player | a testek ne lökdössék egymást |
+| Enemy / CameraBounds | a kamera határa csak a kamerának szól |
+| Enemy / EnemyAttack | a goblin ne sebezze saját magát és a társait |
+| EnemyAttack / minden, **kivéve** a Player | a sebző zóna csak a hőst lássa |
+
+Az `EnemyAttack` sorában és oszlopában tehát egyetlen pipa marad: a **Player** mellett.
+
+<p class="figure"><img class="shot" src="img/ch13-matrix.png" alt="A Physics 2D oldal Layer Collision Matrix táblája a két új layerrel: az EnemyAttack oszlopában egyetlen pipa áll, a Player sorában; az Enemy nem ütközik a Player és a CameraBounds layerrel" width="400"></p>
+
+A táblában az új layerek a bal szélső két oszlopot és az alsó két sort kapták. Az `EnemyAttack` oszlopában egyetlen pipa maradt (a **Player** sorában), az `Enemy` oszlopából pedig a **Player** és a **CameraBounds** sor pipája hiányzik.
+
+A végeredmény, összefoglalva:
+
+| | Ground | Player | PlayerAttack | Enemy |
+|---|---|---|---|---|
+| **Enemy** (a goblin teste) | ütközik | nem | ütközik (a tűzgolyó eltalálja) | ütközik (két goblin nem megy át egymáson) |
+| **EnemyAttack** (a sebző zóna) | nem | **ütközik** | nem | nem |
+
+## 13.4 A goblin a pályán
+
+1. A Hierarchyben hozz létre egy üres objektumot a jelenet gyökerében (ott, ahol a `Player` is van): a neve `Goblin`, a **Layer** `Enemy`, a **Position** X `12`, Y `-2.5`. Ez a `Ground_B` talaj közepe, a fű szintjén.
+2. Add hozzá a componenteket, és állítsd be őket:
+
+| Component | Beállítás |
+|---|---|
+| **Sprite Renderer** | Sprite: a goblin `Idle_0` képe (húzd be a `LuizMeloMonsters/Goblin` mappából); Sorting Layer: `Characters`; Order in Layer: `-1` |
+| **Rigidbody 2D** | Body Type: Dynamic; Gravity Scale: `3`; Collision Detection: Continuous; Sleeping Mode: Never Sleep; Interpolate: Interpolate; Constraints: **Freeze Rotation Z** bepipálva |
+| **Capsule Collider 2D** | Offset: X `0`, Y `0.6625`; Size: X `0.7`, Y `1.2`; Direction: Vertical |
+| **Health** | Max Health: `6`; Invulnerable Time: `0`; **Destroy On Death: üres** |
+
+A Rigidbody 2D ugyanazokat az értékeket kapja, mint a hősé (4., 7. és 11. fejezet): a gravitáció ugyanúgy hat rá, és nem borul fel. A **Health** a 11. fejezet scriptje, változtatás nélkül: ezért írtuk meg általánosra. A **Destroy On Death** pipát azért vesszük ki, mert a goblin nem azonnal tűnik el, hanem előbb lejátssza a halálát; az eltüntetést a saját scriptje intézi.
+
+**Order in Layer: -1.** A goblin és a hős ugyanazon a Sorting Layeren áll. Ha az Order in Layer értékük is egyezne, a 2.4. pont csapdájába sétálnánk: a Unity nem ígéri meg, melyiket rajzolja előre. A `-1` eldönti: amikor a goblin átszalad a hősön, a hős látszik elöl.
+
+**A kapszula számai.** Az Offset Y értéke a hősnél megismert gondolat (4.6. pont): a kapszula alja 2 képponttal (2 / 32 = 0,0625 unit) a talp fölött van, így a goblin lába egy hajszálnyit a fűbe süllyed, és nem a fű tetején lebeg. A kapszula magassága viszont **nagyobb, mint a rajzolt figura**: 1,2 unit az 1,1 helyett. Ez szándékos. A tűzgolyó alja a talaj fölött nagyjából 1,1 unit magasan repül (a **Cast Offset** Y értéke 1,3, a golyó sugara 0,2), vagyis éppen csak súrolja a goblin feje búbját. Ha a kapszula pontosan akkora lenne, mint a rajz, a lövés hol találna, hol nem, és a játékos ezt igazságtalannak érezné.
+
+> **A találati test nem a rajz.** Az a collider, amelyet a támadások eltalálhatnak, a figura **találati teste** (hurtbox). A játékok ritkán szabják pontosan a rajzra: az ellenségé inkább egy kicsit nagyobb (a játékos örül, ha a „majdnem” találat is talál), a hősé inkább egy kicsit kisebb (a „majdnem” sebzés ne sebezzen). A játékos a szemével mér, nem vonalzóval; a kétes helyzet dőljön el az ő javára.
+
+3. A goblin kap egy gyereket a sebző zónának. Jobb gomb a `Goblin` objektumon: **Create Empty**, a neve `TouchDamage`, a **Layer** `EnemyAttack`.
+4. A `TouchDamage` objektumra tegyél **Box Collider 2D** componentet, és pipáld be az **Is Trigger** négyzetet. Offset: X `0`, Y `0.65`; Size: X `0.6`, Y `1`. Add hozzá a 11. fejezet **Damage On Touch** scriptjét, a **Damage** legyen `2`.
+
+A tüskék óta ismerős felállás: trigger collider és `DamageOnTouch`. A tüske állt, ez most a goblinnal együtt mozog, mert a gyereke. A sebző zóna egy kicsit **kisebb** a goblin testénél: ugyanaz az elv, mint az előbb, csak a másik irányból. Aki épphogy elsuhan a goblin mellett, az ne sérüljön.
+
+> **Miért külön gyerekobjektum?** Egy GameObjectnek egy layere van. A goblin testének az `Enemy`, a sebző zónájának az `EnemyAttack` layeren kell lennie, ez egy objektumon nem megy. A gyerek a szülővel mozog, de a layere a sajátja.
+
+### Négy mozdulat
+
+A clipek úgy készülnek, ahogy az 5. fejezetben a hőséi.
+
+1. Hozd létre az `Assets/_Project/Animations/Goblin` mappát.
+2. Jelöld ki a `Goblin` objektumot, és az Animation ablakban kattints a **Create** gombra. A clip neve `Goblin_Idle`, a helye az új mappa. A Unity megint négy dolgot tett egyszerre (5.2. pont): létrehozta a clipet és a `Goblin` nevű Animator Controllert, a clipet betette alapállapotnak, a goblinra pedig **Animator** componentet tett.
+3. Húzd az `Idle` lap négy sprite-ját (`Idle_0` … `Idle_3`, a goblin mappájából) az idővonalra, és a **Samples** értéke legyen `8`.
+4. A másik három clipet a clipválasztó lista **Create New Clip…** pontjával hozd létre (5.3. pont; figyeld, melyik mappát kínálja fel a mentési ablak):
+
+| Clip | Sprite lap | Képkocka | Samples | Hossz | Ismétlődik? |
+|---|---|---|---|---|---|
+| `Goblin_Idle` | `Idle` | 4 | `8` | 0,5 mp | igen |
+| `Goblin_Run` | `Run` | 8 | `12` | 0,67 mp | igen |
+| `Goblin_Hit` | `Take Hit` | 4 | `12` | 0,33 mp | mindegy |
+| `Goblin_Death` | `Death` | 4 | `8` | 0,5 mp | **nem** |
+
+5. Kattints a Project ablakban a `Goblin_Death` clipre, és az Inspectorban vedd ki a pipát a **Loop Time** mellől: a goblin essen össze, és maradjon fekve.
+
+A sérülés hossza megint a tervből jön (12.3. pont): a `Hurt` állapot 0,3 másodpercig tart, a mozdulat négy képkocka. Négy képkocka 0,3 másodperc alatt másodpercenként 13 lenne; a 12 a hozzá legközelebbi szokásos érték.
+
+<!-- pdf-page-break -->
+
+### Az Animator
+
+Az Animator ablakban most négy állapot áll egy rakáson. A goblinnak **egy réteg elég**: a hősnek azért kellett a második (12.2. pont), mert futás és ugrás közben is üthet. A goblin egyszerre egy dolgot csinál.
+
+1. **Rendezd el az állapotokat**, mielőtt nyilakat húznál: bal oldalt fent az **Any State**; tőle jobbra egymás alatt a `Goblin_Death`, a `Goblin_Hit` és a `Goblin_Idle`; a `Goblin_Idle` bal oldalán az **Entry**, a jobb oldalán a `Goblin_Run`. Így egyik nyíl sem keresztezi a másikat.
+2. A **Parameters** fülön vegyél fel három paramétert: `Speed` (**Float**), `Hurt` és `Die` (**Trigger**).
+3. Húzd meg az öt átmenetet, és állítsd be őket. Ahol van feltétel, előbb azt vedd fel, és csak utána vedd ki a **Has Exit Time** pipáját (5. fejezet).
+
+| Átmenet | Conditions | Has Exit Time | Egyéb |
+|---|---|---|---|
+| `Goblin_Idle` → `Goblin_Run` | `Speed` Greater `0.1` | üres | Transition Duration `0` |
+| `Goblin_Run` → `Goblin_Idle` | `Speed` Less `0.1` | üres | Transition Duration `0` |
+| **Any State** → `Goblin_Hit` | `Hurt` | üres | Transition Duration `0`, **Can Transition To Self** üres |
+| **Any State** → `Goblin_Death` | `Die` | üres | Transition Duration `0`, **Can Transition To Self** üres |
+| `Goblin_Hit` → `Goblin_Idle` | nincs | **bepipálva**, Exit Time `1` | Transition Duration `0` |
+
+<p class="figure"><img class="shot" src="img/ch13-animator.png" alt="A Goblin controller az Animator ablakban: Parameters fül három paraméterrel (Speed, Hurt, Die); a gráfon Any State, Goblin_Death, Goblin_Hit, Goblin_Idle, Goblin_Run, a nyilak nem keresztezik egymást" width="560"></p>
+
+① a három paraméter · ② **Any State** → `Goblin_Death`, ha `Die` · ③ **Any State** → `Goblin_Hit`, ha `Hurt` · ④ a sérülés a végén visszalép az álló mozdulatba · ⑤ állás és futás között a `Speed` dönt
+
+Ismerős minden darabja: az alsó sor az 5. fejezet (állás és futás a `Speed` szerint), a felső kettő a 12. fejezet (sérülés és halál az Any State dobozból). A `Goblin_Death` állapotból itt sem vezet ki nyíl.
+
+Indítsd el a játékot. A goblin áll a platformon, és az álló mozdulatát játssza; ha odamész hozzá, átmész rajta, és közben sebződsz: 2 élet, lökés, villogás, ahogy a tüskénél. A tűzgolyó eltalálja, de még semmi nem történik vele (a `Health` számol, csak senki nem figyel rá). Ideje mozgásba hozni.
+
+<!-- pdf-page-break -->
+
+## 13.5 Járőrözés: séta a peremig
+
+Először csak az első állapot: a goblin sétál, és megfordul, mielőtt leesne vagy falnak menne. Ehhez „szeme” kell: három kis érzékelő pont.
+
+| Pont | Hol van | Mit kérdez |
+|---|---|---|
+| talp | a goblin lába alatt | állok valamin? |
+| perem | előtte, a talaj szintje alatt | van előttem talaj? |
+| fal | előtte, derékmagasságban | van előttem fal? |
+
+A 7. fejezetben a hős talpa alatti keretet a `Physics2D.OverlapBox` vizsgálta. Itt a rokonát használjuk: a `Physics2D.OverlapCircle` egy pont körüli kis körben keres collidert a megadott layeren. Ha talál, visszaadja; ha nem, `null` az eredmény.
+
+Hozd létre a `Goblin` scriptet (`Assets/_Project/Scripts`), és írd bele az első változatot:
+
+```csharp
+using UnityEngine;
+
+public class Goblin : MonoBehaviour
+{
+    [Header("Mozgás")]
+    [SerializeField] private float _patrolSpeed = 2f;
+
+    [Header("Talaj és fal")]
+    [SerializeField] private Vector2 _ledgeCheckOffset = new Vector2(0.5f, -0.2f);
+    [SerializeField] private Vector2 _wallCheckOffset = new Vector2(0.5f, 0.5f);
+    [SerializeField] private float _checkRadius = 0.1f;
+    [SerializeField] private LayerMask _groundLayer;
+
+    private Rigidbody2D _body;
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
+    private float _direction = 1f;
+
+    private void Awake()
+    {
+        _body = GetComponent<Rigidbody2D>();
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
+    }
+
+    private void Update()
+    {
+        if (IsBlocked(_direction))
+        {
+            _direction = -_direction;
+        }
+
+        _spriteRenderer.flipX = _direction < 0f;
+        _animator.SetFloat("Speed", Mathf.Abs(_body.linearVelocity.x));
+    }
+
+    private void FixedUpdate()
+    {
+        Move(_patrolSpeed);
+    }
+
+    private void Move(float speed)
+    {
+        _body.linearVelocity = new Vector2(_direction * speed, _body.linearVelocity.y);
+    }
+
+    private bool IsBlocked(float direction)
+    {
+        Vector2 position = transform.position;
+        Vector2 feetPoint = position + new Vector2(0f, _ledgeCheckOffset.y);
+        Vector2 ledgePoint = position + new Vector2(direction * _ledgeCheckOffset.x, _ledgeCheckOffset.y);
+        Vector2 wallPoint = position + new Vector2(direction * _wallCheckOffset.x, _wallCheckOffset.y);
+
+        bool isGrounded = Physics2D.OverlapCircle(feetPoint, _checkRadius, _groundLayer) != null;
+        bool hasGroundAhead = Physics2D.OverlapCircle(ledgePoint, _checkRadius, _groundLayer) != null;
+        bool hasWallAhead = Physics2D.OverlapCircle(wallPoint, _checkRadius, _groundLayer) != null;
+
+        bool isAtLedge = isGrounded && !hasGroundAhead;
+
+        return isAtLedge || hasWallAhead;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Vector2 position = transform.position;
+
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(position + new Vector2(0f, _ledgeCheckOffset.y), _checkRadius);
+        Gizmos.DrawWireSphere(position + new Vector2(_direction * _ledgeCheckOffset.x, _ledgeCheckOffset.y), _checkRadius);
+        Gizmos.DrawWireSphere(position + new Vector2(_direction * _wallCheckOffset.x, _wallCheckOffset.y), _checkRadius);
+    }
+}
+```
+
+Tedd a scriptet a `Goblin` objektumra, és a **Ground Layer** mezőben pipáld be a **Ground** layert (7. fejezet: *Nothing* mellett a goblin semmit nem lát).
+
+Nézzük a részeit:
+
+- **`_direction`**: `1` jobbra, `-1` balra. Minden, ami iránytól függ (a sebesség, a tükrözés, az érzékelők helye), ezzel a számmal szoroz.
+- **`Move`**: ugyanaz a gondolat, mint a hősnél a 6. fejezetben, csak a bemenet helyén az irány áll. A vízszintes sebességet mi írjuk, a függőlegeset meghagyjuk a gravitációnak. (A hősnél a `linearVelocityX` tulajdonsággal csak az egyik összetevőt írtuk át; itt az egész sebességvektort adjuk meg, a régi függőleges értékkel. A kettő ugyanazt teszi.)
+- **`SetFloat("Speed", …)`**: a 6. fejezet sora. Az Animator ebből tudja, hogy az álló vagy a futó mozdulat kell.
+- **`IsBlocked`**: a három érzékelő. A perem feltétele két részből áll: **alattam van talaj, előttem nincs**. Ha csak annyit kérdeznénk, „van előttem talaj?”, a levegőben lévő goblin (például amikor a pályára pottyan, vagy egy ütés a perem fölé löki) minden képkockában megfordulna.
+- **`OnDrawGizmosSelected`**: a 7. és a 12. fejezetből ismerős. Jelöld ki a goblint, és a Scene nézetben megjelenik a három kék kör. Az érzékelők helyét ne fejben számold: nézd meg.
+
+Play. A goblin futó mozdulattal elsétál a platform széléig, megfordul, elsétál a másikig, megfordul. Nem esik le, és ha falat teszel elé, attól is visszafordul.
+
+> **Tipikus hiba: a goblin egy helyben toporog.** Ha a perem érzékelője túl magasan van (a talaj fölött), soha nem talál talajt, a goblin mindig peremet lát, és képkockánként megfordul. Jelöld ki a goblint, és nézd meg a kék köröket: a peremfigyelő körnek a talaj felszíne **alá** kell érnie.
+
+## 13.6 Állapotgép kódban: `enum` és `switch`
+
+Jöhet a többi állapot. Először nevet adunk nekik. A C# **`enum`** típusa pontosan erre való: felsorolás, amelynek az értékei nevek.
+
+```csharp
+    private enum State
+    {
+        Patrol,
+        WindUp,
+        Charge,
+        Hurt,
+        Dead
+    }
+```
+
+A `State` innentől típus, mint az `int` vagy a `bool`, csak éppen öt értéke van, és mindegyiknek neve. Egy `State` típusú változó egyszerre egyet tárol közülük:
+
+```csharp
+    private State _state = State.Patrol;
+    private float _stateTimer;
+```
+
+> **Miért nem öt `bool`?** Megtehetnéd: `_isPatrolling`, `_isWindingUp`, `_isCharging`… De öt `bool` harminckét kombinációt enged meg, és ebből csak öt értelmes. Semmi nem tiltja, hogy a goblin egyszerre legyen járőr és halott. Az `enum` változó egyszerre egy értéket tárol: a lehetetlen helyzetet le sem lehet írni vele.
+
+A `_stateTimer` az állapot órája: visszafelé számol, és az állapotok arra használják, amire kell (a felvezetés hosszára, a sérülés idejére).
+
+Az állapotváltás egyetlen metódus dolga lesz:
+
+```csharp
+    private void ChangeState(State newState, float duration)
+    {
+        _state = newState;
+        _stateTimer = duration;
+    }
+```
+
+Most apróságnak tűnik. Az értelme az, hogy **egy helyen** történik a váltás: ha később minden váltásnál szeretnél valamit (hangot, `Debug.Log` sort a hibakereséshez), egyetlen sort írsz ide.
+
+### A `switch`
+
+Az `Update` minden képkockában megnézi, melyik állapotban van a goblin, és az annak megfelelő metódust hívja. Ezt megírhatnád `if`, `else if` lánccal, de a C#-ban van rá külön szerkezet, a **`switch`**:
+
+```csharp
+    private void Update()
+    {
+        _stateTimer -= Time.deltaTime;
+
+        switch (_state)
+        {
+            case State.Patrol:
+                UpdatePatrol();
+                break;
+            case State.WindUp:
+                UpdateWindUp();
+                break;
+            case State.Charge:
+                UpdateCharge();
+                break;
+            case State.Hurt:
+                UpdateHurt();
+                break;
+        }
+
+        _spriteRenderer.flipX = _direction < 0f;
+        _animator.SetFloat("Speed", Mathf.Abs(_body.linearVelocity.x));
+    }
+```
+
+A `switch` a zárójelben lévő értéket nézi, és arra a `case` ágra ugrik, amelyik egyezik vele; a `break` zárja le az ágat. A `Dead` állapotnak nincs ága: a halott goblin nem dönt semmiről.
+
+A `FixedUpdate` ugyanígy, csak ott a mozgás van (6. fejezet: a döntés az `Update`, a fizika a `FixedUpdate` dolga):
+
+```csharp
+    private void FixedUpdate()
+    {
+        switch (_state)
+        {
+            case State.Patrol:
+                Move(_patrolSpeed);
+                break;
+            case State.WindUp:
+                Move(0f);
+                break;
+            case State.Charge:
+                Move(_chargeSpeed);
+                break;
+        }
+    }
+```
+
+Olvasd össze a 13.1. pont táblázatával: járőrként lassan megy, felvezetéskor áll, rohamkor gyorsan megy. A `Hurt` és a `Dead` állapotban a script nem ír sebességet: a sérült goblint a lökés viszi, a halott nem mozdul.
+
+### Az észlelés
+
+A goblin egy téglalapban „lát”: ez az észlelési zóna. Megint a `Physics2D.OverlapBox`, de most a **Player** layerre szűrve:
+
+```csharp
+    [Header("Észlelés")]
+    [SerializeField] private Vector2 _detectionOffset = new Vector2(0f, 0.75f);
+    [SerializeField] private Vector2 _detectionSize = new Vector2(8f, 1.5f);
+    [SerializeField] private LayerMask _playerLayer;
+```
+
+```csharp
+    private Collider2D FindPlayer()
+    {
+        Vector2 center = (Vector2)transform.position + _detectionOffset;
+        return Physics2D.OverlapBox(center, _detectionSize, 0f, _playerLayer);
+    }
+```
+
+A zóna 8 unit széles és másfél unit magas: a goblin mindkét irányban 4 unitra lát el, de csak a saját szintjén. Aki a feje fölött ugrik át egy magasabb platformra, azt nem veszi észre.
+
+### Az állapotok
+
+```csharp
+    private void UpdatePatrol()
+    {
+        Collider2D player = FindPlayer();
+
+        if (_stateTimer <= 0f && player != null)
+        {
+            float directionToPlayer = 1f;
+
+            if (player.transform.position.x < transform.position.x)
+            {
+                directionToPlayer = -1f;
+            }
+
+            if (!IsBlocked(directionToPlayer))
+            {
+                _direction = directionToPlayer;
+                ChangeState(State.WindUp, _windUpTime);
+                return;
+            }
+        }
+
+        if (IsBlocked(_direction))
+        {
+            _direction = -_direction;
+        }
+    }
+
+    private void UpdateWindUp()
+    {
+        if (_stateTimer <= 0f)
+        {
+            ChangeState(State.Charge, 0f);
+        }
+    }
+
+    private void UpdateCharge()
+    {
+        if (FindPlayer() == null || IsBlocked(_direction))
+        {
+            ChangeState(State.Patrol, _restTime);
+        }
+    }
+```
+
+A hozzájuk tartozó mezők a **Mozgás** csoportba kerülnek, a `_patrolSpeed` alá:
+
+```csharp
+    [SerializeField] private float _chargeSpeed = 5f;
+    [SerializeField] private float _windUpTime = 0.35f;
+    [SerializeField] private float _restTime = 1f;
+```
+
+Három dolgot érdemes észrevenni:
+
+- **A goblin a felvezetés elején dönti el az irányt, és roham közben nem fordul.** Ha a hős átugorja, a goblin elrohan alatta. Ez szándékos: a játékos így tud tenni valamit a roham ellen. Az az ellenség, amelyik roham közben is követ, elől nem lehet kitérni.
+- **A roham után pihenő jön** (`_restTime`). A `ChangeState(State.Patrol, _restTime)` az órát egy másodpercre állítja, és a `Patrol` csak akkor figyel a hősre, ha az óra lejárt. E nélkül a perem szélén álló goblin azonnal újra észrevenné a hőst, megtorpanna, rohamozna, megint a peremnél találná magát: egy helyben rángatózna. A pihenő a játékosnak is jó: ez a goblin sebezhető pillanata.
+- **Ha a hős felé perem vagy fal van, a goblin nem indul el** (`!IsBlocked(directionToPlayer)`). A szomszéd platformon álló hőst látja, de nem ugrik utána a szakadékba.
+
+Írd be az új részeket a scriptbe (az `Update` és a `FixedUpdate` az új, `switch`-es változatra cserélődik), a Scene nézethez pedig az `OnDrawGizmosSelected` elejére a zóna sárga kerete:
+
+```csharp
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireCube(position + _detectionOffset, _detectionSize);
+```
+
+Az Inspectorban a **Player Layer** mezőben pipáld be a **Player** layert.
+
+**Képernyőkép:** a kijelölt goblin a Scene nézetben az érzékelőivel
+
+<p class="figure"><img class="shot" src="img/ch13-gizmo.jpg" alt="Scene nézet: a kijelölt goblin a talajon, körülötte a sárga észlelési zóna, a lábánál a kék érzékelő körök; az Inspectorban a Layer Enemy és a Goblin script mezői csoportokban; alul az Animator a goblin gráfjával" width="747"></p>
+
+① a sárga keret az észlelési zóna · ② a kék körök: a talp alatt, és a goblin előtt lent (perem) és fent (fal) · ③ **Layer**: Enemy · ④ a `Goblin` script mezői csoportokban (a negyedik csoport a 13.7. pontban készül el)
+
+Play. Sétálj a goblin platformjára. Amikor a sárga keretbe érsz, a goblin feléd fordul, megtorpan, aztán rád ront, átszalad rajtad (közben sebez), a perem előtt megáll, megfordul, és egy másodpercig úgy sétál, mintha ott sem lennél.
+
+**Képernyőkép:** roham (a játék a szerkesztő Pause gombjával megállítva)
+
+<p class="figure"><img class="shot" src="img/ch13-charge.jpg" alt="Play mód megállítva: a goblin futó mozdulattal a varázsló felé rohan; az Animator ablakban a Goblin_Run állapot aktív; az Inspectorban a goblin Position X értéke törtszám" width="747"></p>
+
+① a goblin rohamoz a hős felé · ② az Animatorban a `Goblin_Run` állapot fut (kék csík) · ③ a **Position** X értéke lépésről lépésre változik: rohamban másodpercenként 5 unit
+
+## 13.7 Sérülés és halál
+
+A goblin `Health` componentje a 11. fejezet óta két eseményt kínál: `Damaged` és `Died`. A hősnél a `PlayerHurt` és a `PlayerDeath` iratkozott fel rájuk; a goblinnál maga a `Goblin` script, mert a sérülés és a halál itt az állapotgép két állapota.
+
+Új mező, és az `Awake` új sora:
+
+```csharp
+    private Health _health;
+```
+
+```csharp
+        _health = GetComponent<Health>();
+```
+
+Fel- és leiratkozás, ahogy a 11. fejezetben:
+
+```csharp
+    private void OnEnable()
+    {
+        _health.Damaged += Health_Damaged;
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Damaged -= Health_Damaged;
+        _health.Died -= Health_Died;
+    }
+```
+
+A negyedik mezőcsoport:
+
+```csharp
+    [Header("Sérülés és halál")]
+    [SerializeField] private float _hurtTime = 0.3f;
+    [SerializeField] private float _hurtKnockback = 6f;
+    [SerializeField] private Color _hurtColor = new Color(1f, 0.5f, 0.5f);
+    [SerializeField] private float _corpseTime = 1.5f;
+```
+
+És a két eseménykezelő, a sérülés állapotának metódusával:
+
+```csharp
+    private void UpdateHurt()
+    {
+        if (_stateTimer <= 0f)
+        {
+            _spriteRenderer.color = Color.white;
+            ChangeState(State.Patrol, 0f);
+        }
+    }
+
+    private void Health_Damaged(Vector2 sourcePosition)
+    {
+        float awayDirection = 1f;
+
+        if (sourcePosition.x > transform.position.x)
+        {
+            awayDirection = -1f;
+        }
+
+        _direction = -awayDirection;
+        _body.linearVelocity = new Vector2(awayDirection * _hurtKnockback, _body.linearVelocity.y);
+        _spriteRenderer.color = _hurtColor;
+        _animator.SetTrigger("Hurt");
+        ChangeState(State.Hurt, _hurtTime);
+    }
+
+    private void Health_Died()
+    {
+        ChangeState(State.Dead, 0f);
+
+        _body.linearVelocity = Vector2.zero;
+        _body.simulated = false;
+
+        _spriteRenderer.color = Color.white;
+        _animator.SetTrigger("Die");
+        Destroy(gameObject, _corpseTime);
+    }
+```
+
+- **A sérülés bármelyik állapotot félbeszakítja**, a rohamot is: az esemény kívülről jön, és egyszerűen átváltja az állapotot. Ezért éri meg rohamozó goblint megütni. A sérült goblin a találat forrásától elfelé csúszik, de **felé fordul** (`_direction = -awayDirection`): tudja, honnan kapta.
+- **A sérülés után `Patrol` jön, pihenő nélkül** (`ChangeState(State.Patrol, 0f)`): ha a hős még a zónában van, a goblin azonnal újra felvezet. Aki megütötte, annak ez alatt a harmad másodperc alatt kell döntenie: üt még egyet, vagy kitér.
+- **`_body.simulated = false`**: a halott goblin teste kikerül a fizikából. Nem esik, nem ütközik, és a gyerekének sebző zónája sem működik tovább: a tetem nem sebez. A `Destroy(gameObject, _corpseTime)` másfél másodperc múlva eltünteti.
+
+- **A sérülést két jel mutatja egyszerre: a szín és a mozdulat.** A `SetTrigger("Hurt")` elindítja a `Goblin_Hit` clipet, a `_hurtColor` pedig pirosra színezi a figurát, amíg a `Hurt` állapot tart. A gyors harcban a szín az, amit a játékos a szeme sarkából is észrevesz. Halálkor a szín visszaáll fehérre, és a `SetTrigger("Die")` a `Goblin_Death` clipet indítja.
+
+### A bot is találja el
+
+Próbáld ki: a tűzgolyó sebzi a goblint, a bot nem. A 12. fejezetben megígértük az okát: a `PlayerMelee` találati köre csak a **Hit Layers** mezőben megadott layereken keres, és ott most csak a `Default` áll.
+
+1. Jelöld ki a `Player` objektumot, és a **Player Melee** componenten nyisd le a **Hit Layers** listát. Pipáld be az **Enemy** layert is; a mezőben ez áll: *Default, Enemy*.
+
+Play. Két tűzgolyó (3 + 3) vagy három botütés (2 + 2 + 2) végez a goblinnal; vegyesen: egy tűzgolyó és két ütés. Minden találatnál pirosra vált, megrándul és hátracsúszik, a végén összeesik, és másfél másodperc múlva eltűnik.
+
+<p class="figure"><img class="shot" src="img/ch13-hurt.png" alt="A Game nézet: a varázsló botja lesújt, előtte a pirosra színeződött goblin a sérülés mozdulatában" width="560"></p>
+
+> **Alacsony célpont.** A tűzgolyó csak azért találja el a goblint, mert a 13.4. pontban a találati testét a golyó magasságáig húztuk. Egy ennél alacsonyabb ellenség fölött a lövés átrepülne, és csak a bot érné el. Ez nem feltétlenül hiba: később, amikor a hős guggolni is megtanul, éppen erre épül majd néhány pályarész.
+
+## 13.8 Szünet
+
+A játékban most már van, aki bánt. Ideje, hogy a játékos megállíthassa az időt, ha csörög a telefon. A szünet gombos panelje a 15. fejezetben készül el (a HUD-dal együtt); most a lényeg jön: az **Esc** megállítja és újraindítja a játékot.
+
+### Az akció
+
+1. Nyisd meg az akciókészletet (**Edit > Project Settings > Input System Package**), és a **Player** map alatt vegyél fel egy új akciót, ahogy a 8.2. pontban a `Cast` akciót: a neve `Pause`, az **Action Type** Button.
+2. Két kötést kap: **Escape** (billentyűzet) és **Start** (gamepad). **Save Asset.**
+
+### Az idő megállítása
+
+A Unityben az idő sebessége egyetlen szám: a **`Time.timeScale`**. Az értéke alapból `1`. Ha `0.5`, minden fele sebességgel megy; ha `0`, az idő áll: a fizika nem lép, a `Time.deltaTime` nulla, az animációk megállnak, az `Invoke` órája sem jár.
+
+Mi **nem** áll meg? Az `Update` továbbra is lefut minden képkockában (csak éppen nulla idő telik el közben), és a bemenetet is megkapja. Ez jó hír, különben a szünetet nem lehetne feloldani. És rossz hír is, mindjárt meglátod, miért.
+
+A szünet nem a hősé és nem a goblié: a játéké. Az ilyen, egész játékra vonatkozó scripteknek szokás egy külön, üres objektumot adni.
+
+1. A Hierarchyben hozz létre egy üres objektumot a jelenet gyökerében, a neve `GameManager`, a Position (0, 0, 0).
+2. Hozd létre a `PauseController` scriptet, és tedd rá:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PauseController : MonoBehaviour
+{
+    private InputAction _pauseAction;
+    private bool _isPaused;
+
+    public bool IsPaused => _isPaused;
+
+    private void Awake()
+    {
+        _pauseAction = InputSystem.actions.FindAction("Pause");
+    }
+
+    private void Update()
+    {
+        if (_pauseAction.WasPressedThisFrame())
+        {
+            SetPaused(!_isPaused);
+        }
+    }
+
+    public void SetPaused(bool isPaused)
+    {
+        _isPaused = isPaused;
+
+        if (_isPaused)
+        {
+            Time.timeScale = 0f;
+        }
+        else
+        {
+            Time.timeScale = 1f;
+        }
+    }
+}
+```
+
+Play. Fuss, ugorj, és a levegőben nyomd meg az **Esc** billentyűt: a hős megáll a levegőben, a goblin lépés közben megdermed. Még egy **Esc**, és minden megy tovább.
+
+(A `SetPaused` azért `public`, mert a 15. fejezet panelének *Folytatás* gombja is ezt hívja majd.)
+
+### A csapda: a szünet alatt is megy a bemenet
+
+Állítsd meg a játékot úgy, hogy a hős jobbra néz, és a szünet alatt nyomd meg az **A**, majd a **J** billentyűt.
+
+A hős megfordult, és felvette az ütés első képkockáját. Ha most folytatod a játékot, lecsap, pedig a szünet alatt nyomtad meg a gombot. Mi történt?
+
+- A `PlayerMovement` `Update` metódusa a szünet alatt is fut: beolvassa a bemenetet, és átírja a `flipX` értékét.
+- A `PlayerMelee` `Update` metódusa is fut: beállítja az `Attack` triggert. Az Animator átvált az ütés állapotába, de mivel az idő áll, az első képkockán megdermed; folytatáskor végigjátssza.
+
+A `timeScale` tehát az **időt** állítja meg, nem a **scripteket**. Javíthatnánk úgy, hogy minden scriptbe beírjuk: „ha szünet van, ne csinálj semmit”. Ez minden új scriptnél újabb sor, és egyszer biztosan kimarad. Van jobb: ne a scripteket hallgattassuk el, hanem a **bemenetet**.
+
+Az akciók az akciókészletben csoportokban, **action map**ekben vannak; a hős minden akciója a `Player` mapben él. Egy map egyetlen hívással kikapcsolható, és akkor a benne lévő akciók nem jeleznek semmit: a `ReadValue` nullát ad, a `WasPressedThisFrame` hamisat.
+
+Egészítsd ki a scriptet:
+
+```csharp
+    private InputActionMap _playerMap;
+```
+
+Az `Awake`-be:
+
+```csharp
+        _playerMap = InputSystem.actions.FindActionMap("Player");
+```
+
+A `SetPaused` két ága:
+
+```csharp
+        if (_isPaused)
+        {
+            Time.timeScale = 0f;
+            _playerMap.Disable();
+            _pauseAction.Enable();
+        }
+        else
+        {
+            Time.timeScale = 1f;
+            _playerMap.Enable();
+        }
+```
+
+És a script végére:
+
+```csharp
+    private void OnDestroy()
+    {
+        Time.timeScale = 1f;
+        _playerMap.Enable();
+    }
+```
+
+- **`_playerMap.Disable()`** az egész mapet kikapcsolja, benne a `Pause` akciót is. Ezért kell rögtön utána a **`_pauseAction.Enable()`**: ezt az egyet visszakapcsoljuk, különben a szünetből nem lehetne kilépni.
+- **Az `OnDestroy` rendet rak.** A `Time.timeScale` és az akciók állapota nem a jelenethez tartozik, hanem az egész játékhoz: jelenetváltáskor megmarad. Most még nincs olyan helyzet, amelyben a jelenet szünet közben cserélődne le, de lesz: amikor a szünetpanelről újra lehet kezdeni a pályát, vagy vissza lehet lépni a főmenübe, pontosan ez történik. Ha a `GameManager` akkor úgy tűnne el, hogy az idő áll, és a bemenet ki van kapcsolva, az új jelenet is így indulna. Aki átállít valamit, ami túléli őt, az állítsa is vissza.
+
+Próbáld ki újra: szünet, **A**, **J**, **K**. Semmi nem történik. **Esc**: a játék ott folytatódik, ahol abbahagytad, és a hős nem csap le magától.
+
+## 13.9 A teljes kép, a prefab és a commit
+
+A `Goblin` script három pontban (13.5–13.7.) épült fel. A részek sorrendje a kész fájlban: az `enum`; a mezők négy csoportban; `Awake`, `OnEnable`, `OnDisable`; `Update` és `FixedUpdate`; a négy állapot metódusa; `ChangeState`, `Move`, `FindPlayer`, `IsBlocked`; a két eseménykezelő; végül az `OnDrawGizmosSelected`. Ha elvesztél a darabok között, a teljes fájl megnézhető a mintaprojektben: [`Goblin.cs` a `v0.13` címkén](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.13/Assets/_Project/Scripts/Goblin.cs).
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+**A goblin prefabja.** Húzd a `Goblin` objektumot a Hierarchyből az `Assets/_Project/Prefabs` mappába. A következő goblin már egy mozdulat: behúzod a prefabot a pályára.
+
+**A hős prefabja.** A `Player` **Hit Layers** mezője megint csak a jelenetbeli példányon változott: **Overrides**, **Apply All**.
+
+Nézz rá a Console-ra, mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 13: first enemy and pause (Goblin state machine, Enemy layers, PauseController)"
+git push
+```
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Igazságtalan goblin.** A **Wind Up Time** legyen 0, aztán 1. Melyiknél nincs esélyed reagálni? Melyiknél unalmas a harc? Mit üzen a játékosnak a felvezetés hossza az ellenség erejéről?
+2. **Fáradhatatlan goblin.** A **Rest Time** legyen 0. Állj a goblin platformjának szélére, és figyeld, mit csinál a roham végén. Miért?
+3. **Rövidlátó és sasszemű.** A **Detection Size** X értéke legyen 3, aztán 20. Hogyan változik a harc? A 20-as értéknél állj a szomszéd platformra: elindul feléd a goblin? Melyik sor felel ezért a scriptben?
+4. **Leszédül.** A **Ledge Check Offset** X értéke legyen 0. Mit csinál a goblin a platform szélén? Miért kell az érzékelőnek a goblin *előtt* lennie?
+5. **Lassított felvétel.** A `PauseController` scriptben írd át ideiglenesen a `0f` értéket `0.2f`-re, és nyomd meg az Esc billentyűt harc közben. Mire lehetne ezt egy játékban használni? Írd vissza.
+6. **Őrjárat.** Húzz be még két goblint a prefabból: egyet a `Ground_C` talajra, egyet egy platformra. Mindegyik a saját platformján járőrözik? Mi történik, ha kettőt teszel ugyanarra a platformra?
+7. **Naplózd az állapotot.** Írj a `ChangeState` metódus elejére egy `Debug.Log` sort, amely kiírja a régi és az új állapotot (`_state + " -> " + newState`). Játssz egy harcot, és olvasd vissza a Console-ból, mi történt. Egyezik a 13.1. pont rajzával? A végén töröld a sort.
+8. **Mekkora legyen?** Állítsd a goblin öt lapjának **Pixels Per Unit** értékét 48-ra (**Apply**), és indítsd el a játékot. Eltalálja a tűzgolyó? Mit kellene még átírnod, hogy a kisebb goblin is jól működjön? Állítsd vissza 32-re.
+9. **Nehezebb: gyáva goblin.** Vegyél fel egy hatodik állapotot `Flee` néven: ha a goblin élete 2-re vagy az alá csökken, a sérülés után ne járőrözzön, hanem két másodpercig fusson a hőstől elfelé (a peremnél álljon meg). Hány helyen kellett a scripthez nyúlnod? (A `Health` `CurrentHealth` tulajdonsága megmondja, mennyi élete maradt.)
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Van `Enemy` és `EnemyAttack` layer; a goblin teste az elsőn, a `TouchDamage` gyereke a másodikon van. |
+| ☐ | A Layer Collision Matrixban az `EnemyAttack` sorában csak a `Player` pipa maradt, és az `Enemy` nem ütközik a `Player` és a `CameraBounds` layerrel. |
+| ☐ | A goblin öt lapja 32-es Pixels Per Unit értékkel, 150 × 150-es rácsra, (75, 49) pivottal van szeletelve. |
+| ☐ | A goblinnak négy clipje és saját Animator Controllere van három paraméterrel (`Speed`, `Hurt`, `Die`); a gráf nyilai nem keresztezik egymást. |
+| ☐ | A goblin járőrözik (futó mozdulattal), és a platform mindkét szélén megfordul. |
+| ☐ | Ha a zónájába lépsz, megtorpan, aztán rohamoz; a roham végén egy másodpercig nem törődik veled. |
+| ☐ | A goblin érintése 2 életet vesz el, és a hős hátralökődik. |
+| ☐ | A tűzgolyó és a botütés is sebzi a goblint: pirosra vált és megrándul; a harmadik botütésre összeesik, és eltűnik. |
+| ☐ | A `Player` **Hit Layers** mezőjében *Default, Enemy* áll, a prefabban is. |
+| ☐ | Az **Esc** megállítja és folytatja a játékot; szünet alatt a hős nem reagál a billentyűkre. |
+| ☐ | A `Prefabs` mappában ott a `Goblin`. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | Le tudod rajzolni a goblin állapotgépét, és meg tudod mutatni a kódban, melyik sor melyik nyíl. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A goblin óriási, vagy alig látszik | a **Pixels Per Unit** 100 maradt, vagy 48 lett | mind az öt lapon 32, **Apply** |
+| A goblin a talaj fölött lebeg, vagy derékig süllyed | a pivot nem a talpnál van, vagy a kapszula Offset értéke más | Sprite Editor: Custom Pivot 75, 49 (Pixels); kapszula Offset Y 0.6625 |
+| A goblin álló képpel csúszik, vagy állva is fut | a `Speed` paraméter neve más (kis- és nagybetű!), vagy az Idle és a Run közötti átmenet feltétele hiányzik | Animator: `Speed`, Greater / Less 0.1 |
+| A goblin hol a hős előtt, hol mögötte látszik | a két Sprite Renderer Order in Layer értéke egyezik | a goblinon `-1` (2.4. pont) |
+| A tűzgolyó átrepül a goblin fölött | a kapszula alacsonyabb a kelleténél | Capsule Collider 2D: Size Y 1.2, Offset Y 0.6625 |
+| A goblin átesik a talajon | a mátrixban az Enemy és a Ground párjából is kivetted a pipát | Physics 2D, Layer Collision Matrix: Enemy / Ground bepipálva |
+| A goblin egy helyben toporog, ide-oda fordul | a peremfigyelő kör a talaj fölött van, vagy a **Ground Layer** *Nothing* | jelöld ki a goblint, nézd meg a kék köröket; Ground Layer: Ground |
+| A goblin lesétál a platformról | a **Ledge Check Offset** X értéke 0, vagy a **Ground Layer** *Everything* (a saját testét látja talajnak) | X: 0.5; Ground Layer: csak Ground |
+| A goblin nem veszi észre a hőst | a **Player Layer** *Nothing*, vagy a `Player` nincs a `Player` layeren (8. fejezet) | Player Layer: Player |
+| A goblin eltolja a hőst, vagy a hős megáll a fején | a mátrixban bent maradt az Enemy / Player pipa | vedd ki |
+| A goblin érintése nem sebez | a `TouchDamage` nincs az `EnemyAttack` layeren, a collidere nem trigger, vagy a mátrixban az EnemyAttack / Player pipa is kikerült | 13.3. és 13.4. pont |
+| A tűzgolyó a goblin közelében, a levegőben lobban el | a `TouchDamage` zónája a `Default` layeren maradt, a golyó azt találja el | Layer: `EnemyAttack` |
+| A bot nem sebzi a goblint, a tűzgolyó igen | a **Hit Layers** mezőben nincs bepipálva az `Enemy` | `Player`, Player Melee: Hit Layers |
+| A goblin a találatra azonnal eltűnik | a **Destroy On Death** bepipálva maradt, vagy a **Max Health** túl kicsi | Health: Max Health 6, Destroy On Death üres |
+| A halott goblin tovább sebez, vagy lecsúszik a platformról | kimaradt a `_body.simulated = false;` sor | 13.7. pont |
+| `NullReferenceException` a `PauseController` `Update` metódusában | a `Pause` akció nincs elmentve, vagy más a neve | Input Actions Editor: `Pause`, **Save Asset** |
+| A szünetből nem lehet kilépni | kimaradt a `_pauseAction.Enable();` sor | 13.8. pont |
+| Szünet alatt a hős megfordul vagy ütésre emeli a botot | a `Player` map nincs kikapcsolva | `_playerMap.Disable();` a szünet ágában |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.13` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.13).

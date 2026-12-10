@@ -4,6 +4,21 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.13] – 2026-12-10
+
+### Hozzáadva
+
+- 13. fejezet: az első ellenség és a szünet. A goblin képei a Monsters Creatures Fantasy csomagból (miért 32 a Pixels Per Unit, szeletelés, pivot), `Enemy` és `EnemyAttack` layer a Layer Collision Matrixban, a goblin objektuma (találati test, külön sebző zóna gyerekobjektumon), négy clip és saját Animator Controller, a `Goblin` script három lépésben: járőrözés peremfigyeléssel (`Physics2D.OverlapCircle`), állapotgép kódban (`enum`, `switch`, észlelési zóna, felvezetés, roham, pihenő), sérülés és halál a `Health` eseményeire (`Rigidbody2D.simulated`); szünet: `Pause` akció, `Time.timeScale`, a `Player` action map kikapcsolása; hat képernyőkép.
+
+### Változott
+
+- A fejezetterv 29 fejezetes (0–28): a mentés és betöltés külön fejezetet kap (23.), a későbbi fejezetek száma eggyel nőtt. Az előszó táblája és az 1. fejezet két hivatkozása ehhez igazodik.
+- 4. fejezet: a 4.2. pont zárómondata már nem ígéri, hogy minden szereplő 48-as Pixels Per Unit értéket kap; az ellenségek méretét a 13. fejezet számolja ki.
+
+## [0.12] – 2026-12-10
+
+A `v0.6`–`v0.11` címke ugyanennek a szövegnek az adott fejezetig tartó állapota.
+
 ### Változott
 
 - A jegyzet és a mintaprojekt Unity 6.7 LTS-re (6000.7.0f1) állt át. A 0–5. fejezet lépései, menünevei és ablakszövegei a 6.7-es szerkesztőhöz igazodnak, és minden képernyőkép újra készült.
@@ -53,6 +68,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.5...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13...HEAD
+[0.13]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.12...v0.13
+[0.12]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.5...v0.12
 [0.5]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.4...v0.5
 [0.4]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.4

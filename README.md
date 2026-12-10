@@ -4,7 +4,7 @@ Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépít�
 
 **A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit és címke (`v0.N` az N. fejezet vége), így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.12](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.12) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.13](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.13) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -27,11 +27,12 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 10 | Az első játék: lezuhanás, újraindítás | gépen ellenőrizve, képekkel |
 | II. Harc | 11 | Sebzés és élet | gépen ellenőrizve, képekkel |
 | | 12 | Közelharc és akcióanimációk | gépen ellenőrizve, képekkel |
-| | 13–17 | Ellenségek, HUD, hang, Tilemap | készül |
-| III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
-| IV. Világ | 23–25 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
-| | 26 | Ráadás: a játék átvitele Androidra | készül |
-| V. Saját projekt | 27 | Csapatmunka, játékteszt, bemutató | készül |
+| | 13 | Az első ellenség és a szünet | gépen ellenőrizve, képekkel |
+| | 14–17 | További ellenségek, HUD, hang, Tilemap | készül |
+| III. Rendszerek | 18–23 | Képességek, inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
+| IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
+| | 27 | Ráadás: a játék átvitele Androidra | készül |
+| V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
 
 A jegyzet Unity 6.7 LTS-re (6000.7) készül, a Universal 2D sablonra. A képernyőképek a 6000.7.0f1 változatról valók.
 
@@ -82,7 +83,7 @@ Az eredmény a `unity-notes.pdf`, amelyet a `.gitignore` kihagy a repóból. A k
 A verziószám a [Semantic Versioning](https://semver.org/lang/hu/) szerkezetét követi (MAJOR.MINOR.PATCH), egy jegyzetre alkalmazva:
 
 - **MAJOR:** az 1.0 akkor jelenik meg, amikor minden fejezet kész és lektorált.
-- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.12 a 0–12. fejezetet tartalmazza, és a mintaprojekt `v0.12` címkéjével jár párban. A korábbi állapotok a `v0.4`–`v0.11` címkén érhetők el.
+- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.13 a 0–13. fejezetet tartalmazza, és a mintaprojekt `v0.13` címkéjével jár párban. A korábbi állapotok a `v0.4`–`v0.12` címkén érhetők el.
 - **PATCH:** javítás, pontosítás, tördelés a meglévő fejezetekben (például 0.4.1).
 
 A változások részletei a [CHANGELOG.md](CHANGELOG.md) fájlban vannak.
