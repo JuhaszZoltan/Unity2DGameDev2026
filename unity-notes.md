@@ -62,7 +62,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 5 | Animáció | gépen ellenőrizve, képekkel |
 | | 6 | Az első script: mozgás | gépen ellenőrizve, képekkel |
 | | 7 | Ugrás | gépen ellenőrizve, képekkel |
-| | 8 | Tűzgolyó | készül |
+| | 8 | Tűzgolyó | gépen ellenőrizve, képekkel |
 | | 9 | Kamera | készül |
 | | 10 | Az első játék: lezuhanás, újraindítás | készül |
 | II. Harc | 11–17 | Sebzés és élet, közelharc, ellenségek, HUD, hang, Tilemap | készül |
@@ -2694,3 +2694,486 @@ A feladatokban a `Player` példány mezőit írod át, majd vissza. Ha egy mező
 | Az új clip nincs az `Animations/Player` mappában | a mentési ablak másik mappát kínált fel | a Project ablakban húzd át a clipet a helyére (a Unity a hivatkozásokat megtartja) |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.7` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.7).
+
+---
+
+# 8. fejezet: Tűzgolyó
+
+A fejezet végére a varázsló lő: gombnyomásra tűzgolyó indul arra, amerre néz, csóvát húz maga után, és ami törhető, azt szétlövi egy lobbanás kíséretében. Ez az első olyan objektum a játékban, amely nincs ott a jelenetben, amikor a játék elindul: a kód hozza létre, és a kód is szünteti meg.
+
+**Új fogalmak:** Input Actions Editor, saját akció és kötés (binding), Layer Collision Matrix, Kinematic test, trigger, `OnTriggerEnter2D`, `Instantiate` és `Destroy` a gyakorlatban, `transform.right`, `Quaternion`, cooldown, Particle System (részecskerendszer), burst, prefab szerkesztő mód gyerekobjektummal, saját tag.
+
+## 8.1 Miből áll egy lövés?
+
+| # | Mi kell hozzá | Hol oldjuk meg |
+|---|---|---|
+| 1 | egy gomb, amely a lövést kéri | 8.2 |
+| 2 | szabály arról, hogy a lövedék mivel ütközhet | 8.3 |
+| 3 | egy lövedék, amely repül, és egy idő után eltűnik | 8.4 |
+| 4 | a lövedék eltalál valamit | 8.5 |
+| 5 | látvány: csóva és lobbanás | 8.6, 8.7 |
+| 6 | a hős, aki a megfelelő irányba, a megfelelő ütemben lő | 8.8 |
+
+A sorrend megint olyan, hogy minden lépés után ki tudd próbálni, amit csináltál. A lövedék előbb magától repül a jelenetben, és csak a végén kerül a hős kezébe.
+
+## 8.2 Saját akció: Cast
+
+A 2. fejezetben láttad, hogy a script nem billentyűt kérdez, hanem **akciót**: a `Move` és a `Jump` készen várt a projekt akciókészletében. Van ott egy `Attack` is (bal egérgomb, Enter), de azt meghagyjuk a közelharcnak (12. fejezet). A varázslatnak saját akciót veszünk fel, `Cast` néven, három kötéssel:
+
+| Eszköz | Gomb |
+|---|---|
+| billentyűzet | **K** (a bal kéz a WASD-n marad, a jobb lő) |
+| egér | jobb gomb |
+| gamepad | a jobb oldali gomb (Xbox: B, PlayStation: kör) |
+
+1. A Project ablakban nyisd meg az `Assets/Settings` mappát, és kattints duplán az `InputSystem_Actions` eszközre. Megnyílik az **Input Actions Editor** ablak. Három oszlopa van: balra az **Action Maps** (akciócsoportok: `Player`, `UI`), középen a kijelölt csoport akciói (**Actions**), jobbra annak a tulajdonságai, amit éppen kijelöltél.
+2. Az **Action Maps** oszlopban a `Player` legyen kijelölve.
+3. Az **Actions** oszlop fejlécének jobb szélén kattints a **+** gombra. A lista végén új akció jelenik meg: a neve legyen `Cast`.
+4. Jelöld ki a `Cast` sort. Jobbra, az **Action Properties** alatt az **Action Type** értéke `Button`: ez kell nekünk (a gombnak két állása van, nem tengelye, mint a `Move` akciónak).
+5. A `Cast` alatt egy kötés áll, egyelőre üresen. Jelöld ki. Jobbra megjelent a **Binding Properties**, benne a **Path** lista: ez mondja meg, melyik gombról van szó. Nyisd le, kattints a **Listen** gombra, nyomd meg a **K** billentyűt, és a megjelenő találatok közül válaszd a `K [Keyboard]` sort. (A **Listen** mellett kereső is van, alatta pedig eszközönként végig is böngészheted a gombokat: Gamepad, Joystick, Keyboard, Mouse …)
+6. A **Use in control scheme** alatt pipáld be a **Keyboard&Mouse** sort. A control scheme azt mondja meg, melyik eszközcsoporthoz tartozik a kötés; a készlet többi kötése is be van sorolva.
+7. A `Cast` sorának jobb szélén kattints a **+** gombra, és válaszd az **Add Binding** pontot. Az új kötés **Path** értéke: **Mouse > Right Button**, a control scheme megint **Keyboard&Mouse**.
+8. Még egy **Add Binding**: **Gamepad > Button East**, a control scheme **Gamepad**.
+9. Az ablak jobb felső sarkában kattints a **Save Asset** gombra. Amíg nem mentettél, az ablak címe mögött csillag áll.
+
+<p class="figure"><img class="shot" src="img/ch08-input-actions.jpg" alt="Az Input Actions Editor ablak: a Player action map, az akciók listájának végén a Cast három kötéssel, jobbra a Binding Properties a Path mezővel" width="747"></p>
+
+① a `Player` action map ② az új `Cast` akció ③ a kijelölt kötés ④ **Path**: melyik gomb ⑤ melyik control scheme része ⑥ **Save Asset**
+
+Csukd be az ablakot. A script a nevével éri majd el az akciót: `InputSystem.actions.FindAction("Cast")`. Ha a név itt és a kódban nem egyezik betűre, a `FindAction` nem talál semmit.
+
+> **Miért nem írjuk be egyszerűen a kódba, hogy „ha a K le van nyomva”?** Mert akkor a gamepadhez, az egérhez és minden későbbi változtatáshoz a kódot kellene átírni. Így a script csak annyit tud, hogy „a játékos varázsolni akar”; hogy ezt melyik gombbal kéri, az adat, és ebben az ablakban bármikor átírható.
+
+## 8.3 Ki kivel ütközik? Layerek és a Layer Collision Matrix
+
+A tűzgolyó a hős keze elől indul. Mi történik, ha indulás közben hozzáér a hőshöz? A lövedék úgy érzékeli, hogy eltalált valamit, és azonnal ellobban a varázsló kezében. A mostani méretekkel ez éppen nem fordul elő (a golyó negyed unitra a hős collidere előtt jön létre), de a játék nem maradhat ilyen szerencsén: ki kell mondani, hogy **a hős támadása a hőssel soha nem ütközik**. Ugyanígy két tűzgolyónak sincs dolga egymással.
+
+Erre való a **layer**. A 3. fejezetben a talaj a `Ground` layerre került, a 7. fejezetben ezzel szűrtük a talajérzékelést. A layer másik haszna, hogy a fizikának layerpáronként megmondhatod: ütközzenek-e.
+
+1. Jelöld ki a `Player` objektumot, nyisd le az Inspector tetején a **Layer** listát, és válaszd az **Add Layer…** pontot.
+2. A **User Layer 6** sorba írd be: `Player`, a **User Layer 7** sorba: `PlayerAttack`.
+3. Jelöld ki újra a `Player` objektumot, és a **Layer** listából válaszd a `Player` layert.
+4. **Edit > Project Settings > Physics 2D**, azon belül a **Layer Collision Matrix** fül.
+
+Egy háromszög alakú táblázatot látsz: minden layerpárhoz egy jelölőnégyzet tartozik. A sorok és az oszlopok ugyanazok a layerek, csak az oszlopok fordított sorrendben; ha a nyilat egy négyzet fölé viszed, kiírja a két layer nevét (például *Player/PlayerAttack*). Alapból minden be van pipálva: minden mindennel ütközik.
+
+5. Vedd ki a pipát a **Player** sor és a **PlayerAttack** oszlop találkozásánál.
+6. Vedd ki a **PlayerAttack** sor és a **PlayerAttack** oszlop találkozásánál is.
+
+<p class="figure"><img class="shot" src="img/ch08-collision-matrix.png" alt="A Layer Collision Matrix: a Player és a PlayerAttack sor első négyzete üres, a többi be van pipálva" width="400"></p>
+
+① Player és PlayerAttack: nem ütközik ② PlayerAttack és PlayerAttack: nem ütközik
+
+Csukd be az ablakot. A hős már a `Player` layeren van; a tűzgolyó a következő pontban kerül a `PlayerAttack` layerre.
+
+> **Ne keverd össze a layert a sorting layerrel.** A *sorting layer* (2. fejezet) a rajzolás sorrendjéről dönt: mi takar mit. A *layer* a fizikának és a kódnak szól: mi mivel ütközik, mit keres egy lekérdezés. A kettőnek semmi köze egymáshoz, csak a nevük hasonlít.
+
+## 8.4 A lövedék: repül, aztán eltűnik
+
+A játékban a tűzgolyó egy narancssárga korong lesz, a Unity beépített kör sprite-jából. Előbb a jelenetben rakjuk össze, ahogy a talajt is.
+
+1. **GameObject > 2D Object > Sprites > Circle.** A neve legyen `Firebolt`.
+2. Transform: **Position** (-4, -1.5, 0), **Scale** (0.4, 0.4, 1).
+3. Sprite Renderer: a **Color** mezőre kattintva a **Hexadecimal** mezőbe írd be: `FF8A1E`; a **Sorting Layer** legyen `Effects`. (Amíg `Default`, a korong az erdő mögött van, nem látod.)
+4. Az Inspector tetején a **Layer** legyen `PlayerAttack`.
+5. **Add Component > Rigidbody 2D**, és a **Body Type** legyen **Kinematic**.
+6. **Add Component > Circle Collider 2D**, és pipáld be az **Is Trigger** négyzetet.
+
+Két új beállítás került ide, mindkettő megér egy bekezdést.
+
+**Body Type: Kinematic.** A hős teste *Dynamic*: a fizika mozgatja, hat rá a gravitáció, a falnak ütközve megáll. A tűzgolyónak ebből semmi nem kell: nem esik, nem pattan, nem lehet eltolni. A **Kinematic** testet a fizika csak úgy mozgatja, ahogy a script előírja: ha sebességet adsz neki, azzal megy egyenesen, amíg mást nem mondasz. Nézd meg az Inspectort: a Mass, a Gravity Scale és a többi olyan sor, amelynek csak a Dynamic testnél van értelme, eltűnt.
+
+| Body Type | Ki mozgatja? | Mire való? |
+|---|---|---|
+| Dynamic | a fizika: erők, gravitáció, ütközések | hős, láda, labda |
+| Kinematic | a script (sebesség vagy pozíció megadásával) | lövedék, mozgó platform, lift |
+| Static | senki | talaj, fal |
+
+(A talajdarabokon nincs is Rigidbody 2D: az a collider, amelyhez nem tartozik test, magától Static.)
+
+**Is Trigger.** A közönséges collider *akadály*: ami nekimegy, megáll rajta. A trigger collider *érzékelő*: semmit nem állít meg, mindenen átmegy, de a fizika szól a scriptnek, amikor egy másik collider belelóg. A tűzgolyónak pontosan ez kell: nem akar megállni a ládán, csak tudni akarja, hogy elérte.
+
+Most a script. Hozd létre a `Scripts` mappában (**Create > MonoBehaviour Script**), a neve `Firebolt`:
+
+```csharp
+using UnityEngine;
+
+public class Firebolt : MonoBehaviour
+{
+    [SerializeField] private float _speed = 14f;
+    [SerializeField] private float _lifetime = 2f;
+
+    private void Start()
+    {
+        Rigidbody2D body = GetComponent<Rigidbody2D>();
+        body.linearVelocity = transform.right * _speed;
+
+        Destroy(gameObject, _lifetime);
+    }
+}
+```
+
+Mentsd el, tedd rá a `Firebolt` objektumra (**Add Component**, a listában *Firebolt* néven találod), és indítsd el a játékot. A korong elindul jobbra, kirepül a képből, és két másodperc múlva a Hierarchyből is eltűnik a `Firebolt` sor. Állítsd le: a korong visszakerült a helyére, hiszen ami Play módban történik, az nem marad meg.
+
+**`transform.right`.** Minden GameObjectnek van saját jobb iránya: az, amerre a Scene nézetben a piros nyila mutat. Amíg az objektum nincs elforgatva, ez megegyezik a világ jobb irányával: (1, 0, 0). Ha 180 fokkal elfordítod, balra mutat. A tűzgolyó tehát nem „jobbra” repül, hanem **arra, amerre néz**. Ezt használjuk ki a 8.8. pontban: a hősnek nem kell megmondania a lövedéknek, merre menjen; elég, ha a megfelelő irányba fordítva hozza létre.
+
+**A sebességet egyszer állítjuk be.** A hős sebességét a `FixedUpdate` minden lépésben újraírta, mert a játékos bármikor irányt válthat. A tűzgolyóval nincs ilyen gond, és a Kinematic testet semmi nem lassítja: amit a `Start` beállít, azzal megy a végéig. Ezért a `Rigidbody2D` hivatkozása itt nem mező, csak helyi változó: egyetlenegyszer kell.
+
+**`Destroy(gameObject, _lifetime)`.** A második paraméter késleltetés másodpercben. Erre azért van szükség, mert a lövés nem mindig talál: célt tévesztett lövedékből tíz perc játék után több száz repülne a végtelenbe, és a gép mindet számolná. Amit a kód létrehoz, annak a megszüntetéséről is a kódnak kell gondoskodnia.
+
+> **Vigyázz:** `Destroy(gameObject)`, nem `Destroy(this)`. A `this` a script componentet jelenti: az utóbbi csak a `Firebolt` componentet venné le, a korong ott maradna, és repülne tovább.
+
+## 8.5 A találat: trigger, tag, láda
+
+Kell valami, amit el lehet találni. A pályára ládák kerülnek, amelyeket a tűzgolyó szétlő; a képük egyelőre egy barna négyzet (a végleges kép a csempés pályával együtt érkezik, a 17. fejezetben).
+
+1. **GameObject > 2D Object > Sprites > Square.** A neve `Crate`; a Hierarchyben húzd a `Level` objektumra, hogy a gyereke legyen.
+2. Transform: **Position** (0, -2, 0).
+3. Sprite Renderer: **Color** `8B5A2B`, **Sorting Layer** `World`.
+4. **Add Component > Box Collider 2D.** (Ez nem trigger: a láda akadály, a hős nem megy át rajta.)
+5. Az Inspector tetején nyisd le a **Tag** listát: **Add Tag…** A **Tags** rész **+** gombjával vegyél fel egy új taget `Breakable` néven.
+6. Jelöld ki újra a `Crate` objektumot, és a **Tag** listából válaszd a `Breakable` értéket.
+7. Húzd a `Crate` objektumot a Hierarchyből a `Prefabs` mappába.
+
+A tagről a 4. fejezetben volt szó: szöveges címke, amelyre a kód rákérdezhet. A `Player` tag készen várt; a `Breakable` az első, amelyet mi vettünk fel. A tűzgolyó ezzel dönti el, hogy amit eltalált, az törhető-e.
+
+A `Firebolt` scriptbe új metódus kerül, a `Start` alá:
+
+```csharp
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.CompareTag("Breakable"))
+        {
+            Destroy(other.gameObject);
+        }
+
+        Destroy(gameObject);
+    }
+```
+
+Play. A korong elindul, eléri a ládát, és mindkettő eltűnik. Állítsd le, és húzd a `Firebolt` objektumot a Scene nézetben a láda fölé, magasabbra (Y: 0), majd indítsd el újra: most elrepül a láda fölött, és a két másodperc végén tűnik el. Tedd vissza (Y: -1.5).
+
+**`OnTriggerEnter2D`.** Üzenetmetódus, mint a `Start` vagy az `Update`: nem te hívod, hanem a motor, abban a pillanatban, amikor egy másik collider belép a triggerbe. A paramétere (`other`) a másik collider; rajta keresztül eléred a GameObjectjét (`other.gameObject`) és a tagjét is.
+
+A metódus négy feltétellel fut le. Ha a lövedék átmegy valamin, és nem történik semmi, ezt a négyet nézd végig:
+
+| # | Feltétel | Nálunk |
+|---|---|---|
+| 1 | a két collider közül legalább az egyik trigger | a tűzgolyóé az |
+| 2 | a két objektum közül legalább az egyiken van Rigidbody 2D | a tűzgolyón van (Kinematic) |
+| 3 | a két layer párja be van pipálva a Layer Collision Matrixban | PlayerAttack és Default: igen |
+| 4 | a metódus neve és paramétere betűre pontos | `OnTriggerEnter2D(Collider2D other)` |
+
+A 4. pontra a 0. fejezet is figyelmeztetett: ha `OnTriggerEnter2d`-t írsz, a program lefordul, hibaüzenet nincs, csak éppen soha nem történik semmi.
+
+**`CompareTag`.** Ugyanazt adja, mint az `other.tag == "Breakable"`, de gyorsabb, és ha olyan taget írsz be, amely a projektben nem létezik, hibát jelez a Console-ban (az `==` szó nélkül hamisat adna). Tag összehasonlítására mindig ezt használd.
+
+**A lövedék mindentől megszűnik, a láda csak attól, ha törhető.** A feltétel csak az `other` megszüntetésére vonatkozik; a `Destroy(gameObject)` sor mindenképp lefut. Így a tűzgolyó a talajon és a platformon is elhal, de azokat nem viszi magával.
+
+A lövedék kész, legyen belőle prefab:
+
+8. Húzd a `Firebolt` objektumot a Hierarchyből a `Prefabs` mappába.
+9. A jelenetben álló példányt töröld (kijelölés, **Delete**). A tűzgolyókat ezentúl a hős hozza létre.
+
+## 8.6 Csóva: az első részecskerendszer
+
+A repülő korong még elég élettelen. A tűz, a füst, a szikra, a por olyan látvány, amelyet nem lehet képkockánként megrajzolni: sok apró, rövid életű darabból áll. Erre való a **Particle System** (részecskerendszer): egy component, amely másodpercenként megadott számú **részecskét** bocsát ki. Minden részecske egy kis kép; megszületik, él egy ideig, közben mozoghat, zsugorodhat, színt válthat, aztán eltűnik. Neked csak a szabályokat kell megadnod.
+
+A csóva a tűzgolyó része, ezért a prefabon belül, a korong gyerekeként készül el.
+
+1. A Project ablakban kattints duplán a `Firebolt` prefabra. Megnyílt a **prefab szerkesztő mód**: a Hierarchyben csak a prefab látszik, a Scene nézet tetején a **Scenes | Firebolt** útvonal áll.
+2. Jelöld ki a `Firebolt` sort, majd **GameObject > Visual Effects > Particle System**. Az új objektum a `Firebolt` gyereke lett (ha mégsem, húzd rá). A neve legyen `Trail`. A Scene nézetben rögtön dolgozni kezd: fehér négyzeteket szór, ez az alapbeállítás.
+3. A Transformján a **Position** és a **Rotation** is legyen (0, 0, 0). (Az új Particle System X tengely körül -90 fokkal elforgatva jön létre: ez a 3D-s világban hasznos, nekünk nem kell.)
+
+A Particle System beállításai az Inspectorban **modulokra** oszlanak: legfelül a fő modul áll (a neve a GameObject neve: *Trail*), alatta a többi, mindegyik a saját fejlécével és pipájával. Egy modult a fejlécére kattintva nyitsz le.
+
+4. Állítsd be:
+
+| Modul | Beállítás | Érték | Mit jelent? |
+|---|---|---|---|
+| fő modul | Start Lifetime | 0.3 | egy részecske ennyi másodpercig él |
+| | Start Speed | 0 | a részecske ott marad, ahol megszületett |
+| | Start Size | 0.3 | a mérete unitban |
+| | Start Color | `FFC14D` | világosabb sárga, mint a korong |
+| | Simulation Space | World | a részecske a világban marad, nem megy a koronggal |
+| Emission | Rate over Time | 40 | másodpercenként ennyi részecske születik |
+| Shape | (vedd ki a modul pipáját) | | a részecskék egy pontban születnek, a korong közepén |
+| Size over Lifetime | (pipáld be a modult) | csökkenő görbe | a részecske az élete végére elfogy |
+| Renderer | Sorting Layer ID | Effects | különben az erdő mögött lenne |
+| | Order in Layer | -1 | a korong mögé rajzolódik |
+
+A **Size over Lifetime** görbéjéhez kattints a modul **Size** mezőjére: az Inspector alján megjelenik a **Particle System Curves** panel, alatta néhány kész görbe. Az alapérték emelkedő (a részecske nő); válaszd azt, amelyik balról jobbra egyenesen lejt.
+
+**Miért Simulation Space: World?** Az alapérték *Local*: a részecskék a rendszerrel együtt mozognak. Egy fáklya lángjánál ez jó; a csóvánál azt jelentené, hogy a részecskék együtt repülnek a koronggal, vagyis nincs csóva. *World* módban a megszületett részecske már a világé: a korong továbbmegy, ő marad.
+
+**Miért négyzet a részecske?** Mert nincs képe: a részecskék anyaga (*Sprite-Lit-Default*) kép nélkül egy egyszínű négyzetet rajzol. Pixel art játékban ez éppen jól néz ki, meghagyjuk.
+
+<p class="figure"><img class="shot" src="img/ch08-trail.jpg" alt="Prefab szerkesztő mód: a Hierarchyben a Firebolt és a Trail gyereke, a Scene nézetben a narancssárga korong, mellette a Particles panel, az Inspectorban a Particle System fő modulja" width="747"></p>
+
+① a prefab szerkesztő mód fejléce ② a `Trail` a `Firebolt` gyereke ③ a korong, rajta a részecskék (a nagy kör csak a rendszer határa) ④ a **Particles** panel: itt állíthatod meg és indíthatod újra az előnézetet ⑤ a Particle System moduljai
+
+A prefab szerkesztő módban a korong áll, ezért a csóvából most csak egy lüktető folt látszik a közepén: minden részecske ugyanott születik, és ott is fogy el. A játékban a korong másodpercenként 14 unitot tesz meg, a részecskék pedig ott maradnak, ahol megszülettek: ebből lesz a csóva.
+
+5. Lépj ki a prefab szerkesztő módból: a Hierarchy fejlécében a **<** nyíl, vagy a Scene nézet tetején a **Scenes** felirat. (Az **Auto Save** be van kapcsolva, a prefab mentve van.)
+
+## 8.7 Lobbanás a találat helyén
+
+A második részecskerendszer egyetlen pillanatig dolgozik: a találat helyén szétszór harminc részecskét, és megszünteti önmagát. Ez önálló prefab lesz, mert a tűzgolyó a találat pillanatában megszűnik, és vele együtt minden gyereke is: a lobbanásnak tovább kell élnie nála.
+
+1. **GameObject > Visual Effects > Particle System**, a neve `FireboltExplosion`. Transform: **Position** (-4, -1, 0), **Rotation** (0, 0, 0).
+2. Állítsd be:
+
+| Modul | Beállítás | Érték | Mit jelent? |
+|---|---|---|---|
+| fő modul | Duration | 0.5 | a rendszer ennyi ideig működik |
+| | Looping | (vedd ki a pipát) | egyszer játszik, nem ismétel |
+| | Start Lifetime | 0.4 | |
+| | Start Speed | 4 | a részecskék ekkora sebességgel indulnak szét |
+| | Start Size | 0.25 | |
+| | Start Color | `FFC14D` | |
+| | Stop Action | Destroy | ha végzett, a GameObject megszűnik |
+| Emission | Rate over Time | 0 | folyamatosan semmi nem születik |
+| | Bursts | a **+** gombbal egy sor: Time 0, Count 30 | a 0. pillanatban egyszerre harminc |
+| Shape | Shape | Circle | a részecskék egy kör mentén, kifelé indulnak |
+| | Radius | 0.1 | |
+| Size over Lifetime | (pipáld be) | csökkenő görbe | |
+| Renderer | Sorting Layer ID | Effects | |
+
+A Scene nézet **Particles** paneljén a **Restart** gombbal újra meg újra lejátszhatod: a részecskék gyűrű alakban szétfutnak, és elfogynak.
+
+**Burst.** A csóva folyamatosan termelte a részecskéket (*Rate over Time*); a robbanás egyszerre adja ki mindet. A **burst** ezt jelenti: egy megadott pillanatban megadott számú részecske.
+
+**Stop Action: Destroy.** Minden találat létrehoz egy `FireboltExplosion` objektumot. Ha ezek a lejátszás után ott maradnának a jelenetben, tíz perc játék után több száz halott részecskerendszer állna a Hierarchyben. A **Stop Action** megmondja, mi történjen, amikor a rendszer végzett, és az utolsó részecskéje is eltűnt: *Destroy* esetén a GameObject megszünteti önmagát, scriptet sem kell írni hozzá.
+
+3. Húzd a `FireboltExplosion` objektumot a Hierarchyből a `Prefabs` mappába, a jelenetben álló példányt pedig töröld.
+
+Most a tűzgolyónak kell tudnia róla. A `Firebolt` script végleges formája:
+
+```csharp
+using UnityEngine;
+
+public class Firebolt : MonoBehaviour
+{
+    [SerializeField] private float _speed = 14f;
+    [SerializeField] private float _lifetime = 2f;
+    [SerializeField] private GameObject _explosionPrefab;
+
+    private bool _hasHit;
+
+    private void Start()
+    {
+        Rigidbody2D body = GetComponent<Rigidbody2D>();
+        body.linearVelocity = transform.right * _speed;
+
+        Destroy(gameObject, _lifetime);
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (_hasHit)
+        {
+            return;
+        }
+
+        _hasHit = true;
+
+        if (other.CompareTag("Breakable"))
+        {
+            Destroy(other.gameObject);
+        }
+
+        Instantiate(_explosionPrefab, transform.position, Quaternion.identity);
+        Destroy(gameObject);
+    }
+}
+```
+
+4. Mentsd el, majd nyisd meg a `Firebolt` prefabot (dupla kattintás), és jelöld ki a gyökerét, a `Firebolt` sort.
+5. A **Firebolt** componenten megjelent az **Explosion Prefab** rekesz. Húzd bele a Project ablakból a `FireboltExplosion` prefabot. Lépj ki.
+
+<p class="figure"><img class="shot" src="img/ch08-firebolt-inspector.png" alt="A Firebolt prefab gyökere az Inspectorban: Layer PlayerAttack, Sprite Renderer, Rigidbody 2D Kinematic, Circle Collider 2D Is Trigger pipával, Firebolt script az Explosion Prefab rekesszel" width="300"></p>
+
+① **Layer:** PlayerAttack ② **Body Type:** Kinematic ③ **Is Trigger** ④ az **Explosion Prefab** rekeszben a `FireboltExplosion`
+
+**`Instantiate(minta, hely, forgatás)`.** A 0. fejezetben már láttad: GameObjectet nem `new`-val, hanem egy mintából, az `Instantiate` hívásával hozol létre. Az első paraméter a prefab, a második a hely (itt: ahol a tűzgolyó éppen van), a harmadik a forgatás. A `Quaternion.identity` azt jelenti: nincs elforgatva. (A Unity a forgatást `Quaternion` típusban tárolja. A belsejét nem kell értened, két dolgot elég tudni róla: a `Quaternion.identity` a „semmi forgatás”, a `Quaternion.Euler(x, y, z)` pedig fokokból készít forgatást. A következő pontban ez is előkerül.)
+
+**Mire való a `_hasHit`?** A `Destroy` nem azonnal hat: az objektum csak a képkocka végén szűnik meg. Ha a tűzgolyó ugyanabban a fizikai lépésben két collidert is elér (például a ládát és alatta a talajt), az `OnTriggerEnter2D` kétszer fut le, és két lobbanás jönne létre egy helyett. A `_hasHit` mező az első találat után lezárja a metódust.
+
+## 8.8 A hős lő: PlayerCaster
+
+A lövés a hős dolga, de nem a `PlayerMovement` scripté. Az a mozgásért felel, és már így sem rövid. A varázslat külön componentbe kerül: **egy component, egy feladat.** Így később a mozgáshoz nem kell hozzányúlni, ha a varázslat változik, és fordítva.
+
+Új script, a neve `PlayerCaster`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerCaster : MonoBehaviour
+{
+    [SerializeField] private GameObject _fireboltPrefab;
+    [SerializeField] private Vector2 _castOffset = new Vector2(0.8f, 1f);
+    [SerializeField] private float _cooldown = 0.5f;
+
+    private SpriteRenderer _spriteRenderer;
+    private InputAction _castAction;
+    private float _cooldownTimer;
+
+    private void Awake()
+    {
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _castAction = InputSystem.actions.FindAction("Cast");
+    }
+
+    private void Update()
+    {
+        _cooldownTimer -= Time.deltaTime;
+
+        if (_castAction.WasPressedThisFrame() && _cooldownTimer <= 0f)
+        {
+            Cast();
+            _cooldownTimer = _cooldown;
+        }
+    }
+
+    private void Cast()
+    {
+        Vector3 position = transform.position;
+        position.y += _castOffset.y;
+
+        Quaternion rotation;
+
+        if (_spriteRenderer.flipX)
+        {
+            position.x -= _castOffset.x;
+            rotation = Quaternion.Euler(0f, 0f, 180f);
+        }
+        else
+        {
+            position.x += _castOffset.x;
+            rotation = Quaternion.identity;
+        }
+
+        Instantiate(_fireboltPrefab, position, rotation);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position + new Vector3(_castOffset.x, _castOffset.y, 0f), 0.1f);
+    }
+}
+```
+
+1. Mentsd el, és tedd a scriptet a `Player` objektumra (**Add Component**, *Player Caster*).
+2. A **Firebolt Prefab** rekeszbe húzd be a Project ablakból a `Firebolt` prefabot. (A rekesz jobb szélén a kis kör is megnyit egy választóablakot; ott az **Assets** fülön keresd, mert a prefab nem a jelenetben van.)
+3. Play, kattints a Game nézetbe, és nyomd meg a **K** billentyűt.
+
+<p class="figure"><img class="shot" src="img/ch08-play.jpg" alt="Play mód: a hős előtt narancssárga tűzgolyó repül csóvával a barna láda felé; az Inspectorban a Player Caster component, a Project ablakban a Prefabs mappa az új prefabokkal" width="747"></p>
+
+① a hős ② a tűzgolyó a csóvájával ③ a láda ④ a **Player Caster** component ⑤ a három új prefab: `Crate`, `Firebolt`, `FireboltExplosion`
+
+Próbáld végig:
+
+- a tűzgolyó a hős keze magasságából indul, csóvát húz, és a ládát elérve lobbanással eltűnik, a ládával együtt;
+- fordulj balra (**A**), és lőj: a tűzgolyó balra repül;
+- nyomd meg kétszer gyorsan a gombot: csak egy lövés indul;
+- lőj balra, ahol nincs semmi: a Hierarchyben megjelenik egy `Firebolt(Clone)` sor, és két másodperc múlva eltűnik. (A *(Clone)* utótagot az `Instantiate` teszi a név mögé.)
+
+**Honnan indul?** A hős pivotja a talpánál van (4. fejezet), a lövedéknek viszont a keze elől kell indulnia. A `_castOffset` mondja meg, mennyivel előrébb és feljebb: 0,8 unittal a hős előtt, 1 unittal a talpa fölött. Jelöld ki a `Player` objektumot a Scene nézetben: a piros kis kör ezt a pontot mutatja (a gizmo a jobbra néző állást rajzolja ki). Ha a hős balra néz, az X eltolást kivonjuk, nem hozzáadjuk.
+
+**Merre megy?** A `PlayerMovement` a hős irányát a Sprite Renderer `flipX` mezőjében tartja nyilván (6. fejezet); a `PlayerCaster` innen olvassa ki. Jobbra néző hősnél a tűzgolyó forgatás nélkül jön létre, balra nézőnél a Z tengely körül 180 fokkal elforgatva: `Quaternion.Euler(0f, 0f, 180f)`. A `Firebolt` script pedig arra indul, amerre a saját `transform.right` iránya mutat (8.4. pont). A két script így nem is tud egymásról: az egyik elfordítva létrehoz, a másik megy előre.
+
+**Cooldown.** A `_cooldownTimer` egy visszaszámláló: minden képkockában levonjuk belőle az eltelt időt (`Time.deltaTime`), és lőni csak akkor lehet, ha nullára vagy az alá ért. Lövéskor visszaáll a `_cooldown` értékére. A **cooldown** (töltési idő) a játékok egyik leggyakoribb fogása: enélkül az nyerne, aki a leggyorsabban tudja verni a gombot.
+
+**Miért az `Update`-ben lövünk?** A 7. fejezet szabálya szerint a bemenetet az `Update` olvassa, a fizikát a `FixedUpdate` mozgatja. A lövésnél nincs mit mozgatni: az `Instantiate` nem fizikai művelet, egyszerűen létrehoz egy objektumot. A gombnyomásra ezért azonnal, ugyanabban a képkockában válaszolhatunk.
+
+> **A lövésnek még nincs mozdulata.** A varázsló képei között ott a támadás animációja, de azt a közelharccal együtt, a 12. fejezetben kötjük be: ott tanuljuk meg azt is, hogyan lehet a lövést az animáció egy adott képkockájához igazítani.
+
+## 8.9 A teljes kép, a prefab és a commit
+
+A fejezet két scriptje a végleges formájában a 8.7. és a 8.8. pontban áll. A mintaprojektben ugyanezek magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel szerepelnek.
+
+Ami a fejezetben létrejött:
+
+| Mi | Hol | Mire való |
+|---|---|---|
+| `Cast` akció | `InputSystem_Actions` | K, jobb egérgomb, gamepad jobb oldali gomb |
+| `Player`, `PlayerAttack` layer | Tags and Layers | a hős és a támadásai |
+| két kivett pipa | Physics 2D, Layer Collision Matrix | a támadás nem találja el a hőst és a többi támadást |
+| `Breakable` tag | Tags and Layers | ami szétlőhető |
+| `Firebolt` prefab (gyereke: `Trail`) | `Prefabs` | a lövedék |
+| `FireboltExplosion` prefab | `Prefabs` | a lobbanás |
+| `Crate` prefab | `Prefabs` | szétlőhető láda |
+| `Firebolt`, `PlayerCaster` script | `Scripts` | |
+
+**A prefab.** A `Player Caster` component megint csak a jelenetben álló példányon van rajta.
+
+1. Jelöld ki a `Player` objektumot, és nyisd le az **Overrides** listát. Egy sor van benne: **Player Caster (Script)**, zöld pluszjellel.
+2. Kattints az **Apply All** gombra.
+
+<p class="figure"><img class="shot" src="img/ch08-overrides.png" alt="Az Inspector teteje a lenyitott Overrides listával: Player, alatta Player Caster (Script) zöld pluszjellel, Revert All és Apply All gomb" width="300"></p>
+
+Nézz rá a Console-ra (üresnek kell lennie), mentsd a scene-t, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 8: firebolt with Cast action, collision layers, particle trail and explosion, breakable crate"
+git push
+```
+
+## Próbáld ki
+
+A feladatok egy részében a `Player` példány mezőit írod át. A végén nyisd le az **Overrides** listát, és kattints a **Revert All** gombra (7. fejezet).
+
+1. **A mátrix nélkül.** Írd át a `Player` példányon a **Cast Offset** X értékét 0.3-ra, és lőj: a tűzgolyó most a hős testén belül jön létre, mégis elrepül. Állítsd le, és a Layer Collision Matrixban pipáld vissza a Player és a PlayerAttack párját. Lőj újra. Mi történik, és miért? A végén vedd ki újra a pipát, és állítsd vissza az értéket.
+2. **Lövés a földbe.** Legyen a **Cast Offset** Y értéke 0. Hol lobban el a tűzgolyó? Mit talált el? (Segítség: melyik layeren van a talaj, és be van-e pipálva a PlayerAttack mellett?) Állítsd vissza 1-re.
+3. **Local vagy World.** Nyisd meg a `Firebolt` prefabot, és a `Trail` fő moduljában állítsd a **Simulation Space** értékét *Local*-ra. Lőj. Hová lett a csóva? Állítsd vissza *World*-re.
+4. **Sűrűbb, hosszabb csóva.** Próbáld ki a `Trail` rendszeren: Rate over Time 10, majd 100; Start Lifetime 1. Melyik szám min változtat? Állítsd be úgy, ahogy neked tetszik.
+5. **Ne gyűrű legyen.** A lobbanás részecskéi mind 4-es sebességgel indulnak, ezért futnak szét szabályos gyűrűben. Nyisd meg a `FireboltExplosion` prefabot, és a **Start Speed** mező jobb szélén a kis nyíllal válaszd a **Random Between Two Constants** módot: az értékek legyenek 1 és 6. Mi változott?
+6. **Gyorstüzelés.** Állítsd a **Cooldown** értékét 0.1-re, majd 0-ra, és verd a gombot. Hány `Firebolt(Clone)` van egyszerre a Hierarchyben? Állítsd vissza 0.5-re.
+7. **Ládasor.** Húzz be még három `Crate` prefabot a `Level` alá, és tedd őket egymás mellé, illetve egymásra. Hány lövés kell egy kettes toronyhoz? Miért nem esik le a felső láda, ha az alsót kilövöd? (Segítség: van rajta Rigidbody 2D?)
+8. **A láda, amely leesik (nehezebb).** Nyisd meg a `Crate` prefabot, és adj hozzá Rigidbody 2D-t (Body Type: Dynamic). Próbáld ki újra a tornyot. Mi lett jobb? Mi lett furcsa, ha a hős nekifut a ládának? Ha tetszik, maradhat; ha nem, vedd le róla.
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Az `InputSystem_Actions` készletben ott a `Cast` akció három kötéssel, és el van mentve. |
+| ☐ | A `Player` a `Player` layeren, a `Firebolt` prefab a `PlayerAttack` layeren van. |
+| ☐ | A Layer Collision Matrixban a Player és a PlayerAttack, illetve a PlayerAttack és a PlayerAttack párja nincs bepipálva. |
+| ☐ | A **K** billentyűre a hős lő, jobbra és balra is arra, amerre néz. |
+| ☐ | A tűzgolyó csóvát húz, a ládát szétlövi, és a találat helyén lobbanás látszik. |
+| ☐ | A célt tévesztett tűzgolyó két másodperc múlva eltűnik a Hierarchyből, és a lobbanások sem maradnak ott. |
+| ☐ | Két gyors gombnyomásra egy lövés indul. |
+| ☐ | A `Prefabs` mappában ott a `Crate`, a `Firebolt` és a `FireboltExplosion`. |
+| ☐ | A `Player` Overrides listájában ez áll: *No overrides*. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | El tudod mondani, mi a különbség a Dynamic és a Kinematic test, illetve a közönséges és a trigger collider között. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| `NullReferenceException` a `PlayerCaster` `Update` metódusában | az akció neve nem egyezik, vagy nem mentetted az akciókészletet | Input Actions Editor: a név `Cast`, majd **Save Asset** |
+| A K-ra nem történik semmi, hiba sincs | a Game nézet nincs fókuszban, vagy a kötés **Path** mezője üres maradt | kattints a Game nézetbe; nézd meg a `Cast` alatti kötéseket |
+| Piros hiba lövéskor vagy találatkor: *The Object you want to instantiate is null* (vagy *UnassignedReferenceException*) | üres a **Firebolt Prefab**, illetve az **Explosion Prefab** rekesz | húzd be a prefabot a Project ablakból; utána a hősön **Apply All** |
+| A tűzgolyó nem látszik, pedig a Hierarchyben megjelenik | a Sprite Renderer a `Default` sorting layeren maradt | `Firebolt` prefab: Sorting Layer `Effects` |
+| A tűzgolyó lefelé esik | a **Body Type** Dynamic maradt | `Firebolt` prefab, Rigidbody 2D: Kinematic |
+| A tűzgolyó megakad a ládán, vagy eltolja | a Circle Collider 2D nem trigger | pipáld be az **Is Trigger** négyzetet |
+| A tűzgolyó átmegy a ládán, nem történik semmi | a 8.5. pont négy feltétele közül valamelyik nem teljesül | nézd végig a táblázatot: trigger, Rigidbody 2D, mátrix, a metódus neve |
+| A láda nem tűnik el, csak a tűzgolyó | a ládán nincs rajta a `Breakable` tag, vagy a kódban másképp írtad | `Crate` prefab: Tag `Breakable`; a kódban `"Breakable"` |
+| A tűzgolyó a hős kezében lobban el | a `Player` nincs a `Player` layeren, a `Firebolt` nincs a `PlayerAttack` layeren, vagy a mátrixban bent maradt a pipa | 8.3. pont |
+| Balra nézve is jobbra megy a lövedék | a `Firebolt` script fix irányt használ a `transform.right` helyett | `body.linearVelocity = transform.right * _speed;` |
+| Nincs csóva | a **Simulation Space** Local, vagy a Renderer modul a `Default` sorting layeren maradt | `Trail`: Simulation Space World; Renderer: Sorting Layer ID `Effects` |
+| A csóva a korong előtt látszik | az **Order in Layer** nem -1 | `Trail`, Renderer modul |
+| A lobbanás folyamatosan szórja a részecskéket | bent maradt a **Looping** pipa, vagy a Rate over Time nem 0 | `FireboltExplosion`: Looping ki, Rate over Time 0, egy burst |
+| A lobbanás vízszintes csík, nem gyűrű | a Transform **Rotation** X értéke -90 maradt | Rotation (0, 0, 0) |
+| A Hierarchyben gyűlnek a `FireboltExplosion(Clone)` sorok | a **Stop Action** None maradt | fő modul: Stop Action **Destroy** |
+| Egy találatra két lobbanás | hiányzik a `_hasHit` vizsgálat | 8.7. pont |
+| A Console-ban szürke sor: *Default GameObject BitMask: Player already registered* | a layer nevének beírása közben keletkezett; nem hiba | **Clear** |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.8` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.8).

@@ -4,7 +4,7 @@ Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépít�
 
 **A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit, a 4. fejezettől címkét is kap, így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.7](https://github.com/JuhaszZoltan/Unity2DGameDev2026/tree/v0.7) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.8](https://github.com/JuhaszZoltan/Unity2DGameDev2026/tree/v0.8) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -22,7 +22,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 5 | Animáció | gépen ellenőrizve, képekkel |
 | | 6 | Az első script: mozgás | gépen ellenőrizve, képekkel |
 | | 7 | Ugrás | gépen ellenőrizve, képekkel |
-| | 8 | Tűzgolyó | készül |
+| | 8 | Tűzgolyó | gépen ellenőrizve, képekkel |
 | | 9 | Kamera | készül |
 | | 10 | Az első játék: lezuhanás, újraindítás | készül |
 | II. Harc | 11–17 | Sebzés és élet, közelharc, ellenségek, HUD, hang, Tilemap | készül |
