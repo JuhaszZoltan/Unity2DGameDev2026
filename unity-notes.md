@@ -66,7 +66,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 9 | Kamera | gépen ellenőrizve, képekkel |
 | | 10 | Az első játék: lezuhanás, újraindítás | gépen ellenőrizve, képekkel |
 | II. Harc | 11 | Sebzés és élet | gépen ellenőrizve, képekkel |
-| | 12–17 | Közelharc, ellenségek, HUD, hang, Tilemap | készül |
+| | 12 | Közelharc és akcióanimációk | gépen ellenőrizve, képekkel |
+| | 13–17 | Ellenségek, HUD, hang, Tilemap | készül |
 | III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
 | IV. Világ | 23–25 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 26 | Ráadás: a játék átvitele Androidra | készül |
@@ -806,6 +807,8 @@ Ha most a Game nézetre nézel, valószínűleg rossz a kép: a rétegek összev
 
 A sprite-ok sorrendjét **nem** a Z koordinátával állítjuk, és nem azzal, hogy a Hierarchyben hol állnak.
 
+> **Tipikus hiba: „a szerkesztőben még jó volt”.** Ha két egymást fedő sprite-nak a Sorting Layere **és** az Order in Layer értéke is egyezik, a Unity további szempontok alapján dönt (például a kamerától mért távolság szerint). Ha azok is egyeznek, marad egy belső sorrend, amelyről a dokumentáció annyit mond: nem garantált, és nem tudod befolyásolni. A gyakorlatban ez azt jelenti, hogy ami ma a Scene nézetben jól néz ki, az Play módban, a projekt újranyitása után vagy a kész buildben fordítva is megjelenhet: a hős egyszer a láda előtt áll, másszor mögötte. Ez nem a Unity hibája, hanem egy ki nem mondott döntés. A szabály: **ha két sprite fedheti egymást, legyen különböző a Sorting Layerük vagy az Order in Layer értékük.** Ha valami „magától jó”, attól még nincs eldöntve.
+
 **A játék sorting layerei.** Hozzuk létre most mindet, később nem kell ide visszajönni.
 
 1. **Edit > Project Settings > Tags and Layers**, nyisd le a **Sorting Layers** részt.
@@ -1022,6 +1025,7 @@ git push
 | A háttér apró a kép közepén | Pixels Per Unit 100 maradt, vagy a kamera Size értéke nem 4.5 | importbeállítás: 32; Camera: Size 4.5 |
 | Sárga figyelmeztetés a Sprite Rendereren Tiled módban | a sprite Mesh Type értéke Tight | importbeállítás: **Full Rect**, **Apply** |
 | Egy réteg nem látszik | másik réteg takarja, vagy `Default` sorting layeren maradt | Sorting Layer és Order in Layer a táblázat szerint |
+| Két sprite közül hol az egyik, hol a másik takar (a szerkesztőben jó, Play módban vagy a buildben nem) | a Sorting Layerük és az Order in Layer értékük is egyezik, így a sorrend nincs eldöntve | adj nekik eltérő Order in Layer értéket (a nagyobb takar) |
 | Mozgás közben a kép szélén üres sáv villan be | a Size szélessége nem 48, vagy a Tile Width nem 16 | Sprite Renderer: Size 48 × 9; Parallax Layer: Tile Width 16 |
 | `NullReferenceException` a `DebugCameraPan` `Awake` metódusában | a projektben nincs beállítva projektszintű akciókészlet | **Edit > Project Settings > Input System Package**: ha üres, **Create a new project-wide Action Asset** |
 | `UnassignedReferenceException` a `ParallaxLayer` scriptben | üresen maradt a Camera Transform rekesz | húzd be a `MainCamera` objektumot mind a hat rétegen |
@@ -3973,7 +3977,7 @@ Jöhet az első **veszélyforrás** (hazard): valami, ami a pályán áll, és s
 
 **Honnan jön a 0.0775?** A beépített háromszög pivotja nem az alján van, hanem a súlypontjában, a magassága harmadánál. Fél méretben a háromszög alja 0,14 unittal van a pivot alatt. Ha a Position Y értéke 0 lenne, a tüske félig a földben állna; ha 0.14, akkor pontosan a fű tetején. Mi a 4. fejezetben a hős talpát két képponttal (0,0625 unittal) a fűbe engedtük, és a tüskét ugyanoda tesszük: 0.14 − 0.0625 = 0.0775. Így a tüske a fűből nő ki, nem a tetején egyensúlyoz.
 
-**Miért -1 az Order in Layer?** A tüske és a talaj ugyanazon a sorting layeren van (`World`). Ha az Order in Layer értékük is egyezik, semmi nem mondja meg, melyik kerül a másik elé: lehet, hogy ma a fű takarja a tüske alját, holnap fordítva. A -1 kimondja, hogy a tüske a talaj **mögött** van, így a fű mindig eltakarja az alját. Jegyezd meg a szabályt: ha két sprite fedi egymást, a sorrendjüket ne bízd a véletlenre.
+**Miért -1 az Order in Layer?** A tüske és a talaj ugyanazon a sorting layeren van (`World`). Ha az Order in Layer értékük is egyezik, semmi nem mondja meg, melyik kerül a másik elé: lehet, hogy ma a fű takarja a tüske alját, holnap fordítva. A -1 kimondja, hogy a tüske a talaj **mögött** van, így a fű mindig eltakarja az alját. Ez ugyanaz a csapda, amelyről a 2. fejezet 2.4. pontja szólt („a szerkesztőben még jó volt”): ha két sprite fedi egymást, a sorrendjüket ne bízd a véletlenre.
 
 5. Jelöld ki a `Spikes` objektumot (a szülőt): **Add Component > Box Collider 2D**.
 
@@ -4514,3 +4518,496 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | A tüskék alja kilóg a fű elé | a háromszögek Order in Layer értéke nem kisebb a talajénál | mindhárom gyereken **Order in Layer** `-1` |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.11` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.11).
+
+---
+
+# 12. fejezet: Közelharc és akcióanimációk
+
+A fejezet végére a varázsló a botjával is tud ütni, és minden tettének mozdulata lesz: lecsap, varázsol, megrándul, ha megsérül, és térdre rogy, ha elfogy az élete. A sebzés pedig nem a gombnyomás pillanatában történik, hanem akkor, amikor a bot a képen is odaér. Ehhez az Animator két új eszközét ismered meg: a réteget és az Animation Eventet.
+
+**Új fogalmak:** közelharc (melee), a támadás három szakasza (felvezetés, találat, lecsengés), találati kör (hitbox), `Physics2D.OverlapCircleAll`, `LayerMask`, Trigger paraméter és `SetTrigger`, Animator-réteg (layer, Override, Weight), üres állapot, Animation Event.
+
+## 12.1 Mit kér a terv?
+
+A Cinderwood terve (GDD) a hős két képességéről ezt írja:
+
+| Képesség | Akció | Cooldown | Hatás |
+|---|---|---|---|
+| **Staff Strike** (botütés) | `Attack` | 0,4 másodperc | 2 sebzés a hős előtt, körülbelül 1,2 unit távolságig; **az animáció negyedik képkockáján talál** |
+| **Firebolt** (tűzgolyó) | `Cast` | 0,5 másodperc | lövedék, 3 sebzés (8. és 11. fejezet) |
+
+Az utolsó félmondat a fejezet lényege. Nézd meg a varázsló `Attack1` lapját (a 4. fejezetben szeletelted fel, nyolc képkocka):
+
+| Képkocka | Mit látsz | Szakasz |
+|---|---|---|
+| 0, 1, 2 | a varázsló hátrahúzza, majd felemeli a botot | **felvezetés** (wind-up) |
+| 3 | a bot lecsap, fehér ív húzódik utána | **találat** |
+| 4, 5, 6, 7 | a bot visszatér, a varázsló kiegyenesedik | **lecsengés** (recovery) |
+
+Minden ütés, rúgás és kardcsapás ebből a három szakaszból áll, a verekedős játékoktól a soulslike-okig. A felvezetés alatt a támadó már elszánta magát, de még nem sebez: ez az az idő, amíg az ellenfél reagálhat. A lecsengés alatt már nem sebez, de még nem szabad: ez az ára annak, hogy ütött. Egy gyors, gyenge ütésnél mindkettő rövid, egy lassú, erős csapásnál hosszú. A támadás „súlya” ebből a két számból jön.
+
+Ebből következik a feladat: a sebzésnek a **3. képkockán** kell megtörténnie, nem a gombnyomáskor. Ha a láda már a mozdulat elején eltűnne, a játékos azt érezné, hogy a játék csal: a keze és a szeme mást mond.
+
+A fejezet négy mozdulatot köt be:
+
+| Mozdulat | Sprite lap | Mikor játszódik le |
+|---|---|---|
+| botütés | `Attack1` (8 képkocka) | az `Attack` akcióra |
+| varázslás | `Attack2` (8 képkocka) | a `Cast` akcióra; a tűzgolyó a mozdulat közben indul |
+| sérülés | `Hit` (4 képkocka) | amikor a hős sebzést kap |
+| halál | `Death` (7 képkocka) | amikor elfogy az élete |
+
+## 12.2 Második réteg az Animatorban
+
+Hová tegyük a négy új állapotot? Az Animator gráfjában most négy állapot van (`Player_Idle`, `Player_Run`, `Player_Jump`, `Player_Fall`), és mind arról szól, **hogyan halad** a hős. Ütni viszont állva, futva és ugrás közben is lehet. Ha az ütést ide tennénk, minden meglévő állapotból nyíl kellene hozzá, és vissza is; ráadásul az **Any State** két átmenete (7. fejezet) az ugrás pillanatában félbeszakítaná. Négy új mozdulattal a gráf olvashatatlan lenne.
+
+A megoldás a **réteg** (layer). Egy Animator Controllerben több állapotgép is futhat egyszerre, mindegyik a saját rétegén. A felső réteg felülírhatja azt, amit az alatta lévő mutat:
+
+- a **Base Layer** marad, ami volt: állás, futás, ugrás, esés;
+- egy új, `Actions` nevű réteg játssza le a tetteket: ütés, varázslás, sérülés, halál;
+- amikor az `Actions` rétegen nem történik semmi, egy **üres állapotban** áll, és az alsó réteg látszik.
+
+1. Jelöld ki a `Player` objektumot, és nyisd meg az **Animator** ablakot. A bal oldali sáv tetején két fül van: **Layers** és **Parameters**. Kattints a **Layers** fülre.
+2. A lista fölött kattints a **+** gombra. Új sor jelenik meg: a neve legyen `Actions`.
+3. Kattints az `Actions` sor jobb szélén a **fogaskerékre**. Egy kis panel nyílik:
+
+| Beállítás | Érték | Mit jelent |
+|---|---|---|
+| **Weight** | `1` | mennyire érvényesül a réteg: 0 = egyáltalán nem, 1 = teljesen |
+| **Blending** | **Override** | a réteg felülírja az alatta lévőt (a másik lehetőség, az **Additive**, hozzáadná) |
+
+A többi maradjon, ahogy van.
+
+<p class="figure"><img class="shot" src="img/ch12-layer-settings.png" alt="Az Animator ablak Layers füle két réteggel (Base Layer, Actions); az Actions réteg fogaskerekére kattintva megnyílt panelen Weight 1, Blending Override" width="560"></p>
+
+① új réteg · ② az `Actions` réteg beállításai · ③ **Weight**: 1 · ④ **Blending**: Override
+
+> **A Weight a fejezet leggyakoribb hibája.** Nézd meg kétszer, hogy 1-en áll-e. Nulla súllyal a réteg fut, az állapotai váltanak, az Animator ablakban minden rendben lévőnek látszik, a hősön mégsem változik semmi.
+
+Az `Actions` réteg gráfja még üres: csak az **Any State**, az **Entry** és az **Exit** doboz áll benne. (Hogy melyik réteget látod, azt a lista kijelölt sora és a gráf fölötti felirat mutatja.)
+
+4. Kattints a jobb gombbal a gráf üres területére: **Create State > Empty**. Az új doboz narancssárga, mert a réteg első állapota egyben az alapértelmezett is. Kattints rá, és az Inspector tetején írd át a nevét `Empty`-re. A **Motion** mezője üres (`None (Motion)`): maradjon is az.
+
+**Mit csinál egy üres állapot?** Semmit, és éppen ez a dolga. Egy állapot, amelyhez nem tartozik clip, nem ír semmit a Sprite Renderer mezőibe, így az alatta lévő réteg képe marad érvényben. Amíg az `Actions` réteg az `Empty` állapotban áll, a hős pontosan úgy mozog, mint eddig. Indítsd el a játékot, és próbáld ki: semmi nem változott.
+
+## 12.3 Négy új clip
+
+Az 5. fejezetben a clipeket az Animation ablak listájából hoztad létre, és a Unity mindet betette a controllerbe, mégpedig a Base Layerre. Most más úton járunk, hogy a clipek az `Actions` rétegre kerüljenek.
+
+1. A Project ablakban nyisd meg az `Assets/_Project/Animations/Player` mappát. **Assets > Create > Animation > Animation Clip** (vagy jobb gomb a mappában, **Create > Animation > Animation Clip**). A neve: `Player_Attack`.
+2. Az Animator ablakban legyen az `Actions` réteg kijelölve. Húzd a `Player_Attack` clipet a Project ablakból a gráfra: új, szürke állapot jelenik meg a clip nevével.
+3. Jelöld ki a `Player` objektumot, és az Animation ablak clipválasztó listájában válaszd a `Player_Attack` clipet. (A listában most már minden clip ott van, amely a controller bármelyik rétegén szerepel.)
+4. A Project ablakban nyisd le az `Assets/ThirdParty/LuizMeloWizard` mappában az `Attack1` lapot, jelöld ki mind a nyolc sprite-ot (`Attack1_0` … `Attack1_7`), és húzd őket az idővonalra.
+5. A **Samples** értéke legyen `20`.
+
+<!-- pdf-page-break -->
+
+Ugyanígy készítsd el a másik hármat:
+
+| Clip | Sprite lap | Képkocka | Samples | Hossz | Ismétlődik? |
+|---|---|---|---|---|---|
+| `Player_Attack` | `Attack1` | 8 | `20` | 0,4 mp | mindegy |
+| `Player_Cast` | `Attack2` | 8 | `16` | 0,5 mp | mindegy |
+| `Player_Hit` | `Hit` | 4 | `10` | 0,4 mp | mindegy |
+| `Player_Death` | `Death` | 7 | `10` | 0,7 mp | **nem** |
+
+**Honnan jönnek a Samples értékek?** A tervből. A botütés cooldownja 0,4 másodperc, a mozdulat pedig nyolc képkocka: ha a kettő egyszerre ér véget, a hős éppen akkor üthet újra, amikor a botja visszaért. Nyolc képkocka 0,4 másodperc alatt: másodpercenként 20. A varázslásnál ugyanez: nyolc képkocka 0,5 másodperc alatt, vagyis 16. Az idő tehát a tervből indul, és a clip igazodik hozzá, nem fordítva.
+
+**Ismétlődés.** Az első három clipnél mindegy, mert egy átmenet a végükön úgyis kilép belőlük. A halálnál nem: a hősnek térdre kell rogynia, és úgy maradnia.
+
+6. Kattints a Project ablakban a `Player_Death` clipre, és az Inspectorban vedd ki a pipát a **Loop Time** mellől.
+
+Az Animator ablakban most öt állapot áll az `Actions` rétegen. **Rendezd el őket**, mielőtt nyilakat húznál (7. fejezet): az **Any State** magasan, az `Empty` fölött; alatta balra a `Player_Hit`, jobbra a `Player_Death`; az `Empty` jobb oldalán egymás alatt a `Player_Attack` és a `Player_Cast`. Ugyanaz a forma, mint a Base Layeren: aki az egyiket ismeri, a másikon is eligazodik.
+
+## 12.4 Trigger paraméterek és átmenetek
+
+Az eddigi paramétereink **állapotot** írtak le: mekkora a sebesség, a talajon áll-e a hős. Ezeket a script minden képkockában frissíti. Az ütés más: nem állapot, hanem **esemény**. „Most ütött.” Erre való a negyedik paramétertípus, a **Trigger**: a script egyszer beállítja, és az első átmenet, amelyik felhasználja, vissza is állítja.
+
+1. Az Animator ablak **Parameters** fülén a **+** gombbal vegyél fel négy **Trigger** paramétert: `Attack`, `Cast`, `Hurt`, `Die`. (A Trigger mellett nem jelölőnégyzet, hanem kis kör áll.)
+2. Húzd meg a hét átmenetet (jobb gomb a kiinduló dobozon, **Make Transition**), és állítsd be őket:
+
+| Honnan | Hová | Conditions | Has Exit Time | Egyéb |
+|---|---|---|---|---|
+| `Empty` | `Player_Attack` | `Attack` | üres | Transition Duration `0` |
+| `Empty` | `Player_Cast` | `Cast` | üres | Transition Duration `0` |
+| `Player_Attack` | `Empty` | nincs | **bepipálva**, Exit Time `1` | Transition Duration `0` |
+| `Player_Cast` | `Empty` | nincs | **bepipálva**, Exit Time `1` | Transition Duration `0` |
+| `Player_Hit` | `Empty` | nincs | **bepipálva**, Exit Time `1` | Transition Duration `0` |
+| **Any State** | `Player_Hit` | `Hurt` | üres | Transition Duration `0`, **Can Transition To Self** üres |
+| **Any State** | `Player_Death` | `Die` | üres | Transition Duration `0`, **Can Transition To Self** üres |
+
+A sorrend most is számít (5. fejezet): ahol van feltétel, előbb azt vedd fel, és csak utána vedd ki a **Has Exit Time** pipáját.
+
+<p class="figure"><img class="shot" src="img/ch12-actions-layer.png" alt="Az Animator ablak Parameters füle hét paraméterrel (az utolsó négy Trigger) és az Actions réteg gráfja: Any State, Player_Hit, Player_Death, Empty, Player_Attack, Player_Cast, a nyilak nem keresztezik egymást" width="560"></p>
+
+① a négy Trigger paraméter · ② az `Empty` alapállapot · ③ az **Any State**, belőle a sérülés és a halál · ④ a botütés · ⑤ a varázslás
+
+Olvasd végig a gráfot, mint egy mondatot:
+
+- **Az `Empty` állapotból** indul az ütés és a varázslás. Ütés közben tehát nem lehet varázsolni, és fordítva: előbb vissza kell érni az `Empty` állapotba.
+- **A visszaút kilépési idővel megy** (5. fejezet): az `Exit Time` 1 azt jelenti, hogy a clip a végéig lejátszódik, és csak akkor lép vissza. Feltétel nem kell hozzá.
+- **A sérülés és a halál az Any State dobozból indul**, vagyis bármit félbeszakít. Akit ütés közben talál el a tüske, annak az ütése elmarad.
+- **A `Player_Death` állapotból nem vezet ki nyíl.** A clip nem ismétlődik, az utolsó képkockáján megáll, és a hős úgy marad, amíg a pálya újra nem indul.
+
+> **A Trigger megvárja a sorát.** Ha a script akkor állítja be az `Attack` triggert, amikor a réteg éppen nem az `Empty` állapotban van, a trigger nem vész el: beállítva marad, amíg egy átmenet fel nem használja. Ezért ha a varázslás vége előtt megnyomod az ütés gombját, az ütés a varázslás után rögtön elindul. A játékok ezt gyakran szándékosan használják (a 7. fejezet jump bufferének rokona). Ha nem akarod, az `Animator.ResetTrigger` metódussal törölhető.
+
+## 12.5 Az Attack akció és a J billentyű
+
+Az `Attack` akció a projekt akciókészletében a kezdetektől megvan (bal egérgomb, Enter, a gamepad bal oldali gombja). A 8. fejezetben a varázslatot a **K** billentyűre tettük; az ütés kerüljön mellé, a **J**-re, hogy a jobb kéz mindkettőt elérje.
+
+1. Nyisd meg az `Assets/Settings` mappában az `InputSystem_Actions` eszközt (dupla kattintás).
+2. A `Player` action mapben az `Attack` sorának jobb szélén kattints a **+** gombra: **Add Binding**.
+3. Az új kötés **Path** értéke: **Listen**, nyomd meg a **J** billentyűt, és válaszd a `J [Keyboard]` sort. A **Use in control scheme** alatt pipáld be a **Keyboard&Mouse** sort.
+4. **Save Asset**, és csukd be az ablakot.
+
+## 12.6 A PlayerMelee script
+
+A botütés külön componentbe kerül, ahogy a varázslat is (8. fejezet): **egy component, egy feladat.** Új script, a neve `PlayerMelee`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerMelee : MonoBehaviour
+{
+    [SerializeField] private Vector2 _attackOffset = new Vector2(1.1f, 1f);
+    [SerializeField] private float _attackRadius = 0.7f;
+    [SerializeField] private int _damage = 2;
+    [SerializeField] private float _cooldown = 0.4f;
+    [SerializeField] private LayerMask _hitLayers;
+
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
+    private InputAction _attackAction;
+    private float _cooldownTimer;
+
+    private void Awake()
+    {
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
+        _attackAction = InputSystem.actions.FindAction("Attack");
+    }
+
+    private void Update()
+    {
+        _cooldownTimer -= Time.deltaTime;
+
+        if (_attackAction.WasPressedThisFrame() && _cooldownTimer <= 0f)
+        {
+            _animator.SetTrigger("Attack");
+            _cooldownTimer = _cooldown;
+        }
+    }
+
+    public void Strike()
+    {
+        Collider2D[] hits = Physics2D.OverlapCircleAll(GetAttackPoint(), _attackRadius, _hitLayers);
+
+        foreach (Collider2D hit in hits)
+        {
+            if (hit.TryGetComponent(out IDamageable target))
+            {
+                target.TakeDamage(_damage, transform.position);
+            }
+        }
+    }
+
+    private Vector2 GetAttackPoint()
+    {
+        Vector2 point = transform.position;
+        point.y += _attackOffset.y;
+
+        if (_spriteRenderer != null && _spriteRenderer.flipX)
+        {
+            point.x -= _attackOffset.x;
+        }
+        else
+        {
+            point.x += _attackOffset.x;
+        }
+
+        return point;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(GetAttackPoint(), _attackRadius);
+    }
+}
+```
+
+1. Mentsd el, és tedd a scriptet a `Player` objektumra (**Add Component**, *Player Melee*).
+2. A **Hit Layers** listában pipáld be a **Default** sort (a lista elején a **Nothing** és az **Everything** áll, alattuk a layerek).
+3. Play, és nyomd meg a **J** billentyűt.
+
+A varázsló lecsap a botjával, aztán visszaáll. Próbáld ki futás és ugrás közben is. A láda mellett állva viszont hiába ütsz: a ládának semmi baja. Nézzük meg, miért.
+
+**Az `Update` csak a mozdulatot indítja el.** A gombnyomásra két dolog történik: a `SetTrigger("Attack")` szól az Animatornak, hogy ütés következik, és elindul a cooldown. Sebzés itt nincs. A `SetTrigger` párja a már ismert `SetFloat` és `SetBool`; a paraméter nevét itt is betűre pontosan kell írni.
+
+**A találat a `Strike` metódus dolga,** de azt még senki nem hívja meg. A 12.7. pontban megnézzük, mit csinál, a 12.8. pontban pedig azt, ki fogja meghívni.
+
+## 12.7 A találati kör
+
+A tűzgolyónak saját collidere van: repül, és a fizika szól neki, ha nekiment valaminek (`OnTriggerEnter2D`). A botnak nincs collidere, és nem is kell: az ütés egyetlen pillanat. Elég abban a pillanatban megkérdezni a fizikától: **mi van most a bot hegye körül?**
+
+```csharp
+Collider2D[] hits = Physics2D.OverlapCircleAll(GetAttackPoint(), _attackRadius, _hitLayers);
+```
+
+A `Physics2D.OverlapCircleAll` egy kört rajzol a megadott pont köré a megadott sugárral, és visszaadja az összes collidert, amely belelóg. A 7. fejezetben a rokonát használtad: a `Physics2D.OverlapBox` egy téglalapról mondta meg, van-e benne talaj. Ott egyetlen válasz kellett (van vagy nincs), itt mindenki kell, akit a bot elér: ezért a metódus neve `…All`, az eredménye pedig tömb.
+
+A tömbön a `foreach` megy végig, és mindenkitől ugyanazt kérdezi, amit a 11. fejezetben a tűzgolyó és a tüske: **sebezhető vagy?** Akin van `IDamageable` (vagyis `Health`), az megkapja a sebzést; aki nem az, azzal nem történik semmi. A `PlayerMelee` nem tud ládáról, goblinról, életerőről: a 11. fejezet szerződése itt térül meg először.
+
+**A harmadik paraméter: `LayerMask`.** A `_hitLayers` mező típusa `LayerMask`: az Inspectorban pipálható lista a projekt layereiről (a 7. fejezetben a `_groundLayer` ugyanilyen volt). A kör csak azokat a collidereket adja vissza, amelyek a bepipált layerek valamelyikén vannak. A láda a `Default` layeren áll, ezért most ez az egy pipa kell. Miért nem **Everything**?
+
+- A hős saját kapszulája is collider, és a hősön is van `Health`. Ha a kör egyszer akkora lesz, hogy a hőst is eléri, a varázsló fejbe vágja saját magát.
+- Minél kevesebb layert kérdezel, annál kevesebb dolga van a fizikának.
+
+A 13. fejezetben az ellenségek saját layert kapnak, és az is ide kerül majd.
+
+**Hol van a kör?** A `GetAttackPoint` ugyanúgy számol, mint a `PlayerCaster` a tűzgolyó helyével: a hős talpától az `_attackOffset` értékével előre és felfelé, és ha a hős balra néz (`flipX`), az X eltolást kivonja. Jelöld ki a `Player` objektumot a Scene nézetben: a piros kör az ütés területe.
+
+<p class="figure"><img class="shot" src="img/ch12-gizmo.jpg" alt="Scene nézet: a kijelölt varázsló az ütés képkockáján, előtte piros kör a bot magasságában; az Inspectorban a Player Melee component: Attack Offset 1.1 és 1, Attack Radius 0.7, Damage 2, Cooldown 0.4, Hit Layers Default" width="747"></p>
+
+① az ütés rajza (az Animation ablak előnézete a 3. képkockán áll) · ② a találati kör · ③ a **Player Melee** component · ④ **Hit Layers**: Default
+
+A kör középpontja 1,1 unittal a hős előtt van, a sugara 0,7 unit: nagyjából ott, ahová a terv az ütést kéri. Nem követi pontosan a fehér ívet, és nem is kell. A találati terület (angolul **hitbox**) a játékokban szinte soha nem egyezik a rajzzal: egy kicsit nagyobb, egy kicsit előrébb van, hogy az ütés akkor is találjon, amikor a játékos úgy érzi, találnia kell. Hogy mekkora legyen, azt nem kiszámolni, hanem kipróbálni kell.
+
+**A `_spriteRenderer != null` vizsgálat.** A gizmót a szerkesztő Play mód nélkül is kirajzolja, olyankor pedig az `Awake` még nem futott le, a `_spriteRenderer` üres. A vizsgálat nélkül a Console megtelne hibával, valahányszor kijelölöd a hőst.
+
+## 12.8 Animation Event: a clip szól a scriptnek
+
+A `Strike` kész, a kör a helyén van. Már csak az hiányzik, hogy valaki a megfelelő pillanatban meghívja. A megfelelő pillanatot pedig egyvalaki ismeri pontosan: a clip. Az **Animation Event** egy jelölő a clip idővonalán: amikor a lejátszás odaér, meghív egy metódust azon a GameObjecten, amelyiken az Animator van.
+
+1. Jelöld ki a `Player` objektumot, és az Animation ablakban válaszd a `Player_Attack` clipet.
+2. Kattints az idővonal számsorán a **3** jelre. A fehér lejátszófej odaugrik, a Scene és a Game nézetben pedig a varázsló a lecsapás képkockáján áll. (Ez előnézet: a **Preview** gomb bekapcsolt.)
+3. A **Samples** mező sorának jobb végén három kis gomb áll. Kattints a jobb szélsőre: a súgója **Add event**. A számsor alatti keskeny sávban, a lejátszófejnél kis jelölő jelenik meg.
+4. Kattints a jelölőre. Az Inspector címe **Animation Event** lett. A **Function** listát nyisd le: a hős scriptjei állnak benne. Válaszd ezt: **PlayerMelee > Methods > Strike ( )**.
+5. Kapcsold ki az előnézetet (**Preview**).
+
+<p class="figure"><img class="shot" src="img/ch12-event.jpg" alt="Az Animation ablakban a Player_Attack clip, a lejátszófej a 3. képkockán, alatta az esemény jelölője; az Inspectorban Animation Event, Function: PlayerMelee/Methods/Strike; a Game nézetben a varázsló lecsap" width="747"></p>
+
+① a clip · ② **Add event** · ③ az esemény jelölője a 3. képkockán · ④ **Function**: a meghívott metódus · ⑤ figyelmeztetés az azonos nevű metódusokról (lásd lent) · ⑥ a 3. képkocka előnézete
+
+6. Play. Állj a láda mellé, és üss háromszor.
+
+A láda hat életpontjából az ütés kettőt-kettőt vesz le: a harmadikra eltűnik. Figyeld meg, **mikor**: nem a gombnyomásra, hanem amikor a fehér ív megjelenik.
+
+<p class="figure"><img class="shot" src="img/ch12-strike.jpg" alt="Play mód megállítva az ütés közepén: a varázsló botja a láda fölött, fehér ívvel; az Animator ablak Actions rétegén a Player_Attack állapot fut" width="747"></p>
+
+① a lecsapó bot · ② a láda · ③ az `Actions` rétegen a `Player_Attack` állapot fut · ④ a **Player Melee** component
+
+**Hogyan találja meg az esemény a metódust?** A clip csak egy **nevet** tárol: `Strike`. Lejátszás közben az Animator a saját GameObjectjének scriptjein keres ilyen nevű metódust, és meghívja. Ebből három dolog következik:
+
+- A script és az Animator **ugyanazon a GameObjecten** legyen. Nálunk mindkettő a `Player` objektumon van.
+- Ha a metódust átnevezed, az esemény nem követi: a régi nevet keresi tovább, és a Console-ban hibaüzenet jelzi, hogy az eseménynek nincs fogadója (*has no receiver*). Ezt a fordító nem veszi észre, mert a név nem a kódban, hanem a clipben van.
+- Ha **két script** is tartalmaz ugyanilyen nevű metódust, mindkettőé lefut. Erről szól a sárga figyelmeztetés az Inspectorban: a Unity felsorolja, mely metódusnevek szerepelnek a hős több scriptjében is (`OnEnable`, `OnDisable`, `OnDrawGizmosSelected`). Ezeket nem eseményből hívjuk, a figyelmeztetéssel tehát nincs teendő; de az eseményből hívott metódusoknak adj olyan nevet, amely a hős scriptjei között csak egyszer fordul elő.
+
+> **Miért `public` a `Strike`?** Az esemény a `private` metódust is megtalálná. Mi mégis publikusnak írjuk, mert kívülről hívják: aki a scriptet olvassa, a `public` szóból látja, hogy a metódusnak a fájlon kívül is van gazdája. Egy `private` metódust, amelyet a kódban senki nem hív, előbb-utóbb valaki „fölöslegesként” kitöröl.
+
+**Mit nyertünk?** A sebzés időzítése most a clipben van, nem a kódban. Ha a grafikus átrajzolja a mozdulatot, és a bot a 4. képkockán csap le, a jelölőt kell arrébb húzni, a scripthez nem kell nyúlni. És mivel a sérülés az **Any State** dobozból bármit megszakít, az a hős, akit a felvezetés közben eltalálnak, nem sebez: a lejátszás soha nem ér el a jelölőig.
+
+## 12.9 A varázslat is megkapja a mozdulatát
+
+A 8. fejezet végén megígértük: a tűzgolyó indulását az animációhoz igazítjuk. Az `Attack2` lapon a varázsló előrelendíti a kezét, és a 3. képkockán jelenik meg előtte a fénygömb: a tűzgolyónak ekkor és innen kell indulnia.
+
+Nyisd meg a `PlayerCaster` scriptet, és három helyen írd át.
+
+Új mező a többi privát mező közé, és egy új sor az `Awake` metódusba:
+
+```csharp
+    private Animator _animator;
+```
+
+```csharp
+        _animator = GetComponent<Animator>();
+```
+
+Az `Update` metódusban a `Cast();` hívás helyére a trigger kerül:
+
+```csharp
+        if (_castAction.WasPressedThisFrame() && _cooldownTimer <= 0f)
+        {
+            _animator.SetTrigger("Cast");
+            _cooldownTimer = _cooldown;
+        }
+```
+
+A `Cast` metódus új nevet kap, és publikus lesz; a törzse változatlan:
+
+```csharp
+    public void ReleaseFirebolt()
+    {
+        // … ugyanaz, mint eddig …
+    }
+```
+
+Ugyanazt csináltuk, mint a botütésnél: a gombnyomás csak a mozdulatot indítja, a tett egy metódusba került, amelyet a clip hív meg.
+
+1. Mentsd el a scriptet. A `Player` objektumon a **Player Caster** component **Cast Offset** értékét írd át: X `1.2`, Y `1.3`. (A tűzgolyó eddig a nyugodtan álló varázsló keze elől indult; a varázslás mozdulatában a kéz előrébb és feljebb van.)
+2. Az Animation ablakban válaszd a `Player_Cast` clipet, állítsd a lejátszófejet a **3** jelre, **Add event**, és a jelölő **Function** listájában: **PlayerCaster > Methods > ReleaseFirebolt ( )**.
+3. Kapcsold ki az előnézetet, és Play: **K**.
+
+<p class="figure"><img class="shot" src="img/ch12-cast.jpg" alt="Play mód megállítva a varázslás közepén: a varázsló előrenyújtott keze előtt narancssárga tűzgolyó; a Hierarchyben Firebolt(Clone); az Actions rétegen a Player_Cast állapot fut" width="747"></p>
+
+① a varázslás mozdulata · ② a tűzgolyó a kéz előtt jelenik meg · ③ a létrejött `Firebolt(Clone)` · ④ az `Actions` rétegen a `Player_Cast` állapot fut
+
+A tűzgolyó most a gombnyomás után egy pillanattal indul (három képkocka a 16-os ütemből: nem egészen két tizedmásodperc). Ez a varázslat felvezetése. Rövid, de érezhető: a lövésnek súlya lett, és akit közben eltalálnak, annak a varázslata elvész, a cooldown viszont elindult. Ha a késést soknak érzed, a jelölőt húzd előrébb; ha a varázslatot erősebbnek szánod, hátrébb.
+
+## 12.10 Sérülés és halál
+
+A két utolsó mozdulathoz az Animatorban már minden megvan, csak a két triggert kell beállítani. Ezt azok a scriptek teszik meg, amelyek a 11. fejezet óta a `Health` eseményeire figyelnek.
+
+### A sérülés
+
+A `PlayerHurt` scriptbe új mező, új sor az `Awake` metódusba, és egy sor a `Health_Damaged` elejére:
+
+```csharp
+    private Animator _animator;
+```
+
+```csharp
+        _animator = GetComponent<Animator>();
+```
+
+```csharp
+    private void Health_Damaged(Vector2 sourcePosition)
+    {
+        _animator.SetTrigger("Hurt");
+
+        float direction = 1f;
+        // … a visszalökés, mint eddig …
+    }
+```
+
+<p class="figure"><img class="shot" src="img/ch12-hurt.jpg" alt="Play mód megállítva: a varázsló a tüskék előtt a levegőben, hátrahőkölő mozdulattal; az Actions rétegen a Player_Hit állapot fut" width="747"></p>
+
+① a hős hátralökődik, és a sérülés mozdulatát játssza · ② az `Actions` rétegen a `Player_Hit` állapot fut
+
+### A halál
+
+A `PlayerDeath` a 11. fejezetben helykitöltővel dolgozott: megállította az Animatort, és elsötétítette a hőst. Most megkapja az igazi mozdulatot. Nyisd meg a scriptet:
+
+1. Töröld a `_deadColor` és a `_spriteRenderer` mezőt, az `Awake` metódusból pedig a `_spriteRenderer = …` kezdetű sort: a hős többé nem sötétül el.
+2. Vegyél fel egy új mezőt a `_caster` alá, és egy új sort az `Awake` metódusba:
+
+```csharp
+    private PlayerMelee _melee;
+```
+
+```csharp
+        _melee = GetComponent<PlayerMelee>();
+```
+
+3. A `Health_Died` metódus új alakja:
+
+```csharp
+    private void Health_Died()
+    {
+        _movement.enabled = false;
+        _caster.enabled = false;
+        _melee.enabled = false;
+
+        _rigidbody.linearVelocityX = 0f;
+
+        _animator.SetTrigger("Die");
+
+        Invoke(nameof(RestartLevel), _restartDelay);
+    }
+```
+
+A halott hős most már ütni sem tud (a `PlayerMelee` is kikapcsol), az Animator pedig **bekapcsolva marad**, és megkapja a `Die` triggert. Mentés után a **Player Death** componentről eltűnik a **Dead Color** sor: a mezővel együtt az Inspector is elfelejti.
+
+A hős térdre rogy, és úgy marad: a `Player_Death` clip nem ismétlődik, az állapotból pedig nem vezet ki átmenet. Egy másodperc múlva a pálya újraindul. (A mozdulat 0,7 másodperc, tehát éppen befér.)
+
+<p class="figure"><img class="shot" src="img/ch12-dead.jpg" alt="Play mód megállítva: a varázsló a tüskék előtt térdel; az Inspectorban a Player Movement, a Player Caster és a Player Melee component pipája üres; az Actions rétegen a Player_Death állapot áll" width="747"></p>
+
+① a hős térdre rogyott · ② a mozgás és a varázslat kikapcsolt · ③ a botütés is · ④ a `Player_Death` állapot a végén áll
+
+Próbáld végig mindkét halált: a tüskékben (négy sebzés után az ötödik) és a szakadékban. A szakadékban a hőst nem látod, de a Console üres marad, és a pálya újraindul: a `KillZone`, a `Health` és a `PlayerDeath` közül egyiknek sem kellett megtudnia, hogy a halálnak mostantól mozdulata van.
+
+## 12.11 A teljes kép, a prefab és a commit
+
+Ki mit indít el?
+
+| Mi történik | Ki szól az Animatornak | Mit csinál az `Actions` réteg | Mikor történik a tett |
+|---|---|---|---|
+| a játékos üt (J) | `PlayerMelee`: `SetTrigger("Attack")` | `Empty` → `Player_Attack` → `Empty` | a clip 3. képkockáján: `Strike` |
+| a játékos varázsol (K) | `PlayerCaster`: `SetTrigger("Cast")` | `Empty` → `Player_Cast` → `Empty` | a clip 3. képkockáján: `ReleaseFirebolt` |
+| a hős megsérül | `PlayerHurt`: `SetTrigger("Hurt")` | bármi → `Player_Hit` → `Empty` | azonnal (a lökés és a villogás a scriptben) |
+| a hős meghal | `PlayerDeath`: `SetTrigger("Die")` | bármi → `Player_Death` | azonnal (a scriptek kikapcsolnak) |
+
+A Base Layer közben végig teszi a dolgát: a `PlayerMovement` semmit nem tud az új rétegről.
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+**A prefab.** A `Player` változásai megint csak a jelenetbeli példányon vannak.
+
+1. Jelöld ki a `Player` objektumot, és nyisd le az **Overrides** listát: ott van benne, ami a fejezetben a hősön változott, köztük a **Player Caster** (a Cast Offset miatt) és zöld pluszjellel a **Player Melee**.
+2. **Apply All.**
+
+(A clipek és a controller nem a prefab részei: azok önálló fájlok, a változásuk mentéskor a helyére kerül.)
+
+Nézz rá a Console-ra, mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 12: melee and action animations (PlayerMelee, Animation Events, Actions layer, hit and death clips)"
+git push
+```
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Korai és kései találat.** Húzd a `Player_Attack` clip eseményét a 0. képkockára, majd a 6.-ra, és üss a ládára. Melyik érződik csalásnak, melyik lomhának? Miért éppen a 3. a jó?
+2. **Nulla súly.** Állítsd az `Actions` réteg **Weight** értékét 0-ra, és üss a láda mellett. Látod a mozdulatot? Sérül a láda? Mit mond ez arról, hogy a réteg súlya mire hat, és mire nem?
+3. **Mekkora a bot?** Az **Attack Radius** legyen 0.3, aztán 1.5. Milyen messziről éred el a ládát? Az 1.5-ös körrel próbáld ki azt is, hogy a **Hit Layers** listában a **Player** layert is bepipálod. Mi történik az első ütésnél?
+4. **Félbeszakított ütés.** Állj közvetlenül a tüskék elé, fuss beléjük, és a sérülés pillanatában nyomd meg az ütés gombját. Mi történik a lökés végén? (Segít a 12.4. pont doboza.)
+5. **Súlyos csapás.** A `Player_Attack` clip **Samples** értéke legyen 10, a **Cooldown** pedig 0.8. Milyen lett az ütés? Mennyi sebzést adnál egy ilyen lassú csapásnak, hogy megérje használni?
+6. **Örök halál.** Kapcsold vissza a `Player_Death` clipen a **Loop Time** pipát, és halj meg a tüskékben. Mit csinál a hős az újraindulásig?
+7. **Beszédes esemény.** Írj a `PlayerMelee` scriptbe egy `public void Whoosh()` metódust, amely kiírja a Console-ba: „Suhint a bot”. Tegyél rá Animation Eventet a `Player_Attack` clip 2. képkockáján. (Amikor a játék hangot kap, ugyanilyen esemény szólaltatja majd meg a suhintást.)
+8. **Nehezebb: kétféle ütés.** Jutalmazd a merész játékost: írd át a `Strike` metódust úgy, hogy ha a hős nincs a talajon, az ütés 3-at sebezzen. Honnan tudja meg a `PlayerMelee`, hogy a hős a talajon áll-e? (Kétféleképpen is megtudhatja: az Animatortól vagy a `PlayerMovement` scripttől. Melyik a tisztább?)
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Az Animator Controllerben két réteg van: `Base Layer` és `Actions`; az `Actions` súlya 1, a keverése Override. |
+| ☐ | Az `Actions` réteg alapértelmezett állapota az üres `Empty`; mellette négy állapot áll, és a nyilak nem keresztezik egymást. |
+| ☐ | Négy Trigger paraméter van: `Attack`, `Cast`, `Hurt`, `Die`. |
+| ☐ | A `Player_Attack` clip Samples értéke 20, a `Player_Cast` clipé 16; a `Player_Death` nem ismétlődik. |
+| ☐ | A **J** billentyűre a hős lecsap a botjával; a láda a harmadik ütésre tűnik el, és akkor sérül, amikor a bot odaér. |
+| ☐ | A **K** billentyűre a hős varázsmozdulatot tesz, a tűzgolyó a mozdulat közben, a keze elől indul. |
+| ☐ | A tüskében a hős a sérülés mozdulatát játssza, hátralökődik és villog. |
+| ☐ | Nulla életnél a hős térdre rogy, úgy marad, és a pálya körülbelül egy másodperc múlva újraindul. |
+| ☐ | A Console üres. |
+| ☐ | El tudod mondani, mi a támadás három szakasza, és miért nem a gombnyomáskor sebez a bot. |
+| ☐ | El tudod mondani, mi a különbség a Bool és a Trigger paraméter között, és mire való az üres állapot. |
+| ☐ | A `Player` prefabra alkalmaztad a változásokat, és a fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A **J** billentyűre semmi nem történik | az `Attack` akción nincs J kötés, vagy nem mentetted az akciókészletet | Input Actions Editor: 12.5. pont, **Save Asset** |
+| Az Animator ablakban a `Player_Attack` állapot lefut, de a hős nem mozdul | az `Actions` réteg **Weight** értéke 0 | a réteg fogaskereke: Weight `1` |
+| A hős megdermed az első képkockán, amint elindul a játék | az `Actions` réteg alapértelmezett állapota nem az `Empty`, hanem valamelyik clip | jobb gomb az `Empty` dobozon: **Set as Layer Default State** |
+| A hős nem áll, nem fut, csak az új mozdulatokat tudja | az `Empty` állapot **Motion** mezőjében clip van | az `Empty` állapot Motion mezője legyen üres |
+| A mozdulat lejátszódik, de a láda nem sérül | a clipen nincs Animation Event, vagy a **Hit Layers** listában semmi nincs bepipálva | 12.8. pont; Hit Layers: Default |
+| Hibaüzenet a Console-ban: az eseménynek nincs fogadója (*has no receiver*) | a metódus neve a scriptben más, mint az eseményben, vagy a script nem a `Player` objektumon van | a jelölő **Function** listájában válaszd ki újra a metódust |
+| A láda a gombnyomás pillanatában sérül | a `Strike` hívása az `Update` metódusban maradt | az `Update` csak a triggert állítja be |
+| Az ütés vagy a varázslás újra és újra lejátszódik | a visszavezető átmenetről hiányzik a **Has Exit Time** | `Player_Attack` → `Empty`: Has Exit Time bepipálva, Exit Time `1` |
+| A mozdulat vége elmosódik, vagy késve áll vissza | a **Transition Duration** nem 0 | mind a hét átmeneten 0 |
+| A sérülés mozdulata remeg, vagy az első képkockán áll | az Any State átmeneten bent maradt a **Can Transition To Self** | vedd ki mindkét Any State átmenetnél |
+| A tűzgolyó a gombnyomásra azonnal megjelenik, mozdulat nélkül | a `PlayerCaster` `Update` metódusa még a régi metódust hívja | 12.9. pont |
+| A varázsló mozdul, de tűzgolyó nincs | a `Player_Cast` clipen nincs esemény, vagy a metódus neve nem `ReleaseFirebolt` | 12.9. pont, 2. lépés |
+| A tűzgolyó a varázsló mellkasából indul | a **Cast Offset** a régi értéken maradt | `Player`: Cast Offset X `1.2`, Y `1.3` |
+| A halott hős feláll, vagy újra és újra összeesik | a `Player_Death` clipen bent maradt a **Loop Time** | a clip Inspectorában vedd ki a pipát |
+| `NullReferenceException` a `PlayerDeath` scriptben a halál pillanatában | a `PlayerMelee` nincs a hősön | **Add Component**: Player Melee |
+| Sárga figyelmeztetés az Animation Event Inspectorában azonos nevű metódusokról | a hős több scriptjében is van `OnEnable`, `OnDisable` | nincs teendő (12.8. pont) |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.12` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.12).

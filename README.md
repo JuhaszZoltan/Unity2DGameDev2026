@@ -26,7 +26,8 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 9 | Kamera | gépen ellenőrizve, képekkel |
 | | 10 | Az első játék: lezuhanás, újraindítás | gépen ellenőrizve, képekkel |
 | II. Harc | 11 | Sebzés és élet | gépen ellenőrizve, képekkel |
-| | 12–17 | Közelharc, ellenségek, HUD, hang, Tilemap | készül |
+| | 12 | Közelharc és akcióanimációk | gépen ellenőrizve, képekkel |
+| | 13–17 | Ellenségek, HUD, hang, Tilemap | készül |
 | III. Rendszerek | 18–22 | Képességek, inventory, több pálya, menük, karakterválasztó | készül |
 | IV. Világ | 23–25 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 26 | Ráadás: a játék átvitele Androidra | készül |
