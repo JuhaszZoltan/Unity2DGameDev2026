@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.14] – 2026-12-18
+
+### Hozzáadva
+
+- 14. fejezet: a lövő ellenség. A spóragomba képei (a Monsters Creatures Fantasy csomag és annak 1.3-as kiegészítése), új pipa a Layer Collision Matrixban (a spóra elakad a talajon), a `Spore` lövedék (Kinematic test, trigger, két clip, `Launch(direction)` metódus), a `SporeMushroom` objektum négy clippel és saját Animator Controllerrel, észlelés körrel (`Physics2D.OverlapCircle`) és időzítővel, célzás két pontból (irányvektor, `normalized`), lövés Animation Eventre, típusos prefab-hivatkozás, sérülés és halál (`CancelInvoke`, `Collider2D.enabled`), megszakítható lövés; pályatervezés: új kőpárkány, amelyet a bot nem ér el, az ugrás tetején leadott tűzgolyó igen; nyolc ábra, ellenőrzőlista, hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 14. sora.
+
 ## [0.13.1] – 2026-12-10
 
 ### Változott
@@ -80,7 +90,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.14...HEAD
+[0.14]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13.1...v0.14
 [0.13.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13...v0.13.1
 [0.13]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.12...v0.13
 [0.12]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.5...v0.12

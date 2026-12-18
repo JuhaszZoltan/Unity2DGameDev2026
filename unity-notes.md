@@ -69,7 +69,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | II. Harc | 11 | Sebzés és élet | gépen ellenőrizve, képekkel |
 | | 12 | Közelharc és akcióanimációk | gépen ellenőrizve, képekkel |
 | | 13 | Az első ellenség és a szünet | gépen ellenőrizve, képekkel |
-| | 14–17 | További ellenségek, HUD, hang, Tilemap | készül |
+| | 14 | A lövő ellenség | gépen ellenőrizve, képekkel |
+| | 15–17 | HUD, hang, Tilemap | készül |
 | III. Rendszerek | 18–23 | Képességek, inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
@@ -5898,3 +5899,642 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Szünet alatt a hős megfordul vagy ütésre emeli a botot | a `Player` map nincs kikapcsolva | `_playerMap.Disable();` a szünet ágában |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.13` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.13).
+
+---
+
+# 14. fejezet: A lövő ellenség
+
+A fejezet végére a pálya végén, egy elérhetetlen párkányon spóragomba ül. Észrevesz, összehúzza magát, és spórát lő oda, ahol éppen állsz. A bot nem éri el, ezért most először **rászorulsz a tűzgolyóra**, méghozzá ugrás közben. Közben megtanulod, hogyan céloz egy ellenség: hogyan lesz két pontból irány, és hogyan kapja meg a lövedék ezt az irányt attól, aki kilőtte.
+
+**Új fogalmak:** lövő ellenség (ranged enemy), célzás, irányvektor (direction vector), normalizálás (`normalized`), `Physics2D.OverlapCircle` mint észlelés, `Collider2D.bounds`, típusos prefab-hivatkozás, az `Instantiate` visszatérési értéke, `Awake` és `Start` sorrendje, álló (static) collider test nélkül, `Collider2D.enabled`, `CancelInvoke`, megszakítható támadás, fedezék (cover), holttér (blind spot).
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.13` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.13). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.13 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 14.1 Mit kér a terv?
+
+A Cinderwood terve (GDD) a második ellenségről ezt írja:
+
+| Ellenség | Élet | Sebzés | Viselkedés |
+|---|---|---|---|
+| **Spore Mushroom** (spóragomba) | 4 | 2 (spóra) | Egy helyben áll. Ha a játékos 8 uniton belül van, 2 másodpercenként lassú spórát lő (6 unit/másodperc) oda, ahol a játékos a kilövés pillanatában állt. |
+
+A pálya leírásában pedig ez áll róla: *spóragomba egy párkányon, amelyet a közelharc nem ér el: tűzgolyó kell hozzá.*
+
+Tedd a goblin mellé:
+
+| | Goblin | Spóragomba |
+|---|---|---|
+| Mozog? | járőrözik, rohamoz | nem |
+| Mivel sebez? | a testével | lövedékkel, távolról |
+| Mit kér a játékostól? | időzítést: mikor üssek, mikor ugorjak el | helyezkedést: hol álljak, honnan lőjek |
+| Mivel győzhető le könnyen? | bottal | tűzgolyóval |
+
+A két ellenség szándékosan más kérdést tesz fel. A goblin odajön hozzád; a gombához neked kell eljutnod, miközben lő. **Egy jó ellenség nem attól más, hogy más a rajza, hanem attól, hogy mást kell csinálnod ellene.**
+
+Három dolgot érdemes kiolvasni a terv egyetlen sorából:
+
+- **A spóra lassú.** A hős 7 unitot fut másodpercenként, a spóra 6-ot tesz meg. Ki lehet térni előle. A nehézség nem a sebessége, hanem az, hogy közben neked is célozni kell.
+- **Oda lő, ahol voltál.** Nem követ, nem számol előre. Aki mozog, azt nem találja el; aki megáll célozni, azt igen.
+- **Két másodperc szünet van két lövés között.** Ez a te időd: ennyi alatt kell lőnöd.
+
+**Kell ide állapotgép kódban?** A goblinnak öt állapota volt, és külön `enum` meg `switch` tartotta rendben. A gomba viselkedése ennél sokkal egyszerűbb: áll, lő, megrándul, meghal. Ez pontosan az a négy *mozdulat*, amelyet az Animator úgyis nyilvántart. A scriptben ezért elég lesz **egy időzítő**: a többit az Animator állapotgépe elvégzi. Nem minden ellenséghez kell a legnagyobb szerszám.
+
+A felvezetés itt sem marad el (12.1. és 13.1. pont), csak nem a kódban lesz: a gomba lövő mozdulata tizenegy képkocka, és a spórák a nyolcadikon válnak el a kalapjától. Az első hét képkocka, vagyis bő fél másodperc a felvezetés: a gomba összehúzza magát, és aki figyel, tudja, mi jön.
+
+## 14.2 A gomba képei
+
+A gomba ugyanabban a csomagban van, mint a goblin (13.2. pont), a lövéséhez viszont a csomag oldaláról egy második fájl is kell:
+
+| | |
+|---|---|
+| Csomag | **Monsters Creatures Fantasy** |
+| Szerző | LuizMelo |
+| Honnan | `luizmelo.itch.io/monsters-creatures-fantasy` |
+| Fájlok | `Monsters_Creatures_Fantasy.zip` (ez már megvan) és `Monster_Creatures_Fantasy(Version 1.3).zip` |
+| Licenc | CC0 (közkincs) |
+
+Az 1.3-as kiegészítő mind a négy szörnyhöz ad egy harmadik támadást, és mellé azt, amit a szörny eldob vagy kilő: a gombához a spóráját. Öt kép kell, a két zip `Mushroom` mappájából:
+
+| Fájl | Melyik zipből | Mozdulat | Képkockák | Egy képkocka |
+|---|---|---|---|---|
+| `Idle.png` | alapcsomag | áll | 4 | 150 × 150 |
+| `Take Hit.png` | alapcsomag | találat éri | 4 | 150 × 150 |
+| `Death.png` | alapcsomag | összeesik | 4 | 150 × 150 |
+| `Attack3.png` | 1.3 | spórát lő | 11 | 150 × 150 |
+| `Projectile_sprite.png` | 1.3 | a spóra: négy képkocka repül, négy szétpukkan | 8 | 50 × 50 |
+
+A gomba a 150 képpontos képkockából nagyjából 37 képpont magas: akkora, mint a goblin. A csomag már szerepel a `CREDITS.md` fájlban, új sor nem kell.
+
+1. Hozd létre az `Assets/ThirdParty/LuizMeloMonsters/Mushroom` mappát, és hozd be az öt képet (2.2. pont).
+2. Jelöld ki mind az ötöt, és állítsd be őket úgy, ahogy a goblin lapjait: **Sprite Mode** Multiple, **Pixels Per Unit** `32`, **Filter Mode** Point (no filter), **Compression** None. **Apply.**
+3. A négy 150-es lapot szeleteld fel pontosan úgy, ahogy a goblinét (13.2. pont): **Grid By Cell Size**, X `150`, Y `150`; **Pivot** Custom, **Pivot Unit Mode** Pixels, **Custom Pivot** X `75`, Y `49`.
+4. A `Projectile_sprite` lap más: **Grid By Cell Size**, X `50`, Y `50`; a **Pivot** maradjon **Center**. A lövedéknek nincs talpa: a közepénél fogjuk meg.
+
+A lapok alatt 4, 4, 4, 11 és 8 sprite-nak kell lennie.
+
+> **Most már három `Idle_0` van a projektben.** A varázslóé, a gobliné és a gombáé. Ebben a fejezetben a képeket mindig a `LuizMeloMonsters/Mushroom` mappából húzd be.
+
+## 14.3 Min akadjon el a spóra?
+
+A spóra az ellenség támadása, a helye tehát az `EnemyAttack` layer. Ez a layer a 13.3. pont óta egyetlen dolgot lát: a hőst. Egy érintésre sebző zónának ez elég volt. Egy repülő lövedéknél viszont van még egy kérdés: **mi történjen, ha a spóra a talajnak repül?**
+
+Ha semmi, akkor a spóra átmegy a falon, a párkányon, a talajon, és a túloldalon eltalál. A játékos elbújik egy kőtömb mögé, és mégis megsérül: ezt mindenki igazságtalannak érzi. Ami a képen tömör, annak a lövedék számára is tömörnek kell lennie. Akkor lesz a terepből **fedezék** (cover).
+
+1. Nyisd meg a **Physics 2D** oldal **Layer Collision Matrix** fülét (8.3. pont), és **tedd vissza a pipát** a **Ground** és az **EnemyAttack** párjához.
+
+<p class="figure"><img class="shot" src="img/ch14-matrix.png" alt="A Physics 2D oldal Layer Collision Matrix táblája: az EnemyAttack oszlopában most két pipa áll, a Ground és a Player sorában" width="400"></p>
+
+Az `EnemyAttack` oszlopában most két pipa áll: a **Ground** és a **Player** sorában.
+
+**És a goblin?** A goblin sebző zónája is az `EnemyAttack` layeren van, vagyis mostantól az is „látja” a talajt. Baj ez? Nem. A zóna trigger, senkit nem állít meg; a `DamageOnTouch` pedig csak azzal törődik, amin van `IDamageable` (11.4. pont), és a talajon nincs. A talaj belelóg a zónába, a script megkérdezi, sebezhető-e, a válasz nem, és ennyi. Ezért volt érdemes a sebzést szerződéshez kötni, nem layerhez vagy taghez.
+
+## 14.4 A lövedék: `Spore`
+
+A lövedéket készítjük el előbb, ahogy a 8. fejezetben a tűzgolyót: legyen mit kilőni. A jelenetben rakjuk össze, a végén prefab lesz belőle.
+
+1. Hozz létre egy üres objektumot: a neve `Spore`, a **Layer** `EnemyAttack`, a **Position** X `26`, Y `0` (a `Ground_C` talaj fölött, ahol jól látod).
+2. Add hozzá a componenteket:
+
+| Component | Beállítás |
+|---|---|
+| **Sprite Renderer** | Sprite: `Projectile_sprite_0`; Sorting Layer: `Characters`; Order in Layer: `1` |
+| **Rigidbody 2D** | Body Type: **Kinematic** |
+| **Circle Collider 2D** | **Is Trigger** bepipálva; Radius: `0.15` |
+
+Kinematic test és trigger collider: ugyanaz a páros, mint a tűzgolyónál (8.4. pont). A script mozgatja, semmit nem lök el, csak érzékel. Az Order in Layer `1`, hogy a spóra a hős (0) előtt látsszon, amikor eléri. A collider sugara a rajzhoz igazodik: az 50 képpontos képkockából a repülő spóra csak 8–10 képpont széles, ez nagyjából 0,3 unit. Nagyobb collider olyan találatot is adna, amelyet a játékos nem lát: a 13.4. pont elve szerint a hőst érő „majdnem” találat ne találjon.
+
+### Két mozdulat
+
+1. Hozd létre az `Assets/_Project/Animations/Spore` mappát.
+2. Jelöld ki a `Spore` objektumot, és az Animation ablakban a **Create** gombbal készítsd el a `Spore_Fly` clipet az új mappába. Húzd az idővonalra a `Projectile_sprite_0` … `Projectile_sprite_3` képeket; a **Samples** legyen `12`.
+3. A **Create New Clip…** ponttal készíts még egyet `Spore_Burst` néven a `Projectile_sprite_4` … `Projectile_sprite_7` képekből, szintén `12`-es **Samples** értékkel. A Project ablakban kattints a clipre, és vedd ki a pipát a **Loop Time** mellől.
+4. Az Animator ablakban vegyél fel egy `Burst` nevű **Trigger** paramétert, és húzz átmenetet a `Spore_Fly` állapotból a `Spore_Burst` állapotba: a feltétele `Burst`, a **Has Exit Time** üres, a **Transition Duration** `0`.
+
+| Clip | Képkockák | Samples | Hossz | Ismétlődik? |
+|---|---|---|---|---|
+| `Spore_Fly` | 0–3 | `12` | 0,33 mp | igen |
+| `Spore_Burst` | 4–7 | `12` | 0,33 mp | **nem** |
+
+A tűzgolyó részecskékből állt (8.6. pont), a spóra rajzolt képkockákból. Mindkettő jó megoldás; a rajzolt lövedék olcsóbb, és illik a figura stílusához, a részecske élőbb, és nem kell hozzá rajzoló.
+
+### A script
+
+Hozd létre a `Scripts` mappában a `Spore` scriptet:
+
+```csharp
+using UnityEngine;
+
+public class Spore : MonoBehaviour
+{
+    [SerializeField] private float _speed = 6f;
+    [SerializeField] private float _lifetime = 4f;
+    [SerializeField] private int _damage = 2;
+    [SerializeField] private float _burstTime = 0.33f;
+
+    private Rigidbody2D _body;
+    private Animator _animator;
+    private bool _hasHit;
+
+    private void Awake()
+    {
+        _body = GetComponent<Rigidbody2D>();
+        _animator = GetComponent<Animator>();
+    }
+
+    public void Launch(Vector2 direction)
+    {
+        _body.linearVelocity = direction.normalized * _speed;
+
+        Destroy(gameObject, _lifetime);
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (_hasHit)
+        {
+            return;
+        }
+
+        _hasHit = true;
+
+        if (other.TryGetComponent(out IDamageable target))
+        {
+            target.TakeDamage(_damage, transform.position);
+        }
+
+        _body.linearVelocity = Vector2.zero;
+        _animator.SetTrigger("Burst");
+        Destroy(gameObject, _burstTime);
+    }
+}
+```
+
+Az alsó fele ismerős: így talált a tűzgolyó is (11.3. pont). `_hasHit`, hogy egy spóra csak egyszer sebezzen; `TryGetComponent`, hogy csak azt sebezze, ami sebezhető; aztán megáll, lejátssza a szétpukkanást, és annyi idő múlva szűnik meg, amennyi a `Spore_Burst` clip hossza. Az újdonság a közepén van.
+
+**`Launch(Vector2 direction)`: a spóra nem tudja, merre megy.** A tűzgolyó a saját forgatásából olvasta ki az irányt (`transform.right`), és a `Start` metódusban magától elindult. Az a megoldás addig kényelmes, amíg a lövedék csak jobbra vagy balra mehet. A spóra bármerre repülhet, ezért az irányt **adatként** kapja attól, aki kilövi: a gomba létrehozza, aztán meghívja rajta a `Launch` metódust. A kerek spórát közben forgatni sem kell.
+
+| | Tűzgolyó | Spóra |
+|---|---|---|
+| Honnan tudja az irányt? | a saját forgatásából (`transform.right`) | paraméterben kapja (`Launch`) |
+| Ki indítja el? | saját maga (`Start`) | aki létrehozta |
+| Mikor jó? | ha a lövedék arra megy, amerre néz | ha a cél bárhol lehet |
+
+**`direction.normalized`.** A `direction` egy nyíl: megmondja, merre van a cél, **és** azt is, milyen messze. Ha ezt szoroznánk a sebességgel, a távoli célra lőtt spóra gyorsabban repülne, mint a közelire lőtt. A `normalized` ugyanabba az irányba mutató, de pontosan **1 hosszú** nyilat ad. Ezt szorozva a sebességgel a spóra mindig 6 unitot tesz meg másodpercenként, akárhol áll a hős. A részletek a 14.7. pontban jönnek, számokkal.
+
+**Miért `Awake`, és miért nem `Start`?** A 0. fejezet ábráján az `Awake` és a `Start` egymás alatt állt, és eddig mindegy volt, melyikbe írunk. Most nem az. Az `Instantiate` a visszatérése előtt lefuttatja az új objektum `Awake` metódusát; a `Start` viszont csak később, az objektum első képkockája előtt fut le. A gomba pedig az `Instantiate` után **azonnal** hívja a `Launch` metódust. Ha a `_body` mezőt a `Start` töltené ki, a `Launch` üres mezőt találna, és `NullReferenceException` lenne a vége.
+
+| Metódus | Mikor fut | Mire való |
+|---|---|---|
+| `Awake` | létrehozáskor, még az `Instantiate` visszatérése előtt | a saját dolgaid előkészítése: `GetComponent` |
+| `Start` | az első képkocka előtt | ami már másokra is számít |
+
+Ökölszabály: **a saját componenteidet az `Awake` metódusban keresd meg.** Akkor mindegy, ki mikor szól hozzád.
+
+3. Tedd a scriptet a `Spore` objektumra, és húzd az objektumot a Hierarchyből az `Assets/_Project/Prefabs` mappába. A jelenetbeli példányt **töröld**: spórát ezután csak a gomba hoz létre.
+
+<p class="figure"><img class="shot" src="img/ch14-spore-prefab.png" alt="A Spore prefab az Inspectorban: Layer EnemyAttack; Sprite Renderer, Animator, Rigidbody 2D; Circle Collider 2D bepipált Is Trigger négyzettel, Radius 0.15; Spore script: Speed 6, Lifetime 4, Damage 2, Burst Time 0.33" width="400"></p>
+
+① **Layer**: EnemyAttack · ② trigger, a rajzolt spórához mért sugárral · ③ a `Spore` script mezői a terv számaival
+
+## 14.5 A gomba a pályán
+
+A gombát először **a földre** tesszük, a `Ground_C` talajra: ott kényelmesen körbe lehet járni és ki lehet próbálni. A párkányra a 14.9. pontban költözik.
+
+1. Hozz létre egy üres objektumot a jelenet gyökerében: a neve `SporeMushroom`, a **Layer** `Enemy`, a **Position** X `30`, Y `-1.5`.
+2. Add hozzá a componenteket:
+
+| Component | Beállítás |
+|---|---|
+| **Sprite Renderer** | Sprite: a gomba `Idle_0` képe; Sorting Layer: `Characters`; Order in Layer: `-1` |
+| **Capsule Collider 2D** | Offset: X `0`, Y `0.6625`; Size: X `0.7`, Y `1.2`; Direction: Vertical |
+| **Health** | Max Health: `4`; Invulnerable Time: `0`; **Destroy On Death: üres** |
+
+A kapszula és a Health ugyanaz, mint a goblinnál (13.4. pont), csak az élet kevesebb. Két dolog viszont **hiányzik**, és mindkettő szándékos.
+
+**Nincs Rigidbody 2D.** A gomba soha nem mozdul el, nem esik, nem lökhető. Annak a collidernek, amelyhez nem tartozik test, a Unity magától álló (Static) testet ad: így készültek a talajdarabok is (8.4. pont). A gomba a fizika szemében olyan, mint egy darab talaj, amelyet történetesen el lehet találni. Amit nem kell szimulálni, azt ne szimuláld: kevesebb a beállítás, kevesebb a hibalehetőség.
+
+**Nincs `TouchDamage` gyerek.** A terv szerint a gomba csak a spórájával sebez. A hős ezért sértetlenül átsétálhat rajta (az `Enemy` és a `Player` layer nem ütközik): a gomba közelről védtelen. Éppen ezért ül majd olyan helyen, ahová nem lehet odamenni.
+
+3. A próbákhoz ne kelljen minden alkalommal végigfutni a fél pályán: jelöld ki a `Player` objektumot, és a **Position** legyen ideiglenesen X `25`, Y `0`. A hős így a gomba közelében, a levegőből indul. **A fejezet végén visszatesszük** (14.10. pont).
+
+### Négy mozdulat és az Animator
+
+1. Hozd létre az `Assets/_Project/Animations/SporeMushroom` mappát, és készítsd el benne a gomba négy clipjét, ahogy a goblinét (13.4. pont); az első a `SporeMushroom_Idle` legyen, a **Create** gombbal.
+
+| Clip | Sprite lap | Képkocka | Samples | Hossz | Ismétlődik? |
+|---|---|---|---|---|---|
+| `SporeMushroom_Idle` | `Idle` | 4 | `8` | 0,5 mp | igen |
+| `SporeMushroom_Attack` | `Attack3` | 11 | `12` | 0,92 mp | **nem** |
+| `SporeMushroom_Hit` | `Take Hit` | 4 | `12` | 0,33 mp | **nem** |
+| `SporeMushroom_Death` | `Death` | 4 | `8` | 0,5 mp | **nem** |
+
+2. A három nem ismétlődő clipen vedd ki a **Loop Time** pipáját.
+3. Az Animator ablakban rendezd el az állapotokat úgy, ahogy a goblinnál: bal oldalt fent az **Any State**; tőle jobbra egymás alatt a `SporeMushroom_Death`, a `SporeMushroom_Hit` és a `SporeMushroom_Idle`; az utóbbi bal oldalán az **Entry**, a jobb oldalán a `SporeMushroom_Attack`.
+4. Vegyél fel három **Trigger** paramétert: `Attack`, `Hurt`, `Die`.
+5. Húzd meg az öt átmenetet:
+
+| Átmenet | Conditions | Has Exit Time | Egyéb |
+|---|---|---|---|
+| `SporeMushroom_Idle` → `SporeMushroom_Attack` | `Attack` | üres | Transition Duration `0` |
+| `SporeMushroom_Attack` → `SporeMushroom_Idle` | nincs | **bepipálva**, Exit Time `1` | Transition Duration `0` |
+| **Any State** → `SporeMushroom_Hit` | `Hurt` | üres | Transition Duration `0`, **Can Transition To Self** üres |
+| **Any State** → `SporeMushroom_Death` | `Die` | üres | Transition Duration `0`, **Can Transition To Self** üres |
+| `SporeMushroom_Hit` → `SporeMushroom_Idle` | nincs | **bepipálva**, Exit Time `1` | Transition Duration `0` |
+
+<p class="figure"><img class="shot" src="img/ch14-animator.png" alt="A SporeMushroom controller az Animator ablakban: Parameters fül három Trigger paraméterrel (Attack, Hurt, Die); a gráfon Any State, SporeMushroom_Death, SporeMushroom_Hit, SporeMushroom_Idle, SporeMushroom_Attack, a nyilak nem keresztezik egymást" width="560"></p>
+
+① a három paraméter · ② **Any State** → `SporeMushroom_Death`, ha `Die` · ③ **Any State** → `SporeMushroom_Hit`, ha `Hurt` · ④ a sérülés a végén visszalép az álló mozdulatba · ⑤ a lövés az `Attack` jelre indul, és a végén magától visszatér
+
+Hasonlítsd össze a goblin gráfjával (13.4. pont): a felső három doboz ugyanaz, csak az alsó sor más. A goblinnál az állás és a futás között egy *szám* döntött (`Speed`), mert a futás addig tart, amíg a goblin megy. A lövés **egyszeri mozdulat**: elindul, lejátszódik, vége. Az ilyenhez Trigger való, és visszafelé nem feltétel kell, hanem kilépési idő (12.4. pont).
+
+Ez a gráf egyben a gomba állapotgépe is. A 14.1. pontban ezt ígértük: nem lesz hozzá `enum`.
+
+## 14.6 Észlelés és időzítés
+
+Hozd létre a `SporeMushroom` scriptet. Az első változat észrevesz, a hős felé fordul, és két másodpercenként elindítja a lövő mozdulatot. Spóra még nem lesz.
+
+```csharp
+using UnityEngine;
+
+public class SporeMushroom : MonoBehaviour
+{
+    [Header("Észlelés")]
+    [SerializeField] private float _detectionRadius = 8f;
+    [SerializeField] private LayerMask _playerLayer;
+
+    [Header("Lövés")]
+    [SerializeField] private Vector2 _shootOffset = new Vector2(0f, 1.1f);
+    [SerializeField] private float _shootInterval = 2f;
+
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
+    private float _shootTimer;
+    private Collider2D _target;
+
+    private void Awake()
+    {
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
+    }
+
+    private void Update()
+    {
+        _shootTimer -= Time.deltaTime;
+
+        Collider2D player = FindPlayer();
+
+        if (player == null)
+        {
+            return;
+        }
+
+        _spriteRenderer.flipX = player.bounds.center.x < transform.position.x;
+
+        if (_shootTimer <= 0f)
+        {
+            _target = player;
+            _shootTimer = _shootInterval;
+            _animator.SetTrigger("Attack");
+        }
+    }
+
+    private Collider2D FindPlayer()
+    {
+        return Physics2D.OverlapCircle(GetShootOrigin(), _detectionRadius, _playerLayer);
+    }
+
+    private Vector2 GetShootOrigin()
+    {
+        return (Vector2)transform.position + _shootOffset;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Vector2 origin = GetShootOrigin();
+
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(origin, _detectionRadius);
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(origin, 0.1f);
+    }
+}
+```
+
+- **A kilövés pontja (`_shootOffset`).** A gomba pivotja a talpánál van, a spóra viszont a kalapjából jön. A `GetShootOrigin` a talphoz hozzáadja az eltolást: 1,1 unittal följebb, a kalap közepén van az a pont, ahonnan a gomba „néz” és lő. Ugyanaz a gondolat, mint a hős **Cast Offset** mezője (8.8. pont).
+- **Az észlelés: `Physics2D.OverlapCircle`.** A goblin téglalappal figyelt (`OverlapBox`), mert csak a saját platformján érdekelte a hős. A gomba minden irányba lő, ehhez kör való: a terv szerint 8 unit sugarú. A hívás visszaadja a körbe lógó első collidert a megadott layerről, vagy `null` értéket, ha nincs ilyen. A layer a `Player`, ezért amit visszakapunk, az csak a hős lehet. Az egyes számú `OverlapCircle` a 12.7. pont `OverlapCircleAll` hívásának testvére: az mindent visszaadott egy tömbben, ennek az első találat is elég.
+- **`player.bounds.center`.** A collider `bounds` tulajdonsága a collidert befoglaló téglalap, a `center` ennek a közepe. Azért ezt kérdezzük, és nem a hős `transform.position` értékét, mert a hős pivotja a **talpánál** van: aki oda céloz, az a cipőjére lő. A collider közepe a hős derekánál van.
+- **A gomba a hős felé fordul.** A `flipX` igaz, ha a hős a gombától balra van. Itt egyetlen sor az, amihez a goblinnál `_direction` mező kellett: a gomba nem megy sehová, csak néz.
+- **Az időzítő (`_shootTimer`).** Minden képkockában csökken, akkor is, ha a hős nincs a közelben. Amikor lejár, és a hős a körben van, a gomba megjegyzi a célpontot (`_target`), újrahúzza az órát, és elindítja a mozdulatot. Mivel az óra a játék indulásakor nullán áll, **az első lövés azonnal jön**, amint a hős belép a körbe; a következő két másodperccel később. A `_target` mezőt a következő pontban használjuk.
+
+1. Tedd a scriptet a `SporeMushroom` objektumra, és a **Player Layer** mezőben pipáld be a **Player** layert.
+
+**Képernyőkép:** a kijelölt gomba a Scene nézetben
+
+<p class="figure"><img class="shot" src="img/ch14-gizmo.jpg" alt="Scene nézet: a kijelölt gomba a Ground_C talajon, körülötte nagy sárga kör, a kalapjánál kis piros kör; a hős a gomba közelében, a levegőben; az Inspectorban a Layer Enemy és a Spore Mushroom script mezői három csoportban; alul az Animator a gomba gráfjával" width="747"></p>
+
+① a sárga kör az észlelés határa: 8 unit · ② a kis piros kör a kilövés helye a kalapnál · ③ **Layer**: Enemy · ④ a script mezői csoportokban (a képen már a kész script látszik; a **Spore Prefab** mező és a harmadik csoport a következő két pontban készül el)
+
+Play. A hős leesik a gomba mellé, a gomba felé fordul, és két másodpercenként lejátssza a lövő mozdulatát. Sétálj át a túloldalára: megfordul utánad. Lőni még nem lő.
+
+## 14.7 A lövés: célzás és Animation Event
+
+Két kérdés maradt: **merre** repüljön a spóra, és **mikor** induljon.
+
+### Merre? Két pontból irány
+
+A gomba ismeri a kilövés pontját és a hős közepét. Az irány a kettő **különbsége**: cél mínusz kiindulópont. Egy példa kerek számokkal:
+
+```
+   kilövés (10, 5)
+        o
+         \
+          \     irány = cél - kilövés = (7 - 10, 1 - 5) = (-3, -4)
+           \
+            v
+          cél (7, 1)
+```
+
+Olvasd ki a kapott számpárt: a cél 3 unittal balra és 4 unittal lejjebb van. Ez az **irányvektor** (direction vector): megmutatja, merre kell menni, és a hossza megmondja, milyen messze. A hosszát Pitagorasz adja: √(3² + 4²) = 5 unit.
+
+Ha a spóra sebessége maga ez a vektor lenne, másodpercenként 5 unitot tenne meg; ha a hős kétszer ilyen messze állna, 10-et. A sebesség a távolságtól függne, pedig a terv 6-ot ír. Ezért kell a `normalized`: elosztja a vektort a saját hosszával.
+
+| | x | y | hossz |
+|---|---|---|---|
+| irány | −3 | −4 | 5 |
+| `normalized` (irány / hossz) | −0,6 | −0,8 | **1** |
+| sebesség (`normalized` × 6) | −3,6 | −4,8 | **6** |
+
+Az irány megmaradt, a hossz 6 lett. Ez a recept minden célzó lövedékhez, követő rakétához, a hős felé forduló ágyúhoz jó: **cél mínusz kiindulópont, normalizálva, szorozva a sebességgel.**
+
+A scriptbe új mező kerül a **Lövés** csoport elejére:
+
+```csharp
+    [SerializeField] private Spore _sporePrefab;
+```
+
+És egy új metódus:
+
+```csharp
+    public void ReleaseSpore()
+    {
+        if (_target == null)
+        {
+            return;
+        }
+
+        Vector2 origin = GetShootOrigin();
+        Vector2 direction = (Vector2)_target.bounds.center - origin;
+
+        Spore spore = Instantiate(_sporePrefab, origin, Quaternion.identity);
+        spore.Launch(direction);
+    }
+```
+
+**`private Spore _sporePrefab`: a mező típusa nem `GameObject`.** A hős tűzgolyójánál a prefabot `GameObject` típusú mezőbe húztuk (8.8. pont). Itt a mező típusa maga a script: `Spore`. Ennek két haszna van.
+
+- **Az Inspector vigyáz rád.** Ebbe a mezőbe csak olyan prefabot lehet behúzni, amelyen van `Spore` component. Ha véletlenül a `Firebolt` prefabot próbálnád, a mező nem fogadja el.
+- **Az `Instantiate` azt adja vissza, amit kapott.** `GameObject` mezőből `GameObject` jön vissza, és a scriptet még ki kellene keresni rajta (`GetComponent<Spore>()`). `Spore` mezőből az új példány `Spore` componentje jön vissza, és azonnal hívható rajta a `Launch`. Az egész objektum ugyanúgy létrejön, csak a „fogantyú”, amelynél megkapod, más.
+
+Eddig az `Instantiate` visszatérési értékét eldobtuk: a tűzgolyónak nem kellett mondani semmit. Mostantól tudod: az `Instantiate` nemcsak létrehoz, hanem **odaadja, amit létrehozott**, és azzal rögtön dolgozhatsz.
+
+**A cél a kilövés pillanatában dől el.** A `_target` a hős collidere, nem egy megjegyzett pozíció. A `ReleaseSpore` akkor olvassa ki belőle a helyet (`bounds.center`), amikor a spóra elindul; onnantól a spóra egyenesen megy, és nem törődik azzal, hová lépett közben a hős. Ez a terv mondata: *oda lő, ahol a játékos a kilövés pillanatában állt.*
+
+### Mikor? A nyolcadik képkockán
+
+A `ReleaseSpore` metódust a kódban senki nem hívja. A 12.8. pont óta tudod, ki fogja: a clip.
+
+1. Jelöld ki a `SporeMushroom` objektumot, és az Animation ablakban válaszd a `SporeMushroom_Attack` clipet.
+2. Kattints az idővonal számsorán a **7** jelre (a számozás nullától indul, ez tehát a nyolcadik képkocka): a gomba kalapjáról ezen a képen válnak le a spórák.
+3. **Add event**, aztán kattints a jelölőre, és az Inspector **Function** listájában válaszd ezt: **SporeMushroom > Methods > ReleaseSpore ( )**.
+4. Kapcsold ki az előnézetet (**Preview**).
+5. Jelöld ki újra a `SporeMushroom` objektumot, és húzd a `Spore` prefabot a `Prefabs` mappából a **Spore Prefab** mezőbe.
+
+<p class="figure"><img class="shot" src="img/ch14-event.jpg" alt="Az Animation ablakban a SporeMushroom_Attack clip tizenegy képkockával, a 7. képkockánál az esemény jelölője ReleaseSpore felirattal; az Inspectorban Animation Event, Function: SporeMushroom/Methods/ReleaseSpore" width="747"></p>
+
+① a clip · ② az esemény jelölője a 7. képkockán (a kép a 14.9. pont után készült, a gomba már a párkányán ül) · ③ **Function**: a meghívott metódus
+
+A 7. képkocka 12-es **Samples** mellett 7 / 12 ≈ 0,58 másodperc. Ennyi a felvezetés: a gomba az `Attack` jelre összehúzza magát, és bő fél másodperccel később repül a spóra.
+
+Play. Állj meg a gomba előtt: összehúzza magát, kilő egy piros spórát, a spóra eltalál, 2 élet oda, és a hős hátralökődik. (Ha a találatok a talaj széle felé löknek, sétálj vissza a gomba felé, mielőtt a szakadékba esnél.) Most **ne állj meg**: sétálj folyamatosan. A spóra oda repül, ahol a kilövéskor voltál, és a hátad mögött szétpukkan a talajon. A talajon, nem a talaj alatt: ez a 14.3. pont pipája.
+
+<p class="figure"><img class="shot" src="img/ch14-spore.png" alt="A Game nézet: a gomba egy kőpárkányon áll, alatta a varázsló a talajon; a kettő között piros spóra repül a varázsló felé" width="560"></p>
+
+A spóra útban a hős felé (a kép a 14.9. pont párkányával készült).
+
+## 14.8 Sérülés, halál, megszakított lövés
+
+A gomba `Health` componentje számol, de senki nem figyel rá. A minta a goblinnál megismert (13.7. pont): feliratkozás a `Damaged` és a `Died` eseményre.
+
+Új mezők, és az `Awake` két új sora:
+
+```csharp
+    [Header("Sérülés és halál")]
+    [SerializeField] private float _hurtTime = 0.3f;
+    [SerializeField] private Color _hurtColor = new Color(1f, 0.5f, 0.5f);
+    [SerializeField] private float _corpseTime = 1.5f;
+```
+
+```csharp
+    private Collider2D _collider;
+    private Health _health;
+```
+
+```csharp
+        _collider = GetComponent<Collider2D>();
+        _health = GetComponent<Health>();
+```
+
+Fel- és leiratkozás, és a két eseménykezelő:
+
+```csharp
+    private void OnEnable()
+    {
+        _health.Damaged += Health_Damaged;
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Damaged -= Health_Damaged;
+        _health.Died -= Health_Died;
+    }
+
+    private void Health_Damaged(Vector2 sourcePosition)
+    {
+        _spriteRenderer.color = _hurtColor;
+        _animator.SetTrigger("Hurt");
+
+        CancelInvoke(nameof(ResetColor));
+        Invoke(nameof(ResetColor), _hurtTime);
+    }
+
+    private void ResetColor()
+    {
+        _spriteRenderer.color = Color.white;
+    }
+
+    private void Health_Died()
+    {
+        _collider.enabled = false;
+
+        CancelInvoke(nameof(ResetColor));
+        ResetColor();
+
+        _animator.SetTrigger("Die");
+        Destroy(gameObject, _corpseTime);
+    }
+```
+
+A halott gomba ne lőjön, és ne is forgolódjon. Az `Update` elejére és a `ReleaseSpore` feltételébe:
+
+```csharp
+        if (_health.IsDead)
+        {
+            return;
+        }
+```
+
+```csharp
+        if (_health.IsDead || _target == null)
+        {
+            return;
+        }
+```
+
+- **A szín visszaállítása: `Invoke` és `CancelInvoke`.** A goblinnál a pirosat a `Hurt` állapot időzítője törölte. A gombának nincs állapotgépe kódban, ezért a 10. fejezet eszközét vesszük elő: az `Invoke` 0,3 másodperc múlva meghívja a `ResetColor` metódust. A `CancelInvoke` az új darab: **visszavonja** a már megrendelt hívást. Azért kell, mert ha a gombát két találat éri gyorsan egymás után, az első találat megrendelése a második piros felvillanást idő előtt kioltaná. Így minden találat újrahúzza az órát.
+- **`_collider.enabled = false`.** A goblinnál a testet vettük ki a fizikából (`_body.simulated = false`). A gombának nincs teste, csak collidere; azt kapcsoljuk ki. A tetemet így nem találja el több tűzgolyó: átrepül rajta.
+- **Sérüléskor a gomba nem csúszik hátra.** Nincs teste, nincs mit meglökni. A goblin a találattól hátrált; a gomba csak megrándul.
+
+### A megszakított lövés
+
+Nézd meg még egyszer a gráfot: az **Any State** → `SporeMushroom_Hit` átmenet *bárhonnan* indul, a lövő mozdulatból is. Ha a gombát a felvezetés alatt találat éri, az Animator azonnal átvált a sérülésre, a `SporeMushroom_Attack` clip félbeszakad, **és a lejátszás soha nem ér el a 7. képkocka jelölőjéig.** Nincs esemény, nincs spóra.
+
+Ezt egyetlen sor kód nélkül kaptuk: abból következik, hogy a lövés időpontja a clipben van (12.8. pont). A játékos szemszögéből ez egy szabály, amelyet magától felfedez: **aki a felvezetés alatt eltalálja a gombát, az megússza a lövést.** A felvezetés nemcsak figyelmeztetés, hanem alkalom is.
+
+Play. A földön álló gombát a bot is eléri: két ütés (2 + 2) vagy két tűzgolyó (3 + 3) végez vele. Minden találatnál pirosra vált és megrándul; a végén összeesik, és másfél másodperc múlva eltűnik.
+
+A megszakítást négy életponttal nehéz megfigyelni, mert a második találat megöli. Állítsd a gomba **Max Health** mezőjét ideiglenesen `100`-ra, állj tőle néhány unitra, és lőj rá folyamatosan (**K**, újra meg újra). Amíg a tűzgolyók sorban találnak, a gomba egyszer sem tud visszalőni; amint abbahagyod, két másodpercen belül jön a spóra. Utána írd vissza a `4`-et.
+
+## 14.9 Fel a párkányra
+
+A gomba működik, de a földön állva ártalmatlan: odasétálsz, két ütés, vége. A terv nem véletlenül teszi párkányra. Most jön a fejezet pályatervezői része: olyan helyet építünk neki, ahol **a bot nem éri el, a tűzgolyó igen**.
+
+1. A Hierarchyben jelöld ki a `Platform_C` objektumot, és másold le (**Ctrl+D**). A másolat neve legyen `Platform_D`, a **Position** X `51`, Y `0.5`. (A mérete a `Platform_C` mérete marad: 2 × 1.)
+2. Jelöld ki a `SporeMushroom` objektumot: **Position** X `50.5`, Y `1`.
+3. A `Player` ideiglenes helye legyen X `46`, Y `-2`.
+
+A párkány a pálya jobb szélén, a `Ground_D` talaj fölött lebeg; a teteje 1 magasan van, a talaj füve −2,5 magasan. A különbség **3,5 unit**. Miért éppen ennyi? Három szám dönti el, mind a három korábbi fejezetből:
+
+| Mit tud a hős? | Meddig ér fel a talajról? | Elég a 3,5 unitos párkányhoz? |
+|---|---|---|
+| ugrik (7. fejezet) | a talpa 3,2 unitig emelkedik | nem: nem tud felugrani rá |
+| üt, állva (12. fejezet) | a találati kör teteje 1,7 unit | nem: a bot nem éri el |
+| lő, állva (8. fejezet) | a tűzgolyó 1,3 unit magasan repül | nem: elmegy a párkány alatt |
+| lő, **ugrás közben** | az ugrás tetején 1,3 + 3,2 = 4,5 unit | **igen**: egy unittal a párkány fölött, a gomba testének magasságában |
+
+A pályatervezés itt számolás. A párkány azért 3,5 unit magas, mert az több, mint amennyit a hős ugrani tud, és éppen annyival kevesebb az ugrásból leadott lövés magasságánál, hogy a tűzgolyó a gomba testét találja el. Fél unittal lejjebb fel lehetne ugrani rá; másfél unittal följebb a tűzgolyó is alatta maradna.
+
+<p class="figure"><img class="shot" src="img/ch14-ledge.jpg" alt="Scene nézet: a kijelölt gomba a Platform_D kőpárkány bal szélén, körülötte a sárga észlelési kör; lent a varázsló" width="560"></p>
+
+① a `Platform_D` párkány, rajta a gomba · ② az észlelés köre: innen a `Ground_D` talaj nagy részét belátja · ③ a hős ideiglenes helye a próbákhoz, lent a talajon
+
+Play. A feladat: **ugorj, és lőj az ugrás tetején.** A gyakorlatban: tartsd lenyomva a **Space** billentyűt (a rövid ugrás nem visz elég magasra, 7. fejezet), és amikor a hős már emelkedik, nyomd meg a **K** billentyűt. A tűzgolyó nem a gombnyomásra indul, hanem a varázsló mozdulatának egy későbbi képkockáján (12.9. pont); addigra a hős az ugrás teteje közelében jár. Ha a golyó a párkány oldalán lobban el, túl korán vagy túl későn lőttél. Két találat kell.
+
+<p class="figure"><img class="shot" src="img/ch14-play.png" alt="A Game nézet: a varázsló ugrás közben varázsol, a tűzgolyó a párkányon álló gomba felé repül; a varázsló alatt egy célt tévesztett piros spóra" width="560"></p>
+
+A hős az ugrás tetején lő, a tűzgolyó a gomba magasságában repül. Alatta a spóra, amely oda érkezett, ahol a hős az előbb még állt.
+
+Amíg próbálgatod, figyeld meg, mit tanít ez az egy gomba:
+
+- **Aki áll, azt eltalálja.** A spóra 2 életet visz, és a találat ellöki a hőst. A `Ground_D` bal szélén ez veszélyes: a lökés a szakadékba vihet.
+- **Aki ugrik, azt elvéti.** A spóra oda megy, ahol a kilövéskor voltál; ha éppen ugrottál, alattad húz el. Az ugrásból leadott lövés egyszerre támadás és kitérés.
+- **A párkány alatt holttér van.** Állj közvetlenül a párkány alá. A gomba lő, a spóra a saját párkányán pukkan szét: a kő kitakar. Ez a 14.3. pont pipája, most a te oldaladon. Innen viszont te sem tudsz lőni: ki kell lépned.
+- **A lövés megszakítható.** Ha a tűzgolyód a felvezetés alatt ér oda, a gomba nem lő.
+
+Egyetlen mozdulatlan ellenség, és a játékos négy dolgot tanul meg róla anélkül, hogy bárki elmagyarázná. Erre való a jól megválasztott hely.
+
+## 14.10 A teljes kép, a prefabok és a commit
+
+A `SporeMushroom` script három pontban (14.6–14.8.) épült fel. A részek sorrendje a kész fájlban: a mezők három csoportban; `Awake`, `OnEnable`, `OnDisable`; `Update`; `ReleaseSpore`; `FindPlayer` és `GetShootOrigin`; a két eseménykezelő közöttük a `ResetColor` metódussal; végül az `OnDrawGizmosSelected`. A teljes fájl megnézhető a mintaprojektben: [`SporeMushroom.cs` a `v0.14` címkén](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.14/Assets/_Project/Scripts/SporeMushroom.cs).
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+**A gomba prefabja.** Húzd a `SporeMushroom` objektumot a Hierarchyből az `Assets/_Project/Prefabs` mappába. A `Spore` prefab a 14.4. pont óta ott van.
+
+**A hős vissza a helyére.** Jelöld ki a `Player` objektumot, és a **Position** legyen újra X `-6`, Y `1`. Ezt ne hagyd ki: aki elfelejti, annak a játéka mostantól a pálya végén kezdődik.
+
+Nézz rá a Console-ra, mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 14: ranged enemy (Spore Mushroom, Spore projectile, aiming, ledge)"
+git push
+```
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket. A próbákhoz a hőst megint odateheted a gomba elé, de a végén tedd vissza.
+
+1. **Gyorstüzelő.** A **Shoot Interval** legyen 0,5, aztán 4. Melyiknél nem jutsz lövéshez? Melyiknél nem kell a gombával törődni? Mit mond a szünet hossza arról, mennyi ideje van a játékosnak?
+2. **Lassú és gyors spóra.** A `Spore` prefab **Speed** mezője legyen 3, aztán 14. Melyik elől lehet még kitérni? Miért írt a terv a hős sebességénél (7) kisebb számot?
+3. **Rövidlátó és sasszemű.** A **Detection Radius** legyen 4, aztán 16. Figyeld a sárga kört a Scene nézetben. A 4-es értéknél honnan tudod a gombát büntetlenül lelőni? Miért baj, ha az ellenség rövidebbre lát, mint ameddig a játékos lő?
+4. **Hová néz a nyíl?** Írj a `ReleaseSpore` metódusba ideiglenesen egy `Debug.Log` sort, amely kiírja a `direction`, a `direction.magnitude` és a `direction.normalized` értékét. Lövesd magad közelről és messziről. Mi változik, és mi nem? A végén töröld a sort.
+5. **Második gomba.** Húzz be a prefabból még egy gombát a `Platform_C` párkányra (X `41`, Y `2.5`). Ezt a `Platform_B` kőről kell lelőnöd, és a két kő között csak 2 unit a szintkülönbség. Könnyebb vagy nehezebb eltalálni, mint a másikat? Miért? (Segítség: hol jár a hős az ugrásában, amikor a tűzgolyó éppen a gomba magasságában van, és mennyi ideig van ott?) Töröld a második gombát.
+6. **Bot ugrásból.** Vissza a `Platform_D` gombájához. Állj közvetlenül a párkány mellé, ugorj, és üss a levegőben. Eléred? Ha igen: hogyan alakítanád át a párkányt, hogy a terv mondata („a közelharc nem éri el”) ugrásból is igaz legyen, és a tűzgolyó mégis találjon?
+7. **Tüskés gomba.** Adj a gombának is `TouchDamage` gyereket, ahogy a goblinnak (13.4. pont), és tedd vissza a földre. Mit változtat ez azon, hogyan közelíted meg? A végén vedd le róla.
+8. **Rálátás.** A gomba most akkor is „lát”, ha kőfal van közte és a hős között, csak a spórája akad el. Egészítsd ki az `Update` metódust: a gomba csak akkor indítson lövést, ha a kilövés pontja és a hős közepe között nincs talaj. Ehhez a `Physics2D.Linecast(honnan, hová, layer)` hívás kell, amely megmondja, van-e a két pont közötti szakaszon a megadott layerről collider; a scriptnek kell hozzá egy **Ground Layer** mező is. Mi történik most, ha a párkány alá állsz?
+9. **Nehezebb: előre célzó gomba.** A gomba oda lő, ahol vagy. Lőjön oda, ahol *leszel*: a hős sebessége a `_target.attachedRigidbody.linearVelocity`, a spóra repülési ideje nagyjából a távolság osztva a sebességével. Mennyivel nehezebb így az ellenség? Igazságos még?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A gomba öt lapja 32-es Pixels Per Unit értékkel van szeletelve: négy lap 150 × 150-es rácsra (75, 49) pivottal, a `Projectile_sprite` 50 × 50-es rácsra, középső pivottal. |
+| ☐ | A Layer Collision Matrixban az `EnemyAttack` a `Player` mellett a `Ground` layerrel is ütközik. |
+| ☐ | A `Spore` prefab az `EnemyAttack` layeren van; Kinematic teste, trigger collidere, két clipje (`Spore_Fly`, `Spore_Burst`) és `Spore` scriptje van. |
+| ☐ | A gomba az `Enemy` layeren van, **nincs** rajta Rigidbody 2D, és a **Destroy On Death** üres. |
+| ☐ | A gombának négy clipje és saját Animator Controllere van három Trigger paraméterrel (`Attack`, `Hurt`, `Die`); a gráf nyilai nem keresztezik egymást. |
+| ☐ | A `SporeMushroom_Attack` clip 7. képkockáján Animation Event hívja a `ReleaseSpore` metódust. |
+| ☐ | A gomba a hős felé fordul, és 8 uniton belül két másodpercenként lő; a spóra oda repül, ahol a hős a kilövéskor állt. |
+| ☐ | A spóra találata 2 életet vesz el, és a hős hátralökődik; a talajon és a párkányon a spóra szétpukkan. |
+| ☐ | A tűzgolyó és a bot is sebzi a gombát: pirosra vált és megrándul; a második találatra összeesik, és eltűnik. |
+| ☐ | A gomba a `Platform_D` párkányon ül (X `50.5`, Y `1`); a talajról állva sem a bot, sem a tűzgolyó nem éri el, ugrásból a tűzgolyó igen. |
+| ☐ | A `Prefabs` mappában ott a `Spore` és a `SporeMushroom`. |
+| ☐ | A `Player` **Position** értéke újra X `-6`, Y `1`. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | El tudod mondani, hogyan lesz két pontból irány, és miért kell a `normalized`. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A gomba óriási, vagy alig látszik | a **Pixels Per Unit** 100 maradt | mind az öt lapon 32, **Apply** |
+| A spóra helyén nyolc kis folt látszik egyszerre | a `Projectile_sprite` lap nincs 50 × 50-es rácsra szeletelve | Sprite Editor: Grid By Cell Size 50 × 50 |
+| A gomba a talaj fölött lebeg, vagy derékig süllyed | a pivot nem a talpnál van | Sprite Editor: Custom Pivot 75, 49 (Pixels) |
+| A gomba lejátssza a lövést, de spóra nem jön | hiányzik az Animation Event (a Console üres), vagy a **Spore Prefab** mező üres (a Console-ban hiba áll) | 14.7. pont |
+| *AnimationEvent has no receiver* a Console-ban | az eseményben más név áll, mint a metódusé | a jelölőn válaszd újra: SporeMushroom > Methods > ReleaseSpore ( ) |
+| `NullReferenceException` a `Spore` `Launch` metódusában | a `_body` mezőt a `Start` tölti ki, nem az `Awake` | 14.4. pont: `Awake` |
+| A gomba nem veszi észre a hőst | a **Player Layer** *Nothing* | Player Layer: Player |
+| A gomba a hősnek háttal áll, amikor lő | a `flipX` sora fordítva vizsgál | `player.bounds.center.x < transform.position.x` |
+| A spóra a hős lába elé megy | a cél a `transform.position`, nem a collider közepe | `_target.bounds.center` |
+| A távoli hősre lőtt spóra gyorsabb | kimaradt a `normalized` | `direction.normalized * _speed` |
+| A spóra a kilövés pillanatában szétpukkan | a `Spore` prefab nem az `EnemyAttack` layeren van, és a gomba saját testét találja el | Layer: `EnemyAttack` |
+| A spóra átmegy a talajon és a párkányon | a mátrixban nincs pipa az EnemyAttack / Ground párnál | 14.3. pont |
+| A spóra nem sebzi a hőst | a mátrixban az EnemyAttack / Player pipa hiányzik, vagy a spóra collidere nem trigger | 13.3. és 14.4. pont |
+| A szétpukkanás többször lejátszódik egymás után | a `Spore_Burst` clip ismétlődik, és a **Burst Time** hosszabb a clipnél | Loop Time üres; Burst Time 0.33 |
+| A gomba a találatra azonnal eltűnik | a **Destroy On Death** bepipálva maradt | Health: Destroy On Death üres |
+| A gomba piros marad | a `ResetColor` neve el van írva az `Invoke` hívásában, vagy nem `nameof`-fal kapja | `Invoke(nameof(ResetColor), _hurtTime)` |
+| A halott gomba még lő egyet | a `ReleaseSpore` nem vizsgálja az `IsDead` értékét | 14.8. pont |
+| A tűzgolyó a párkány oldalán lobban el | túl korán vagy túl későn lőttél, a golyó a párkány magasságában repül | tartsd lenyomva a Space-t, és az ugrás elején nyomd meg a K-t |
+| A tűzgolyó a gomba fölött repül el | a párkány alacsonyabban van a kelleténél | `Platform_D` Position Y 0.5; a gomba Y 1 |
+| A játék a pálya végén indul | a `Player` ideiglenes helyen maradt | Position X -6, Y 1 |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.14` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.14).
