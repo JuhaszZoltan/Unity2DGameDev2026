@@ -70,7 +70,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 12 | Közelharc és akcióanimációk | gépen ellenőrizve, képekkel |
 | | 13 | Az első ellenség és a szünet | gépen ellenőrizve, képekkel |
 | | 14 | A lövő ellenség | gépen ellenőrizve, képekkel |
-| | 15–17 | HUD, hang, Tilemap | készül |
+| | 15 | A HUD és a szünetpanel | gépen ellenőrizve, képekkel |
+| | 16–17 | Hang, Tilemap | készül |
 | III. Rendszerek | 18–23 | Képességek, inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
@@ -6538,3 +6539,805 @@ Minden feladat végén állítsd vissza az eredeti értéket. A próbákhoz a h�
 | A játék a pálya végén indul | a `Player` ideiglenes helyen maradt | Position X -6, Y 1 |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.14` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.14).
+
+---
+
+# 15. fejezet: A HUD és a szünetpanel
+
+A fejezet végére a képernyő bal felső sarkában életcsík mutatja, hány életed maradt. Ha megsérülsz, a kép egy pillanatra vörösbe borul. A megsebzett ellenség fölött kis csík jelenik meg, és fogy, ahogy ütöd. Az **Esc** pedig már nem csak megállítja az időt: sötét panel úszik a játék elé két gombbal, amelyeket egérrel és billentyűzettel is meg lehet nyomni. Közben megismered a Unity felhasználói felületének alapjait: a Canvast, a horgonyokat, a képet, a szöveget és a gombot.
+
+**Új fogalmak:** HUD, felhasználói felület (UI), Canvas, Render Mode (Screen Space - Overlay, World Space), Canvas Scaler, referenciafelbontás (Reference Resolution), EventSystem, Rect Transform, horgony (anchor), pivot, Anchor Presets, `Image`, Source Image, Image Type: Filled, `fillAmount`, alfa (alpha), TextMeshPro, TMP Essentials, font asset, Raycast Target, rajzolási sorrend a Canvason (sibling order), `struct` és érték szerinti másolat, `[RequireComponent]`, `Mathf.MoveTowards`, `GetComponentInParent`, beágyazott prefab (nested prefab), `Button`, On Click (), kijelölt gomb (selected), `Select()`, Panel.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.14` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.14). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.14 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 15.1 Mit kér a terv?
+
+Eddig mindent a játék **világába** építettünk: a hős, a goblin, a párkány unitban mért helyen áll, és a kamera mutatja meg belőle azt a darabot, amelyik éppen látszik. Most olyasmi következik, ami nem a világban van, hanem **a képernyőn**: akárhová megy a kamera, az életcsík a bal felső sarokban marad. Ez a réteg a **felhasználói felület** (user interface, UI); a játék közben látszó része a **HUD** (head-up display: a név a vadászgépek szélvédőre vetített műszereiből származik, amelyekhez nem kell lenézni).
+
+A Cinderwood terve (GDD) a 9. pontjában lerajzolja a kész HUD-ot. Sok minden van rajta: élet, mana, töltetek, érmék, tárgyhelyek, képességikonok. Ezek közül most az kerül fel, amihez már van mit mutatni:
+
+| A terv mondata | Ebben a fejezetben |
+|---|---|
+| `[HP ##########----]` a bal felső sarokban | életcsík a hősnek |
+| *A red vignette fades in when the player is hit…* | sebzésjelző: vörös villanás, amely elhalványul |
+| *Enemy health bars float above enemies and are hidden until the first hit.* | lebegő életcsík a goblin és a gomba fölött, amely az első találatig rejtve marad |
+| *Pause: Resume, Restart from checkpoint, Options, Main Menu* | szünetpanel két gombbal: **Resume** és **Restart** |
+
+A mana és a képességsáv a 18. fejezetben érkezik (addig nincs mana), a tárgyhelyek a 19.-ben, a főmenü és a beállítások a 21.-ben. A terv szerint a játék feliratai angolul vannak, ezért a gombokra is angol szó kerül.
+
+Miért most? Két okból. Az egyik gyakorlati: a 13. fejezet óta van, aki bánt, és te **nem látod, hány életed maradt**. Egy játék, amely eltitkolja a játékos elől a legfontosabb számát, igazságtalannak érződik, akkor is, ha a szabályai rendben vannak. A másik ok a 11. fejezet ígérete: a `Health` script eseményekkel szól, ha történik vele valami, és nem tudja, ki figyel rá. Most kiderül, mennyit ér ez: a HUD úgy épül rá a játékra, hogy a hős, a goblin és a gomba scriptjeibe **egyetlen sort sem** kell beírni.
+
+## 15.2 A vászon: Canvas
+
+A Unityben minden, ami a felületen megjelenik, egy **Canvas** (vászon) nevű objektum gyereke. A Canvas az a felület, amelyre a UI elemei kerülnek; ami nincs Canvas alatt, az nem rajzolódik ki.
+
+1. A felső menüben válaszd a **GameObject > UI (Canvas) > Canvas** pontot.
+
+<p class="figure"><img class="shot" src="img/ch15-ui-menu.png" alt="A GameObject menü UI (Canvas) almenüje: Image, Text - TextMeshPro, Raw Image, Panel; Button - TextMeshPro, Dropdown - TextMeshPro, Input Field - TextMeshPro; Toggle, Slider, Scrollbar, Scroll View; Raycast Receiver; Canvas, Event System; Legacy" width="400"></p>
+
+A **UI (Canvas)** almenü: innen kerül a jelenetbe a fejezet minden eleme. (Fölötte a **UI Toolkit** a Unity másik, újabb felületrendszere: ebben a jegyzetben nem használjuk.)
+
+2. A Hierarchyben két új objektum jelent meg a jelenet gyökerében: `Canvas` és `EventSystem`. A `Canvas` neve legyen `HUD`.
+
+Nézz a Scene nézetre, és jelöld ki a `HUD` objektumot. Valószínűleg semmit nem látsz belőle. Kattints duplán a `HUD` nevére a Hierarchyben: a nézet messzire eltávolodik, és megjelenik egy hatalmas fehér keret. A pálya a bal alsó sarkában porszemnyi.
+
+Ez nem hiba. A Canvas **Render Mode** értéke *Screen Space - Overlay*: az ilyen vászon nincs a világban, a kamerához sincs köze, hanem a kész képre kerül rá, legfölülre. A Scene nézetben mégis mutatni kell valahol, ezért a Unity úgy rajzolja ki, hogy **egy képpont egy unit**. A Game nézetem most 945 × 532 képpont, a keret tehát 945 unit széles; a pályánk 9 unit magas. A kettőnek semmi köze egymáshoz, és ezt jó megjegyezni: **a világ unitban, a képernyő képpontban mér.**
+
+A gyakorlati következmény: a HUD-ot nem a Scene nézetben, hanem a **Game nézetben** figyeljük, az elemeit pedig az Inspectorban, számokkal helyezzük el. Kattints duplán a `Player` objektumra, hogy a Scene nézet visszatérjen a pályához.
+
+A `HUD` Inspectorában négy component van:
+
+| Component | Mit csinál? |
+|---|---|
+| **Rect Transform** | A UI elemek Transformja (15.3. pont). A Canvasé szürke: *Some values driven by Canvas.* A vászon mindig akkora, mint a képernyő. |
+| **Canvas** | Maga a vászon. A **Render Mode** dönti el, hol él: a képernyőn vagy a világban. |
+| **Canvas Scaler** | Azt szabja meg, mekkorák legyenek az elemek különböző méretű képernyőkön. |
+| **Graphic Raycaster** | Megkeresi, melyik UI elem van az egér alatt. Nélküle nem lehetne gombra kattintani. |
+
+A Canvas és minden gyereke a beépített `UI` layerre kerül: ezzel nincs teendő.
+
+### Minden képernyőn ugyanakkora
+
+A **Canvas Scaler** alapbeállítása *Constant Pixel Size*: ami 400 képpont széles, az minden képernyőn 400 képpont. Egy 1280 képpont széles laptopon ez a kép közel harmada, egy 4K-s monitoron alig a tizede. Az életcsík így az egyik gépen otromba, a másikon olvashatatlan.
+
+3. A **Canvas Scaler** componenten állítsd be:
+
+| Mező | Érték |
+|---|---|
+| **UI Scale Mode** | *Scale With Screen Size* |
+| **Reference Resolution** | X `1920`, Y `1080` |
+| **Screen Match Mode** | *Match Width Or Height* |
+| **Match** | `0.5` |
+
+A **Reference Resolution** a tervezőlapunk: mostantól úgy számolunk, mintha a képernyő mindig 1920 × 1080 képpontos lenne, a Unity pedig az egész vásznat akkorára nagyítja vagy kicsinyíti, amekkora a valódi képernyő. Egy 400 széles csík így mindenhol a kép szélességének nagyjából ötöde. A **Match** arról szól, mi történjen, ha a képarány más, mint a tervezőlapé: `0` esetén a szélesség, `1` esetén a magasság szerint méretez, `0.5` a kettő között félúton áll.
+
+<p class="figure"><img class="shot" src="img/ch15-canvas.jpg" alt="A szerkesztő a kijelölt HUD objektummal: a Hierarchyben a HUD és alatta az EventSystem; az Inspectorban szürke Rect Transform, Canvas (Render Mode: Screen Space - Overlay), Canvas Scaler (Scale With Screen Size, 1920 × 1080, Match Width Or Height, Match 0.5), Graphic Raycaster" width="747"></p>
+
+① a `HUD` a jelenet gyökerében (a kép a fejezet végi állapotot mutatja, a gyerekei ezután készülnek el) · ② **Render Mode:** *Screen Space - Overlay* · ③ **UI Scale Mode:** *Scale With Screen Size* · ④ **Match:** `0.5` · ⑤ az `EventSystem`
+
+A képen a Rect Transform **Scale** értéke 0,49: a Game nézetem 532 képpont magas, a tervezőlap 1080, a Canvas Scaler tehát körülbelül a felére kicsinyít. Ezt a számot nem te írod be: a Canvas Scaler állítja, és ha átméretezed a Game nézetet, vele változik.
+
+### Az EventSystem
+
+Az `EventSystem` objektumot nem kérted, mégis megjelent. Ő közvetít a bemenet és a felület között: számon tartja, melyik elem fölött áll az egér, melyik gomb van kijelölve, és a megfelelő elemnek szól, ha kattintás vagy billentyű érkezik. Két componentje van: az **Event System** és az **Input System UI Input Module**. Az utóbbi azért ez, mert a projekt az Input System csomagot használja; a felülethez saját, beépített akciókészlete van (mutatás, kattintás, navigálás, megerősítés), nem a mi `Player` mapünkből dolgozik.
+
+Jelenetenként egy `EventSystem` kell. Ne töröld: nélküle a HUD megjelenik, de a gombjai nem reagálnak.
+
+<!-- pdf-page-break -->
+
+## 15.3 Rect Transform és horgonyok
+
+Az első elem az életcsík kerete lesz: egy üres objektum, amely megmondja, **hol** van a csík, és **mekkora**.
+
+1. A Hierarchyben kattints jobb gombbal a `HUD` objektumra: **Create Empty**. A neve legyen `HealthBar`.
+
+Az Inspectorban nem Transform áll, hanem **Rect Transform**. Minden objektum ezt kapja, amelyik Canvas alatt jön létre. A különbség: a Transform egy **pontot** ír le a világban, a Rect Transform egy **téglalapot** a szülőjén belül.
+
+| Mező | Mit jelent? |
+|---|---|
+| **Width, Height** | a téglalap mérete (a tervezőlap képpontjaiban) |
+| **Anchors** (horgony) | a **szülő** melyik pontjához igazodik az elem |
+| **Pivot** | az elem **saját** viszonyítási pontja: (0, 0) a bal alsó, (1, 1) a jobb felső sarka, (0.5, 0.5) a közepe |
+| **Pos X, Pos Y** | a pivot távolsága a horgonytól |
+
+Az új elem horgonya a szülő közepe, a pivotja a saját közepe, a helye (0, 0): pontosan a képernyő közepén áll. Az életcsíknak a bal felső sarokban a helye.
+
+2. A Rect Transform bal felső részén van egy négyzet (fölötte *center*, mellette *middle* felirattal). Kattints rá: megnyílik az **Anchor Presets** tábla.
+
+<p class="figure"><img class="shot" src="img/ch15-anchors.png" alt="Az Anchor Presets tábla a Rect Transform fölött; a fejlécében: Shift: Also set pivot, Alt: Also set position; oszlopok: left, center, right, stretch; sorok: top, middle; a center és a middle metszete van kijelölve" width="400"></p>
+
+Az **Anchor Presets** tábla felső része. Az oszlop a vízszintes, a sor a függőleges igazodást adja meg; a *stretch* azt jelenti: nyúljon együtt a szülővel.
+
+3. Tartsd lenyomva a **Shift** billentyűt (a fejléc szerint: *Also set pivot*, a pivot is álljon át), és kattints a **top** sor **left** oszlopában álló rajzra.
+4. Írd be: **Pos X** `40`, **Pos Y** `-40`, **Width** `400`, **Height** `40`.
+
+A horgony most a képernyő bal felső sarka, a pivot a csík bal felső sarka, a kettő távolsága 40 jobbra és 40 lefelé. Az Y azért negatív, mert a felületen is fölfelé nő, mi pedig a felső széltől lefelé mérünk.
+
+**Miért számít, hová horgonyzol?** Amíg a képernyő 16:9 arányú, mindegy: a csík ott van, ahová tetted. A horgony akkor dolgozik, amikor a képernyő **más alakú**: ha a kép szélesebb lesz, a bal felső sarokhoz horgonyzott csík a saroknál marad, a középre horgonyzott viszont a középponttól tartja a távolságát, és beljebb kerül a képen. A szabály egyszerű: **minden elem ahhoz a szélhez vagy sarokhoz legyen horgonyozva, amelyikhez tartozik.** Az életcsík a bal felső sarokhoz, egy érmeszámláló a jobb felsőhöz, a tárgyhelyek az alsó szélhez, egy felugró ablak a középhez.
+
+## 15.4 Az életcsík darabjai
+
+A csík három elemből áll, mind a `HealthBar` gyereke vagy unokája:
+
+```
+HUD
+└── HealthBar        üres: a csík helye és mérete
+    ├── Background   Image: sötét háttér
+    │   └── Fill     Image: a piros kitöltés, ez fogy
+    └── Label        szöveg: HP
+```
+
+### A háttér
+
+1. Jobb gomb a `HealthBar` objektumon: **UI (Canvas) > Image**. A neve legyen `Background`.
+2. Nyisd meg az Anchor Presets táblát, tartsd lenyomva az **Alt** billentyűt (*Also set position*), és kattints a jobb alsó rajzra: a **stretch** sor **stretch** oszlopára.
+
+A Rect Transform mezői megváltoztak: a Pos X, Pos Y, Width, Height helyén **Left, Top, Right, Bottom** áll, mindegyik `0`. A *stretch* horgonynál nem méretet adsz meg, hanem azt, hogy az elem széle **mennyivel legyen beljebb** a szülő szélénél. Négy nulla: a háttér pontosan kitölti a `HealthBar` téglalapját, és ha a csíkot egyszer átméretezed, vele nyúlik.
+
+3. A **Left** legyen `70`: a csík bal oldalán ennyi hely marad a feliratnak.
+4. Az **Image** componenten kattints a **Color** sávjára. A színválasztó ablak legördülő listájában válaszd az *RGB 0-255* módot, a **Hexadecimal** mezőbe írd: `1B1522`, az **A** mezőbe: `220`.
+
+<p class="figure"><img class="shot" src="img/ch15-color.png" alt="A Background objektum Inspectora (Rect Transform stretch horgonnyal, Left 70; Canvas Renderer; Image) és mellette a Color ablak: színkör, RGB 0-255 mód, R 27, G 21, B 34, A 220, Hexadecimal 1B1522" width="300"></p>
+
+A színnek négy csatornája van: vörös, zöld, kék és **alfa** (A). Az alfa az átlátszatlanság: `255` teljesen takar, `0` teljesen átlátszó. A háttér 220-as alfája éppen csak átengedi a mögötte lévő erdőt, ettől a csík nem tűnik a képre ragasztott matricának.
+
+A **Source Image** mező üresen maradt (*None (Sprite)*). Az ilyen `Image` egyszínű téglalapot rajzol: a háttérnek ez elég.
+
+### A kitöltés
+
+A kitöltéshez kép is kell, mindjárt kiderül, miért. Egy fehér négyzet megteszi:
+
+1. A Project ablakban hozd létre az `Assets/_Project/Sprites` mappát, és benne jobb gomb: **Create > 2D > Sprites > Square**. A neve maradjon `Square`.
+2. Jobb gomb a `Background` objektumon: **UI (Canvas) > Image**. A neve legyen `Fill`.
+3. Anchor Presets, **Alt** lenyomva, **stretch / stretch**; utána a **Left, Top, Right, Bottom** mind `4`. A kitöltés így körben 4 képponttal kisebb a háttérnél: ez adja a csík keretét.
+4. **Color:** `C8323C`, az **A** maradjon `255`.
+5. **Source Image:** húzd rá a `Square` képet.
+
+Amint az `Image` képet kapott, új sorok jelentek meg alatta. Az **Image Type** mondja meg, hogyan töltse ki a kép a téglalapot:
+
+| Image Type | Mit csinál? |
+|---|---|
+| *Simple* | a kép egyszerűen kitölti a téglalapot |
+| *Sliced* | a kép sarkai nem nyúlnak, csak a közepe (keretekhez, gombokhoz; a 3. fejezet Draw Mode beállításának rokona) |
+| *Tiled* | a kép csempeként ismétlődik |
+| *Filled* | a képnek csak egy része rajzolódik ki: annyi, amennyit a **Fill Amount** megad |
+
+6. **Image Type:** *Filled*; **Fill Method:** *Horizontal*; **Fill Origin:** *Left*.
+7. Húzd a **Fill Amount** csúszkáját, és nézd a Game nézetet: a piros sáv jobbról fogy. `1` a teli csík, `0` az üres. A végén állítsd vissza `1`-re.
+
+Ezért kellett a kép: az **Image Type** sor csak akkor létezik, ha van Source Image. A fehér négyzetet a **Color** színezi be, ahogy a Sprite Renderernél megszoktad: a fehér képpont a beállított színt veszi fel.
+
+A csíkot úgy is lehetne fogyasztani, hogy a szélességét írjuk át. A *Filled* kép azért jobb, mert egyetlen 0 és 1 közötti számot kér, a méretekhez nem nyúl, és nem csak vízszintesen tud fogyni: a *Radial 360* módja körbe forogva tölt, ebből lesz a 18. fejezetben a képességek visszaszámláló órája.
+
+<p class="figure"><img class="shot" src="img/ch15-fill.jpg" alt="A szerkesztő a kijelölt Fill objektummal: a Hierarchyben HUD, HealthBar, Background, Fill, Label; a Game nézet bal felső sarkában HP felirat és piros csík; az Inspectorban Rect Transform stretch horgonnyal, Image: Source Image Square, Image Type Filled, Fill Method Horizontal, Fill Origin Left, Fill Amount 1" width="747"></p>
+
+① a `Fill` a `Background` gyereke · ② *stretch* horgony mindkét irányban · ③ **Source Image:** `Square` · ④ **Image Type:** *Filled* · ⑤ **Fill Amount:** ezt a számot írja majd a script
+
+### A felirat és a TextMeshPro
+
+1. Jobb gomb a `HealthBar` objektumon: **UI (Canvas) > Text - TextMeshPro**.
+
+Az első alkalommal felugrik a **TMP Importer** ablak:
+
+<p class="figure"><img class="shot" src="img/ch15-tmp-importer.png" alt="A TMP Importer ablak két résszel: TMP Essentials (Import TMP Essentials gomb) és TMP Examples &amp; Extras (szürke gomb)" width="560"></p>
+
+A **TextMeshPro** (röviden TMP) a Unity szövegmegjelenítője. Ahhoz, hogy működjön, néhány fájlnak a projektben kell lennie: egy betűtípusnak, a rajzolóprogramjainak (shader) és a beállításainak. Ezek az *alapvető kellékek*.
+
+2. Kattints az **Import TMP Essentials** gombra, várd meg, amíg a Unity végez, aztán zárd be az ablakot. (Az alsó, *Examples & Extras* rész nem kell.)
+
+A Project ablakban megjelent az `Assets/TextMesh Pro` mappa. Ez mostantól a projekt része: a következő commitba bekerül.
+
+3. Az új objektum neve legyen `Label`. Anchor Presets, **Shift** és **Alt** lenyomva: a **stretch** sor **left** oszlopa (a felirat a csík bal széléhez tapad, és a teljes magasságát kitölti). **Pos X** `0`, **Width** `60`, **Top** `0`, **Bottom** `0`.
+4. A **TextMeshPro - Text (UI)** componenten:
+
+| Mező | Érték |
+|---|---|
+| a szövegdoboz | `HP` |
+| **Font Style** | **B** (félkövér) |
+| **Font Size** | `28` |
+| **Alignment** | vízszintesen balra, függőlegesen középre |
+
+A betűtípus a **Font Asset** mezőben áll: *LiberationSans SDF*. A **font asset** nem maga a betűfájl, hanem egy belőle készített kép (atlasz), amelyről a TMP a betűket kirajzolja; ettől marad éles a szöveg akkor is, ha nagyra nő. Ez az atlasz üresen indul, és akkor kerül rá egy betű, amikor először leírod. Ha tehát új betűt gépelsz be, a `LiberationSans SDF` fájl megváltozik, és ott lesz a commitolandó fájlok között: ez így van rendjén. A magyar ékezetes betűket, az **ő** és az **ű** betűt is ismeri.
+
+A menüben a **Legacy** pont alatt megtalálod a régi *Text* elemet is. Új projektben ne használd: életlenebb, és kevesebbet tud.
+
+## 15.5 A csík követi az életet
+
+A csík megvan, de nem tud semmit a hősről. Honnan tudja meg, hogy fogyott az élet?
+
+Az egyik út: a csík **minden képkockában megkérdezi** a hőst (`Update`). Működne, de másodpercenként hatvanszor kérdezne olyasmit, ami percenként egyszer-kétszer változik. A másik út a 11. fejezeté: a `Health` **szól**, ha változás van, a csík pedig feliratkozik rá. A HUD ebben az esetben csak egy újabb feliratkozó a `PlayerHurt` és a `PlayerDeath` mellett.
+
+A `Health` két eseménye közül azonban egyik sem jó erre. A `Damaged` a halálos találatnál nem szól (olyankor a `Died` jön helyette), és egyik sem szólna, ha az élet egyszer **nőne** (a 19. fejezet gyógyitala ilyen lesz). A csíknak egyetlen dolgot kell tudnia: *megváltozott a szám*. Ennek saját esemény jár.
+
+Nyisd meg a `Health` scriptet. A másik két esemény mellé:
+
+```csharp
+    public event Action HealthChanged;
+```
+
+A `TakeDamage` metódusban a kivonás után:
+
+```csharp
+        _currentHealth = Mathf.Max(_currentHealth - amount, 0);
+        OnHealthChanged();
+```
+
+A `Kill` metódusban ugyanígy:
+
+```csharp
+        _currentHealth = 0;
+        OnHealthChanged();
+```
+
+És a másik két `On…` metódus mellé:
+
+```csharp
+    private void OnHealthChanged()
+    {
+        HealthChanged?.Invoke();
+    }
+```
+
+Az esemény a halál kezelése (`Die`) **előtt** szól: a csík előbb kiürül, és csak utána történik minden más. Paramétere nincs: aki kíváncsi az új értékre, kiolvassa a `CurrentHealth` tulajdonságból.
+
+Most a csík scriptje. Hozd létre a `Scripts` mappában a `HealthBar` scriptet:
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public class HealthBar : MonoBehaviour
+{
+    [SerializeField] private Health _health;
+    [SerializeField] private Image _fill;
+
+    private void OnEnable()
+    {
+        _health.HealthChanged += Health_HealthChanged;
+    }
+
+    private void OnDisable()
+    {
+        _health.HealthChanged -= Health_HealthChanged;
+    }
+
+    private void Start()
+    {
+        Refresh();
+    }
+
+    private void Health_HealthChanged()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        _fill.fillAmount = (float)_health.CurrentHealth / _health.MaxHealth;
+    }
+}
+```
+
+- **`using UnityEngine.UI;`** Az `Image` típus ebben a névtérben van, ahogy a `Button` is.
+- **`_fill.fillAmount`** ugyanaz a szám, amelyet az előbb a csúszkával állítottál.
+- **A `(float)` nem dísz.** A `CurrentHealth` és a `MaxHealth` egész szám. Két egész osztása C#-ban egész: `8 / 10` eredménye `0`. A `(float)` az osztás előtt törtszámmá alakítja az elsőt, és így az eredmény `0.8`. Aki kihagyja, annak a csíkja az első sebzésnél teliből azonnal üresre vált.
+- **Miért `Start`, és miért nem `Awake`?** A `Health` az `Awake` metódusában állítja be a kezdő életet. Azt, hogy két objektum `Awake` metódusa közül melyik fut előbb, nem tudhatjuk; azt viszont igen, hogy a `Start` minden `Awake` után jön (14.4. pont). A `Start`-ban kiolvasott érték tehát biztosan jó.
+- **Fel- és leiratkozás** az `OnEnable` és az `OnDisable` párosában, ahogy a 11. fejezetben.
+
+Kösd be:
+
+1. Jelöld ki a `HealthBar` objektumot: **Add Component > Health Bar**.
+2. **Health:** húzd rá a Hierarchyből a `Player` objektumot. **Fill:** húzd rá a `Fill` objektumot.
+
+Play. Sétálj a tüskékre: a csík az ötödével rövidebb lett (kettő a tízből). Még négy találat, és üres; a pálya újraindul, a csík megint teli. Figyeld meg, mi történt: a `Player` objektumhoz és a scriptjeihez **nem nyúltál**, a hős nem tudja, hogy valaki mutatja az életét. Ha most letörölnéd a `HUD` objektumot, a játék ugyanúgy menne tovább, csak csík nélkül.
+
+> **A függés iránya.** A felület ismeri a játékot, a játék nem ismeri a felületet. Ha fordítva lenne (a `Health` szólna név szerint a csíknak), akkor a goblin `Health` scriptje is keresné a HUD-ot, és minden új kijelző miatt a `Health` scriptet kellene bővíteni. Az esemény ezt a kötést vágja el.
+
+## 15.6 Sebzésjelző
+
+Az életcsík a sarokban van, harc közben pedig a szemed a hősön. A terv ezért egy második jelzést is kér, amelyet nem lehet nem észrevenni: találatkor az egész kép vörösbe hajlik, aztán kitisztul.
+
+1. Jobb gomb a `HUD` objektumon: **UI (Canvas) > Image**. A neve legyen `DamageFlash`.
+2. Anchor Presets, **Alt** lenyomva, **stretch / stretch**: a négy mező `0`.
+
+A Game nézetet fehér lap takarja el: a kép most a teljes vásznat, vagyis a teljes képernyőt kitölti.
+
+3. **Color:** `B4141E`, az **A** legyen `0`. A lap eltűnt: ott van, csak teljesen átlátszó.
+4. Vedd ki a pipát a **Raycast Target** mellől.
+5. A Hierarchyben húzd a `DamageFlash` objektumot a `HealthBar` **fölé**, hogy a `HUD` első gyereke legyen.
+
+Két új szabály van ebben a két lépésben.
+
+**Raycast Target.** A bepipált `Image` „felfogja” az egeret: ha rákattintasz, a kattintás nála megáll, és nem jut el a mögötte lévő elemhez. Ez az átlátszó képre is igaz. Egy teljes képernyős, láthatatlan kép, amely elnyeli a kattintásokat, alattomos hiba: a gombok ott vannak, látszanak, és nem működnek. Ami csak dísz, arról vedd le a pipát.
+
+**Rajzolási sorrend.** A Canvason belül nincs Sorting Layer és Order in Layer. A sorrendet **a Hierarchy adja**: a gyerekek fentről lefelé rajzolódnak ki, tehát **ami lejjebb áll a listában, az takar**. A `DamageFlash` azért lett az első, hogy a vörös réteg az életcsík **alá** kerüljön: a csík a villanás alatt is tisztán olvasható.
+
+Hozd létre a `DamageFlash` scriptet. Először az a fele, amelyik felvillantja a képet:
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+[RequireComponent(typeof(Image))]
+public class DamageFlash : MonoBehaviour
+{
+    [SerializeField] private Health _health;
+    [SerializeField] private float _maxAlpha = 0.25f;
+    [SerializeField] private float _fadeTime = 0.4f;
+
+    private Image _image;
+    private float _alpha;
+
+    private void Awake()
+    {
+        _image = GetComponent<Image>();
+        SetAlpha(0f);
+    }
+
+    private void OnEnable()
+    {
+        _health.Damaged += Health_Damaged;
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Damaged -= Health_Damaged;
+        _health.Died -= Health_Died;
+    }
+
+    private void Health_Damaged(Vector2 sourcePosition)
+    {
+        SetAlpha(_maxAlpha);
+    }
+
+    private void Health_Died()
+    {
+        SetAlpha(_maxAlpha);
+    }
+
+    private void SetAlpha(float alpha)
+    {
+        _alpha = alpha;
+
+        Color color = _image.color;
+        color.a = _alpha;
+        _image.color = color;
+    }
+}
+```
+
+Ez a változat a találatkor vörösre váltja a képet, és úgy is hagyja. A halványítás az `Update` dolga; az `OnDisable` után:
+
+```csharp
+    private void Update()
+    {
+        if (_alpha <= 0f)
+        {
+            return;
+        }
+
+        float step = _maxAlpha / _fadeTime * Time.deltaTime;
+        SetAlpha(Mathf.MoveTowards(_alpha, 0f, step));
+    }
+```
+
+- **`[RequireComponent(typeof(Image))]`** A script csak `Image` mellett él meg. Ez a sor az osztály fölött azt kéri a Unitytől: ha valaki olyan objektumra teszi a scriptet, amelyen nincs `Image`, tegyen rá egyet, és ne engedje levenni, amíg a script ott van. A `GetComponent<Image>()` így soha nem ad üreset.
+- **Két esemény.** Itt nem a szám érdekel, hanem az, hogy **fájt**. A `Damaged` a túlélt találatnál szól, a `Died` a halálosnál; a kép mindkettőnél felvillan.
+- **`Mathf.MoveTowards(honnan, hová, lépés)`** a `honnan` értéket legfeljebb `lépés` nagyságú lépéssel közelíti a `hová` felé, és nem megy túl rajta. A lépés képkockánként `_maxAlpha / _fadeTime * Time.deltaTime`: a teljes út és a rászánt idő hányadosa a sebesség, a `deltaTime` pedig a képkocka hossza. Így az elhalványulás pontosan `_fadeTime` másodpercig tart, akármilyen gyors a gép.
+- **Az `Update` elején a korai kilépés** miatt a script a játék nagy részében semmit nem csinál: ha a kép már átlátszó, nincs mit halványítani.
+- **Az alfa a kódban 0 és 1 közötti törtszám.** A színválasztóban 0-tól 255-ig írtad; a `Color` típus mind a négy csatornát 0 és 1 között tárolja. A `0.25f` a színválasztó nyelvén körülbelül 64.
+
+### A csapda: a szín másolat
+
+A `SetAlpha` utolsó három sora nehézkesnek tűnik. Miért nem elég ennyi?
+
+```csharp
+        _image.color.a = _alpha;
+```
+
+Próbáld ki: a Unity le sem fordítja. A hibaüzenet lényege: *Cannot modify the return value of 'Graphic.color' because it is not a variable.*
+
+A `Color` nem osztály, hanem **`struct`**, akárcsak a `Vector2` és a `Vector3`. A különbség a másolásnál látszik. Ha egy osztály példányát adod tovább, a másik fél **ugyanazt** az objektumot kapja meg. Ha egy `struct` értékét, akkor **másolatot** kap róla. Az `_image.color` tehát nem a kép színét adja a kezedbe, hanem egy másolatát; ha annak írnád át az alfáját, a másolat változna, amelyet a következő pillanatban eldob a program. A fordító ezt észreveszi, és nem engedi.
+
+A megoldás mindig ugyanaz a három lépés: **kiveszed** egy változóba, **módosítod**, **visszaírod** az egészet. Ugyanez a helyzet a `transform.position` egyetlen koordinátájával is: `transform.position.x = 3f;` helyett változó, módosítás, visszaírás.
+
+### Bekötés és próba
+
+1. Jelöld ki a `DamageFlash` objektumot: **Add Component > Damage Flash**. **Health:** húzd rá a `Player` objektumot.
+2. Play, és sétálj a tüskékre.
+
+<p class="figure"><img class="shot" src="img/ch15-flash.jpg" alt="A Game nézet a találat pillanatában: az egész képet halvány vörös réteg fedi; a bal felső sarokban HP felirat és rövidebb életcsík; a hős a sérülés pózában" width="560"></p>
+
+A találat pillanata: a vörös réteg az egész képen ott van, az életcsík fölötte olvasható marad.
+
+A **Max Alpha** `0.25`: negyedrész. Kevésnek hangzik, de írj a helyére `0.5`-öt, és nézd meg: a vörös jóval erősebb, mint amire a számból számítanál. Az áttetsző rétegek erejét nem lehet a számból megbecsülni, ezért **mindig a Game nézetben, szemre állítsd be**. Egy sebzésjelző akkor jó, ha észreveszed, de nem takarja el, mi bánt éppen.
+
+(A terv *vignette*-et ír: olyan réteget, amely a kép szélein erős, a közepén átlátszó. Ahhoz egy megrajzolt kép kell Source Image-nek; a script ugyanez maradna.)
+
+## 15.7 Életcsík az ellenségek fölött
+
+A terv szerint az ellenség csíkja **a feje fölött lebeg**, és **az első találatig nem látszik**. A második feltétel a fontosabb: ha minden ellenség fölött ott volna a teli csík, a pálya tele lenne fölösleges jelzéssel. A csík akkor jelenik meg, amikor mondanivalója van.
+
+Hol lakjon ez a csík? A `HUD` vászna a képernyőhöz van ragasztva, a goblin viszont a világban sétál. Két megoldás van. Az egyik: a csík a HUD-on marad, és egy script minden képkockában átszámolja a goblin világbeli helyét képernyőpontra. A másik: a csík **a világba költözik**, a goblin gyerekeként, és magától megy vele. Ehhez a Canvasnak van egy harmadik Render Mode értéke: a **World Space**.
+
+### A vászon a világban
+
+1. Jobb gomb a `Goblin` objektumon: **UI (Canvas) > Canvas**. A neve legyen `EnemyHealthBar`. (Új `EventSystem` nem jön létre: egy már van.)
+2. A **Canvas** componenten a **Render Mode** legyen *World Space*.
+
+A Rect Transform mezői kivilágosodtak: a világban élő vásznat te helyezed el. Az **Event Camera** mező alatt sárga figyelmeztetés áll (*A World Space Canvas with no specified Event Camera may not register UI events correctly.*). Ez a kattintásokról szól; a csíkra senki nem kattint, a mező maradhat üres.
+
+3. Írd be a Rect Transform mezőit:
+
+| Mező | Érték |
+|---|---|
+| **Pos X, Pos Y, Pos Z** | `0`, `1.3`, `0` |
+| **Width, Height** | `100`, `12` |
+| **Scale** | X `0.01`, Y `0.01`, Z `0.01` |
+
+> **Tipikus hiba: a képernyőnyi életcsík.** A World Space vászon mérete **unitban** értendő. A 100 széles vászon 100 unit: hosszabb, mint az egész pálya. Lehetne a szélességet `1`-re, a magasságot `0.12`-re írni, de akkor a gyerekek minden mérete és margója is századokban lenne. A bevett megoldás a fenti: a számok „képpontosak” maradnak, a **Scale** pedig századrészére zsugorítja az egészet. 100 × 0,01 = 1 unit széles, 12 × 0,01 = 0,12 unit magas csík lesz belőle, 1,3 unittal a goblin talppontja fölött.
+
+4. A **Canvas** componenten: **Sorting Layer:** `Foreground`; **Order in Layer:** `10`.
+
+A világban élő vászon ugyanúgy sorba áll a sprite-okkal, mint egy Sprite Renderer (2. fejezet), ezért neki is van Sorting Layere. A `Foreground` layeren semmi nem takarja el.
+
+5. Építsd fel a csíkot, ahogy a 15.4. pontban:
+    - `Background`: jobb gomb az `EnemyHealthBar` objektumon, **UI (Canvas) > Image**; *stretch / stretch*, mind a négy mező `0`; Color `1B1522`, A `220`.
+    - `Fill`: jobb gomb a `Background` objektumon, **UI (Canvas) > Image**; *stretch / stretch*, mind a négy mező `2`; Color `C8323C`; Source Image `Square`; Image Type *Filled*, *Horizontal*, *Left*.
+
+<p class="figure"><img class="shot" src="img/ch15-world-space.jpg" alt="Scene nézet: a goblin feje fölött piros életcsík, a kijelölés keretével; az Inspectorban EnemyHealthBar: Rect Transform Pos Y 1.3, Width 100, Height 12, Scale 0.01; Canvas: Render Mode World Space, Event Camera None a sárga figyelmeztetéssel, Sorting Layer Foreground, Order in Layer 10; Canvas Scaler szürke World móddal" width="747"></p>
+
+① a csík a goblin fölött a Scene nézetben · ② **Width** `100`, **Height** `12` · ③ **Scale** `0.01` · ④ **Render Mode:** *World Space* · ⑤ **Sorting Layer:** `Foreground`
+
+### A script két új képessége
+
+A `HealthBar` script majdnem jó ide is. Két dolog hiányzik: a csíknak **el kell tudnia rejtőzni**, és jó volna, ha nem kellene minden ellenségnél kézzel megmutatni neki, kinek az életét figyelje.
+
+Két új mező:
+
+```csharp
+    [SerializeField] private GameObject _background;
+    [SerializeField] private bool _hideWhenFull;
+```
+
+Egy új metódus az `OnEnable` elé:
+
+```csharp
+    private void Awake()
+    {
+        if (_health == null)
+        {
+            _health = GetComponentInParent<Health>();
+        }
+    }
+```
+
+És a `Refresh` vége:
+
+```csharp
+    private void Refresh()
+    {
+        _fill.fillAmount = (float)_health.CurrentHealth / _health.MaxHealth;
+
+        if (_hideWhenFull)
+        {
+            bool isDamaged = _health.CurrentHealth < _health.MaxHealth;
+            _background.SetActive(isDamaged && !_health.IsDead);
+        }
+    }
+```
+
+- **`GetComponentInParent<Health>()`** a keresett componentet először magán az objektumon keresi, aztán a szülőjén, a nagyszülőjén, egészen a gyökérig. Ha a **Health** mező üres, a csík megkeresi a gazdáját. A hős csíkjánál ez nem működne (a `HUD` nem a `Player` gyereke), ott a mezőt továbbra is kézzel töltjük ki; az ellenségeknél viszont így **ugyanaz a csík bármelyik ellenségre rátehető**.
+- **`SetActive(false)`** az objektumot a gyerekeivel együtt kikapcsolja: nem rajzolódik ki. A `Background` gyereke a `Fill`, így egyetlen hívás az egész csíkot elrejti. Magát a script objektumát nem kapcsolhatnánk ki: a kikapcsolt objektumon lefut az `OnDisable`, a csík leiratkozna, és soha többé nem tudná meg, hogy megsebezték.
+- **A feltétel két fele:** a csík akkor látszik, ha a gazdája megsérült, **és** még él. A halott goblin fölött ne lebegjen üres csík, amíg a teste a földön fekszik.
+
+Kösd be:
+
+1. Jelöld ki az `EnemyHealthBar` objektumot: **Add Component > Health Bar**. A **Health** maradjon üres; **Background:** `Background`; **Fill:** `Fill`; **Hide When Full:** pipa.
+2. Jelöld ki a `HUD` alatt a `HealthBar` objektumot is: a **Background** mezőbe húzd be a saját `Background` gyerekét; a **Hide When Full** maradjon üres. (A hős csíkja mindig látszik.)
+
+<p class="figure"><img class="shot" src="img/ch15-healthbar-inspector.png" alt="A HUD HealthBar objektumának Inspectora: Rect Transform top és left horgonnyal, Pos X 40, Pos Y -40, Width 400, Height 40, Pivot 0 és 1; Health Bar script: Health: Player (Health), Background: Background, Fill: Fill (Image)" width="300"></p>
+
+A hős csíkja a HUD-on: a **Health** mezőben a `Player`.
+
+> **Tipikus hiba: a másik `Background`.** A jelenetben most három `Background` nevű objektum van: a háttérrétegek csoportja a 2. fejezetből és a két csík háttere. Ha a mezőt a végén álló körrel (⊙) töltöd ki, a listában nem látszik, melyik melyik. Húzd be a Hierarchyből azt, amelyik az adott csík gyereke.
+
+### Prefabból prefabba
+
+A csíkból prefab lesz, hogy a gombára is rá lehessen tenni.
+
+1. Húzd az `EnemyHealthBar` objektumot a Hierarchyből az `Assets/_Project/Prefabs` mappába.
+
+Az `EnemyHealthBar` most prefab, és egy másik prefab példányának, a `Goblin` objektumnak a gyereke. A prefabok egymásba ágyazhatók: ez a **beágyazott prefab** (nested prefab). A csík ikonján viszont kis **+** jel áll: a jelenetbeli goblin megkapta a csíkot, a `Goblin` **prefab** még nem tud róla. Ha most behúznál egy második goblint, annak nem lenne csíkja.
+
+2. Jelöld ki a `Goblin` objektumot, és az Inspector tetején nyisd le az **Overrides** listát (3. fejezet).
+
+<p class="figure"><img class="shot" src="img/ch15-overrides.png" alt="A Goblin Inspectorának teteje a lenyitott Overrides listával: Review, Revert or Apply Overrides, on Goblin, in Scene; a listában az EnemyHealthBar zöld plusz jellel; alul Revert All és Apply All gomb" width="300"></p>
+
+Az eltérés a mintától: egy hozzáadott gyerek.
+
+3. **Apply All.** A **+** jel eltűnt: a csík a `Goblin` prefab része.
+4. Húzd a Project ablakból az `EnemyHealthBar` prefabot a Hierarchyben a `SporeMushroom` objektum **sorára**, hogy a gyereke legyen. Ellenőrizd a Rect Transformját: **Pos X** `0`, **Pos Y** `1.3`.
+5. Jelöld ki a `SporeMushroom` objektumot: **Overrides > Apply All**.
+
+A gombánál semmit nem kellett beállítani a scripten: a csík megkereste a szülőjén a `Health` componentet.
+
+Play. A goblin és a gomba fölött nincs csík. Lőj a goblinra egy tűzgolyót: megjelenik a csík, félig tele (a tűzgolyó 3 életet visz a 6-ból). A második találatra a goblin összeesik, és a csík eltűnik. A gomba csíkja egy találat után a negyedénél áll.
+
+<p class="figure"><img class="shot" src="img/ch15-enemy-bar.jpg" alt="A Game nézet: a goblin fölött félig telt kis életcsík; a varázsló előtte áll; a bal felső sarokban a hős életcsíkja" width="560"></p>
+
+Egy találat után: a goblin csíkja a felénél jár. Ugyanaz a `HealthBar` script fut a képernyő sarkában és a goblin feje fölött.
+
+A goblin jobbra-balra fordul, a csík mégsem fordul vele. A 13. fejezetben a goblint a Sprite Renderer **Flip X** mezőjével tükröztük, nem a Scale értékével: a tükrözés így csak a rajzot érinti, a gyerekeket nem. Ha a Scale X lenne −1, a csík is megfordulna, és jobbról balra fogyna.
+
+## 15.8 A szünetpanel
+
+A 13. fejezet végén az **Esc** megállította a játékot, de a képernyőn semmi nem jelezte, hogy szünet van: a játék egyszerűen megdermedt. Most kap egy panelt.
+
+### A panel és a címe
+
+1. Jobb gomb a `HUD` objektumon: **UI (Canvas) > Panel**. A neve legyen `PausePanel`.
+
+A **Panel** nem új fajta elem: egy `Image`, amely eleve *stretch* horgonnyal jön létre, és kitölti a szülőjét. A `HUD` utolsó gyereke, tehát mindent takar, ami fölötte áll a listában.
+
+2. **Color:** `000000`, **A** `180`. A játék elsötétül a panel mögött, de látszik: a játékos tudja, hogy a játéka ott várja.
+
+A panel **Raycast Target** pipája maradjon bent: amíg a panel látszik, fogja fel a kattintásokat.
+
+3. Jobb gomb a `PausePanel` objektumon: **UI (Canvas) > Text - TextMeshPro**. A neve legyen `Title`.
+
+| Mező | Érték |
+|---|---|
+| **Pos X, Pos Y** | `0`, `160` |
+| **Width, Height** | `600`, `100` |
+| a szövegdoboz | `Paused` |
+| **Font Style** | **B** |
+| **Font Size** | `72` |
+| **Alignment** | vízszintesen és függőlegesen is középre |
+
+A cím horgonya a közép maradt: a panel elemei a képernyő közepéhez igazodnak.
+
+### A gomb
+
+4. Jobb gomb a `PausePanel` objektumon: **UI (Canvas) > Button - TextMeshPro**. A neve legyen `ResumeButton`; **Pos X** `0`, **Pos Y** `20`; **Width** `320`, **Height** `70`.
+5. Nyisd le a gombot a Hierarchyben: a gyereke egy `Text (TMP)` nevű szöveg. A szövege legyen `Resume`, a **Font Size** `36`.
+
+A gomb három részből áll:
+
+| Rész | Mi a dolga? |
+|---|---|
+| **Image** (a gomb objektumán) | a gomb lapja. A Source Image a beépített `UISprite`, az Image Type *Sliced*: a lekerekített sarkok nem nyúlnak meg, akármekkora a gomb. |
+| **Button** (ugyanott) | ettől gomb: figyeli az egeret és a billentyűket, színt vált, és megnyomáskor szól. |
+| `Text (TMP)` (gyerek) | a felirat |
+
+A **Button** component **Transition** része azt írja le, hogyan jelzi a gomb az állapotát. Az alapbeállítás *Color Tint*: a gomb lapja más színt kap, ha az egér fölötte áll (**Highlighted Color**), ha lenyomták (**Pressed Color**), ha ki van jelölve (**Selected Color**), és ha le van tiltva (**Disabled Color**).
+
+6. A **Selected Color** legyen `FFC14D`.
+
+Az alapértelmezett *Selected* szín szinte ugyanolyan fehér, mint a *Normal*. Egérrel ez nem tűnik fel. Billentyűzettel viszont a **kijelölt** gomb az, amelyet az Enter megnyom, és ha a kijelölés nem látszik, a játékos vakon nyomkod. A narancssárga gombról ránézésre tudni, hogy ő következik.
+
+### Amit a gomb hív
+
+A gomb megnyomásakor a `PauseController` scriptnek kell tennie valamit. Egészítsd ki (13.8. pont):
+
+A fájl elejére:
+
+```csharp
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+```
+
+Két új mező:
+
+```csharp
+    [SerializeField] private GameObject _pausePanel;
+    [SerializeField] private Button _firstButton;
+```
+
+Az `Awake` után:
+
+```csharp
+    private void Start()
+    {
+        _pausePanel.SetActive(false);
+    }
+```
+
+Az `Update` után két új, `public` metódus:
+
+```csharp
+    public void Resume()
+    {
+        SetPaused(false);
+    }
+
+    public void RestartLevel()
+    {
+        Scene current = SceneManager.GetActiveScene();
+        SceneManager.LoadScene(current.buildIndex);
+    }
+```
+
+A `SetPaused` pedig így néz ki a végén:
+
+```csharp
+    public void SetPaused(bool isPaused)
+    {
+        _isPaused = isPaused;
+        _pausePanel.SetActive(_isPaused);
+
+        if (_isPaused)
+        {
+            Time.timeScale = 0f;
+            _playerMap.Disable();
+            _pauseAction.Enable();
+            _firstButton.Select();
+        }
+        else
+        {
+            Time.timeScale = 1f;
+            _playerMap.Enable();
+        }
+    }
+```
+
+- **A `Start` elrejti a panelt.** A jelenetben a panel bekapcsolva marad, hogy szerkeszteni lehessen; a játék indulásakor a script kapcsolja ki. Szerkesztés közben így a panel eltakarja a Game nézetet: ha zavar, vedd ki a pipát a neve mellől az Inspector tetején. A script akkor is megtalálja, mert a mezőn keresztül éri el.
+- **`_pausePanel.SetActive(_isPaused)`** a panel pontosan akkor látszik, amikor szünet van. Egy sor, elágazás nélkül.
+- **`RestartLevel`** ugyanaz a két sor, amellyel a 10. fejezetben a pálya újraindult. De most szünet közben töltjük újra a jelenetet: az idő áll, a `Player` map ki van kapcsolva. Ez az a helyzet, amelyre a 13.8. pont `OnDestroy` metódusa készült: amikor a jelenet lecserélődik, a `GameManager` megszűnik, és az `OnDestroy` visszaállítja az időt és a bemenetet. Az új jelenet rendben indul.
+- **`_firstButton.Select()`** kijelöli az első gombot. Az egérnek erre nincs szüksége. Billentyűzettel viszont nincs mutató: a nyilak a **kijelölt** gombról lépnek tovább, az Enter a **kijelölt** gombot nyomja meg. Ha egy sincs kijelölve, nincs honnan elindulni.
+
+### Bekötés
+
+1. Jelöld ki a `GameManager` objektumot. **Pause Panel:** húzd rá a `PausePanel` objektumot; **First Button:** húzd rá a `ResumeButton` objektumot.
+2. Jelöld ki a `ResumeButton` objektumot. A **Button** component alján az **On Click ()** lista üres. Kattints az alatta lévő **+** jelre.
+3. Az új sor *None (Object)* mezőjébe húzd be a Hierarchyből a `GameManager` objektumot.
+4. A sor jobb oldalán a *No Function* listából válaszd: **PauseController > Resume ()**.
+
+<p class="figure"><img class="shot" src="img/ch15-onclick.png" alt="A ResumeButton Button componente: Interactable, Transition: Color Tint, a színek között a narancssárga Selected Color, Navigation: Automatic; alul az On Click lista lenyitott függvénylistája: No Function, GameObject, Transform, PauseController; a PauseController almenüjében többek között RestartLevel (), Resume (), SetPaused (bool)" width="400"></p>
+
+Az **On Click ()** függvénylistája. A behúzott objektum minden componentje külön almenüt kap; a `PauseController` almenüjében ott a három `public` metódusunk a Unity saját metódusai között.
+
+Az **On Click ()** a gomb eseménye, és amit itt csinálsz, az feliratkozás, csak éppen nem kódból, hanem az Inspectorban. A listában a component **`public`** metódusai jelennek meg: ezért lett `public` a `Resume` és a `RestartLevel`. A lista a `SetPaused (bool)` metódust is felkínálja, a gombot arra is rá lehetne kötni. Azért kapott mégis külön metódust, mert a `Resume` név az Inspectorban is megmondja, mit csinál a gomb.
+
+5. Jelöld ki a `ResumeButton` objektumot, és másold le (**Ctrl+D**). A másolat neve legyen `RestartButton`, a **Pos Y** `-70`, a gyerekének szövege `Restart`.
+6. A `RestartButton` **On Click ()** sorában a függvény legyen **PauseController > RestartLevel ()**. (A `GameManager` a másolással együtt jött.)
+
+A másolás azért jó itt, mert a méret, a szín és a betűméret is jön vele: a két gomb biztosan egyforma.
+
+### Próba
+
+Play. A panel nem látszik. Nyomd meg az **Esc** billentyűt:
+
+<p class="figure"><img class="shot" src="img/ch15-pause.jpg" alt="A szerkesztő Play módban, szünet alatt: a Game nézetben elsötétített játék, Paused felirat, alatta narancssárga Resume és fehér Restart gomb; a Hierarchyben a HUD alatt PausePanel, Title, ResumeButton, RestartButton; az Inspectorban a GameManager Pause Controller scriptje: Pause Panel: PausePanel, First Button: ResumeButton (Button)" width="747"></p>
+
+① a `PausePanel` és a gyerekei · ② a cím · ③ a kijelölt gomb narancssárga · ④ a `GameManager` két új mezője
+
+Próbáld végig:
+
+| Mit csinálsz? | Mi történik? |
+|---|---|
+| **Esc** | a panel megjelenik, a *Resume* narancssárga; még egy **Esc**, és eltűnik |
+| kattintás a *Resume* gombon | a játék folytatódik |
+| **le nyíl**, **fel nyíl** | a kijelölés a két gomb között lép |
+| **Enter** | megnyomja a kijelölt gombot |
+| **Space** | semmi: a felületen az Enter a megerősítés, a Space a hős ugrása |
+| *Restart* (egérrel, vagy le nyíl és Enter) | a pálya elölről indul, a játék megy, a hős mozog |
+
+A nyilakkal azért lehet lépkedni, mert a gomb **Navigation** mezője *Automatic*: a Unity a gombok helyéből kitalálja, melyik van a másik alatt. Az egér pedig azért működik álló idő mellett is, mert a felület nem a játék idejével dolgozik: a `Time.timeScale` a világot állítja meg, a HUD-ot nem.
+
+A kontrolleres menükezelés a 21. fejezet témája lesz.
+
+## 15.9 A teljes kép, a prefabok és a commit
+
+Mi készült el, és ki kinek szól?
+
+| Ki szól? | Mivel? | Ki figyel rá? | Mit csinál? |
+|---|---|---|---|
+| a hős `Health` scriptje | `HealthChanged` | `HealthBar` (a HUD-on) | átírja a csík hosszát |
+| a hős `Health` scriptje | `Damaged`, `Died` | `DamageFlash` | felvillantja a vörös réteget |
+| a goblin és a gomba `Health` scriptje | `HealthChanged` | `HealthBar` (a fejük fölött) | megjelenik, fogy, eltűnik |
+| a két gomb | **On Click ()** | `PauseController` | folytat, újraindít |
+| `PauseController` | `SetActive`, `Select` | `PausePanel`, `ResumeButton` | megmutatja a panelt, kijelöli a gombot |
+
+A nyilak mind a felület felől a játék felé mutatnak, vagy a játék eseményeitől a felület felé. A `Health`, a `Goblin`, a `SporeMushroom` és a hős scriptjei közül egyik sem tudja, hogy van HUD.
+
+A kész scriptek megnézhetők a mintaprojektben: [`HealthBar.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.15/Assets/_Project/Scripts/HealthBar.cs), [`DamageFlash.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.15/Assets/_Project/Scripts/DamageFlash.cs), [`PauseController.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.15/Assets/_Project/Scripts/PauseController.cs) és a kibővített [`Health.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.15/Assets/_Project/Scripts/Health.cs) a `v0.15` címkén.
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+**A HUD prefabja.** Húzd a `HUD` objektumot a Hierarchyből az `Assets/_Project/Prefabs` mappába. Az `EnemyHealthBar` a 15.7. pont óta ott van.
+
+Jelöld ki a `HUD` alatt a `DamageFlash` objektumot, és nézd meg a **Health** mezőt: a neve **félkövér**.
+
+<p class="figure"><img class="shot" src="img/ch15-hud-prefab.jpg" alt="A szerkesztő a kijelölt DamageFlash objektummal: a Hierarchyben a HUD kék, prefabpéldány; az Inspectorban a Damage Flash script Health mezőjének neve félkövér, benne Player (Health); a Project ablak Prefabs mappájában a HUD" width="747"></p>
+
+① a `HUD` prefabpéldány lett (szerkesztés közben a szünetpanel takarja a Game nézetet) · ② a **Health** mező neve félkövér: eltérés a mintától · ③ a `HUD` a `Prefabs` mappában
+
+A félkövér név eltérést (override) jelöl, és itt nem hiba. A prefab egy fájl a Project ablakban; a `Player` és a `GameManager` a **jelenet** objektumai. Egy fájl nem hivatkozhat egy jelenet objektumára, ezért ezt a négy kötést (a két `Health` mezőt és a két gomb `GameManager` hivatkozását) nem a prefab, hanem a jelenet őrzi a példányon. A prefabban ezek a mezők üresek. Amíg egyetlen pályánk van, ezzel nincs dolgunk; a 20. fejezetben, amikor több pálya lesz, megoldjuk, hogy a HUD maga találja meg a hőst.
+
+Nézz rá a Console-ra, mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 15: HUD (health bar, damage flash, enemy health bars, pause panel)"
+git push
+```
+
+Ez a commit a szokottnál nagyobb: benne van az `Assets/TextMesh Pro` mappa is (körülbelül 2,5 MB).
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Más alakú képernyő.** A Game nézet képarány-választójában a 16:9 helyett válassz *Free Aspect* módot, és húzd az ablakot nagyon szélesre, aztán nagyon keskenyre. Hol marad az életcsík? Mi történik a szünetpanel gombjaival? Állítsd a Canvas Scaler **Match** értékét `0`-ra, aztán `1`-re, és ismételd meg. Melyiknél mi szabja meg az elemek méretét?
+2. **Rossz horgony.** A `HealthBar` horgonyát állítsd középre (*middle / center*), és húzd a csíkot kézzel a bal felső sarokba. 16:9 mellett jó helyen van. Válts *Free Aspect* módra, és szélesítsd az ablakot. Mi történik, és miért? Állítsd vissza: *top / left*, Pos X `40`, Pos Y `-40`.
+3. **Másfelé fogy.** A `Fill` **Fill Origin** értéke legyen *Right*, aztán a **Fill Method** *Vertical*, végül *Radial 360*. Mindegyiknél húzd a **Fill Amount** csúszkáját. Melyiket mire használnád egy játékban?
+4. **A láthatatlan fal.** Pipáld be a `DamageFlash` **Raycast Target** mezőjét, és húzd a `DamageFlash` objektumot a `HUD` gyerekei között a lista **aljára**. Play, **Esc**, és próbálj a gombokra kattintani. Mi történik? És billentyűzettel? Mi változott a villanáson az életcsík fölött? Állíts vissza mindent.
+5. **Kijelölés nélkül.** A `ResumeButton` **Selected Color** értéke legyen újra fehér (`FFFFFF`). Play, **Esc**, és lépkedj a nyilakkal. Melyik gombot nyomja meg az Enter? Honnan tudod?
+6. **Csík a ládára.** Nyisd meg a `Crate` prefabot, és húzd rá gyereknek az `EnemyHealthBar` prefabot (Pos Y `0.9`). Lődd meg a ládát. Miért működik úgy, hogy a `HealthBar` scripthez nem kellett nyúlni? A végén vedd le róla.
+7. **Számmal is.** Tegyél a `HealthBar` mellé egy TextMeshPro szöveget, amely így mutatja az életet: `8 / 10`. A scriptbe kell hozzá a `using TMPro;` sor és egy `TMP_Text` típusú mező; a szöveg a `text` tulajdonságán keresztül írható. Hol frissíted?
+8. **Vészjelzés.** Ha a hős élete a 30%-a alá esik, a csík legyen narancssárga. A `HealthBar` kapjon egy `Color` típusú mezőt az alacsony élet színéhez és egy `float` mezőt a küszöbhöz; a `Refresh` állítsa be a `_fill.color` értékét. Mire kell figyelned, hogy a csík teli állapotban megint piros legyen?
+9. **Fogyó csík.** A csík most ugrik az új értékre. Érd el, hogy gyorsan, de láthatóan **csússzon** oda: a `Refresh` csak egy célértéket jegyezzen meg, és az `Update` a `Mathf.MoveTowards` hívással közelítse felé a `fillAmount` értékét, ahogy a `DamageFlash` az alfát.
+10. **Nehezebb: tartós vörös.** A terv szerint a vörös réteg 30% élet alatt halványan **ott marad**. Egészítsd ki a `DamageFlash` scriptet: az elhalványulás ne nulláig menjen, hanem egy alsó értékig, amely teli életnél `0`, alacsony életnél például `0.08`. Melyik eseményre kell még feliratkoznia?
+
+<!-- pdf-page-break -->
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A jelenet gyökerében ott a `HUD` (Canvas, *Screen Space - Overlay*) és az `EventSystem`. |
+| ☐ | A Canvas Scaler *Scale With Screen Size* módban van, 1920 × 1080-as referenciafelbontással, a Match `0.5`. |
+| ☐ | A `HealthBar` a bal felső sarokhoz van horgonyozva (Pos X `40`, Pos Y `-40`, 400 × 40). |
+| ☐ | A `Fill` képe *Filled*, *Horizontal*, *Left*, a Source Image a `Square`. |
+| ☐ | Az `Assets/TextMesh Pro` mappa a projektben van; a `Label` szövege `HP`. |
+| ☐ | A `Health` scriptben van `HealthChanged` esemény, és a `TakeDamage` meg a `Kill` is kiváltja. |
+| ☐ | A hős életcsíkja minden sebzésnél rövidebb lesz, és a pálya újraindulása után megint teli. |
+| ☐ | A `DamageFlash` a `HUD` első gyereke, a **Raycast Target** pipa nincs bent; találatkor a kép vörösen felvillan, és elhalványul. |
+| ☐ | Az `EnemyHealthBar` prefab vászna *World Space*, a Scale `0.01`, a Sorting Layer `Foreground`; a **Health** mezője üres, a **Hide When Full** bepipálva. |
+| ☐ | A `Goblin` és a `SporeMushroom` **prefabjában** is ott az `EnemyHealthBar` (az Overrides lista üres). |
+| ☐ | Az ellenség csíkja csak az első találat után látszik, és a halálakor eltűnik. |
+| ☐ | Az **Esc** megjeleníti és eltünteti a szünetpanelt; a *Resume* gomb egérrel és Enterrel is folytatja a játékot. |
+| ☐ | A *Restart* gomb újraindítja a pályát, és utána a játék megy (az idő nem áll, a hős irányítható). |
+| ☐ | A `Prefabs` mappában ott a `HUD` és az `EnemyHealthBar`. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | El tudod mondani, miért nem kellett a hős és az ellenségek scriptjeihez nyúlni, és mit jelent, hogy a szín `struct`. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A Scene nézetben hatalmas fehér keret van a pálya mellett | ez a `HUD` vászna, nem hiba | a HUD-ot a Game nézetben figyeld; dupla kattintás a `Player` objektumon visszavisz a pályához |
+| Az életcsík más méretű képernyőn túl kicsi vagy túl nagy | a Canvas Scaler *Constant Pixel Size* módban maradt | 15.2. pont: *Scale With Screen Size*, 1920 × 1080 |
+| Az `Image` componenten nincs **Image Type** sor | üres a **Source Image** | húzd rá a `Square` képet |
+| A felirat helyén semmi, vagy a TMP Importer ablak újra felugrik | a TMP Essentials nincs importálva | **Import TMP Essentials** |
+| A csík az első sebzésnél teliből üresre vált | egész osztás: kimaradt a `(float)` | `(float)_health.CurrentHealth / _health.MaxHealth` |
+| A csík soha nem változik | a `Health` nem váltja ki az eseményt, vagy a **Health** mezőben nem a `Player` áll | 15.5. pont: `OnHealthChanged()` a `TakeDamage` és a `Kill` metódusban |
+| `NullReferenceException` a `HealthBar` `OnEnable` metódusában | a **Health** mező üres, és a csík egyik szülőjén sincs `Health` | a HUD csíkjánál húzd be a `Player` objektumot |
+| Hiba a `HealthBar` `Refresh` metódusában | a **Fill** vagy a **Background** mező üres | húzd be a csík saját gyerekeit |
+| *Cannot modify the return value of 'Graphic.color'…* | a szín alfáját közvetlenül írnád | 15.6. pont: változóba, módosítás, visszaírás |
+| A kép végig vörös | a `DamageFlash` színének **A** értéke nem `0`, és az `Awake` nem hívja a `SetAlpha(0f)` sort | az `Awake` végére: `SetAlpha(0f);` |
+| A villanás eltakarja az életcsíkot | a `DamageFlash` a `HealthBar` alatt áll a Hierarchyben | húzd a `HUD` első gyerekének |
+| Az ellenség csíkja akkora, mint a pálya | a World Space vászon **Scale** értéke `1` maradt | Scale `0.01` mindhárom tengelyen |
+| Az ellenség csíkja kezdettől látszik | a **Hide When Full** üres | pipáld be az `EnemyHealthBar` prefabon |
+| A halott goblin fölött üres csík marad | a `SetActive` feltételéből hiányzik a `!_health.IsDead` | 15.7. pont |
+| Az ellenség csíkja az első találat után sem jelenik meg | a script a saját objektumát kapcsolja ki, nem a `Background` gyereket, vagy a **Background** mezőben másik `Background` áll | a mezőbe a csík saját `Background` gyereke kerüljön |
+| A második goblinnak vagy gombának nincs csíkja | a csík csak a jelenetbeli példányon van, a prefabban nem | **Overrides > Apply All** |
+| A szünetpanel a játék indulásakor is látszik | hiányzik a `Start` metódus, vagy a **Pause Panel** mező üres (ilyenkor hiba is áll a Console-ban) | 15.8. pont |
+| A gombok nem reagálnak az egérre | nincs `EventSystem` a jelenetben, vagy egy átlátszó kép takarja őket bepipált **Raycast Target** mezővel | **GameObject > UI (Canvas) > Event System**; a díszítő képekről vedd le a pipát |
+| A gomb megnyomható, de nem történik semmi | az **On Click ()** sorában *No Function* áll | PauseController > Resume (), illetve RestartLevel () |
+| A függvénylistában nincs `PauseController` | a mezőbe a script fájlját húztad a Project ablakból, nem a `GameManager` objektumot a Hierarchyből | húzd be a `GameManager` objektumot |
+| A listában nincs `Resume ()` | a metódus nem `public` | `public void Resume()` |
+| Szünetben a nyilak nem lépnek a gombok között | egyik gomb sincs kijelölve: a **First Button** mező üres, vagy kimaradt a `_firstButton.Select()` | 15.8. pont |
+| *Restart* után a játék áll, a hős nem mozdul | a `PauseController` scriptből hiányzik az `OnDestroy` | 13.8. pont |
+| A Space nem nyomja meg a gombot | így van rendjén | a felületen az **Enter** a megerősítés |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.15` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.15).

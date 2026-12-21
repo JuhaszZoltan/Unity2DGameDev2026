@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.15] – 2026-12-21
+
+### Hozzáadva
+
+- 15. fejezet: a HUD és a szünetpanel. A Canvas és a Canvas Scaler (Scale With Screen Size), az EventSystem, a Rect Transform és a horgonyok; életcsík Filled típusú képpel és TextMeshPro felirattal; a `Health` új `HealthChanged` eseménye és a `HealthBar` script; sebzésjelző (`DamageFlash`): alfa, Raycast Target, rajzolási sorrend a Canvason, a `Color` mint `struct`; lebegő életcsík az ellenségek fölött World Space vászonnal, beágyazott prefabként, az első találatig rejtve; gombos szünetpanel (Resume, Restart): `Button`, On Click (), kijelölt gomb, kezelés billentyűzettel; a `HUD` prefab. Tizennégy új ábra, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 15. sora.
+
 ## [0.14] – 2026-12-18
 
 ### Hozzáadva
@@ -90,7 +100,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.14...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.15...HEAD
+[0.15]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.14...v0.15
 [0.14]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13.1...v0.14
 [0.13.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13...v0.13.1
 [0.13]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.12...v0.13
