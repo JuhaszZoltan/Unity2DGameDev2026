@@ -8213,7 +8213,7 @@ Ugyanez számokkal. A *felszín* az a magasság, amelyen a hős áll:
 | 130–137 | 2 | portáldomb (7. ütem) |
 | 138–139 | 8 | záró fal |
 
-**Ellenőrizzük a szabályokkal.** A legmagasabb lépcső, amelyre fel kell jutni, 2 mező (a szurdok lépcsői és a portáldomb); a két fal 6 és 8 magas, tehát tényleg fal. A szakadék 3, a híd utáni rés 4 mező széles. A híd alatt 4 mező a belmagasság. A goblinok 15 és 13 mező hosszú szakaszon járőröznek. Egy helyen engedtünk: az indulástól a checkpoint helyéig 63, onnan a portálig 65 mező az út, a terv pedig legfeljebb 60-at kér. A fennsík a pálya természetes pihenője, a checkpoint ezért marad ott. Az ilyen eltérést nem titokban követjük el: a terv változásnaplójába kerül, hogy a következő pályánál tudjuk, miért engedtünk, vagy hogy a szabályon kell-e igazítani.
+**Ellenőrizzük a szabályokkal.** A legmagasabb lépcső, amelyre fel kell jutni, 2 mező (a szurdok lépcsői és a portáldomb); a két fal 6 és 8 magas, tehát tényleg fal. A szakadék 3, a híd utáni rés 4 mező széles. A híd alatt 4 mező a belmagasság. A goblinok 15 és 13 mező hosszú szakaszon járőröznek. Egy helyen engedtünk: az indulástól a checkpoint helyéig 63, onnan a portálig 65 mező az út, a terv pedig legfeljebb 60-at kér. A fennsík a pálya természetes pihenője, a checkpoint ezért marad ott. Az ilyen eltérést nem titokban követjük el: a terv változásnaplójába való, hogy a következő pályánál tudjuk, miért engedtünk, vagy hogy a szabályon kell-e igazítani.
 
 > **A szintén két út vezet át.** A híd után 4 mező széles rés következik. Aki átugorja, megy tovább a portál felé. Aki leesik, a szurdok lépcsőjén találja magát, és besétálhat a híd alá: ott lesz majd a harmadik szilánk. Jó pályán a „hiba” gyakran a titkos út kezdete.
 
