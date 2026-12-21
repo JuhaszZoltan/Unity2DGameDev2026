@@ -71,7 +71,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 13 | Az első ellenség és a szünet | gépen ellenőrizve, képekkel |
 | | 14 | A lövő ellenség | gépen ellenőrizve, képekkel |
 | | 15 | A HUD és a szünetpanel | gépen ellenőrizve, képekkel |
-| | 16–17 | Hang, Tilemap | készül |
+| | 16 | Hang | gépen ellenőrizve, képekkel |
+| | 17 | Tilemap | készül |
 | III. Rendszerek | 18–23 | Képességek, inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
@@ -7316,6 +7317,7 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Tünet | Valószínű ok | Megoldás |
 |---|---|---|
 | A Scene nézetben hatalmas fehér keret van a pálya mellett | ez a `HUD` vászna, nem hiba | a HUD-ot a Game nézetben figyeld; dupla kattintás a `Player` objektumon visszavisz a pályához |
+| Az életcsík nem látszik a Game nézetben, pedig a szünetpanel megjelenik | a Game nézet nagyít: az eszköztárán a **Scale** csúszka nem a bal szélén áll, és a kép széle kilóg a nézetből | húzd a **Scale** csúszkát teljesen balra, vagy növeld meg a Game nézet ablakát |
 | Az életcsík más méretű képernyőn túl kicsi vagy túl nagy | a Canvas Scaler *Constant Pixel Size* módban maradt | 15.2. pont: *Scale With Screen Size*, 1920 × 1080 |
 | Az `Image` componenten nincs **Image Type** sor | üres a **Source Image** | húzd rá a `Square` képet |
 | A felirat helyén semmi, vagy a TMP Importer ablak újra felugrik | a TMP Essentials nincs importálva | **Import TMP Essentials** |
@@ -7341,3 +7343,804 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | A Space nem nyomja meg a gombot | így van rendjén | a felületen az **Enter** a megerősítés |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.15` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.15).
+
+---
+
+# 16. fejezet: Hang
+
+A játék eddig néma volt. A fejezet végére zene szól az erdőben, a hős léptei koppannak, a bot suhog, a tűzgolyó sistereg és lobban, a goblin, a gomba és a láda is megszólal, ha találat éri, a szünetpanel gombjai pedig kattannak. Közben megismered a Unity hangrendszerének három szereplőjét (a hangfájlt, a hangforrást és a hallgatót), a keverőt, amely a zenét és az effekteket külön hangerővel szólaltatja meg, és azt a hibát, amelybe mindenki belefut: a hangot, amely a gazdájával együtt elnémul.
+
+**Új fogalmak:** Audio Clip, Audio Source, Audio Listener, Audio Generator, importbeállítások (Load Type: Decompress On Load, Compressed In Memory, Streaming), Vorbis, Play On Awake, Loop, Spatial Blend (2D és 3D hang), Audio Mixer, csoport (group), Output, decibel (dB), Attenuation, Solo, Mute, `Play` és `PlayOneShot`, tömb (array) az Inspectorban, `Random.Range` egész számokkal, hangmagasság (pitch), `clip.length`, `AudioSource.PlayClipAtPoint`, Gizmos menü.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.15` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.15). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.15 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 16.1 Mit kér a terv?
+
+Játssz egy percet a mostani állapottal, aztán némítsd le a gépedet, és játssz egy percet a kedvenc játékoddal. A másodikból hiányzik valami, amit az elsőből eddig észre sem vettél. A hang a játék **visszajelzésének** fele: a találatot előbb hallod, mint ahogy látod, a lépés hangjából érzed, hogy a hős súlya a földön van, a zene pedig megmondja, hol vagy, mielőtt körülnéznél.
+
+A Cinderwood terve (GDD) a 11. pontjában sorolja fel, mi szóljon:
+
+| A terv sora | Ebben a fejezetben |
+|---|---|
+| *Music: one loop per level…* | egy zene az erdei pályához, ismétlődve |
+| *Hero: footsteps, jump, land, staff swing, firebolt cast, burst, hit, death* | mind a nyolc |
+| *Enemies: goblin alert and death, spore shot…* | a goblin és a gomba sérülése és halála, a spóra kilövése; a goblin riadója feladat lesz |
+| *World: pickup, potion, key, door, chest, checkpoint…* | a láda sérülése és törése; a többi a 19. fejezetben, a tárgyakkal érkezik |
+| *UI: hover, click, denied, pause* | kattintás, szünet, folytatás |
+| *Music and sound effects have separate volume controls.* | Audio Mixer két csoporttal; a csúszkák a 21. fejezet beállítóképernyőjére kerülnek |
+| *Sound effects vary slightly in pitch so repeated sounds do not become tiring.* | a sérülés és a halál hangjainál; a lépéseknél feladat lesz |
+
+A Unity hangrendszerének három szereplője van, és érdemes a legelején megjegyezni őket:
+
+| Szereplő | Mi ez? | Hasonlat |
+|---|---|---|
+| **Audio Clip** | egy hangfájl a Project ablakban | a lemez |
+| **Audio Source** | component, amely egy clipet megszólaltat | a hangszóró |
+| **Audio Listener** | component, amely „hall”: amit ő hall, az megy a géped hangszórójára | a fül |
+
+Az Audio Listener már ott van a jelenetben: a `MainCamera` objektumon ül az 1. fejezet óta (minden új kamera kap egyet). Egy jelenetben **pontosan egy** lehet belőle. A negyedik szereplő, az **Audio Mixer**, a 16.4. pontban lép be: ő a keverőpult a hangszórók és a fül között.
+
+## 16.2 A hangok: honnan, milyen licenccel, hogyan kerülnek a projektbe?
+
+A képekhez hasonlóan a hangokat sem mi készítjük: szabadon felhasználható (CC0) csomagokból válogatunk. Három csomag Kenney oldaláról való, a zene az OpenGameArtról:
+
+| Csomag | Szerző | Honnan? | Mire használjuk? |
+|---|---|---|---|
+| RPG Audio | Kenney | kenney.nl/assets/rpg-audio | lépés, földet érés, suhintás, láda |
+| Digital Audio | Kenney | kenney.nl/assets/digital-audio | ugrás, varázslat, lobbanás, sérülés, halál, spóra |
+| Interface Sounds | Kenney | kenney.nl/assets/interface-sounds | a felület hangjai |
+| Calm Track | pmiller | opengameart.org/content/calm-track | az erdő zenéje |
+
+Mind a négy CC0: bármire használható, a szerző megnevezése nélkül is. Mi mégis megnevezzük őket. A Kenney-csomagok zipjében `License.txt` áll: ez a csomag „papírja”, ezt is a projektbe másoljuk. Vedd fel a négy sort a `CREDITS.md` fájlba (2.1. pont):
+
+```
+| RPG Audio | Kenney | https://kenney.nl/assets/rpg-audio | CC0 |
+| Digital Audio | Kenney | https://kenney.nl/assets/digital-audio | CC0 |
+| Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds | CC0 |
+| Calm Track | pmiller | https://opengameart.org/content/calm-track | CC0 |
+```
+
+> **A hangnak is van szerzője.** Az interneten talált hangeffekt és zene ugyanúgy valakié, mint a kép. Ha egy oldalon nincs kiírva a licenc, az nem azt jelenti, hogy szabad, hanem azt, hogy **nem tudod**, szabad-e: az ilyet hagyd ott. A versenyre és a portfóliódba csak olyan hang kerüljön, amelynek a forrását és a licencét le tudod írni a `CREDITS.md` fájlba.
+
+### Nem az egész csomag kell
+
+A három Kenney-csomagban összesen több mint kétszáz hang van. A játék ebből huszonegyet használ. Ha mindet behúzod, a projekted és a repód fölöslegesen nő, és a Project ablakban soha nem találod meg, amit keresel. Bontsd ki a zipeket egy **projekten kívüli** mappába, hallgass bele a hangokba, és csak a kiválasztottakat vidd át.
+
+A Project ablakban hozd létre a négy mappát az `Assets/ThirdParty` alatt, és húzd beléjük ezeket a fájlokat (a Kenney-csomagoknál az `Audio` mappából, a `License.txt` a zip gyökeréből jön):
+
+| Mappa | Fájlok |
+|---|---|
+| `KenneyRpgAudio` | `footstep00`, `footstep01`, `footstep02`, `footstep03`, `dropLeather`, `knifeSlice2`, `chop`, `doorClose_1`, `License.txt` |
+| `KenneyDigitalAudio` | `phaseJump2`, `laser6`, `lowRandom`, `pepSound1`, `pepSound2`, `zapThreeToneDown`, `phaserDown3`, `phaserUp5`, `highUp`, `License.txt` |
+| `KenneyInterfaceSounds` | `select_001`, `maximize_001`, `minimize_001`, `tick_002`, `License.txt` |
+| `PmillerCalmTrack` | `calm_track-loop` |
+
+A fájlok neve marad az eredeti. A 2. fejezet szabálya itt is áll: ami a `ThirdParty` mappában van, azt **nem nevezzük át és nem vágjuk meg**, hogy bármikor vissza lehessen keresni, honnan való. Hogy a `knifeSlice2` nálunk a bot suhintása, azt nem a fájl neve mondja meg, hanem az a mező, amelybe behúzzuk.
+
+<p class="figure"><img class="shot" src="img/ch16-project-audio.png" alt="A Project ablak: az Assets/ThirdParty mappában KarsioriWoods, KenneyDigitalAudio, KenneyInterfaceSounds, KenneyRpgAudio, LuizMeloMonsters, LuizMeloWizard, PmillerCalmTrack; a PmillerCalmTrack mappában a calm_track-loop hangfájl" width="560"></p>
+
+A négy új mappa a `ThirdParty` alatt. A hangfájl ikonja a Project ablakban egy kis kotta.
+
+Minden fájl `.ogg` kiterjesztésű: ez az **Ogg Vorbis** formátum, tömörített hang, mint az MP3, csak szabad. A Unity a `.wav` (tömörítetlen), az `.mp3` és az `.ogg` fájlt is beolvassa; a játékba úgyis a saját, újratömörített változatát teszi, ahogy a képeknél.
+
+### Importbeállítások: a Load Type
+
+Jelöld ki a `calm_track-loop` fájlt. Az Inspectorban az importbeállításai jelennek meg:
+
+<p class="figure"><img class="shot" src="img/ch16-import.png" alt="A calm_track-loop Audio Clip importbeállításai: Force To Mono, Normalize, Load In Background, Ambisonic; a Default lapon Load Type: Compressed In Memory, Preload Audio Data, Compression Format: Vorbis, Quality 100, Sample Rate Setting: Preserve Sample Rate; alul Original Size 3.3 MB, Imported Size 1.9 MB, Ratio 58.15%" width="400"></p>
+
+A zene importbeállításai, már az átállított **Load Type** értékkel.
+
+A legfontosabb sor a **Load Type**: azt mondja meg, hogyan kerül a hang a memóriába.
+
+| Load Type | Mit csinál? | Mire jó? |
+|---|---|---|
+| **Decompress On Load** | betöltéskor kicsomagolja az egészet | rövid effektek: azonnal szólnak, a kicsomagolt méretük is kicsi |
+| **Compressed In Memory** | tömörítve tartja, lejátszás közben csomagolja ki | hosszabb hangok, zene: kevés memória, egy kevés processzoridő |
+| **Streaming** | a lemezről olvassa, ahogy szól | nagyon hosszú zene, sok zeneszám |
+
+Az alapérték a *Decompress On Load*. Számoljunk: a zenénk 249 másodperc, sztereó, másodpercenként 44 100 mintával, mintánként 2 bájttal. Kicsomagolva ez 249 × 44 100 × 2 × 2 bájt, vagyis nagyjából **44 MB** a memóriában, egyetlen zeneszámért. Tömörítve 1,9 MB.
+
+1. A `calm_track-loop` **Load Type** értéke legyen *Compressed In Memory*.
+2. Kattints az **Apply** gombra az Inspector alján.
+
+A rövid effekteknél az alapérték jó: a leghosszabb is alig több mint egy másodperc. Az Inspector legalján előnézet van, lejátszás gombbal: a projektben is bele tudsz hallgatni bármelyik hangba.
+
+## 16.3 Az első hang: zene az erdőben
+
+1. **GameObject > Create Empty**. A neve legyen `Music`, a Position `(0, 0, 0)`.
+2. **Add Component > Audio Source**.
+3. Az **Audio Generator** mezőbe húzd be a Project ablakból a `calm_track-loop` fájlt.
+4. A **Play On Awake** pipa maradjon bent, a **Loop** mezőt pipáld be.
+
+<p class="figure"><img class="shot" src="img/ch16-music.jpg" alt="A szerkesztő felső fele a kijelölt Music objektummal: a Hierarchyben a Music sora hangszóró ikonnal, a Scene nézetben nagy hangszóró ikon az objektum helyén, az Inspectorban az Audio Source component: Audio Generator: calm_track-loop, Output: Music (MainMixer), Mute, Bypass Effects, Bypass Listener Effects, Bypass Reverb Zones, Play On Awake és Loop bepipálva, Priority 128" width="747"></p>
+
+① a `Music` objektum · ② a hangforrás ikonja a Scene nézetben · ③ **Audio Generator**: itt a clip · ④ **Output** (a 16.4. pontban töltjük ki) · ⑤ **Play On Awake** · ⑥ **Loop**
+
+5. Play. Szól a zene.
+
+Ha nem hallasz semmit, nézd meg a Game nézet eszköztárának jobb oldalán a kis hangszórót: ha át van húzva, a szerkesztő némítja a játékot (**Mute Audio**). Utána jöhet a géped hangereje.
+
+> **Audio Generator?** A Unity korábbi változataiban ezt a mezőt **AudioClip**, majd **Audio Resource** néven találod, és a legtöbb oktatóvideó is így hívja. A 6.7-es szerkesztőben a neve **Audio Generator**, mert nem csak hangfájl kerülhet bele (a „Próbáld ki” 7. feladatában látsz rá példát). Ha egy leírás azt mondja, „húzd a clipet az AudioClip mezőbe”, ez az a mező.
+
+A component fontosabb mezői:
+
+| Mező | Mit jelent? |
+|---|---|
+| **Audio Generator** | amit a forrás megszólaltat |
+| **Output** | hová megy a hang: üresen egyenesen a hallgatóhoz, kitöltve egy keverőcsoportba |
+| **Mute** | némítás: a forrás „játszik”, csak nem hallatszik |
+| **Play On Awake** | az objektum létrejöttekor magától megszólal |
+| **Loop** | ha a végére ér, elölről kezdi |
+| **Volume** | hangerő 0 és 1 között |
+| **Pitch** | hangmagasság és sebesség egyben: `1` az eredeti, `2` kétszer olyan gyors és egy oktávval magasabb |
+| **Stereo Pan** | balra (`-1`) vagy jobbra (`1`) tolja a hangot |
+| **Spatial Blend** | `0`: **2D** hang, mindenhonnan egyformán szól; `1`: **3D** hang, a hallgatótól távolodva halkul |
+
+A **Spatial Blend** nálunk végig `0` marad. A 3D hang a forrás és az Audio Listener távolságából számol, a hallgató pedig a kamerán ül, amely a 2D-s játékban is tíz unittal a pálya **előtt** áll (Z = -10). Egy 3D-re állított forrás ezért már attól halkabb lenne, hogy a kamera „messze” van tőle. Egy oldalnézetes platformjátékban a 2D hang a jó alapértelmezés; a „Próbáld ki” 3. feladatában meghallgathatod a különbséget.
+
+A zene helye a pályán tehát mindegy: a `(0, 0, 0)` csak a rend kedvéért van.
+
+### A hangszóró ikon
+
+A Scene nézetben a `Music` helyén nagy hangszóró ikon jelent meg. Hasznos, ha keresed a forrást, de a pálya közepén útban van. A 3. fejezetben a kamerát és a fényt ugyanezért rejtettük el: a Hierarchyben vidd az egeret a `Music` sora fölé, és kattints a sor elején megjelenő **szem** ikonra. Az objektum a Scene nézetből eltűnik, a játékban ugyanúgy szól tovább.
+
+## 16.4 Az Audio Mixer: zene és effektek külön
+
+A terv azt kéri, hogy a zene és az effektek hangereje külön állítható legyen. Ha minden forrás egyenesen a hallgatóhoz megy, ehhez minden egyes forrás **Volume** értékéhez hozzá kellene nyúlni. A megoldás egy közbülső állomás: a forrásokat **csoportokba** kötjük, és a csoport hangerejét állítjuk. Ez az **Audio Mixer**, a keverőpult.
+
+1. A Project ablakban hozd létre az `Assets/_Project/Audio` mappát. A hangfájlok másoké, de a keverő a mi munkánk, ezért a `_Project` alá kerül.
+2. A mappában jobb gomb: **Create > Audio > Audio Mixer**. A neve legyen `MainMixer`.
+3. Kattints duplán a `MainMixer` fájlra. Megnyílik az **Audio Mixer** ablak (nálam a Console mellé került fülként).
+
+A keverőben már van egy csoport: a **Master**. Minden hang ezen megy át utoljára. Két gyereket kap:
+
+4. A **Groups** listában jelöld ki a `Master` sort, és kattints a **Groups** felirat melletti **+** jelre. Az új csoport neve legyen `Music`.
+5. Jelöld ki **újra** a `Master` sort, megint **+**: a második csoport neve `Sfx` (sound effects, hangeffektek).
+
+Ha a második csoport a `Music` alá került, a `Music` volt kijelölve a `Master` helyett: húzd át az egérrel a `Master` sorára.
+
+<p class="figure"><img class="shot" src="img/ch16-mixer.png" alt="Bal oldalon az Audio Mixer ablak: Mixers: MainMixer; Snapshots: Snapshot; Groups: Master, alatta Music és Sfx; Views: View; mellette három sáv (Master, Music, Sfx) szintmérővel, húzható hangerővel, S, M és B gombbal, alattuk Attenuation. Jobb oldalon a kijelölt Sfx csoport Inspectora: Pitch 100.00 %, Attenuation, Volume 0.00 dB, Add Effect gomb" width="747"></p>
+
+Balra az Audio Mixer ablak a három csoport sávjával, jobbra a kijelölt csoport Inspectora.
+
+Minden csoportnak egy **sáv** jut az ablakban:
+
+- A sötét oszlop a **szintmérő**: Play közben mutatja, milyen hangos, ami átmegy rajta.
+- A mellette lévő kis jelölő a **hangerő**, egérrel húzható. Alatta a pontos érték **dB**-ben.
+- **S** (Solo): csak ez a csoport szól. **M** (Mute): ez a csoport néma. **B** (Bypass): a csoport effektjei kikapcsolnak. Hibakereséshez aranyat érnek: ha nem tudod, melyik hang zavar, némítsd el a felét.
+
+### A decibel
+
+A keverő a hangerőt nem 0 és 1 között méri, hanem **decibelben** (dB). A `0 dB` azt jelenti: *nem nyúlok hozzá*. A negatív szám halkít, a pozitív erősít; a `-80 dB` a csend.
+
+A skála nem egyenletes, mert a fülünk sem az. Két érték, amelyet érdemes megjegyezni: **-6 dB nagyjából feleakkora jel**, **-12 dB nagyjából a negyede**. Húsz decibel már tízszeres különbség. Ezért van az, hogy a sáv felső harmadában egy apró mozdulat is sokat számít, az alján pedig alig hallani a változást.
+
+6. Kattints a `Music` sáv nevére. Az Inspectorban az **Attenuation** rész **Volume** mezőjébe írd: `-12`.
+
+A háttérzene legyen **háttér**: ha ugyanolyan hangos, mint az effektek, egy idő után fáraszt, és elnyomja azt, ami a játékhoz kell. A -12 dB kiindulópont; a 16.10. pontban a füleddel döntöd el, jó-e.
+
+### A forrás kimenete: Output
+
+A csoportok megvannak, de még semmi nem megy át rajtuk.
+
+7. Jelöld ki a `Music` objektumot. Az Audio Source **Output** mezője mellett kattints a kis körre.
+
+<p class="figure"><img class="shot" src="img/ch16-output-picker.png" alt="A Select Audio Mixer Group választóablak az Audio Source Output mezője mellett: None; MainMixer alatt Master, benne Music és Sfx" width="400"></p>
+
+A választóablak a keverő csoportjait kínálja fel.
+
+8. Válaszd a `Music` csoportot (dupla kattintás). A mezőben ez áll: *Music (MainMixer)*.
+
+Play. Az Audio Mixer ablakban a `Music` és a `Master` szintmérője mozog, az `Sfx` áll: a zene a saját csoportján megy át, onnan a Masterre, onnan a hallgatóhoz.
+
+**Jegyezd meg a szabályt:** mostantól **minden** új Audio Source kap Outputot. A zene a `Music`, minden más az `Sfx` csoportba megy. Az a forrás, amelynek az Output mezője üres, megkerüli a keverőt: a 21. fejezet hangerőcsúszkája nem fog hatni rá.
+
+## 16.5 A hős megszólal: `PlayOneShot`
+
+A zenének elég volt egy pipa (Play On Awake). Az effektek mások: a megfelelő **pillanatban** kell megszólalniuk, és ezt a pillanatot a kód tudja.
+
+### Hangforrás a hősre
+
+1. Nyisd meg a `Player` prefabot (dupla kattintás a `Prefabs` mappában).
+2. **Add Component > Audio Source**. Az **Audio Generator** maradjon üres; az **Output** legyen `Sfx`; a **Play On Awake** pipát **vedd ki**.
+
+A pipa azért kerül ki, mert ez a forrás csak akkor szóljon, amikor a script kéri. Az Audio Generator azért marad üres, mert ezen az egy „hangszórón” sokféle hang fog megszólalni, nem egy.
+
+A Scene nézetben a hősön is megjelent a hangszóró ikon, és őt nem rejthetjük el a szemmel, mert akkor a hős is eltűnne. Az ikont magát kapcsoljuk ki:
+
+3. A Scene nézet eszköztárának jobb szélén kattints a **Gizmos** gomb melletti kis nyílra.
+4. A lenyíló lista keresőjébe írd: `AudioSource`. A találat sorában az **icon** oszlopban kattints a kis hangszóróra: elszürkül.
+
+<p class="figure"><img class="shot" src="img/ch16-gizmos.png" alt="A Gizmos menü: felül a General rész (3D Icons, Fade Gizmos, Selection Outline…), alatta kereső az AudioSource szóval; a találatok között a Built-in Components alatt az AudioSource sor, az icon oszlopban sárga hangszóró, a gizmo oszlopban pipa" width="300"></p>
+
+A **Gizmos** menü: minden componenttípus ikonja külön kapcsolható.
+
+Ettől kezdve egyetlen Audio Source ikonja sem látszik a Scene nézetben, a később érkezőké sem. (Ez a szerkesztő beállítása a te gépeden, nem a projekt része: a repóba nem kerül be, és a játékra nincs hatása.)
+
+### A `PlayerMovement` szól, ha ugrott és ha leért
+
+Honnan tudja a hang, hogy a hős most rugaszkodott el? A 11. és a 15. fejezet válasza: **esemény**. A `PlayerMovement` pontosan tudja, mikor ugrik és mikor ér földet; szóljon róla, a hang pedig feliratkozik. Így a mozgás scriptjébe egyetlen hanggal kapcsolatos sor sem kerül.
+
+Nyisd meg a `PlayerMovement` scriptet. A fájl legelejére:
+
+```csharp
+using System;
+```
+
+A mezők után két esemény:
+
+```csharp
+    public event Action Jumped;
+    public event Action Landed;
+```
+
+A `FixedUpdate` elején eddig ez az egy sor állt:
+
+```csharp
+        _isGrounded = Physics2D.OverlapBox(transform.position, _groundCheckSize, 0f, _groundLayer) != null;
+```
+
+Írd át így:
+
+```csharp
+        bool wasGrounded = _isGrounded;
+        _isGrounded = Physics2D.OverlapBox(transform.position, _groundCheckSize, 0f, _groundLayer) != null;
+
+        if (_isGrounded && !wasGrounded)
+        {
+            OnLanded();
+        }
+```
+
+Lejjebb, az ugrás ágának a végére (a két számláló nullázása után) egy sor:
+
+```csharp
+            _jumpBufferTimer = 0f;
+            _coyoteTimer = 0f;
+
+            OnJumped();
+```
+
+Végül a `FixedUpdate` után a két kiváltó metódus:
+
+```csharp
+    private void OnJumped()
+    {
+        Jumped?.Invoke();
+    }
+
+    private void OnLanded()
+    {
+        Landed?.Invoke();
+    }
+```
+
+- **`wasGrounded`** az új gondolat. A földet érés nem állapot, hanem **változás**: az előző fizikai lépésben a hős még a levegőben volt, most a talajon áll. Egy változást úgy veszel észre, hogy a régi értéket félreteszed, mielőtt felülírod, és utána összehasonlítod az újjal. Ugyanezzel a mintával figyelhető bármi, ami „éppen most” történt.
+- **Az `OnJumped` ott áll, ahol az ugrás tényleg megtörténik.** Nem a gomb lenyomásánál: a 7. fejezet óta a lenyomás és az elrugaszkodás között idő telhet el (jump buffer), és a lenyomásból nem mindig lesz ugrás (a levegőben nem).
+- A minta a `Health` scriptből ismerős: `event Action`, `On…` metódus, `?.Invoke()`.
+
+### A `PlayerSounds` script
+
+Hozd létre a `Scripts` mappában a `PlayerSounds` scriptet. Első változat, két hanggal:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(AudioSource))]
+[RequireComponent(typeof(PlayerMovement))]
+public class PlayerSounds : MonoBehaviour
+{
+    [SerializeField] private AudioClip _jump;
+    [SerializeField] private AudioClip _land;
+
+    private AudioSource _source;
+    private PlayerMovement _movement;
+
+    private void Awake()
+    {
+        _source = GetComponent<AudioSource>();
+        _movement = GetComponent<PlayerMovement>();
+    }
+
+    private void OnEnable()
+    {
+        _movement.Jumped += PlayerMovement_Jumped;
+        _movement.Landed += PlayerMovement_Landed;
+    }
+
+    private void OnDisable()
+    {
+        _movement.Jumped -= PlayerMovement_Jumped;
+        _movement.Landed -= PlayerMovement_Landed;
+    }
+
+    private void PlayerMovement_Jumped()
+    {
+        Play(_jump);
+    }
+
+    private void PlayerMovement_Landed()
+    {
+        Play(_land);
+    }
+
+    private void Play(AudioClip clip)
+    {
+        if (clip == null)
+        {
+            return;
+        }
+
+        _source.PlayOneShot(clip);
+    }
+}
+```
+
+- **`AudioClip`** típusú mező: ebbe húzható be a Project ablakból egy hangfájl, ahogy a `Sprite` mezőbe egy kép.
+- **`PlayOneShot(clip)`** megszólaltatja a kapott clipet a forráson. Az alábbi dobozban látod, miért ezt használjuk, és nem a `Play` metódust.
+- **A `null` vizsgálat.** Ha az Inspectorban egy hang üresen marad, a játék szóljon nélküle, és ne álljon meg hibával. Egy hiányzó hang nem ok arra, hogy a hős ne tudjon ugrani.
+- **Nincs `using System;`** a fájl elején, szándékosan: a következő pontban a `Random` osztályt használjuk, amelyből a `System` és a `UnityEngine` névtérben is van egy. Ha mindkét `using` ott áll, a fordító nem tudja, melyikre gondolsz (*'Random' is an ambiguous reference*).
+
+> **`Play` vagy `PlayOneShot`?** Egy Audio Source egyszerre **egy** clipet tud „játszani” a `Play()` metódussal: azt, amelyik az Audio Generator mezőjében (kódból: a `clip` tulajdonságában) áll. Ha szól, és újra meghívod a `Play()` metódust, a hang **elölről kezdődik**, az előző félbeszakad. Zenéhez ez kell. A `PlayOneShot(clip)` ezzel szemben „rádob” egy hangot a forrásra: nem szakít meg semmit, több is szólhat egymásra, és mindegyik végigmegy. Effektekhez ez kell: a lépés ne vágja el az ugrás hangját. Az ára: az így elindított hangot utólag nem lehet megállítani, és a forrás **Loop** pipája sem hat rá.
+
+Kösd be:
+
+1. A `Player` prefabon: **Add Component > Player Sounds**.
+2. **Jump:** `phaseJump2`. **Land:** `dropLeather`. (A mező melletti kis körre kattintva kereshetsz név szerint.)
+
+Play. Az első hang a földet érés: a hős a jelenet elején a levegőből érkezik, és ez most hallatszik is. Ugorj: elrugaszkodáskor az egyik, érkezéskor a másik hang szól. Sétálj le egy párkányról: ugrás hangja nincs, érkezésé van. Pontosan ezt kértük.
+
+## 16.6 Hang az animációból: lépés, suhintás, varázslat
+
+A lépés hangját is kérhetnénk kódból: például 0,4 másodpercenként egyet, amíg a hős a talajon mozog. Csakhogy a láb a **rajzon** ér földet, és ha az időzítés csak egy kicsit is elcsúszik a képtől, a fül azonnal észreveszi. A 12. fejezetben ugyanez volt a helyzet az ütéssel, és a megoldás is ugyanaz: **Animation Event**. A clip tudja, melyik képkockán koppan a láb.
+
+Egészítsd ki a `PlayerSounds` scriptet. Három új mező a meglévő kettő elé:
+
+```csharp
+    [SerializeField] private AudioClip[] _footsteps;
+    [SerializeField] private AudioClip _swing;
+    [SerializeField] private AudioClip _cast;
+```
+
+És három `public` metódus az `OnDisable` után:
+
+```csharp
+    public void PlayFootstep()
+    {
+        if (_footsteps.Length == 0)
+        {
+            return;
+        }
+
+        int index = Random.Range(0, _footsteps.Length);
+        Play(_footsteps[index]);
+    }
+
+    public void PlaySwing()
+    {
+        Play(_swing);
+    }
+
+    public void PlayCast()
+    {
+        Play(_cast);
+    }
+```
+
+- **`AudioClip[]`** tömb: nem egy hang, hanem több. Az Inspectorban listaként jelenik meg, a jobb oldalán a mérettel.
+- **Miért négy lépéshang?** Ha minden lépés ugyanaz a felvétel, a fül fél másodperc alatt kiszúrja, és a séta géppuskaként szól. Négy felvétel közül véletlenül választva az ismétlődés eltűnik.
+- **`Random.Range(0, _footsteps.Length)`** egész számokkal a felső határt **már nem** adja vissza: négy elemnél `0`, `1`, `2` vagy `3` jöhet ki. Éppen egy tömb indexei. (Törtszámokkal a felső határ is kijöhet: a 16.8. pontban azt a változatot használjuk.)
+- **A három metódus `public`**, mert kívülről, az animációból hívják (12.8. pont), és a nevük a hős scriptjei között egyedi.
+
+Kösd be a `Player` prefabon:
+
+1. A **Footsteps** sor jobb végén a `0` helyére írj `4`-et. Négy üres elem jelenik meg: `footstep00`, `footstep01`, `footstep02`, `footstep03`.
+2. **Swing:** `knifeSlice2`. **Cast:** `laser6`.
+
+<p class="figure"><img class="shot" src="img/ch16-player-sounds.png" alt="A Player prefab Inspectorának alja: Player Sounds (Script): Footsteps 4 elemmel (footstep00, footstep01, footstep02, footstep03), Jump: phaseJump2, Land: dropLeather, Swing: knifeSlice2, Cast: laser6; alatta Health Sounds (Script): Hurt: pepSound1, Death: zapThreeToneDown, Sound Prefab: OneShotSound (One Shot Sound)" width="400"></p>
+
+A kész **Player Sounds** component. (Alatta a 16.8. pont **Health Sounds** componente.)
+
+### A jelölők a clipeken
+
+Most a clipek. Lépj ki a prefabból, jelöld ki a jelenetben a `Player` objektumot, és nyisd meg az Animation ablakot.
+
+1. Válaszd a `Player_Run` clipet. Kattints a számsoron az **1** jelre, és nézd meg a Scene nézetben a hőst: az elöl lévő lába most ér a földre. Az **5**. képkockán a másik.
+2. Az **1**. képkockán állva kattints az **Add event** gombra (12.8. pont). A jelölőre kattintva az Inspectorban a **Function**: **PlayerSounds > Methods > PlayFootstep ( )**.
+3. Ugyanez az **5**. képkockán.
+
+<p class="figure"><img class="shot" src="img/ch16-run-events.png" alt="Az Animation ablak a Player_Run clippel: Samples 10, a számsor 0-tól 8-ig; a számsor alatti sávban két eseményjelölő, az 1. és az 5. képkockán; az első fölé vitt egérnél a PlayFootstep ( ) felirat; alatta a Sprite kulcsok sora" width="747"></p>
+
+① a `Player_Run` clip · ② jelölő az 1. képkockán · ③ jelölő az 5. képkockán · ④ ha az egeret a jelölő fölé viszed, kiírja a metódus nevét
+
+<p class="figure"><img class="shot" src="img/ch16-event-inspector.png" alt="Az Animation Event Inspectora: Function: PlayerSounds/Methods/PlayFootstep ( ), Require Receiver bepipálva; sárga figyelmeztetés az azonos nevű metódusokról, a Show Details alatt a lista: PlayerCaster.OnDrawGizmosSelected, PlayerDeath.OnEnable, PlayerDeath.OnDisable, PlayerMelee.OnDrawGizmosSelected, PlayerSounds.OnEnable, PlayerSounds.OnDisable, HealthSounds.OnEnable, HealthSounds.OnDisable, HealthSounds.Health_Died, HealthSounds.Play" width="400"></p>
+
+A jelölő Inspectora. A sárga figyelmeztetés a 12.8. pontból ismerős: a lista hosszabb lett, de a `PlayFootstep` nincs rajta, tehát nincs teendő.
+
+4. `Player_Attack` clip, **1**. képkocka: **PlayerSounds > Methods > PlaySwing ( )**. A suhintás a mozdulat **elején** szól, két képkockával a lecsapás (`Strike`, 3. képkocka) előtt: a hang felvezeti az ütést, ahogy a valóságban is előbb hallod a bot suhogását, mint a koppanást.
+5. `Player_Cast` clip, **3**. képkocka: **PlayerSounds > Methods > PlayCast ( )**. Ezen a képkockán már van egy jelölő (`ReleaseFirebolt`): a kettő egymásra kerül, és ez nem baj, mindkettő lefut.
+6. Kapcsold ki az előnézetet (**Preview**), és Play.
+
+Sétálj: a lépések a lábbal együtt koppannak. Üss (**J**) és lőj (**K**). Figyeld meg, hogy a levegőben nincs lépéshang: a `Player_Run` ott nem fut, a jelölőkig tehát nem jut el a lejátszás. Ezt egyetlen `if` nélkül kaptuk meg.
+
+> **Mikor esemény, mikor Animation Event?** Ha a pillanatot a **játék logikája** tudja (elrugaszkodott, megsérült, meghalt), a script szóljon eseménnyel. Ha a pillanat a **rajzon** van (a láb földet ér, a bot lecsap), a clip szóljon Animation Eventtel. A hangot megszólaltató scriptnek mindegy, ki hívja.
+
+## 16.7 A prefab, amely megszólal, amikor megszületik
+
+A tűzgolyó lobbanása (8.7. pont) és a gomba spórája (14.4. pont) közös tulajdonsága: mindkettő **prefab, amely a megfelelő pillanatban jön létre**. A lobbanás a találat helyén és idejében, a spóra a kilövéskor. Ha a prefabon olyan Audio Source van, amely létrejöttekor megszólal, egy sor kód sem kell.
+
+1. Nyisd meg a `FireboltExplosion` prefabot. **Add Component > Audio Source**.
+2. **Audio Generator:** `lowRandom`. **Output:** `Sfx`. **Play On Awake:** bepipálva. **Volume:** `0.6`.
+
+<p class="figure"><img class="shot" src="img/ch16-explosion-source.png" alt="A FireboltExplosion prefab Inspectora: Transform, Particle System (összecsukva), Audio Source: Audio Generator: lowRandom, Output: Sfx (MainMixer), Play On Awake bepipálva, Loop üres, Priority 128, Volume 0.6" width="400"></p>
+
+A lobbanás hangforrása: itt a **Play On Awake** a lényeg.
+
+3. Nyisd meg a `Spore` prefabot. Ugyanígy: **Audio Generator:** `phaserUp5`, **Output:** `Sfx`, **Play On Awake** bepipálva.
+
+Play. Lőj a ládára: a varázslat hangja a hősnél, a lobbanásé a találatnál szól. Menj a gomba közelébe: minden lövését hallod.
+
+**Meddig él a hang?** Addig, amíg az objektum, amelyiken a forrás van. A lobbanás fél másodperc múlva megszünteti magát (a Particle System **Stop Action** értéke *Destroy*), a hangja ennél egy kicsit rövidebb: belefér. A spóra a találat után még harmad másodpercig a pukkanás animációját játssza, a kilövés hangja ennyi idő alatt lecseng.
+
+És itt a csapda. A **varázslat hangja** miért a hősön szól, miért nem a `Firebolt` prefabon, ugyanezzel a pipával? Mert a tűzgolyó a találat pillanatában megszűnik. Ha a láda mellől lősz, a tűzgolyó egy tizedmásodpercet él, a majdnem egy másodperces hangjából pedig csak egy kattanás maradna. A hang, amelynek a gazdája megszűnik, **azonnal elnémul**.
+
+## 16.8 A hang, amely túléli a gazdáját
+
+A lobbanásnál szerencsénk volt: az objektum tovább él, mint a hangja. A ládánál nincs: a `Health` a halál pillanatában megszünteti a ládát (11.3. pont), a törés hangjának pedig éppen ekkor kellene megszólalnia. Ugyanez a helyzet a goblinnal és a gombával.
+
+A megoldás: a hangot ne a haldokló objektum szólaltassa meg, hanem egy **külön, erre a célra létrehozott objektum**, amely pontosan addig él, amíg a hang tart. A lobbanás is így működik, csak ott a részecskék miatt jött létre az objektum; most a hang kedvéért hozunk létre egyet.
+
+> **A beépített rövidítés és ami hiányzik belőle.** A Unity ismer erre egy kész hívást: `AudioSource.PlayClipAtPoint(clip, position)`. Létrehoz egy ideiglenes objektumot, megszólaltatja rajta a clipet, és a végén eltünteti. Két baja van a mi szempontunkból: az ideiglenes forrásnak **nincs Outputja** (megkerüli a keverőt), és 3D hangként szól a megadott pontból, a kamera tíz unitos távolságából. Egy gyors próbához jó; nekünk saját változat kell. A „Próbáld ki” 8. feladatában összehasonlíthatod a kettőt.
+
+### A `OneShotSound` script és prefab
+
+Hozd létre a `OneShotSound` scriptet:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(AudioSource))]
+public class OneShotSound : MonoBehaviour
+{
+    [SerializeField] private float _pitchVariation = 0.1f;
+
+    public void Play(AudioClip clip)
+    {
+        AudioSource source = GetComponent<AudioSource>();
+
+        source.pitch = Random.Range(1f - _pitchVariation, 1f + _pitchVariation);
+        source.clip = clip;
+        source.Play();
+
+        Destroy(gameObject, clip.length / source.pitch);
+    }
+}
+```
+
+- **`source.clip = clip; source.Play();`** Itt a `Play` a jó választás: ezen a forráson egyetlen hang szól, egyszer. A `clip` tulajdonság az, amit az Inspector Audio Generator mezőként mutat.
+- **`source.pitch`** a hangmagasság. A `Random.Range` törtszámos változata `0.9` és `1.1` közötti értéket ad: a hang egy árnyalattal magasabban vagy mélyebben szól, minden alkalommal másképp. Ez a terv mondata: az ismétlődő hang így nem lesz fárasztó.
+- **`clip.length`** a clip hossza másodpercben. A `Destroy` második paramétere a késleltetés (8.4. pont): az objektum akkor szűnik meg, amikor a hang véget ér.
+- **Miért osztunk a pitch értékével?** Mert a pitch a sebességet is jelenti. Magasabb hangon a lejátszás gyorsabb, a hang hamarabb ér véget; mélyebben lassabb, tovább tart. Egy fél másodperces clip `0.9`-es pitch mellett 0,5 / 0,9 = 0,56 másodpercig szól: ha pontosan fél másodperc után szüntetnénk meg, a vége lemaradna.
+
+Most a prefab:
+
+1. **GameObject > Create Empty**, a neve `OneShotSound`.
+2. **Add Component > Audio Source**: az **Audio Generator** üres, az **Output** `Sfx`, a **Play On Awake** pipa **nincs** bent, a **Volume** `0.6`.
+3. **Add Component > One Shot Sound**.
+4. Húzd az objektumot a `Prefabs` mappába, aztán töröld a jelenetből.
+
+<p class="figure"><img class="shot" src="img/ch16-oneshot.png" alt="A OneShotSound prefab Inspectora: Transform; Audio Source: Audio Generator: None (I Audio Generator), Output: Sfx (MainMixer), Play On Awake üres, Loop üres, Priority 128, Volume 0.6, Pitch 1, Stereo Pan 0, Spatial Blend 0 (2D), Reverb Zone Mix 1; One Shot Sound (Script): Pitch Variation 0.1" width="400"></p>
+
+A `OneShotSound` prefab: üres hangforrás, amely arra vár, hogy valaki clipet adjon neki.
+
+A **Play On Awake** itt azért nem jó, mert a prefabnak létrejöttekor még nincs clipje: azt a `Play` metódus paramétereként kapja meg.
+
+### A `HealthSounds` script
+
+A hős, a goblin, a gomba és a láda közös pontja a `Health` script, amely eseménnyel jelzi a sérülést és a halált. Egyetlen kis script mindegyikre jó:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Health))]
+public class HealthSounds : MonoBehaviour
+{
+    [SerializeField] private AudioClip _hurt;
+    [SerializeField] private AudioClip _death;
+    [SerializeField] private OneShotSound _soundPrefab;
+
+    private Health _health;
+
+    private void Awake()
+    {
+        _health = GetComponent<Health>();
+    }
+
+    private void OnEnable()
+    {
+        _health.Damaged += Health_Damaged;
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Damaged -= Health_Damaged;
+        _health.Died -= Health_Died;
+    }
+
+    private void Health_Damaged(Vector2 sourcePosition)
+    {
+        Play(_hurt);
+    }
+
+    private void Health_Died()
+    {
+        Play(_death);
+    }
+
+    private void Play(AudioClip clip)
+    {
+        if (clip == null)
+        {
+            return;
+        }
+
+        OneShotSound sound = Instantiate(_soundPrefab, transform.position, Quaternion.identity);
+        sound.Play(clip);
+    }
+}
+```
+
+- **`OneShotSound _soundPrefab`**: típusos prefabhivatkozás, ahogy a gomba `Spore` mezője (14.7. pont). Az `Instantiate` így rögtön `OneShotSound` típust ad vissza, és a következő sorban hívható a `Play` metódusa; a mezőbe pedig csak olyan prefab húzható, amelyen van ilyen script.
+- **A halálos találatnál csak a halál hangja szól.** A `Health` ilyenkor a `Damaged` eseményt nem váltja ki, csak a `Died` eseményt (15.5. pont). Ami a HUD-nál kényelmetlenség volt, az itt jól jön: nem szól egymásra a két hang.
+- **A hang objektuma a jelenet gyökerébe kerül**, nem a haldokló gyerekeként: éppen ez a lényeg. Ha a láda gyereke lenne, vele együtt szűnne meg.
+- Ez megint egy **feliratkozó** a `Health` eseményeire, a `PlayerHurt`, a `Goblin` és a `HealthBar` mellett. A `Health` scripthez megint nem kellett nyúlni.
+
+Tedd rá négy prefabra (**Add Component > Health Sounds**), a **Sound Prefab** mindenhol a `OneShotSound`:
+
+| Prefab | Hurt | Death |
+|---|---|---|
+| `Player` | `pepSound1` | `zapThreeToneDown` |
+| `Goblin` | `pepSound2` | `phaserDown3` |
+| `SporeMushroom` | `pepSound2` | `phaserDown3` |
+| `Crate` | `chop` | `doorClose_1` |
+
+<p class="figure"><img class="shot" src="img/ch16-goblin-sounds.png" alt="A Goblin prefab Inspectora összecsukott componentekkel: Transform, Sprite Renderer, Animator, Rigidbody 2D, Capsule Collider 2D, Health (Script), Goblin (Script); alul nyitva a Health Sounds (Script): Hurt: pepSound2, Death: phaserDown3, Sound Prefab: OneShotSound (One Shot Sound)" width="400"></p>
+
+A goblin új componente. A **Goblin** scripthez nem nyúltunk.
+
+A láda hangjai megint azt mutatják, miért nem nevezzük át a fájlokat: a `doorClose_1` eredetileg egy becsapódó ajtó, nálunk széttörő láda. Egy hang arra jó, aminek **hallatszik**, nem arra, aminek elnevezték.
+
+**Még egy igazítás.** A hős halálának hangja bő egy másodperc, a `PlayerDeath` viszont egy másodperc múlva újratölti a jelenetet (11.7. pont), és a jelenettel együtt a hang objektuma is megszűnik: a vége lemaradna. A `Player` prefabon a **Player Death** component **Restart Delay** értéke legyen `1.5`.
+
+Play. Üsd a ládát, és figyeld közben a Hierarchy alját:
+
+<p class="figure"><img class="shot" src="img/ch16-clones.png" alt="A Hierarchy Play módban: a jelenet objektumai alatt a lista végén OneShotSound(Clone) és FireboltExplosion(Clone)" width="300"></p>
+
+Egy találat pillanata: a lista alján a lobbanás és a sérülés hangjának objektuma. Fél másodperc múlva mindkettő eltűnik.
+
+A `OneShotSound(Clone)` minden sérülésnél megjelenik, és a hang végén eltűnik. Ha a lista alján gyűlnének, a `Destroy` sor hiányzik.
+
+## 16.9 A felület hangjai és a szünet
+
+### A gombok kattanása
+
+A gomb **On Click ()** listája a 15.8. pontban a `PauseController` egy metódusát hívta. A lista azonban nem csak a saját scriptjeinket ismeri: **bármelyik component bármelyik `public` metódusát** meg tudja hívni, az Audio Source `PlayOneShot` metódusát is. A kattanáshoz így nem kell kód.
+
+1. Nyisd meg a `HUD` prefabot. A gyökerén (`HUD`): **Add Component > Audio Source**. **Output:** `Sfx`, **Play On Awake** nincs bepipálva, **Volume** `0.7`.
+2. Jelöld ki a `ResumeButton` objektumot. Az **On Click ()** lista első sorában *None (Object)* és *No Function* áll. **Ne nyúlj hozzá:** ez az a kötés, amelyet nem a prefab, hanem a jelenet őriz (15.9. pont), a prefabban ezért látszik üresnek.
+3. Kattints a lista alatti **+** jelre. Az új sor mezőjébe húzd be a prefab Hierarchyjéből a `HUD` objektumot.
+4. A függvénylistából: **AudioSource > PlayOneShot (AudioClip)**. A sorban megjelent egy clipmező: legyen benne a `select_001`.
+
+<p class="figure"><img class="shot" src="img/ch16-onclick.png" alt="A ResumeButton On Click listája a HUD prefabban: az első sor Runtime Only, No Function, None (Object); a második sor Runtime Only, AudioSource.PlayOneShot, HUD (Audio Source), select_001" width="400"></p>
+
+Az **On Click ()** két sora a prefabban: az első a jelenetben van kitöltve, a második a kattanás.
+
+5. Ugyanez a `RestartButton` objektumon.
+
+Az esemény feliratkozóit a Unity sorban hívja meg: a gomb előbb folytatja a játékot, aztán kattan.
+
+### A szünet hangja
+
+A szünetet nem gomb, hanem az **Esc** kapcsolja be, annak a hangját a `PauseController` adja. Három új mező:
+
+```csharp
+    [SerializeField] private AudioSource _uiSource;
+    [SerializeField] private AudioClip _pauseSound;
+    [SerializeField] private AudioClip _resumeSound;
+```
+
+A `SetPaused` két ágának a végére egy-egy sor:
+
+```csharp
+        if (_isPaused)
+        {
+            Time.timeScale = 0f;
+            _playerMap.Disable();
+            _pauseAction.Enable();
+            _firstButton.Select();
+            PlaySound(_pauseSound);
+        }
+        else
+        {
+            Time.timeScale = 1f;
+            _playerMap.Enable();
+            PlaySound(_resumeSound);
+        }
+```
+
+És az új metódus a `SetPaused` után:
+
+```csharp
+    private void PlaySound(AudioClip clip)
+    {
+        if (_uiSource == null || clip == null)
+        {
+            return;
+        }
+
+        _uiSource.PlayOneShot(clip);
+    }
+```
+
+Kösd be a jelenetben a `GameManager` objektumon:
+
+1. **Ui Source:** húzd rá a Hierarchyből a `HUD` objektumot. A mező típusa `AudioSource`, ezért a Unity a behúzott objektum Audio Source componentjét teszi bele: *HUD (Audio Source)*.
+2. **Pause Sound:** `maximize_001`. **Resume Sound:** `minimize_001`.
+
+<p class="figure"><img class="shot" src="img/ch16-gamemanager.png" alt="A GameManager Inspectora: Pause Controller (Script): Pause Panel: PausePanel, First Button: ResumeButton (Button), Ui Source: HUD (Audio Source), Pause Sound: maximize_001, Resume Sound: minimize_001" width="400"></p>
+
+A **Pause Controller** három új mezője.
+
+Play, **Esc**. A szünet hangja megszólal, pedig a `Time.timeScale` éppen nulla. **A hang nem a játék idejével megy:** az időskála a fizikát, az animációt és a `Time.deltaTime` értékét állítja meg, a hanglejátszást nem. Ezért szól tovább a zene is a szünet alatt, és ez így jó: a megállított játék nem némul el, csak megáll.
+
+Két dolog, amit most még nem oldunk meg, de jó, ha észreveszed:
+
+- A **Restart** gomb kattanása elvész: a gomb újratölti a jelenetet, és a jelenettel együtt megszűnik a forrás is, amelyiken a kattanás éppen megszólalna. Ugyanaz a csapda, mint a 16.7. pontban, csak nagyobb méretben.
+- A **zene elölről kezdődik**, valahányszor a pálya újraindul, mert a `Music` objektum is a jelenet része.
+
+Mindkettőre a 20. fejezet ad választ, ahol megtanuljuk, hogyan élhet túl egy objektum egy jelenetváltást.
+
+## 16.10 Keverés: a füleddel dönts
+
+Minden hang a helyén van. Most először hallgasd **egyben**: indítsd el a játékot úgy, hogy az Audio Mixer ablak is látszik, és játssz végig egy harcot.
+
+<p class="figure"><img class="shot" src="img/ch16-mixer-play.png" alt="Az Audio Mixer ablak Play módban: felül az Edit in Play Mode gomb; a Master, a Music és az Sfx sáv szintmérője zölden kitér, a Music hangereje -12 dB-nél áll" width="560"></p>
+
+Play közben: a zene halkan megy a saját sávján, az effektek csúcsai jóval fölötte járnak, a `Master` a kettő összege.
+
+A hangerők, amelyeket eddig beállítottunk:
+
+| Mi? | Hol? | Érték |
+|---|---|---|
+| a zene csoportja | `MainMixer` > `Music` > Volume | -12 dB |
+| a lobbanás | `FireboltExplosion` > Audio Source > Volume | 0,6 |
+| sérülés, halál, törés | `OneShotSound` > Audio Source > Volume | 0,6 |
+| a felület | `HUD` > Audio Source > Volume | 0,7 |
+| a hős (lépés, ugrás, suhintás, varázslat) | `Player` > Audio Source > Volume | 1 |
+
+Ezek **kiindulóértékek**, nem igazságok. A hangerőt nem lehet számból megítélni, ahogy az áttetsző réteg erejét sem lehetett (15.6. pont): hallgatni kell. Kérdezd meg magadtól játék közben:
+
+- Hallod a lépéseket a zene mellett? Ha nem, a zene túl hangos.
+- Van olyan hang, amelyik „kiugrik”, és a harmadik alkalommal már zavar? Az túl hangos, vagy túl éles.
+- Ha becsukod a szemed, tudod, mi történik? Meg tudod különböztetni a saját sérülésedet az ellenségétől?
+
+Az **S** és az **M** gomb segít: némítsd el a zenét, és hallgasd csak az effekteket, aztán fordítva.
+
+A keverő értékei Play közben alapesetben nem állíthatók. Az ablak tetején Play alatt megjelenik az **Edit in Play Mode** gomb: ha bekapcsolod, játék közben húzhatod a hangerőket, és azonnal hallod az eredményt. A keverés így megy: szól a játék, és közben tekered.
+
+> **Két szint, két feladat.** A forrás **Volume** értéke arra való, hogy az egyes hangokat **egymáshoz** igazítsd (a lobbanás ne nyomja el a lépést). A keverő csoportja arra, hogy egy egész **fajtát** állíts egyszerre (minden effekt halkabb, a zene hangosabb). Ha minden forrást egyenként kell átírnod, mert „túl hangosak az effektek”, akkor a rossz szinten dolgozol.
+
+## 16.11 A teljes kép, a prefabok és a commit
+
+Ki szól, mikor, és ki szólaltatja meg?
+
+| Hang | Ki tudja a pillanatot? | Hogyan jut el a hanghoz? | Hol szól? |
+|---|---|---|---|
+| zene | senki: a jelenettel indul | **Play On Awake**, **Loop** | `Music` |
+| ugrás, földet érés | `PlayerMovement` | `Jumped`, `Landed` esemény | a hős forrásán (`PlayOneShot`) |
+| lépés, suhintás, varázslat | a clip | Animation Event | a hős forrásán (`PlayOneShot`) |
+| lobbanás, spóra | az, aki a prefabot létrehozza | **Play On Awake** a prefabon | a prefab saját forrásán |
+| sérülés, halál, törés | `Health` | `Damaged`, `Died` esemény | külön `OneShotSound` objektumon |
+| kattanás | a gomb | **On Click ()** | a `HUD` forrásán |
+| szünet, folytatás | `PauseController` | közvetlen hívás | a `HUD` forrásán |
+
+Öt út, és mindegyik mögött ugyanaz a kérdés áll: **ki tudja, mikor kell szólnia?** A hangot mindig annak a közelébe tesszük, aki a pillanatot ismeri, és mindig úgy, hogy a hang túlélje, ami a gazdájával történik.
+
+A `Health`, a `Goblin`, a `SporeMushroom`, a `Firebolt` és a `Spore` scripthez ebben a fejezetben **nem nyúltunk**. Ha a `PlayerSounds` és a `HealthSounds` componentet leveszed a prefabokról, a játék ugyanúgy megy tovább, csak némán.
+
+A kész scriptek megnézhetők a mintaprojektben: [`PlayerSounds.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.16/Assets/_Project/Scripts/PlayerSounds.cs), [`HealthSounds.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.16/Assets/_Project/Scripts/HealthSounds.cs), [`OneShotSound.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.16/Assets/_Project/Scripts/OneShotSound.cs), valamint a kibővített [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.16/Assets/_Project/Scripts/PlayerMovement.cs) és [`PauseController.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.16/Assets/_Project/Scripts/PauseController.cs) a `v0.16` címkén.
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+**A prefabok.** Egy új prefab készült (`OneShotSound`), hét pedig módosult: `Player`, `Goblin`, `SporeMushroom`, `Crate`, `FireboltExplosion`, `Spore`, `HUD`. Ha valamelyiket nem prefab módban, hanem a jelenetbeli példányon szerkesztetted, az **Overrides** listából alkalmazd a prefabra (**Apply All**), különben a pálya második goblinja néma marad.
+
+Nézz rá a Console-ra, mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 16: audio (music, mixer, hero, enemy and UI sounds)"
+git push
+```
+
+A commitban a hangfájlok is benne vannak: a zene 3,3 MB, a huszonegy effekt együtt kevesebb mint 200 kB.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Mennyit ér a tömörítés?** Jelöld ki a `calm_track-loop` fájlt, és a **Quality** csúszkát állítsd `100`-ról `50`-re, aztán `1`-re (mindig **Apply**). Figyeld az Inspector alján az **Imported Size** és a **Ratio** értékét, és hallgass bele a játékba. Hol kezd hallhatóan romlani? Állítsd a **Compression Format** értékét *PCM*-re: mekkora lett? Melyik beállítást választanád egy telefonos játékhoz?
+2. **Solo és Mute.** Play közben kapcsold be a `Music` sáv **M** gombját, aztán az `Sfx` sáv **S** gombját. Mit hallasz? Kapcsold be az **Edit in Play Mode** gombot, és húzd a `Music` hangerejét `0` dB-re. Állítsd meg a játékot: megmaradt az érték? Miben más ez, mint amikor Play közben egy jelenetbeli objektum mezőjét írod át?
+3. **3D hang egy 2D-s játékban.** A `Music` objektum **Spatial Blend** értéke legyen `1`, és indulj el jobbra a pályán. Mi történik a zenével, és miért? Mit hallasz fülhallgatóval a bal és a jobb oldalon? Hol lenne ennek értelme egy platformjátékban? (Gondolj egy vízesésre vagy egy tábortűzre.)
+4. **A goblin riadója.** A terv szerint a goblin hangot ad, amikor észreveszi a hőst. A `Goblin` script kapjon egy `AudioClip` mezőt (`highUp`) és egy `OneShotSound` mezőt, és szólaljon meg ott, ahol a goblin a felvezetés (`WindUp`) állapotába lép. Miért elég egyetlen helyre beírni?
+5. **A gomb, amelyik fölé ért az egér.** A terv *hover* hangot is kér. Tegyél a `ResumeButton` objektumra **Event Trigger** componentet, adj hozzá **Pointer Enter** eseményt, és kösd rá a `HUD` forrásának `PlayOneShot` metódusát a `tick_002` hanggal. Billentyűzettel lépkedve nem szól: melyik eseménytípus kell ahhoz? (Nézd végig a listát.)
+6. **Lépések más-más hangmagasságon.** A `PlayFootstep` metódusban a `Play` hívás elé írd be: `_source.pitch = Random.Range(0.9f, 1.1f);`. Hallgasd meg a sétát. Most ugorj futás közben, és lőj: mi történik a többi hanggal? Miért? Hogyan oldanád meg, hogy csak a lépések hangmagassága változzon? (Egy objektumon két Audio Source is lehet; a `GetComponent` az elsőt adja vissza, ezért a scriptnek mezőben kell megkapnia őket.)
+7. **Audio Random Container.** A `Scripts` mappán kívül, az `Audio` mappában: **Create > Audio > Audio Random Container**. Nyisd meg, és húzd bele a négy lépéshangot. Mit tud állítani a hangerőn és a hangmagasságon? Egy próbaobjektum Audio Source componentjének **Audio Generator** mezőjébe a konténer is behúzható: ezért nem *AudioClip* a mező neve. Mit old meg helyettünk, amit a `PlayFootstep` most kódból csinál?
+8. **A beépített rövidítés.** A `HealthSounds` `Play` metódusában az `Instantiate` és a `sound.Play` sor helyére írd ideiglenesen: `AudioSource.PlayClipAtPoint(clip, transform.position);`. Üsd a ládát, és nézd közben az Audio Mixer ablakot: melyik sáv mozdul, és melyik nem? Halkabb vagy hangosabb lett? Mindkettőre megvan a magyarázat a 16.8. pontban.
+9. **Némuljon el a szünetben.** A `SetPaused` metódus elejére írd be: `AudioListener.pause = isPaused;`. Mi történik a zenével a szünet alatt? És a szünet hangjával meg a gombok kattanásával? Keresd meg az Audio Source dokumentációjában az `ignoreListenerPause` tulajdonságot: melyik forráson kellene bekapcsolni, hogy a felület mégis szóljon?
+10. **Nehezebb: beúszó zene.** Írj `MusicFade` scriptet a `Music` objektumra: a `Start` állítsa a forrás `volume` értékét nullára, az `Update` pedig két másodperc alatt vigye fel `1`-re a `Mathf.MoveTowards` hívással, ahogy a `DamageFlash` az alfát. A `Time.deltaTime` helyett használd a `Time.unscaledDeltaTime` értéket. Mi a különbség, és mikor derülne ki, ha a rosszat választod?
+
+<!-- pdf-page-break -->
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A négy hangmappa az `Assets/ThirdParty` alatt van, a Kenney-mappákban ott a `License.txt`, a fájlok neve az eredeti. |
+| ☐ | A `CREDITS.md` fájlban szerepel a három Kenney-csomag és a zene. |
+| ☐ | A `calm_track-loop` **Load Type** értéke *Compressed In Memory*. |
+| ☐ | A jelenetben van `Music` objektum: Audio Source, **Play On Awake** és **Loop** bepipálva, az Output `Music`. |
+| ☐ | Az `Assets/_Project/Audio` mappában ott a `MainMixer`, benne a `Master` alatt a `Music` (-12 dB) és az `Sfx` csoport. |
+| ☐ | Minden Audio Source **Output** mezője ki van töltve: a zenéé `Music`, a többié `Sfx`. |
+| ☐ | A `PlayerMovement` scriptben van `Jumped` és `Landed` esemény; a földet érést a `wasGrounded` változó veszi észre. |
+| ☐ | A `Player` prefabon van Audio Source (Play On Awake nélkül), **Player Sounds** (négy lépéshang, Jump, Land, Swing, Cast) és **Health Sounds**. |
+| ☐ | A `Player_Run` clipen két `PlayFootstep` jelölő van (1. és 5. képkocka), a `Player_Attack` clipen `PlaySwing` (1.), a `Player_Cast` clipen `PlayCast` (3.). |
+| ☐ | A lépések a lábbal együtt szólnak, a levegőben nincs lépéshang; az ugrás és a földet érés hangja külön szól. |
+| ☐ | A `FireboltExplosion` és a `Spore` prefabon **Play On Awake** hangforrás van. |
+| ☐ | A `OneShotSound` prefab a `Prefabs` mappában van; Play közben a `OneShotSound(Clone)` megjelenik, és a hang végén eltűnik. |
+| ☐ | A goblin, a gomba és a láda sérülése és halála is hallatszik; a láda törésének hangja végigszól. |
+| ☐ | A hős **Restart Delay** értéke `1.5`, a halál hangja végigszól az újraindulás előtt. |
+| ☐ | A szünetpanel két gombja kattan; az **Esc** hangot ad a szünet be- és kikapcsolásakor is, álló idő mellett. |
+| ☐ | A Scene nézetben nem látszik hangszóró ikon. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | El tudod mondani, mi a különbség a `Play` és a `PlayOneShot` között, és miért némul el a hang, ha a gazdája megszűnik. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| Semmi nem szól, a szintmérők mozognak | a Game nézet **Mute Audio** gombja be van kapcsolva, vagy a gép néma | kattints a Game nézet eszköztárán az áthúzott hangszóróra |
+| Semmi nem szól, a szintmérők sem mozognak | egy sáv **M** vagy egy másik sáv **S** gombja bekapcsolva maradt | kapcsold ki az Audio Mixer ablakban |
+| *There are no audio listeners in the scene* | a `MainCamera` objektumról lekerült az Audio Listener | **Add Component > Audio Listener** a kamerára |
+| *There are 2 audio listeners in the scene* | egy második kamerán is van Audio Listener | csak egyen maradjon |
+| A zene egyszer lemegy, és csend lesz | a **Loop** nincs bepipálva | pipáld be a `Music` objektumon |
+| A zene nem indul el | a **Play On Awake** nincs bepipálva, vagy az Audio Generator üres | 16.3. pont |
+| A zene túl hangos, hiába állítod a `Music` csoportot | a `Music` objektum **Output** mezője üres, vagy `Sfx` | 16.4. pont: Output: `Music` |
+| Az új csoport a `Music` alá került | a **+** megnyomásakor nem a `Master` volt kijelölve | húzd a csoportot a `Master` sorára |
+| *'Random' is an ambiguous reference between 'UnityEngine.Random' and 'System.Random'* | a fájl elején `using System;` is áll | vedd ki, vagy írd ki: `UnityEngine.Random.Range(…)` |
+| Ugráskor nincs hang | a `PlayerMovement` nem hívja az `OnJumped()` metódust, vagy a **Jump** mező üres | 16.5. pont |
+| A földet érés hangja folyamatosan szól | a `wasGrounded` sor a talajvizsgálat **után** áll | előbb mentsd el a régi értéket, utána írd felül |
+| A jelenet indulásakor megszólal a földet érés hangja | a hős a levegőből érkezik | így van rendjén |
+| *AnimationEvent 'PlayFootstep' on animation 'Player_Run' has no receiver* | a metódus neve más, vagy a **Player Sounds** nincs azon az objektumon, amelyiken az Animator | 12.8. pont; a név betűre egyezzen |
+| A lépéshang nem a lépéssel együtt szól | a jelölők nem az 1. és az 5. képkockán állnak | húzd őket a helyükre az Animation ablakban |
+| `IndexOutOfRangeException` a `PlayFootstep` metódusban | a `Random.Range` felső határa nem a tömb hossza | `Random.Range(0, _footsteps.Length)` |
+| Minden lépés ugyanúgy szól | a **Footsteps** lista egy elemű, vagy mind a négy helyen ugyanaz a clip áll | négy különböző lépéshang |
+| A hős a jelenet indulásakor megszólal | a hős Audio Source componentjén bent maradt a **Play On Awake** pipa, és van clip a mezőben | vedd ki a pipát, az Audio Generator legyen üres |
+| A láda törése, az ellenség halála néma vagy csak kattan | a hang a megszűnő objektum saját forrásán szól | 16.8. pont: `OneShotSound` |
+| `NullReferenceException` a `HealthSounds` `Play` metódusában | a **Sound Prefab** mező üres | húzd be a `OneShotSound` prefabot |
+| A `OneShotSound(Clone)` objektumok gyűlnek a Hierarchyben | hiányzik a `Destroy` sor | `Destroy(gameObject, clip.length / source.pitch);` |
+| A sérülés hangjának a vége lemarad | a `Destroy` nem oszt a pitch értékével | 16.8. pont |
+| A gomb kattanása nem szól | az **On Click ()** második sorában a clipmező üres, vagy a sorba nem a `HUD` objektum került | 16.9. pont |
+| A függvénylistában nincs `AudioSource` | a mezőbe húzott objektumon nincs Audio Source | a `HUD` gyökerét húzd be |
+| A szünetnek nincs hangja | a `GameManager` **Ui Source** mezője üres | húzd rá a `HUD` objektumot |
+| A hangerőcsúszka (majd a 21. fejezetben) egy hangra nem hat | annak a forrásnak üres az **Output** mezője | minden forrás kapjon csoportot |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.16` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.16).

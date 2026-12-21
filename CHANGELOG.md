@@ -4,6 +4,17 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.16] – 2026-12-21
+
+### Hozzáadva
+
+- 16. fejezet: hang. Audio Clip, Audio Source és Audio Listener; szabadon felhasználható (CC0) hangok és zene, a forrás és a licenc nyilvántartása; importbeállítások (Load Type); zene Play On Awake és Loop beállítással; Audio Mixer `Music` és `Sfx` csoporttal, a decibel, a forrás Output mezője; a hős hangjai külön `PlayerSounds` scriptben (`PlayOneShot`, a `PlayerMovement` új `Jumped` és `Landed` eseménye); lépés, suhintás és varázslat Animation Eventre, véletlen választás négy lépéshangból; Play On Awake forrás a lobbanás és a spóra prefabján; a sérülés és a halál hangja (`HealthSounds`) külön, rövid életű objektummal (`OneShotSound` prefab), amely túléli a megszűnő gazdáját; a felület hangjai az On Click () listából és a `PauseController` scriptből; keverés Play módban (Solo, Mute, Edit in Play Mode); a hangszóró ikonok elrejtése a Scene nézetben. Tizenhat új ábra, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 16. sora.
+- 15. fejezet: új sor a hibatáblában (az életcsík nem látszik, ha a Game nézet Scale csúszkája nagyít).
+
 ## [0.15] – 2026-12-21
 
 ### Hozzáadva
@@ -100,7 +111,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.15...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.16...HEAD
+[0.16]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.15...v0.16
 [0.15]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.14...v0.15
 [0.14]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13.1...v0.14
 [0.13.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13...v0.13.1
