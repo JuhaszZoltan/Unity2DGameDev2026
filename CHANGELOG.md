@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.17] – 2026-12-21
+
+### Hozzáadva
+
+- 17. fejezet: Tilemap, az első kész pálya. A terv (GDD) szabályai és hét üteme pályarajzon; Grid, Tilemap, Tile és Tile Palette; a csempelap újraszeletelése rácsra (Grid By Cell Size, a Method értékei); paletta, ecset, Box Fill; Rule Tile öt szabállyal (a szabályok sorrendje); Tilemap Collider 2D és Composite Collider 2D (Composite Operation, Geometry Type, statikus Rigidbody 2D); a 140 mező hosszú pálya megépítése, új kamerahatár és KillZone; képek licence: CC0, CC BY és a megnevezés, licenc nélküli kép (engedélykérés, nyilvántartás a `CREDITS.md` fájlban); díszítés két sorting layeren, automatikus szeletelés, Flip X, több objektum értékének eltolása egyszerre (`-=`), nagyítás és képpontsűrűség; a láda képet kap és összetörik (`BreakOnDeath` script, dinamikus Rigidbody 2D, `simulated`, `IsTouchingLayers`); három hiba, amelyet az új pálya hozott elő (a tűzgolyó magassága, egymásnak feszülő goblinok, a `transform.position` és a `Rigidbody2D.position` különbsége Interpolate mellett); a háttér függőleges parallaxisa a kész pályán (`Vertical Follow`, `Rest Height`, kitöltő sávok); rendrakás a második mérföldkőnél, és a saját projekt első lépései. Húsz új ábra, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 17. sora.
+
 ## [0.16] – 2026-12-21
 
 ### Hozzáadva

@@ -72,7 +72,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 14 | A lövő ellenség | gépen ellenőrizve, képekkel |
 | | 15 | A HUD és a szünetpanel | gépen ellenőrizve, képekkel |
 | | 16 | Hang | gépen ellenőrizve, képekkel |
-| | 17 | Tilemap | készül |
+| | 17 | Tilemap: az első kész pálya | gépen ellenőrizve, képekkel |
 | III. Rendszerek | 18–23 | Képességek, inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
@@ -8144,3 +8144,914 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | A hangerőcsúszka (majd a 21. fejezetben) egy hangra nem hat | annak a forrásnak üres az **Output** mezője | minden forrás kapjon csoportot |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.16` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.16).
+
+---
+
+# 17. fejezet: Tilemap
+
+A próbapálya eddig hat nyújtott téglalapból állt: arra volt jó, hogy legyen min futni, amíg a hős, a goblin és a gomba elkészül. Ebben a fejezetben megépül az első **igazi** pálya, a terv szerinti Whispering Woods: 140 mező hosszú, gödörrel, goblintáborral, tüskés árokkal, fennsíkkal és egy híddal, amely alatt rejtett szurdok húzódik. A talajt nem objektumokból rakjuk ki, hanem **csempékből** festjük, a Unity erre való eszközével, a Tilemappel. A pálya fákat, bokrokat, kunyhót kap, a láda végre ládának látszik, és össze is törik. A fejezet második fele arról szól, ami minden új pálya után következik: a kész pálya előhoz három hibát, amely a próbapályán nem látszott, és a hátteret is újra be kell állítani.
+
+**Új fogalmak:** csempe (tile), Tilemap, Grid, Tile asset, Tile Palette, Tilemap Renderer, ecset (brush), Box Fill, szeletelés rácsra (Grid By Cell Size), a szeletelés módszerei (Delete Existing, Smart, Safe), Rule Tile, 2D Tilemap Extras csomag, Tilemap Collider 2D, Composite Collider 2D, Composite Operation, Geometry Type (Outlines, Polygons), CC BY licenc, megnevezés (attribution), „minden jog fenntartva”, számolás az Inspector mezőjében (`-=`), Flip X, `Rigidbody2D.simulated`, `IsTouchingLayers`, `Rigidbody2D.position`, Interpolate.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.16` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.16). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.16 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 17.1 Mit kér a terv?
+
+Pályát nem a szerkesztőben kezdünk el építeni, hanem papíron. A Cinderwood terve (GDD) a 6. pontjában két dolgot ad ehhez: **szabályokat** (6.1), amelyek a hős mozgásából következnek, és egy **vázlatot** (6.2) arról, mit tanuljon meg a játékos az első pályán.
+
+A szabályok:
+
+| A terv sora (6.1) | Érték | Mit jelent a pályán? |
+|---|---|---|
+| *Highest step the player can jump onto* | 3 mező | ennél magasabb lépcső fal: a hős nem jut fel rá |
+| *Widest gap on the same height* | 5 mező | ennél szélesebb szakadékot nem lehet átugrani (a 6 mezős a titkos helyeké) |
+| *Minimum ceiling height above a walkable floor* | 3 mező | ahol járni lehet, ott a hős fölött legalább ennyi hely van |
+| *Minimum platform length where an enemy patrols* | 6 mező | rövidebb darabon a goblin csak forgolódna |
+| *Distance between checkpoints* | 40–60 mező | ennyit kell legfeljebb újra megtenni egy halál után |
+| *Screen size in tiles* | 16 × 9 | ennyit lát egyszerre a játékos |
+
+A vázlat hét **ütemre** (beat) osztja a pályát. Minden ütem egyetlen dolgot tanít, és mindegyik az előzőre épül:
+
+| Ütem | Mit tanul a játékos? (6.2) | A mi pályánkon |
+|---|---|---|
+| 1 | futás, ugrás egy ártalmatlan gödör fölött | sekély gödör: aki beleesik, kiugrik belőle |
+| 2 | az első goblin sík terepen | láda, aztán egy goblin; utána a goblinok tábora |
+| 3 | tüskék kis platformok alatt: pontos ugrások | tüskés árok három kis platformmal |
+| 4 | checkpoint | a fennsík: pihenő a nehéz rész után (a checkpoint a 20. fejezetben érkezik) |
+| 5 | spóragomba egy párkányon, amelyet bottal nem lehet elérni | a 14. fejezet párkánya, új helyen |
+| 6 | híd, alatta rejtett szilánk | híd, alatta szurdok, ahová le lehet ereszkedni |
+| 7 | portál | domb a pálya végén (a portál a 20. fejezetben érkezik) |
+
+Ebből készült a pályarajz. Egy mező egy unit; a vízszintes tengelyen a mezők sorszáma áll 0-tól 139-ig, a függőlegesen a magasság, a fő talajszint a 0.
+
+<p class="figure"><img class="shot" src="img/ch17-level-plan.jpg" alt="A pálya rajza három sorban, a mezők sorszámával és a magassággal: indulás a teleportkőnél, gödör, első goblin, goblintábor, szakadék, tüskés árok platformokkal, fennsík, spóragomba a párkányon, híd a szurdok fölött, portáldomb" width="747"></p>
+
+A pálya rajza. A sárga címkék az ütemek, a fehér keret az a 16 × 9 mező, amelyet a kamera egyszerre mutat. A rózsaszín négyzetek későbbi fejezetek helyei (szilánkok, checkpoint, pattogó gomba, portál): most üresen maradnak, de a pálya már számol velük.
+
+Ugyanez számokkal. A *felszín* az a magasság, amelyen a hős áll:
+
+| Mezők | Felszín | Mi van ott? |
+|---|---|---|
+| 0–1 | 6 | bal oldali fal: a pálya széle |
+| 2–13 | 0 | indulás, teleportkő |
+| 14–16 | -2 | ártalmatlan gödör (1. ütem) |
+| 17–31 | 0 | láda, első goblin (2. ütem) |
+| 32–44 | 1 | goblintábor: kunyhó, két goblin, két láda egymáson |
+| 45–47 | nincs | szakadék: aki beleesik, meghal |
+| 48–50 | 1 | pihenő az árok előtt |
+| 51–64 | -1 | tüskés árok, fölötte három kis platform (3. ütem) |
+| 65–79 | 5 | fennsík (4. ütem) |
+| 80–82, 83–85 | 3, 1 | lépcső lefelé |
+| 86–105 | 0 | spóragomba a párkányon (5. ütem) |
+| 106–113 | -4, -5 | szurdok, fölötte híd (6. ütem) |
+| 114–115, 116–117 | -3, -1 | lépcső a szurdokból kifelé |
+| 118–129 | 0 | az utolsó egyenes |
+| 130–137 | 2 | portáldomb (7. ütem) |
+| 138–139 | 8 | záró fal |
+
+**Ellenőrizzük a szabályokkal.** A legmagasabb lépcső, amelyre fel kell jutni, 2 mező (a szurdok lépcsői és a portáldomb); a két fal 6 és 8 magas, tehát tényleg fal. A szakadék 3, a híd utáni rés 4 mező széles. A híd alatt 4 mező a belmagasság. A goblinok 15 és 13 mező hosszú szakaszon járőröznek. Egy helyen engedtünk: az indulástól a checkpoint helyéig 63, onnan a portálig 65 mező az út, a terv pedig legfeljebb 60-at kér. A fennsík a pálya természetes pihenője, a checkpoint ezért marad ott. Az ilyen eltérést nem titokban követjük el: a terv változásnaplójába kerül, hogy a következő pályánál tudjuk, miért engedtünk, vagy hogy a szabályon kell-e igazítani.
+
+> **A szintén két út vezet át.** A híd után 4 mező széles rés következik. Aki átugorja, megy tovább a portál felé. Aki leesik, a szurdok lépcsőjén találja magát, és besétálhat a híd alá: ott lesz majd a harmadik szilánk. Jó pályán a „hiba” gyakran a titkos út kezdete.
+
+## 17.2 Mi az a Tilemap?
+
+A 3.1. pontban megkérdeztük: miért nem csempénként rakjuk ki a pályát? Akkor az volt a válasz, hogy a nagy, nyújtható darab **egyetlen GameObject**, amelyet könnyű odébb tenni. Egy 140 mezős pálya talaja viszont 1452 csempe. Ennyi GameObjectet senki nem akar egyenként elhelyezni, és a Unity sem szívesen rajzol ki.
+
+A **Tilemap** erre való: egyetlen GameObject, amely egy rács celláiban tárolja, melyik cellában melyik csempe áll. Négy szereplője van:
+
+| Szereplő | Mi ez? | Hasonlat |
+|---|---|---|
+| **Grid** | component, amely megadja a rácsot: mekkora egy cella, és milyen alakú | a kockás füzet |
+| **Tilemap** | component a Grid egy gyerekén: ez tárolja, melyik cellában mi van | a rajz a füzet egy lapján |
+| **Tile** | asset: egy sprite-ra mutat, és megmondja, hogyan ütközzön | a matrica |
+| **Tile Palette** | ablak: innen választod ki a csempét, és itt vannak a festőeszközök | a matricás lap és a tolltartó |
+
+A Tilemap mellett mindig ott ül egy **Tilemap Renderer** is: az rajzolja ki a csempéket, és ugyanúgy van **Sorting Layer** és **Order in Layer** mezője, mint a Sprite Renderernek (2.4. pont).
+
+Egy Grid alatt több Tilemap is lehet, mint több átlátszó lap egymáson: az egyiken a talaj, a másikon például a háttér díszei. Mi egyetlen lappal dolgozunk, a neve `Ground` lesz.
+
+**Mi marad GameObject?** Minden, ami több egy képnél:
+
+| Csempe lesz | GameObject marad | Miért? |
+|---|---|---|
+| a talaj, a lebegő füves platformok, a híd | | állnak, nincs rajtuk script, a rácsra illenek |
+| | a láda, a tüskék, a goblinok, a gomba | scriptjük, életerejük, saját colliderük van |
+| | a gomba párkánya | fél mezővel a rács fölött áll (a 14.9. pontban így mértük ki) |
+| | a fák, a bokrok, a kunyhó | nem a rácsra illenek, és takarási sorrendjük van |
+
+A szabály: **ami a rácsra illik és csak áll, az csempe; ami csinál valamit, az GameObject.**
+
+A Tilemap két csomagból áll, és a 2D sablon mindkettőt telepítette (**Window > Package Management > Package Manager**, 9.3. pont): a **2D Tilemap Editor** adja a Tile Palette ablakot, a **2D Tilemap Extras** pedig a 17.6. pont okos csempéjét.
+
+## 17.3 A csempelap újraszeletelése
+
+A 3.2. pontban a csempelapból három nagy téglalapot vágtunk ki kézzel: `Woods_Ground`, `Woods_Platform`, `Woods_PlatformStone`. A Tilemaphez a lap **minden** 32 × 32 képpontos mezője külön sprite kell legyen.
+
+1. A Project ablakban jelöld ki a `ThirdParty/KarsioriWoods/Tiles/Tilesheet - WOODS` képet, és az Inspectorban kattints az **Open Sprite Editor** gombra.
+2. Kattints a `Woods_Ground` téglalapra (a lap jobb alsó sarkában a 3 × 3 mezős tömb), és nyomd meg a **Delete** billentyűt. Ugyanígy töröld a `Woods_Platform` téglalapot is. A `Woods_PlatformStone` **maradjon**.
+3. A Sprite Editor tetején nyisd le a **Slice** menüt, és állítsd be:
+
+| Mező | Érték |
+|---|---|
+| **Type** | Grid By Cell Size |
+| **Pixel Size** | 32 × 32 |
+| **Offset**, **Padding** | 0 |
+| **Keep Empty Rects** | üres |
+| **Pivot** | Center |
+| **Method** | Safe |
+
+4. Kattints a **Slice**, majd a Sprite Editor tetején az **Apply** gombra, és zárd be az ablakot.
+
+<p class="figure"><img class="shot" src="img/ch17-slice.png" alt="A Sprite Editor Slice ablaka: Type Grid By Cell Size, Pixel Size 32 és 32, Pivot Center, Method Safe" width="400"></p>
+
+A **Slice** ablak. ① rácsra szeletelünk, a cella méretét adjuk meg ② egy csempe 32 × 32 képpont ③ az üres mezőkből nem lesz sprite ④ a **Safe** módszer nem nyúl ahhoz, ami már megvan
+
+A lapon 84 új sprite keletkezett `Tilesheet - WOODS_0` … `Tilesheet - WOODS_83` néven: a számozás a bal felső sarokból indul, soronként halad, és az üres mezőket kihagyja. A nyolcvanötödik a megmaradt `Woods_PlatformStone`.
+
+**Mit jelent a Method?** Azt, hogy mi történjen a lapon már meglévő sprite-okkal:
+
+| Method | Mit csinál? | Mikor jó? |
+|---|---|---|
+| **Delete Existing** | mindent töröl, és elölről szeletel | új lapnál, amelyet még senki nem használ |
+| **Smart** | megpróbálja megtartani és az új rácshoz igazítani a meglévőket | ha a lap átrendeződött |
+| **Safe** | csak hozzáad: ahol már van sprite, azt a mezőt békén hagyja | ha a lap sprite-jait a projekt már használja |
+
+A `Woods_PlatformStone` sprite-ra a `PlatformStone` prefab hivatkozik. A *Delete Existing* ezt is törölte volna, a gomba párkánya pedig kép nélkül marad. A **Safe** megőrzi. Éppen ezért kellett viszont a másik két téglalapot **kézzel** törölni: a Safe az általuk lefedett tizenkét mezőt is békén hagyta volna, pedig pont azok a talaj és a füves platform csempéi.
+
+Jegyezd fel azt a kilenc csempét, amelyre szükségünk lesz:
+
+| Sprite | Mi van rajta? |
+|---|---|
+| `Tilesheet - WOODS_61`, `_62`, `_63` | a talaj felső sora: bal sarok, füves tető, jobb sarok |
+| `Tilesheet - WOODS_74`, `_75`, `_76` | a talaj oldala és belseje: bal szél, föld, jobb szél |
+| `Tilesheet - WOODS_52`, `_53`, `_54` | lebegő füves platform: bal vég, közép, jobb vég |
+
+Ha nálad más számok állnak a nevek végén, a képük alapján keresd meg őket: a lap jobb szélén vannak egymás alatt.
+
+**Ami most elromlott.** Nézz a Scene nézetre: a talaj és a füves platform eltűnt. A `Ground_A` … `Ground_D` és a `Platform_A` objektum Sprite Rendererében a **Sprite** mező értéke *Missing (Sprite)*: a két törölt sprite-ra hivatkoztak. A jelenetbeli objektumokra már nincs szükség: a régi pálya megy. A `Platform` prefabot viszont rendbe kell tenni: a pályán nem lesz belőle példány, de a `PlatformStone` belőle származik (3.6. pont), ezért nem törölhető, és hibás hivatkozás sem maradhat benne.
+
+5. Nyisd meg a `Platform` prefabot (dupla kattintás), és a Sprite Renderer **Sprite** mezőjébe húzd be a `Tilesheet - WOODS_53` sprite-ot.
+6. A sprite cseréjekor a **Size** visszaugrott 1 × 1-re: írd vissza 4 × 1-re. Lépj ki a prefabból.
+7. A Hierarchyben a `Level` alatt jelöld ki a `Ground_A`, `Ground_B`, `Ground_C`, `Ground_D`, `Platform_A`, `Platform_B` és `Platform_C` objektumot (**Ctrl** + kattintás), és töröld őket (**Delete**). A hős, a láda és a tüskék most a semmiben lógnak: szerkesztés közben nem esnek le.
+
+> **A törlés ára.** Egy sprite, egy script vagy egy prefab törlésekor a szerkesztő nem szól, hogy valaki még használja: a hivatkozás helyén egyszerűen *Missing* marad. Mielőtt törölsz, kérdezd meg a **Find References In Scene** paranccsal (10.6. pont), és törlés után nézz végig a prefabokon is.
+
+## 17.4 A paletta
+
+A sprite-ból még nem lehet festeni: előbb **Tile** asset kell belőle, a Tile assetek pedig egy **palettára** kerülnek.
+
+1. A Project ablakban az `Assets/_Project` mappában hozz létre egy `Tiles` mappát.
+2. **Window > 2D > Tile Palette.** Az ablakot húzd a fülénél fogva az Inspector mellé, ugyanabba a fülsorba: festés közben a Scene nézetet és a palettát egyszerre kell látnod.
+3. Az ablak tetején nyisd le a paletták listáját, és válaszd a **Create New Tile Palette** sort. A megjelenő **Create New Palette** panelen a **Name** legyen `Woods`, a többi mező maradjon (**Grid:** Rectangle, **Cell Size:** Automatic). A **Create** gomb után megjelenő mappaválasztóban add meg az `Assets/_Project/Tiles` mappát.
+4. A Project ablakban nyisd ki a `Tilesheet - WOODS` kép melletti kis nyilat: megjelennek a sprite-jai. Kattints a `Tilesheet - WOODS_0` sprite-ra, aztán a **Shift** nyomva tartásával a `Tilesheet - WOODS_83` sprite-ra: mind a 84 ki van jelölve.
+5. Húzd őket a Tile Palette ablak üres közepére. A Unity megkérdezi, hová mentse az új Tile asseteket: megint az `Assets/_Project/Tiles` mappát add meg.
+
+A `Tiles` mappában most 85 új fájl van: a `Woods` paletta (ez valójában egy prefab, benne egy kis Tilemappel) és 84 Tile asset, a sprite-ok nevével. A palettán a csempék ugyanúgy állnak, mint a csempelapon.
+
+<p class="figure"><img class="shot" src="img/ch17-palette.png" alt="A Tile Palette ablak az Inspector mellett: felül az eszközsor, alatta az Active Tilemap és a paletta neve, középen a Woods paletta csempéi" width="400"></p>
+
+A Tile Palette ablak. ① a festőeszközök ② **Active Tilemap**: melyik Tilemapre festesz ③ a paletta neve ④ a csempék: amelyikre kattintasz, azzal festesz. A bal alsó, különálló csempe a 17.6. pontban kerül majd a palettára, és a képen a **Box Fill** eszköz van kiválasztva.
+
+Kattints a Project ablakban az egyik Tile assetre, és nézd meg az Inspectorban. Három mezője számít:
+
+| Mező | Jelentése |
+|---|---|
+| **Sprite** | a csempe képe |
+| **Color** | színezés, mint a Sprite Rendereren |
+| **Collider Type** | *None*: nem ütközik; *Sprite*: a kép alakja szerint ütközik; *Grid*: a teljes cella ütközik |
+
+A **Collider Type** alapértéke *Sprite*. A talaj csempéi a teljes mezőt kitöltik, náluk ez ugyanaz, mint a *Grid*.
+
+## 17.5 Grid, Tilemap, és az első ecsetvonás
+
+1. **GameObject > 2D Object > Tilemap > Rectangular.** A Hierarchyben megjelent egy `Grid` objektum, alatta egy `Tilemap` nevű gyerek. A gyereket nevezd át `Ground`-ra.
+
+<p class="figure"><img class="shot" src="img/ch17-tilemap-menu.png" alt="A GameObject menü 2D Object, Tilemap almenüje: Rectangular, Hexagonal Flat Top, Hexagonal Point Top, Isometric, Isometric Z as Y" width="400"></p>
+
+A **Tilemap** almenü. A rács nem csak négyzetes lehet: hatszögrács a stratégiai játékokhoz, izometrikus a ferde nézetű pályákhoz. Nekünk a **Rectangular** kell.
+
+2. Jelöld ki a `Grid` objektumot. A **Grid** component **Cell Size** mezője (1, 1, 0): egy cella 1 × 1 unit. Ez azért jó így, mert a csempék 32 képpontosak, a csempelap **Pixels Per Unit** értéke pedig 32 (2.2. pont): egy csempe pontosan egy cella.
+3. Jelöld ki a `Ground` objektumot, és az Inspector tetején a **Layer** legyen `Ground`. A hős és a goblin ezen a layeren keresi a talajt (7. és 13. fejezet): e nélkül a hős állna a csempéken, de ugrani nem tudna róluk.
+4. A **Tilemap Renderer** componentben a **Sorting Layer** legyen `World`, az **Order in Layer** maradjon `0`.
+
+Most fessünk. A Tile Palette **Active Tilemap** mezőjében a `Ground` áll (ha nem, válaszd ki). Az eszközsor ikonjai balról jobbra:
+
+| Eszköz | Billentyű | Mire való? |
+|---|---|---|
+| **Select** | S | cellák kijelölése a Scene nézetben |
+| **Move** | M | a kijelölt cellák áthelyezése |
+| **Paint** | B | festés a kiválasztott csempével: kattintás vagy húzás |
+| **Box Fill** | U | téglalap kitöltése: húzd sarkától sarkáig |
+| **Pick** | I | „pipetta”: a Scene nézetben egy már lefestett csempére kattintva azt veszi az ecsetre |
+| **Erase** | D | törlés |
+| **Fill** | G | zárt terület kitöltése, mint a rajzprogramok festékesvödre |
+
+5. Kattints a palettán a füves tetejű csempére (`Tilesheet - WOODS_62`), válaszd a **Paint** eszközt, és húzz egy vízszintes csíkot a Scene nézetben, valahol a hős alatt. Válaszd a föld csempéjét (`_75`) és a **Box Fill** eszközt, és húzz alá egy téglalapot.
+
+A csempék ott vannak a Scene nézetben, pontosan a rács celláiban. A széle viszont csupasz: a föld oldalán nincs kő, a sarkán nincs lekerekítés. Ezt a következő pont oldja meg.
+
+## 17.6 Rule Tile: a csempe, amelyik körülnéz
+
+Próbáld meg kézzel megfesteni egy domb sarkát: bal felső sarok, mellé füves tető, alá bal szél, mellé föld. Hat különböző csempe, és ha a dombot egy mezővel szélesebbre veszed, a szélét újra kell festeni. Egy 140 mezős pályán ez napokig tartana.
+
+A **Rule Tile** olyan csempe, amelyik megnézi a szomszédjait, és azok alapján választ képet. Te csak annyit festesz: „itt talaj van”. A sarkot, a tetőt és a szélt ő rakja a helyére, és ha később belenyúlsz a pályába, a szomszédos csempék maguktól átrajzolódnak.
+
+1. A Project ablakban állj az `Assets/_Project/Tiles` mappára: **Create > 2D > Tiles > Rule Tile.** A neve legyen `WoodsGround`.
+2. Az Inspectorban a **Default Sprite** mezőbe húzd be a `Tilesheet - WOODS_75` sprite-ot (föld). Ezt a képet kapja az a csempe, amelyre egyik szabály sem illik. A **Default Collider** maradjon *Sprite*.
+3. A **Tiling Rules** lista alatt kattints ötször a **+** gombra.
+
+Minden szabály egy 3 × 3-as kis rács és egy kép. A rács közepe maga a csempe, a nyolc mező körülötte a nyolc szomszéd. Egy szomszédmezőre kattintva három állapot között váltasz:
+
+| A mezőben | Jelentése |
+|---|---|
+| zöld nyíl (első kattintás) | ott **ugyanilyen** csempének kell állnia |
+| piros X (második kattintás) | ott **nem** állhat ugyanilyen csempe |
+| üres (harmadik kattintás) | mindegy |
+
+4. Állítsd be az öt szabályt **ebben a sorrendben**, és húzd be mindegyikhez a képet:
+
+| Szabály | Piros X | Sprite | Mit jelent? |
+|---|---|---|---|
+| 1. | fölötte és balra | `Tilesheet - WOODS_61` | bal felső sarok |
+| 2. | fölötte és jobbra | `Tilesheet - WOODS_63` | jobb felső sarok |
+| 3. | fölötte | `Tilesheet - WOODS_62` | füves tető |
+| 4. | balra | `Tilesheet - WOODS_74` | bal szél |
+| 5. | jobbra | `Tilesheet - WOODS_76` | jobb szél |
+
+<p class="figure"><img class="shot" src="img/ch17-ruletile.png" alt="A WoodsGround Rule Tile Inspectora: Default Sprite, alatta öt szabály, mindegyikben egy három-szor-hármas rács piros X jelekkel és a hozzá tartozó csempe képe" width="400"></p>
+
+A `WoodsGround` Rule Tile. ① a kép, ha egyik szabály sem illik ② a szomszédok rácsa: a piros X azt jelenti, hogy ott nincs talaj ③ a szabály képe
+
+**Miért számít a sorrend?** A Rule Tile felülről lefelé halad a listán, és az **első** illő szabálynál megáll. A bal felső sarokra a 3. szabály is illik (fölötte nincs talaj), ezért a sarkok szabályának előbb kell állnia, mint a tetőének. Ugyanaz a helyzet, mint egy `if` – `else if` láncban: a szűkebb feltétel megy előre.
+
+**Miért nincs szabály a talaj aljára?** Mert soha nem látjuk: a talajt mindenhol a -10-es sorig töltjük ki, a kamera pedig nem megy olyan mélyre (17.8. pont). Amit a játékos nem lát, arra ne írj szabályt.
+
+5. Húzd a `WoodsGround` assetet a Project ablakból a Tile Palette egy üres cellájára. Mostantól lehet vele festeni.
+6. Az **Erase** eszközzel töröld le a 17.5. pont próbafestését, aztán a `WoodsGround` csempével és a **Box Fill** eszközzel húzz egy téglalapot, majd mellé egy magasabbat. A sarkok, a fű és a szélek a helyükre kerültek. Fess hozzá még egy oszlopot: a régi szél földdé változik, az új oszlop lesz a szél.
+
+<p class="figure"><img class="shot" src="img/ch17-boxfill.jpg" alt="A Scene nézetben a rácsra festett talajdarab füves tetővel, sarkokkal és köves szélekkel, jobbra a Tile Palette a Box Fill eszközzel és a Woods palettával" width="747"></p>
+
+Egyetlen csempével festett talajdarab. ① a `Grid` és a `Ground` a Hierarchyben ② a sarkokat, a füvet és a széleket a Rule Tile választotta ③ a **Box Fill** eszköz ④ a `WoodsGround` a palettán
+
+## 17.7 Collider a csempéknek
+
+Indítsd el a játékot. A hős **átesik** a csempéken, és a pálya újraindul: a Tilemap egyelőre csak kép.
+
+1. Jelöld ki a `Ground` objektumot: **Add Component > Tilemap Collider 2D.**
+
+A Scene nézetben a lefestett csempék között vékony vonalak jelentek meg: minden csempe külön collider. Play: a hős megáll a talajon. Működik, de két baj van vele:
+
+- **Sok.** A kész pályán 1452 csempe lesz, mindegyik külön ütközőalak, pedig a hős a legtöbbjéhez soha nem ér hozzá: a talaj belsejében vannak.
+- **Varratok.** Két szomszédos csempe között a talaj teteje nem egyetlen él, hanem két él, amely egy pontban találkozik. A fizika időnként „megbotlik” az ilyen pontban: a futó hős megakad vagy megugrik a sík talajon. A hiba ritka és véletlenszerű, ezért különösen bosszantó megkeresni.
+
+A megoldás, hogy a csempék collidereit egyetlen alakká olvasztjuk össze:
+
+2. **Add Component > Composite Collider 2D.** A Unity egy **Rigidbody 2D** componentet is feltett: a Composite Collider e nélkül nem működik.
+3. A **Rigidbody 2D** componentben a **Body Type** legyen **Static**. (Dynamic maradva a talaj az első képkockában lezuhanna a hős alól.)
+4. A **Tilemap Collider 2D** componentben a **Composite Operation** legyen **Merge**.
+5. A **Composite Collider 2D** componentben a **Geometry Type** legyen **Polygons**.
+
+<p class="figure"><img class="shot" src="img/ch17-collider-compare.jpg" alt="Két kép a Scene nézetből ugyanarról a talajdarabról: balra a csempék között rácsvonalak, jobbra csak a külső körvonal" width="747"></p>
+
+Balra a **Tilemap Collider 2D** egyedül: csempénként egy négyzet. Jobbra a **Composite Collider 2D**-vel: egyetlen alak, belső vonalak nélkül.
+
+<p class="figure"><img class="shot" src="img/ch17-composite-inspector.png" alt="A Ground Inspectora: Tilemap Collider 2D Composite Operation Merge értékkel, Rigidbody 2D Static, Composite Collider 2D Geometry Type Polygons" width="400"></p>
+
+A `Ground` három fizikai componentje. ① **Composite Operation:** Merge ② **Body Type:** Static ③ **Geometry Type:** Polygons
+
+| Mező | Érték | Miért? |
+|---|---|---|
+| **Composite Operation** | Merge | a csempék alakjait össze kell adni (a többi érték metszetet, különbséget képez) |
+| **Body Type** | Static | a talaj nem mozog |
+| **Geometry Type** | Polygons | az alak **tömör** |
+
+A **Geometry Type** másik értéke, az *Outlines*, csak a körvonalat tartja meg: az alak belül üres, mint egy drótkeret. Ez gyorsabb, de ha egy gyors test egyszer átjut a vonalon, belül semmi nem löki ki. A *Polygons* tömör alakot ad, amelyből a fizika kitolja, ami belekerült.
+
+Play: a hős ugyanúgy áll a talajon, mint eddig, csak most egyetlen alakon.
+
+## 17.8 Megépül a pálya
+
+**Nevek és csoportok.**
+
+1. A régi talajt a 17.3. pontban töröltük. A `Level` alatt a `Platform_D` megmaradt: ez a gomba párkánya. Nevezd át `MushroomLedge`-re. A `Crate` neve legyen `Crate_A`, a `Spikes` neve `Spikes_A`.
+2. **GameObject > Create Empty**, a neve legyen `Enemies`, a helye (0, 0, 0). Húzd bele a `Goblin` és a `SporeMushroom` objektumot, a goblint nevezd át `Goblin_A`-ra.
+3. Az **Erase** eszközzel töröld le a próbafestést a `Ground` Tilemapről.
+
+**A talaj.** A `WoodsGround` csempével és a **Box Fill** eszközzel fesd meg a 17.1. pont táblázatát. Minden szakasz egy téglalap: a legfelső sorától a -10-es sorig tart. A legfelső sor mindig eggyel **kisebb**, mint a felszín, mert a cella neve az alsó sarkának a helye: a 0 magas felszín a -1-es sor csempéinek a teteje.
+
+> **Melyik cellában járok?** Egy cella neve a bal alsó sarkának a helye: a (6, -1) cella X irányban 6-tól 7-ig, Y irányban -1-től 0-ig tart. Ha a Tile Palette **Select** eszközével a Scene nézetben egy cellára kattintasz, az Inspector kiírja a helyét (**Grid Selection**, **Position**), alatta azt is, melyik csempe áll benne. A `Player` objektum X = 5.5-nél áll: ő az 5-ös oszlop közepe.
+
+<p class="figure"><img class="shot" src="img/ch17-grid-selection.jpg" alt="A Scene nézetben egy kijelölt cella a talaj felső sorában, az Inspectorban Grid Selection, Position 6 és -1, Tile WoodsGround, Sprite Tilesheet - WOODS_62" width="747"></p>
+
+① a kijelölt cella a talaj felső sorában ② a helye: (6, -1) ③ a csempéje a `WoodsGround`, és a szabályok a füves tető képét választották (a kép a kész pályán készült)
+
+| Oszlopok | Legfelső sor | Felszín | &nbsp; | Oszlopok | Legfelső sor | Felszín |
+|---|---|---|---|---|---|---|
+| 0–1 | 5 | 6 | | 83–85 | 0 | 1 |
+| 2–13 | -1 | 0 | | 86–105 | -1 | 0 |
+| 14–16 | -3 | -2 | | 106–108 | -5 | -4 |
+| 17–31 | -1 | 0 | | 109–113 | -6 | -5 |
+| 32–44 | 0 | 1 | | 114–115 | -4 | -3 |
+| 48–50 | 0 | 1 | | 116–117 | -2 | -1 |
+| 51–64 | -2 | -1 | | 118–129 | -1 | 0 |
+| 65–79 | 4 | 5 | | 130–137 | 1 | 2 |
+| 80–82 | 2 | 3 | | 138–139 | 7 | 8 |
+
+A 45–47. oszlop üresen marad: ez a szakadék. Nem kell elsőre pontosnak lennie. Fess nagy téglalapokat, aztán igazíts: ahol sok lett, ott az **Erase** eszközzel törölsz, ahol kevés, ott hozzáfestesz, és a Rule Tile mindkét esetben rendbe teszi a széleket. A végén 1452 csempe áll a pályán, és te egyetlen sarkot sem festettél kézzel.
+
+**A lebegő platformok és a híd.** Ezek nem a `WoodsGround` csempéből készülnek, hanem a három platformcsempéből: bal vég (`Tilesheet - WOODS_52`), közép (`_53`), jobb vég (`_54`). A **Paint** eszközzel, csempénként:
+
+| Mi ez? | Oszlopok | Sor | Csempék |
+|---|---|---|---|
+| 1. platform az árok fölött | 53–55 | 1 | bal vég, közép, jobb vég |
+| 2. platform | 58–59 | 2 | bal vég, jobb vég |
+| 3. platform | 62–63 | 3 | bal vég, jobb vég |
+| híd a szurdok fölött | 106–113 | -1 | bal vég, hat közép, jobb vég |
+
+A három platform lépcsőt ad az árok fölött: a felszínük 2, 3 és 4 magasan van, a fennsíké 5. Köztük mindenhol 2 mező a rés, alattuk tüskék. A híd felszíne 0, egy szintben a két partjával.
+
+A platformcsempék ugyanarra a `Ground` Tilemapre kerülnek, így a collider és a `Ground` layer nekik is megvan.
+
+**Ami GameObject maradt.** Állítsd be a meglévő objektumok helyét, a többit húzd be a `Prefabs` mappából (a goblinokat az `Enemies`, a ládákat és a tüskéket a `Level` objektumra):
+
+| Objektum | Position | Megjegyzés |
+|---|---|---|
+| `Player` | (5.5, 0) | |
+| `Goblin_A` | (26, 0) | az első goblin, egyedül |
+| `Goblin_B`, `Goblin_C` | (36, 1), (41.5, 1) | a tábor két őre |
+| `SporeMushroom` | (96, 3.5) | a párkány tetején |
+| `MushroomLedge` | (96, 3) | a **Size** 2 × 1 marad |
+| `Crate_A` | (21.5, 0.5) | az első goblin előtt: itt lehet a tűzgolyót gyakorolni |
+| `Crate_B`, `Crate_C` | (43.5, 1.5), (43.5, 2.5) | egymáson, a tábor végén |
+| `Crate_D`, `Crate_E`, `Crate_F` | (76.5, 5.5), (90.5, 0.5), (124.5, 0.5) | |
+| `Spikes_A` … `Spikes_H` | X: 53.75, 55.25, 56.75 … 64.25; Y: -1 | nyolc darab egymás mellett, 1.5 unitonként |
+
+**A kamera határa és a pálya alja.** A 9.7. pont megígérte: ha átalakítod a pályát, a `CameraBounds` is változik.
+
+4. `CameraBounds`: **Position** (70, 2), a Box Collider 2D **Size** értéke 140 × 22. A keret így X irányban 0-tól 140-ig, Y irányban -9-től 13-ig tart.
+5. Jelöld ki a `FollowCamera` objektumot, és a **Cinemachine Confiner 2D** componentben kattints az **Invalidate Bounding Shape Cache** gombra, hogy a kamera az új keretet használja.
+6. `KillZone`: **Position** (70, -11), **Size** 160 × 2.
+
+| Érték | Miért? |
+|---|---|
+| a keret alja -9 | a legmélyebb járható hely a szurdok alja (-5): ott állva a kamera közepe -2.5-nél van, a kép alja -7-nél. A szakadékba zuhanó hőst a kamera még két mezőn át követi, aztán megáll. |
+| a keret teteje 13 | a fennsíkon (5) állva a kép teteje 12-nél van; ugrás közben a kamera még emelkedik egy keveset |
+| a talaj alja -10 | a kép alja soha nem megy -9 alá, tehát a talaj alját soha nem látjuk |
+| a `KillZone` teteje -10 | a talaj aljánál kezdődik: a szurdok aljánál (-5) jóval lejjebb van, a szakadékba esőt viszont elkapja |
+
+<p class="figure"><img class="shot" src="img/ch17-outline.jpg" alt="A teljes pálya a Scene nézetben, a talaj körül egyetlen narancssárga körvonal" width="747"></p>
+
+A kész pálya a Scene nézetben, a `Ground` kijelölve: 1467 csempe, öt összefüggő alak. A vékony átlós vonalak a tömör alakok (*Polygons*) háromszögei.
+
+Mentsd a jelenetet, és játszd végig a pályát. Fura lesz: a láda barna négyzet, a pálya kopár, és néhány dolog nem úgy működik, ahogy a próbapályán. Mindet sorra vesszük. Előbb azonban képek kellenek.
+
+## 17.9 Új képek: kié, és mit szabad vele?
+
+A pálya díszeihez és a ládához új képeket keresünk. A 2. fejezet óta mindig ugyanazt a két kérdést tesszük fel: **kié** a kép, és **mit enged** vele a szerzője? Eddig csak CC0 licencű csomagot használtunk. Most olyan fákat választunk, amelyek licence más, mert a saját játékodnál is találkozni fogsz vele.
+
+| Licenc | Mit jelent? | Mi a dolgod? |
+|---|---|---|
+| **CC0** | a szerző lemondott a jogairól: bármire használható, megnevezés nélkül is | semmi sem kötelező; mi mégis felírjuk a forrást |
+| **CC BY** | szabadon használható és módosítható, üzleti célra is, **ha megnevezed a szerzőt** | a szerző neve, a forrás, a licenc neve, és ha változtattál a képen, az is |
+| nincs kiírva semmi | **minden jog fenntartva**: a kép a szerzőé, és semmit nem engedett meg | engedélyt kell kérni, vagy más képet keresni |
+
+A **CC BY** (Creative Commons Attribution, magyarul: Nevezd meg!) feltétele a **megnevezés** (attribution). Ennek ott kell állnia, ahol a művet a közönség látja: a `CREDITS.md` a repóban kevés, mert a kész játékkal az nem megy együtt. A Cinderwood ezért a 21. fejezetben, a főmenüvel együtt **Credits** képernyőt kap. Addig a `CREDITS.md` vezeti a listát.
+
+Vannak licencek, amelyeket a jegyzet kerül, és a saját játékodban is gondold meg őket: a **CC BY-SA** azt kéri, hogy amit belőle készítesz, azt ugyanilyen licenccel add tovább; a **CC BY-NC** nem engedi az üzleti felhasználást (egy pénzdíjas verseny vagy egy áruházba feltöltött játék már annak számíthat). A Unity Asset Store képei saját szerződés alá esnek: a játékodba beépítheted őket, de nyilvános repóba nem teheted fel.
+
+> **Ha nincs kiírva licenc.** Az alapeset nem az, hogy „szabad”, hanem az, hogy **nem tudod**, és amíg nem tudod, addig nem szabad. Három dolgot tehetsz. Megnézed, nem tette-e közzé a szerző ugyanazt a művet máshol, licenccel. Keresel helyette másikat. Vagy **megkérdezed a szerzőt:** írsz neki egy rövid, udvarias levelet arról, ki vagy, mit készítesz, és mire használnád a művét. Ha engedélyt ad, a levelet **megőrzöd**, és a `CREDITS.md` fájlban (szakdolgozatnál, vizsgaremeknél a dokumentációban) hivatkozol rá. Ez a portfóliónál és a versenymunkánál különösen fontos: ott mások is megkérdezhetik, honnan van, ami a játékodban látszik. Volt már vizsgaprojekt, amely egy ismert társasjáték számítógépes változata volt: a készítője megírta a jogtulajdonosnak, mire készül, és megkapta az engedélyt.
+
+<!-- pdf-page-break -->
+
+A fejezet négy forrásból dolgozik:
+
+| Mi ez? | Szerző | Honnan? | Licenc | Fájl |
+|---|---|---|---|---|
+| Wooded Crate (ép és törött láda) | GrumpyDiamond | opengameart.org/content/wooded-crate | CC0 | `WoodCrate.png` |
+| Enviroment decorations (bokrok, fák, kövek, tábori holmi) | CDmir | opengameart.org/content/enviroment-decorations | CC0 | `tree1.png` |
+| Sideview Trees Platformer, Tree Set #1 (négy lombos fa) | hernandack | opengameart.org/content/sideview-trees-platformer | **CC BY 3.0** | `tree-set.png`, `README.txt` |
+| teleportkő, goblinkunyhó | saját rajz | a mintaprojekt `Assets/_Project/Sprites` mappája | saját munka | `TeleportStone.png`, `GoblinHut.png` |
+
+A fák csomagjában `README.txt` áll: a szerző ebben írja le, mit enged. Ez a csomag „papírja”, a képpel együtt a projektbe másoljuk. A `CREDITS.md` új sorai:
+
+```
+| Wooded Crate | GrumpyDiamond | https://opengameart.org/content/wooded-crate | CC0 |
+| Enviroment decorations | CDmir | https://opengameart.org/content/enviroment-decorations | CC0 |
+| Sideview Trees Platformer (Tree Set #1), unmodified | hernandack | https://opengameart.org/content/sideview-trees-platformer | CC BY 3.0 |
+| Teleport stone, goblin hut | own work | – | – |
+```
+
+A CC BY sorában ott áll, hogy a képet nem módosítottuk (*unmodified*). Ha átszínezted vagy átrajzoltad volna, azt kellene odaírnod. A saját rajzot is felírjuk: így a listából az is kiderül, amihez nem kellett engedély.
+
+## 17.10 Díszítés
+
+**Importálás.**
+
+1. A Project ablakban az `Assets/ThirdParty` alatt hozz létre három mappát: `GrumpyDiamondWoodedCrate`, `CDmirEnvironmentDecorations`, `HernandackTreeSet`. Állj az elsőre, és **Assets > Import New Asset…**: tallózd ki a `WoodCrate.png` fájlt. Ugyanígy a másik kettőbe a `tree1.png`, illetve a `tree-set.png` és a `README.txt`. A két saját rajz az `Assets/_Project/Sprites` mappába kerül.
+2. Mind az öt kép importbeállítása: **Filter Mode** Point (no filter), **Compression** None (2.2. pont). A többi:
+
+| Kép | Pixels Per Unit | Sprite Mode | Szeletelés | Pivot |
+|---|---|---|---|---|
+| `WoodCrate` | 24 | Multiple | Grid By Cell Size, 24 × 24 | Center |
+| `tree1` | 32 | Multiple | Automatic | Bottom |
+| `tree-set` | 32 | Multiple | Automatic | Bottom |
+| `TeleportStone`, `GoblinHut` | 32 | Single | – | Bottom |
+
+A láda képe 24 képpont széles, és egy mezőt kell kitöltenie: ezért 24 a **Pixels Per Unit** értéke. A díszek **Pivot** értéke *Bottom*: így az objektum helye a kép **talpa**, és a fa magasságától függetlenül oda áll, ahová a Position Y mutat.
+
+3. A `tree1` és a `tree-set` képnél a Sprite Editor **Slice** ablakában a **Type** *Automatic*, a **Pivot** *Bottom*, a **Method** *Delete Existing* (új lapok, senki nem használja még őket). Az *Automatic* az átlátszó részek mentén maga keresi meg a különálló rajzokat: ott jó, ahol a lap elemei nem egyforma méretűek.
+
+<p class="figure"><img class="shot" src="img/ch17-deco-sheet.jpg" alt="A Sprite Editor a tree1 díszítőlappal: minden fa, bokor, kő és tábori tárgy körül külön téglalap" width="747"></p>
+
+A `tree1` lap automatikus szeletelés után: harminc sprite, mindegyik a saját méretében.
+
+**Ki van ki előtt?** A Sorting Layerek sorrendje a 2.4. pont óta: `Background`, `Midground`, `World`, `Characters`, `Effects`, `Foreground`. A talaj csempéi a `World` layeren vannak, a hős és az ellenségek a `Characters` layeren. A díszek két helyre kerülnek:
+
+| Sorting Layer | Order in Layer | Mi kerül ide? |
+|---|---|---|
+| `Midground` | 0 | a hős **mögötti** fák és facsemeték |
+| `Midground` | 1 | teleportkő, kunyhó |
+| `Midground` | 2 | fű, gomba, virág, kisebb kövek |
+| `Midground` | 3 | a tábor holmija: koponyás karó, cserzőkeret, tűzrakó hely, szárítóállvány, csontok |
+| `Foreground` | 0 | a hős **előtti** fák |
+| `Foreground` | 1 | bokrok |
+
+Az előtér adja a mélységet: a hős befut egy fa mögé, a goblin eltűnik egy bokorban. Bánj vele takarékosan, mert az előtér el is takarja, amit látni kellene: a táborban, ahol két goblinnal kell egyszerre megküzdeni, és a tüskés árok fölött, ahol pontosan kell ugrani, nincs előtéri fa.
+
+4. **GameObject > Create Empty**, a neve `Decor`, a helye (0, 0, 0). Minden dísz az ő gyereke lesz.
+<!-- pdf-page-break -->
+
+5. Húzd a sprite-okat a Project ablakból a `Decor` objektumra, és állítsd be a helyüket, a Sorting Layert és az Order in Layer értékét. A nagyobb elemek helye (X; az Y egyelőre a felszín magassága):
+
+| Objektum | Sprite | X | Felszín | Réteg |
+|---|---|---|---|---|
+| `TeleportStone` | `TeleportStone` | 4 | 0 | Midground 1 |
+| `GoblinHut` | `GoblinHut` | 38.6 | 1 | Midground 1 |
+| `Tree_A`, `Tree_C`, `Tree_F`, `Tree_H` | `tree-set_1`, `_0`, `_0`, `_2` | 10.5, 30, 71.5, 88 | 0, 0, 5, 0 | Foreground 0 |
+| `Tree_K` | `tree1_0` | 121 | 0 | Foreground 0 |
+| `Tree_D`, `Tree_J` | `tree-set_2`, `_3` | 34.5, 107.5 | 1, -4 | Midground 0 |
+| `Tree_E` | `tree1_0` | 49.5 | 1 | Midground 0 |
+| `Tree_B`, `Tree_G`, `Tree_I`, `Tree_L` (fenyők) | `tree1_2` | 19, 77, 103.5, 135.5 | 0, 5, 0, 2 | Midground 0 |
+| `Sapling_A`, `Sapling_B` | `tree1_1` | 20.4, 79.2 | 0, 5 | Midground 0 |
+| `Bush_A` … `Bush_L` | a `tree1` lap bokrai | 12, 23.6, 29, 48.8, 66.3, 73.5, 87, 99, 110.9, 119.5, 127, 131.5 | a hely szerint | Foreground 1 |
+| `SkullPole_A`, `SkullPole_B` | `tree1_14` | 32.5, 44.5 | 1 | Midground 3 |
+
+A fű, a gombák, a virágok és a kövek helye nincs megkötve: szórd el őket a pályán ízlés szerint (`Midground`, 2). A mintaprojektben a `Decor` alatt 105 objektum van.
+
+**A karó nézzen a játékos felé.** A koponyás karó a tábor két szélén áll, és figyelmeztet: innen a goblinok földje következik. A képen a koponya jobbra néz, a játékos viszont balról érkezik. A Sprite Renderer **Flip** sorában pipáld be az **X** négyzetet mindkét karón: a kép tükröződik, a hely és a méret nem változik. (A 6. fejezetben a hőst a Scale előjelével fordítottuk meg, mert vele együtt a gyerekeinek is fordulniuk kell. Egy magában álló képnél a Flip az egyszerűbb.)
+
+**Lebegő fák, kilógó csizmák.** Indítsd el a játékot, és állj a hőssel egy bokor mögé. A csizmája kilátszik a bokor alól. Nézd meg a fenyők tövét: mintha a fű fölött lebegnének.
+
+<p class="figure"><img class="shot" src="img/ch17-bush.jpg" alt="A hős egy előtéri bokor mögött áll a játékban, a csizmáját a bokor alja eltakarja" width="560"></p>
+
+Így kell kinéznie: a bokor a hős előtt van, és a talpáig takarja.
+
+Az ok két régi döntés találkozása. A 4.6. pontban a hőst 2 képponttal (0,0625 unittal) a talaj teteje **alá** állítottuk, hogy a lába a fűszálak közé lépjen. A díszek talpa viszont pontosan a talaj tetején áll, és a rajzok legalsó képpontsora keskeny: egy bokor alul csak néhány képpont széles. Ami a hős lábából a bokor alja alá és mellé esik, az kilátszik.
+
+A megoldás: a díszeket is a fűbe ültetjük, 4 képponttal (0,125 unittal) a felszín alá. A talaj felső sora eltakarja a `Midground` díszek alját, az előtérben álló fák és bokrok pedig a fű **előtt** érnek le a földig.
+
+6. A Hierarchy keresőmezőjébe írd be: `Bush_`. Kattints az első találatra, aztán **Shift** + kattintás az utolsóra: mind a tizenkettő ki van jelölve.
+7. Az Inspectorban a **Position** **Y** mezőjébe írd be: `-=0.125`, és nyomj **Enter**t. Töröld a keresést a mező végén lévő **×** gombbal.
+
+**Mi volt ez?** Az Inspector számmezői számolni is tudnak. A `-=0.125` azt jelenti: vonj le ennyit **mindegyik** kijelölt objektum saját értékéből. A 0 magasan álló bokor -0.125-re kerül, a fennsíkon álló 5-ről 4.875-re. Ugyanígy működik a `+=`, a `*=` és a `/=`, és egy sima mezőbe műveletet is írhatsz (`5.5+0.75`).
+
+8. Ugyanígy süllyeszd le a lombos fákat és a csemetéket (`Tree_A`, `C`, `D`, `E`, `F`, `H`, `J`, `K`, `Sapling_A`, `Sapling_B`): `-=0.125`.
+
+**A fenyők.** A `tree1` lap fenyője alig négy unit magas, és az alsó ágai a hős térdénél kezdődnek: inkább karácsonyfa, mint erdei fenyő.
+
+9. Jelöld ki a négy fenyőt (`Tree_B`, `Tree_G`, `Tree_I`, `Tree_L`), és a **Scale** legyen (4, 4, 1). A **Position** **Y** mezőbe: `-=0.25`.
+
+A négyszeres fenyő alsó ágai a hős feje fölött kezdődnek, a törzse mögött el lehet futni. A süllyesztés itt kétszer akkora, mert a nagyítás a rajz képpontjait is megnégyszerezte: a keskeny alsó sorok így vastagabbak.
+
+> **A nagyítás ára.** A négyszeresre nagyított fenyő egy képpontja négyszer akkora, mint a hősé vagy a talajé. Pixel art játékban ez **stílushiba**: a szem észreveszi, ha a képen kétféle méretű képpont van. Itt azért fér bele, mert a fenyők a háttérben állnak, a hős mögött. A tiszta megoldás az, ha a fát eleve ekkorának rajzolják. Ha a saját játékodban egy kép túl kicsi, előbb keress vagy rajzolj nagyobbat, és csak utána nyúlj a Scale-hez.
+
+<p class="figure"><img class="shot" src="img/ch17-start.jpg" alt="A pálya eleje a játékban: teleportkő, a hős, lombos fa az előtérben, bokor" width="747"></p>
+
+A pálya eleje: a hős a teleportkő mellett jelenik meg.
+
+## 17.11 A láda képe, és a láda, amelyik összetörik
+
+A `Crate` a 8. fejezet óta barna négyzet, és amikor az életereje elfogy, nyom nélkül eltűnik. Most képet kap, és törés után a roncsai a földön maradnak.
+
+**A kép.**
+
+1. Nyisd meg a `Crate` prefabot. A Sprite Renderer **Sprite** mezőjébe húzd be a `WoodCrate_0` sprite-ot, a **Color** legyen fehér (a barna szín a négyzetet színezte, a képet elsötétítené).
+
+Ennyi: a pálya mind a hat ládája megváltozott. Ezért volt érdemes a 8. fejezetben prefabot készíteni belőle.
+
+**A terv.** Amikor a láda életereje elfogy:
+
+- a képe a törött ládára vált (`WoodCrate_1`);
+- nem állja többé az utat: át lehet sétálni rajta;
+- ha egy másik láda állt rajta, az leesik a földre;
+- ha ő maga nem a földön áll (hanem egy másik ládán), akkor nem marad utána roncs: egyszerűen eltűnik. A levegőben lógó roncs rosszabb, mint a semmi.
+
+Ehhez a láda eddigi viselkedésén két dolgot kell változtatni. A `Health` ne törölje a ládát, amikor meghal: ezt mostantól egy saját script dönti el. És a láda kapjon **Rigidbody 2D** componentet: aminek le kell tudnia esni, annak teste kell legyen.
+
+2. A `Health` componentben vedd ki a **Destroy On Death** pipát.
+3. **Add Component > Rigidbody 2D**, és állítsd be:
+
+| Mező | Érték | Miért? |
+|---|---|---|
+| **Body Type** | Dynamic | hat rá a gravitáció |
+| **Mass** | 10 | nehéz: a goblin ne tologassa |
+| **Gravity Scale** | 3 | ugyanannyi, mint a hősé: ugyanúgy essen |
+| **Constraints > Freeze Position** | X | oldalra senki ne tudja eltolni |
+| **Constraints > Freeze Rotation** | Z | ne boruljon fel |
+
+4. Hozz létre a `Scripts` mappában egy `BreakOnDeath` nevű scriptet:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Health))]
+[RequireComponent(typeof(Rigidbody2D))]
+public class BreakOnDeath : MonoBehaviour
+{
+    [SerializeField] private Sprite _brokenSprite;
+    [SerializeField] private LayerMask _groundLayer;
+
+    private Health _health;
+    private SpriteRenderer _spriteRenderer;
+    private Rigidbody2D _body;
+
+    private void Awake()
+    {
+        _health = GetComponent<Health>();
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _body = GetComponent<Rigidbody2D>();
+    }
+
+    private void OnEnable()
+    {
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Died -= Health_Died;
+    }
+
+    private void Health_Died()
+    {
+        if (!_body.IsTouchingLayers(_groundLayer))
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        _spriteRenderer.sprite = _brokenSprite;
+        _body.simulated = false;
+    }
+}
+```
+
+5. Tedd a scriptet a `Crate` prefabra. A **Broken Sprite** mezőbe húzd a `WoodCrate_1` sprite-ot, a **Ground Layer** listában pipáld be a `Ground` sort.
+
+<!-- pdf-page-break -->
+
+**Mit csinál?** A szerkezet ismerős: a `HealthSounds` (16.8. pont) ugyanígy iratkozik fel a `Health` **`Died`** eseményére. A `Health` most sem tud arról, hogy a láda összetörik: annyit mond, „meghaltam”, és aki kíváncsi rá, az teszi a dolgát. A hang ezért magától megmaradt: a `HealthSounds` ugyanarra az eseményre figyel.
+
+| Sor | Jelentése |
+|---|---|
+| `_body.IsTouchingLayers(_groundLayer)` | a test valamelyik collidere éppen hozzáér-e egy olyan colliderhez, amely a megadott layerek egyikén van |
+| `Destroy(gameObject); return;` | ha nem ér a talajhoz, eltűnik, és a metódus itt véget ér (korai kilépés, 10.3. pont) |
+| `_spriteRenderer.sprite = _brokenSprite;` | képcsere: a Sprite Renderer bármikor kaphat másik sprite-ot |
+| `_body.simulated = false;` | a test kiszáll a fizikából: megáll, és a colliderei sem érnek többé semmihez |
+
+A **`simulated`** az Inspectorban a Rigidbody 2D **Simulated** pipája. Ha kiveszed, a Unity ki is írja, mi történt: *The body has now been taken out of the simulation along with any attached colliders, joints or effectors.*
+
+> **A hiba, amelyet érdemes elkövetni.** Az első változatban nem a testet, hanem a collidert kapcsoltuk ki: `GetComponent<Collider2D>().enabled = false;`. Logikusnak tűnik: ne lehessen nekimenni. A törött láda azonban abban a pillanatban **átzuhant a talajon**, és eltűnt a pálya alatt. A test ugyanis dinamikus maradt, a gravitáció húzta, a collider nélkül pedig semmi nem tartotta meg. Ha egy tárgynak teste van, a fizikából a **testet** kell kivenni, nem a collidert.
+
+**A láda a fűben.** A díszeket 0,125 unittal a felszín alá ültettük. A láda mellettük most magasabban áll, mintha a fű tetejére tették volna. Őt viszont nem lehet egyszerűen lejjebb húzni: teste van, a collidere megáll a talajon, és visszatolja. A collidert kell kisebbre venni, hogy a kép alja túllógjon rajta.
+
+6. A `Crate` prefab **Box Collider 2D** componentjében az **Offset** legyen (0, 0.0625), a **Size** (1, 0.875).
+
+A collider teteje a helyén maradt, az alja 0,125-tel feljebb került: a láda ennyivel mélyebbre ül. A kép alsó négy képpontsora most a talaj csempéi **mögé** kerülne, mert a láda és a talaj is a `World` layeren van, 0-s sorszámmal, és egyforma érték mellett a sorrend nincs eldöntve (2.4. pont).
+
+7. A Sprite Renderer **Order in Layer** értéke legyen `1`. Lépj ki a prefabból.
+8. A jelenetben jelöld ki a hat ládát (a Hierarchy keresőjébe: `Crate_`), és a **Position** **Y** mezőbe: `-=0.125`. A `Crate_C` a másik láda tetején áll, a láda pedig most 0,875 magas: az ő Y értéke legyen `2.25`.
+
+<p class="figure"><img class="shot" src="img/ch17-crate-inspector.png" alt="A Crate Inspectora két részletben: balra a Sprite Renderer WoodCrate_0 képpel és Order in Layer 1 értékkel, alatta a Box Collider 2D Offset és Size mezője, jobbra a Health Sounds, a Break On Death és a Rigidbody 2D" width="747"></p>
+
+A `Crate` prefab. ① az új kép ② a talaj előtt rajzolódik ki ③ a kisebb collider ④ **Break On Death** a törött képpel és a `Ground` layerrel ⑤ a test: nehéz, és csak függőlegesen mozdul
+
+Play. Két tűzgolyó, és a láda összetörik: a roncsain át lehet sétálni, a következő tűzgolyó pedig átrepül rajtuk.
+
+<p class="figure"><img class="shot" src="img/ch17-crate-pair.jpg" alt="Két kép a játékból ugyanarról a helyről: balra az ép láda a fenyő mellett, jobbra ugyanott a láda roncsai" width="747"></p>
+
+Az első láda épen és törötten.
+
+A táborban a két egymáson álló ládán mindkét eset kipróbálható. Ha az **alsót** töröd össze, roncs lesz belőle, a felső pedig leesik a földre: az alsó teste kiszállt a fizikából, nincs, ami megtartsa. Ha a **felsőt** töröd össze előbb, nyom nélkül eltűnik: ládán állt, nem a talajon.
+
+<p class="figure"><img class="shot" src="img/ch17-stack-pair.jpg" alt="Két kép a goblintáborból: balra két láda egymáson a koponyás karó mellett, jobbra az alsó láda roncsai, mellettük a földre esett felső láda" width="747"></p>
+
+A tábor ládái. Az alsó összetört, a felső leesett a helyére.
+
+## 17.12 Három hiba, amelyet a pálya hozott elő
+
+Az új pályán kiderül, ami a próbapályán nem látszott. Ez nem balszerencse, hanem a munka rendes része: minden új pálya **teszt** is. A három hiba közül kettő régi, a harmadikat a második javítása okozta.
+
+### A tűzgolyó elrepül a láda fölött
+
+Állj az első láda elé, és lőj. A tűzgolyó átsuhan a láda fölött.
+
+A 12.9. pontban a tűzgolyó indulási helyét a varázslás mozdulatához igazítottuk: a **Cast Offset** Y értéke 1.3 lett. A láda teteje 1 unit magasan volt. A golyó alja azóta 0,04 unittal a láda teteje **fölött** repül el. A 12. fejezet óta így van, csak nem vettük észre: azóta mindig a goblinra lőttünk, a ládára soha.
+
+1. Nyisd meg a `Player` prefabot, és a **Player Caster** component **Cast Offset** értékében az Y legyen `1.1`.
+
+<p class="figure"><img class="shot" src="img/ch17-bolt-pair.jpg" alt="Két kép a játékból: balra a tűzgolyó a láda fölött repül, jobbra a láda felső sarkánál lobban el" width="747"></p>
+
+Balra a régi érték: a golyó a láda fölött. Jobbra az új: találat.
+
+> **Amit megváltoztatsz, azt próbáld is ki.** A 12. fejezetben egy szám változott, és vele együtt minden, ami a tűzgolyó magasságától függ. A változtatás után csak azt próbáltuk ki, amiért változtattunk (a mozdulatot), azt nem, amit elronthatott (a ládát). Ha egy értékhez nyúlsz, kérdezd meg: ki használja még? A mintaprojekt `v0.12` – `v0.16` címkéiben a hiba benne maradt: a kiadott állapotot utólag nem írjuk át.
+
+### A goblinok egymásnak feszülnek
+
+Menj be a táborba, és figyeld a két goblint. Amikor találkoznak, nem fordulnak meg: egymásnak feszülnek, és tolják egymást. A ládának ugyanígy nekimennek, és helyben járnak előtte.
+
+A 13.5. pontban a goblin három érzékelője (`IsBlocked`) a **Ground Layer** mezőben megadott layereken keres: talajt a lába alatt, talajt maga előtt, falat maga előtt. A mezőben eddig csak a `Ground` állt. A másik goblin az `Enemy`, a láda a `Default` layeren van: a goblin „nem látja” őket. A próbapályán egy goblin volt, és a láda nem állt az útjában.
+
+2. Nyisd meg a `Goblin` prefabot. A **Goblin** component **Ground Layer** listájában a `Ground` mellé pipáld be a `Default` és az `Enemy` sort is. A lista minden kattintás után bezárul: kétszer kell újra kinyitnod. A mezőben a végén ez áll: *Default, Ground, Enemy*.
+
+<p class="figure"><img class="shot" src="img/ch17-goblin-mask.png" alt="A Goblin prefab Inspectora: a Ground Layer mezőben Default, Ground, Enemy áll" width="400"></p>
+
+① a mező neve már nem egészen pontos: mostantól ez az, amit a goblin **akadálynak** tekint
+
+Play: a két goblin egymáshoz érve megfordul, és a láda előtt is.
+
+### A goblin, amelyik már nem támad
+
+Állj a goblin elé. Észrevesz, megtorpan, lendületet vesz, és aztán … sétál tovább. A javítás előtt még rohamozott.
+
+Ez a hibakeresés legfontosabb kérdése: **mi változott?** Egyetlen dolog: a maszkba bekerült az `Enemy` layer. Ki van az `Enemy` layeren? A másik goblin, a gomba, és **maga a goblin is**.
+
+A falat figyelő kis kör a goblin közepétől 0,5 unittal előrébb van, a sugara 0,1: a széle tehát 0,4-nél kezdődik. A goblin kapszulája a közepétől 0,35-ig ér. A kettő között 0,05 a hely: kevés, de elég. Akkor mi ér bele a körbe?
+
+A válasz az **Interpolate** (4.5. pont). A goblin Rigidbody 2D-je a fizikai lépések között simítja a mozgást: a `transform.position`, vagyis a kép helye, egy fizikai lépésnyit **késik** a test valódi helyéhez képest. Járőrözve a goblin sebessége 2: egy lépés (0,02 másodperc) alatt 0,04 unitot tesz meg. Rohamozva a sebessége 5: ez 0,1 unit.
+
+| Mozgás | A test előrébb jár | A kapszula széle a `transform.position` előtt | A kör széle | Beleér? |
+|---|---|---|---|---|
+| járőr (2 unit/s) | 0,04 | 0,35 + 0,04 = 0,39 | 0,40 | nem, egy századon múlik |
+| roham (5 unit/s) | 0,10 | 0,35 + 0,10 = 0,45 | 0,40 | **igen** |
+
+A roham első képkockájában a goblin a saját testét látja falnak, és a `UpdateCharge` visszaküldi járőrözni. Járőrözés közben a hiba egy századnyi unittal éppen nem jön elő: ezért működött a megfordulás, amikor az előző javítást kipróbáltuk.
+
+A javítás egyetlen sor az `IsBlocked` metódus elején. A kiindulópont ne a kép helye legyen, hanem a testé:
+
+```csharp
+    private bool IsBlocked(float direction)
+    {
+        // A test valódi helyéből számolunk, nem a transform.position értékéből. Az Interpolate miatt
+        // a kirajzolt hely gyors mozgásnál lemarad a collider mögött, és a falat figyelő pont
+        // a goblin saját colliderébe lógna (a maszkban az Enemy layer is benne van).
+        Vector2 position = _body.position;
+```
+
+A metódus többi sora nem változik. Play: a goblin megint rohamoz, és a társánál meg a ládánál továbbra is megfordul.
+
+| Érték | Mit ad meg? | Mikor használd? |
+|---|---|---|
+| `transform.position` | ahol az objektum a képen **látszik** | rajzoláshoz, kamerához, effektek helyéhez |
+| `_body.position` | ahol a test a fizikában **van** | minden fizikai kérdéshez: `OverlapCircle`, `Raycast`, távolság két test között |
+
+> **A tanulság kettős.** Egy: a javítás is változtatás, azt is végig kell próbálni. Az előző pont után megnéztük, megfordulnak-e a goblinok, de azt nem, hogy támadnak-e még. Kettő: a hiba nem ott volt, ahol kerestük volna. A maszk bővítése helyes volt; egy régi, eddig ártalmatlan pontatlanságot hozott felszínre. Az ilyen hibát az találja meg, aki nem azt kérdezi, „mi a rossz?”, hanem azt, hogy „mi változott, és kire hat még?”.
+
+## 17.13 A háttér a kész pályán
+
+A 9.6. pontban a háttérrétegek függőlegesen **teljesen** a kamerával mentek, mert a képek egyetlen képernyőnyi magasak, és nem akartuk, hogy kilátsszon fölöttük a semmi. A próbapályán ez elég volt. A kész pálya 10 mezőnyi szintkülönbséget jár be, és itt már látszik az ára: akár a szurdok alján állsz, akár a fennsíkon, a távoli fák ugyanott vannak a képen. A háttér nem érzékelteti, hogy **feljebb** jutottál.
+
+Ez minden pályánál így megy: a parallaxist a próbapályán csak nagyjából állítjuk be, és amikor a pálya elkészül, újra elővesszük.
+
+**Maradjon le függőlegesen is.** A `ParallaxLayer` script két új mezőt kap, és a `LateUpdate` egy sora megváltozik:
+
+```csharp
+    [SerializeField, Range(0f, 1f)] private float _verticalFollow = 1f;
+    [SerializeField] private float _restHeight = 0f;
+```
+
+```csharp
+        // Függőlegesen nincs ismétlődés: a réteg a nyugalmi magasságtól mért emelkedésnek
+        // csak a Vertical Follow szerinti részét teszi meg.
+        float height = _restHeight + (cameraPosition.y - _restHeight) * _verticalFollow;
+
+        transform.position = new Vector3(
+            _startPosition.x + followed + wrap,
+            _startPosition.y + height,
+            _startPosition.z);
+```
+
+A régi sorban `_startPosition.y + cameraPosition.y` állt. Az új képletben két szám dolgozik:
+
+- **`_restHeight`** (nyugalmi magasság): az a kameramagasság, amelynél a réteg pontosan a kép közepén áll.
+- **`_verticalFollow`**: ha a kamera ettől a magasságtól eltávolodik, a réteg az útnak csak ekkora részét teszi meg. Az 1 a régi viselkedés (teljesen követi), a 0 azt jelentené, hogy a háttér a világban áll, mint a talaj.
+
+1. Mentsd a scriptet. A Hierarchyben jelöld ki a `Background` mind a hat gyerekét, és az Inspectorban a **Vertical Follow** legyen `0.85`, a **Rest Height** `2.5`.
+
+**Miért 2.5?** A kamera a hős talpa fölött 2,5 unittal néz (**Target Offset**, 9.5. pont). Amikor a hős a fő talajszinten áll (0), a kamera magassága éppen 2.5: a pálya nagy részén tehát a háttér pontosan ott van, ahová a rajzolója szánta.
+
+**Miért 0.85?** Számoljuk ki, mennyit marad le a réteg a kamerától a pálya nevezetes pontjain:
+
+| Hol áll a hős? | A kamera magassága | A réteg lemaradása |
+|---|---|---|
+| a fő talajszinten (0) | 2.5 | 0 |
+| a fennsíkon (5) | 7.5 | 0,75: a háttér ennyivel **lejjebb** látszik |
+| a kamera felső határán | 8.5 | 0,9 |
+| a szurdok alján (-5) | -2.5 | 0,75: a háttér ennyivel **feljebb** látszik |
+| a kamera alsó határán | -4.5 | 1,05 |
+
+A fennsíkon a távoli fák háromnegyed mezővel lejjebb csúsznak: ennyi már érződik, és a rétegek rajza még nem esik szét. Kisebb értéknél a lemaradás nagyobb lenne, és a kép felső vagy alsó harmada üresen maradna.
+
+**A kilátszó sáv.** A lemaradásnak ára van: a rétegek 9 unit magasak, pontosan egy képernyőnyi. Ha a réteg 0,9 unittal lejjebb áll a kameránál, a kép **tetején** 0,9 unit magas sávban nincs háttér; a szurdokban a kép **alján** hiányzik 1,05. A sávot két egyszínű téglalap takarja: az egyik a háttér tetejének a színét folytatja felfelé, a másik az aljáét lefelé.
+
+2. A Hierarchyben kattints jobb gombbal a `Woods1` rétegre: **2D Object > Sprites > Square**. A neve legyen `TopFill`.
+3. **Position** (0, 6.5, 0), **Scale** (48, 4, 1). Sprite Renderer: **Sorting Layer** `Background`, **Order in Layer** `4`.
+4. A **Color** mezőre kattintva nyílik a színválasztó. A pipetta ikonnal kattints a Game nézetben a háttér legfelső, sötét sávjára: a téglalap felveszi a színét.
+5. Ugyanígy a `Bushes` réteg alá: `BottomFill`, **Position** (0, -6.5, 0), **Scale** (48, 4, 1), `Background`, **Order in Layer** `5`, a színe a bokrok rétegének alsó, kékeszöld színe.
+
+A 6.5 úgy jön ki, hogy a réteg fele 4,5, a téglalap fele 2: a kitöltés pontosan a réteg szélénél kezdődik. Azért gyereke egy rétegnek, hogy vele együtt mozogjon. Mindegy, melyiknek: függőlegesen mind a hat ugyanúgy mozog.
+
+<p class="figure"><img class="shot" src="img/ch17-parallax-inspector.png" alt="A Woods1 réteg Inspectora: Parallax Layer component, Follow Factor 0.45, Tile Width 16, Vertical Follow 0.85, Rest Height 2.5" width="400"></p>
+
+① a két új mező
+
+Play. Menj fel a fennsíkra, aztán ereszkedj le a szurdokba, és közben figyeld a távoli fákat.
+
+<p class="figure"><img class="shot" src="img/ch17-heights.jpg" alt="Két kép a játékból: balra a hős a fennsíkon, a háttér fái lejjebb látszanak, jobbra a szurdok alján a híd alatt, a háttér fái feljebb" width="747"></p>
+
+Balra a fennsík, jobbra a szurdok a híd alatt. A háttér a két helyen másfél mezővel máshol áll a képen, és sehol nem látszik ki mögüle a semmi.
+
+## 17.14 Rendrakás a második mérföldkőnél
+
+A terv (GDD, 13.2. pont) szerint a második mérföldkő neve *Combat*: közelharc, két ellenség, HUD, hang, és az első pálya Tilemapből. Ez most megvan. Ugyanaz a lista következik, mint a 10.6. pontban.
+
+**1. A játék jelenetei.** **File > Build Profiles > Scene List:** továbbra is egyetlen sor, a `_Project/Scenes/Level01`.
+
+**2. Ami már nem kell.** A `Prefabs` mappa `Ground` prefabja a régi talaj volt: a Sprite Rendererében *Missing (Sprite)* áll a 17.3. pont óta, és a pályán a Tilemap váltotta ki. Kattints rá jobb gombbal: **Find References In Scene**. A lista üres, és a `Sandbox` jelenet sem használja. Töröld a Project ablakban.
+
+A `Platform` prefab marad, pedig nincs belőle példány: a `PlatformStone` az ő változata. A 84 Tile assetből kilencet használunk, a többi is marad: együtt sem érnek el néhány kilobájtot, és a következő pályához kelleni fognak.
+
+**3. Üres Console.** Játszd végig a pályát az elejétől a portáldombig, és közben próbálj ki mindent, ami ebben a fejezetben változott:
+
+- a gödörből ki lehet ugrani, a szakadékba esve a pálya újraindul;
+- az első láda két tűzgolyóra összetörik, a roncsain át lehet menni;
+- az első goblin észrevesz, rohamoz, megsebez;
+- a táborban a két goblin megfordul egymásnál és a ládáknál, és mindkettő támad;
+- az egymáson álló ládák közül az alsót összetörve a felső leesik;
+- a tüskés árok három platformján fel lehet jutni a fennsíkra;
+- a gomba lő a párkányról, tűzgolyóval elérhető;
+- a hídról le lehet jutni a szurdokba, és ki is lehet jönni belőle;
+- a háttér sehol nem hagy üres sávot.
+
+A végén a Console legyen üres.
+
+**4. Visszaállítási próba.** A commit után klónozd a repót egy másik mappába, és nyisd meg. Megvan mind a 84 Tile asset, a paletta, a három új képmappa? A `Level01` megnyitásakor ott a pálya?
+
+## 17.15 Mérföldkő: indul a saját projekt
+
+Az első mérföldkőnél (10.7. pont) egyetlen oldalt írtál a saját játékodról. Azóta megépítettél egy harcrendszert, két ellenséget, egy felületet, a hangokat és egy teljes pályát: mostanra tudod, mi mennyi munka. Itt az ideje, hogy a saját játékod ne csak terv legyen.
+
+1. Vedd elő a `docs/gdd.md` fájlodat, és olvasd újra az egyoldalas tervet. Ami azóta megváltozott benned, azt írd át: a terv élő dokumentum.
+2. Töltsd ki a sablon következő pontjait: **3. Player**, **4. Enemies**, **5. Hazards and level elements**, **6. Level design** (a saját szabályaiddal és az első pályád vázlatával), **7. Controls**, **13. Production** (terjedelem, mérföldkövek, kockázatok) és **14. Asset list**. Az asset-listában minden sor mellett álljon ott a forrás és a licenc (17.9. pont).
+3. Rajzold meg az első pályádat úgy, ahogy a 17.1. pontban láttad: kockás papíron vagy táblázatkezelőben, ütemekre bontva. Minden ütem mellé írd oda, mit tanít.
+4. Hozd létre a saját Unity-projektedet és a repóját a 0. és az 1. fejezet szerint. Az első commit a terv legyen.
+5. Mutasd meg a tervet és a pályarajzot az oktatódnak, mielőtt festeni kezdesz.
+
+Innentől két projekted van. A jegyzet a Cinderwoodon halad tovább, és amit egy fejezetben megtanulsz, azt a sajátodban alkalmazod: nem másolva, hanem a saját terved szerint.
+
+> **Tanács a pályához:** az első saját pályád legyen rövidebb, mint szeretnéd. Három ütem, amely működik, többet ér hétnél, amely félkész. A Cinderwood első pályája 140 mező, és az építése, a díszítése meg a hibák kijavítása ezt az egész fejezetet kitöltötte.
+
+## 17.16 A teljes kép és a commit
+
+| Objektum, asset | Component, tartalom | Szerep |
+|---|---|---|
+| `Grid` | **Grid** (Cell Size 1 × 1) | a rács |
+| `Ground` | **Tilemap**, **Tilemap Renderer** (`World`), **Tilemap Collider 2D** (Merge), **Rigidbody 2D** (Static), **Composite Collider 2D** (Polygons); Layer: `Ground` | a talaj, a lebegő platformok és a híd: 1467 csempe, egyetlen collider |
+| `Woods` paletta, 84 Tile | `_Project/Tiles` | amiből festünk |
+| `WoodsGround` | **Rule Tile**, öt szabály | a talaj csempéje: a szomszédai alapján választ képet |
+| `Decor` | 105 Sprite Renderer a `Midground` és a `Foreground` layeren | fák, bokrok, kunyhó, teleportkő, tábor |
+| `Enemies` | három goblin, egy gomba | |
+| `Crate` prefab | új kép, **Rigidbody 2D**, **Break On Death**, kisebb collider, Order in Layer 1 | összetörik: roncs marad, vagy eltűnik |
+| `Goblin` prefab | **Ground Layer**: Default, Ground, Enemy | megfordul a társánál és a ládánál |
+| `Player` prefab | **Cast Offset** Y 1.1 | a tűzgolyó eltalálja a ládát |
+| `Background` rétegei | **Vertical Follow** 0.85, **Rest Height** 2.5; `TopFill`, `BottomFill` | a háttér függőlegesen is lemarad |
+
+<!-- pdf-page-break -->
+
+| Új eszköz | Mire jó? |
+|---|---|
+| **Tile Palette**, **Box Fill** | csempék festése a rácsra |
+| **Rule Tile** | a csempe képe a szomszédoktól függ: a sarkokat és a széleket nem kell kézzel festeni |
+| **Composite Collider 2D** | sok kis colliderből egyetlen alak |
+| **Slice > Method: Safe** | új sprite-ok a lapra úgy, hogy a régiek megmaradnak |
+| `-=0.125` a számmezőben | több kijelölt objektum értékének eltolása egyszerre |
+| **Flip X** | egy kép tükrözése a Scale átírása nélkül |
+| `_body.simulated = false` | a test és a colliderei kiszállnak a fizikából |
+| `_body.IsTouchingLayers(maszk)` | hozzáér-e a test egy adott layer collideréhez |
+| `_body.position` | a test valódi helye (a `transform.position` a kirajzolt hely) |
+
+A kész scriptek megnézhetők a mintaprojektben: az új [`BreakOnDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.17/Assets/_Project/Scripts/BreakOnDeath.cs), valamint a módosított [`Goblin.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.17/Assets/_Project/Scripts/Goblin.cs) és [`ParallaxLayer.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.17/Assets/_Project/Scripts/ParallaxLayer.cs).
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+**A prefabok.** Négy prefab módosult (`Crate`, `Goblin`, `Player`, `Platform`), egy megszűnt (`Ground`). Ha valamelyiket a jelenetbeli példányon szerkesztetted, az **Overrides** listából alkalmazd a prefabra (**Apply All**), különben a pálya többi ládája és goblinja a régi marad.
+
+Nézz rá a Console-ra, mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 17: tilemap level, decoration, breakable crates, vertical parallax"
+git push
+```
+
+A commitban a törölt `Ground` prefab is szerepel, és benne van a `CREDITS.md` négy új sora.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Varratok.** A `Ground` objektumon kapcsold ki a **Composite Collider 2D** componentet, a **Tilemap Collider 2D** **Composite Operation** értéke legyen *None*. Nézd meg a Scene nézetben a zöld vonalakat, aztán fuss végig a hőssel a hosszú, sík szakaszokon néhányszor. Megakadt valahol? Akár igen, akár nem: miért nem bízhatsz egy olyan hibában, amely „nálam nem jött elő”?
+2. **Outlines.** A **Geometry Type** legyen *Outlines*. Play közben jelöld ki a `Player` objektumot, és írd át a **Position** Y értékét `-5`-re: a hős a talaj belsejébe kerül. Mi történik vele? Próbáld ki ugyanezt *Polygons* értékkel. Melyik a biztonságosabb, és miért?
+3. **Mi lesz a keskeny oszloppal?** Fess a `WoodsGround` csempével egyetlen csempe széles, három csempe magas oszlopot. Melyik képet kapta a teteje, és melyiket az oldala? Miért? (Nézd végig a szabályokat sorban.) A csempelapon nincs olyan kép, amely mindkét oldalán szél lenne: mit tehet ilyenkor a pályatervező?
+4. **Új szabály.** A talaj alja most föld (`_75`). Adj a `WoodsGround` Rule Tile-hoz egy hatodik szabályt: ha **alatta** nincs talaj, a csempelap alsó szélcsempéjét kapja. Fess egy lebegő szigetet, és nézd meg. Hová kell tenni a szabályt a listában, hogy a sarkok is jók legyenek?
+5. **Második lap.** A `Grid` alatt hozz létre egy második Tilemapet (jobb gomb a `Grid` objektumon: **2D Object > Tilemap > Rectangular**), a neve `Details`, a Sorting Layere `Midground`. A Tile Palette **Active Tilemap** listájában válts rá, és fess rá néhány csempét a talaj mögé. Kell rá collider? Mire lenne jó egy `Foreground` lap?
+6. **A hős a zuhanás végén.** Ess bele a szakadékba (45–47. mező), és figyeld a kép alját: látszik-e még a hős, amikor meghal? Számold ki: a kép alja -9-nél áll meg, a `KillZone` teteje -10-nél van, a hős 1,7 unit magas. Hová tennéd a `KillZone` objektumot, hogy a hős előbb tűnjön el a képről, és csak utána haljon meg? Mit kell hozzá még átírni? (10.2. pont.)
+7. **Fent a felső láda.** A táborban törd össze előbb a **felső** ládát. Honnan éred el? Mi marad utána? Írd át ideiglenesen a `BreakOnDeath` scriptet úgy, hogy a felső láda is roncsot hagyjon, és nézd meg, mi történik, amikor utána az alsót is összetöröd.
+8. **A hiba, amelyet érdemes elkövetni.** A `Health_Died` metódus utolsó sorát cseréld ki erre: `GetComponent<Collider2D>().enabled = false;`. Törd össze az első ládát, és közben figyeld a Scene nézetben. Hová lett? Mikor tűnik el végleg, és mi törli? (Gondolj a pálya aljára.)
+9. **Saját díszlet.** Építs a 86–105. mezők közé egy kis tisztást a `tree1` lap elemeiből: legalább egy előtéri és egy háttérben álló fa, bokrok, kövek, virágok. Fuss át rajta a hőssel: sehol nem lóg ki a csizmája, és sehol nem takarja el egy fa a gombát, amelyik rád lő?
+10. **Nehezebb: mennyit érzek a magasságból?** Állítsd a hat réteg **Vertical Follow** értékét `1`-re, `0.85`-re, `0.7`-re, majd `0.5`-re, és mindegyikkel menj fel a fennsíkra és le a szurdokba. Melyiknél kezd kilógni a kitöltő téglalap színe a rajz alól? Számold ki a 17.13. pont képletével, mekkora lemaradást bír el a 4 unit magas kitöltés, és mekkora **Vertical Follow** tartozik hozzá.
+
+<!-- pdf-page-break -->
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A csempelapon megvan a 84 új sprite (`Tilesheet - WOODS_0` … `_83`) és a `Woods_PlatformStone`; a `Woods_Ground` és a `Woods_Platform` nincs meg. |
+| ☐ | A `_Project/Tiles` mappában ott a `Woods` paletta, a 84 Tile asset és a `WoodsGround` Rule Tile. |
+| ☐ | A `WoodsGround` öt szabálya a 17.6. pont sorrendjében áll: két sarok, tető, két szél. |
+| ☐ | A Hierarchyben van `Grid`, alatta `Ground`: Layer `Ground`, Sorting Layer `World`. |
+| ☐ | A `Ground` objektumon Tilemap Collider 2D (Composite Operation: Merge), Rigidbody 2D (Static) és Composite Collider 2D (Polygons) van. |
+| ☐ | A régi `Ground_A` … `Ground_D` és `Platform_A` … `Platform_C` objektum nincs a jelenetben; a `Platform_D` neve `MushroomLedge`. |
+| ☐ | A talaj a 17.8. pont táblázata szerint áll; a három platform és a híd a platformcsempékből készült. |
+| ☐ | A `CameraBounds` (70, 2), 140 × 22; a `KillZone` (70, -11), 160 × 2. |
+| ☐ | A három új képmappa az `Assets/ThirdParty` alatt van, a fák mellett ott a `README.txt`; a `CREDITS.md` négy új sort kapott, a CC BY licenc ki van írva. |
+| ☐ | El tudod mondani, mi a különbség a CC0 és a CC BY között, és mit teszel, ha egy képen nincs licenc. |
+| ☐ | A díszek a `Decor` objektum gyerekei; a bokrok a `Foreground`, a fenyők a `Midground` layeren vannak. |
+| ☐ | A bokrok és a lombos fák 0,125-tel, a négyszeres fenyők 0,25-tel a felszín alatt állnak; a hős csizmája nem látszik ki a bokor alól. |
+| ☐ | A két koponyás karón be van pipálva a **Flip X**. |
+| ☐ | A `Crate` prefab: `WoodCrate_0` kép, Order in Layer 1, collider Offset (0, 0.0625) és Size (1, 0.875), Destroy On Death üres, Break On Death kitöltve, Rigidbody 2D (Mass 10, Gravity Scale 3, Freeze Position X, Freeze Rotation Z). |
+| ☐ | A láda két tűzgolyóra összetörik, a roncsain át lehet sétálni; az alsó láda törésekor a felső leesik. |
+| ☐ | A `Player` prefab **Cast Offset** Y értéke 1.1. |
+| ☐ | A `Goblin` prefab **Ground Layer** mezőjében *Default, Ground, Enemy* áll; az `IsBlocked` a `_body.position` értékéből számol. |
+| ☐ | A goblinok megfordulnak egymásnál és a ládánál, **és** rohamoznak, ha meglátják a hőst. |
+| ☐ | A hat háttérréteg **Vertical Follow** értéke 0.85, a **Rest Height** 2.5; a `TopFill` és a `BottomFill` a helyén van. |
+| ☐ | A fennsíkon és a szurdokban sem látszik üres sáv a háttér fölött vagy alatt. |
+| ☐ | A `Ground` prefab nincs a `Prefabs` mappában. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A Tile Palette közepe üres | még nincs paletta, vagy nem a `Woods` van kiválasztva | 17.4. pont; a paletták listájában válaszd a `Woods` sort |
+| Festéskor semmi nem jelenik meg a Scene nézetben | nincs **Active Tilemap**, vagy nem a **Paint** eszköz az aktív | a Tile Palette tetején válaszd a `Ground` sort és az ecsetet |
+| A csempék megjelennek, de a háttér mögött | a Tilemap Renderer a `Default` sorting layeren maradt | **Sorting Layer:** `World` |
+| A csempék között vékony rések villognak | a csempelap **Filter Mode** vagy **Compression** értéke nem a 2.2. pont szerinti | Point (no filter), None |
+| A csempe nagyobb vagy kisebb a cellánál | a csempelap **Pixels Per Unit** értéke nem 32 | állítsd 32-re, **Apply** |
+| A hős átesik a csempéken | nincs Tilemap Collider 2D a `Ground` objektumon | 17.7. pont |
+| A hős áll a csempéken, de nem tud ugrani | a `Ground` objektum Layere nem `Ground` | 17.5. pont, 3. lépés |
+| Play indításakor a talaj lezuhan | a Composite Collider 2D-vel érkezett Rigidbody 2D **Dynamic** maradt | **Body Type:** Static |
+| A Composite Collider 2D-nek nincs körvonala | a Tilemap Collider 2D **Composite Operation** értéke *None* | állítsd *Merge* értékre |
+| A Rule Tile mindenhol a földet rajzolja | a szabályokhoz nincs sprite húzva, vagy a rácsokban zöld nyíl áll piros X helyett | 17.6. pont: a piros X a **második** kattintás |
+| A talaj sarkain füves tető áll sarok helyett | a tető szabálya a sarkoké előtt áll a listában | húzd a két sarok szabályát a lista elejére |
+| A `WoodsGround` nincs a palettán | nem húztad rá | húzd a Project ablakból a paletta egy üres cellájára |
+| *Missing (Sprite)* egy prefabon vagy objektumon | a sprite-ot törölted a lapról (17.3. pont) | húzz be másik sprite-ot, vagy töröld az objektumot |
+| A `Platform` prefab egy mező széles | a sprite cseréje visszaállította a **Size** értékét | **Size:** 4 × 1 |
+| A kamera a régi pálya végénél megáll | a Confiner a régi keretet használja | `FollowCamera`: **Invalidate Bounding Shape Cache** |
+| A hős a szurdok alján meghal | a `KillZone` a régi helyén maradt | **Position** (70, -11) |
+| A díszek a talaj előtt vannak, pedig mögé szántad őket | a Sprite Renderer a `Default` vagy a `World` layeren van | **Sorting Layer:** `Midground` |
+| A `-=0.125` beírása után a mezőben 0 áll, vagy semmi nem változik | a mező nem volt szerkeszthető, amikor gépelni kezdtél | kattints a mezőbe, jelöld ki a tartalmát, és úgy írd be |
+| A láda képe sötétbarna | a Sprite Renderer **Color** értéke a régi barna maradt | állítsd fehérre |
+| A láda a levegőben áll, vagy belesüllyed a talajba | az **Offset** vagy a **Size** nem a 17.11. pont szerinti | Offset (0, 0.0625), Size (1, 0.875) |
+| A láda alját eltakarja a fű | az **Order in Layer** 0 maradt | legyen 1 |
+| A törött láda eltűnik, pedig a földön állt | a **Ground Layer** mező a **Break On Death** componentben üres (*Nothing*) | pipáld be a `Ground` sort |
+| A törött láda átesik a talajon | a script a collidert kapcsolja ki, nem a testet | `_body.simulated = false;` |
+| A láda törés után is ott van épen, és nem lehet átmenni rajta | a **Broken Sprite** mező üres, vagy a script nincs a prefabon | 17.11. pont, 5. lépés |
+| A láda összetörik, aztán azonnal eltűnik | a `Health` **Destroy On Death** pipája bent maradt | vedd ki |
+| A goblin eltolja a ládát | a láda Rigidbody 2D-jén nincs **Freeze Position X** | pipáld be |
+| A goblin észrevesz, de nem rohamoz | az `IsBlocked` a `transform.position` értékéből számol, és a maszkban benne van az `Enemy` | 17.12. pont: `_body.position` |
+| A goblinok egymásnak feszülnek | a **Ground Layer** mezőből hiányzik az `Enemy` | *Default, Ground, Enemy* |
+| A háttér fölött vagy alatt egyszínű, de rossz színű sáv látszik | a kitöltő téglalap színe nem a rajz széléé | vedd fel újra a pipettával |
+| A háttér fölött a kamera háttérszíne látszik | a `TopFill` nem egy réteg gyereke, vagy a helye nem (0, 6.5) | 17.13. pont |
+| A Console megtelik piros sorokkal: *Map index out of range*, `InputActionState`, `NullReferenceException` | a szerkesztő Play mód **közben** fordította újra a scripteket (mentettél egy scriptet, vagy törlődött egy fájl), és az Input System állapota megsérült | zárd be és nyisd meg újra a szerkesztőt; scriptet ne ments Play közben |
+| Fordítás után egy piros sor: `NullReferenceException … UnityEditor.Graphs.Edge.WakeUp` | a szerkesztő saját hibája, ha fordításkor az Animator ablak nyitva van; nem a te kódod | **Clear**; ha zavar, fordítás előtt válts másik fülre |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.17` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.17).
