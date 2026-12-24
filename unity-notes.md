@@ -9178,7 +9178,7 @@ public class Mana : MonoBehaviour
 }
 ```
 
-- **A `_currentMana` tört szám (`float`), pedig az ára egész.** A visszatöltődés képkockánként történik: másodpercenként 5 mana hatvan képkockára elosztva képkockánként nagyjából 0,08. Ha a mana egész szám lenne, ezt a nyolc századot nem tudná eltárolni, és soha nem nőne. A maximum és az ár maradhat egész: azokat ember írja be.
+- **A `_currentMana` tört szám (`float`), pedig az ára egész.** A visszatöltődés képkockánként történik: másodpercenként 5 mana hatvan képkockára elosztva képkockánként nagyjából 0,08. Ha a mana egész szám lenne, ezt a nyolc századot nem tudná eltárolni. (A fordító szólna is: a `Mathf.Min` tört eredménye `int` mezőbe csak `(int)` átalakítással fér be, az pedig minden képkockában levágná a törtrészt, és a mana soha nem nőne.) A maximum és az ár maradhat egész: azokat ember írja be.
 - **A visszatöltődés (regeneration) képlete** a mozgásé a 6. fejezetből: *sebesség × eltelt idő*. Másodpercenként 5 mana, szorozva a képkocka hosszával.
 - **`Mathf.Min(…, _maxMana)`**: a két szám közül a kisebbet adja vissza, így a mana nem nő a maximum fölé. A `Health` a `Mathf.Max` hívással ugyanígy védi a nullát.
 - **Az `Update` elején a korai kilépés** (early return): ha a mana teli van, nincs mit számolni, és az esemény sem szól fölöslegesen.
@@ -9504,7 +9504,7 @@ Play, és lőj: a kék csík lövésenként az ötödével rövidül, és közbe
 
 Most, hogy a mana látszik, próbálj ki valamit. Play, és nyomd **felváltva, gyorsan** a **J** és a **K** billentyűt, néhány másodpercig. Figyeld a kék csíkot és a tűzgolyókat.
 
-A csík fogy, de nem minden fogyáshoz tartozik tűzgolyó. Egy mérés a mintaprojektből: nyolc J–K pár, a gombnyomások között negyed másodperc. Az eredmény: **hét** varázslat ára ment el, és **három** tűzgolyó született.
+A csík fogy, de nem minden fogyáshoz tartozik tűzgolyó. Egy mérés a mintaprojektből: nyolc J–K pár, a gombnyomások között valamivel több mint negyed másodperc. Az eredmény: **hét** varázslat ára ment el, és **három** tűzgolyó született.
 
 Az ok a 12. fejezetben keresendő. A `SetTrigger("Cast")` nem indít el semmit: beállít egy jelzőt, amelyet az Animator akkor használ fel, amikor az `Actions` réteg az `Empty` állapotból tovább tud lépni. Ha a hős éppen üt, a jelző **vár**. Közben a tűzgolyó cooldownja (fél másodperc) letelik, a következő **K** újra fizet, és újra beállítja a jelzőt, amely már be volt állítva. Két kifizetés, egy jelző, egy tűzgolyó.
 
@@ -9772,7 +9772,7 @@ Play. Állj egy goblin mellé, és nyomd meg az **E** billentyűt: a goblin elre
 
 A töltetből kevés van, és darabra számít: ezt nem csíkkal, hanem **pöttyökkel** mutatjuk, ahogy a terv HUD-rajza is: `(o)(o)( )`. Három kis kép, amelyek közül annyi világít, ahány töltet van.
 
-A pötty képe saját rajz, 8 × 8 képpont, a neve `Ember.png`. A három képességikonnal együtt a mintaprojekt [`Assets/_Project/Sprites`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.18/Assets/_Project/Sprites) mappájából töltheted le, ahogy a 17. fejezetben a teleportkő és a kunyhó rajzát. (Ha kedved van, rajzolj sajátot: 16 × 16 képpont, átlátszó háttér.)
+A pötty képe saját rajz, 8 × 8 képpont, a neve `Ember.png`. A három képességikonnal együtt a mintaprojekt [`Assets/_Project/Sprites`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.18/Assets/_Project/Sprites) mappájából töltheted le, ahogy a 17. fejezetben a teleportkő és a kunyhó rajzát. (Ha kedved van, rajzolj sajátot: az ikon 16 × 16, a pötty 8 × 8 képpont, átlátszó háttérrel.)
 
 1. Másold a négy képet (`Ember.png`, `IconStaffStrike.png`, `IconFirebolt.png`, `IconEmberBurst.png`) a saját projekted `Assets/_Project/Sprites` mappájába.
 2. Jelöld ki mind a négyet, és az Inspectorban állítsd be, amit a pixel art képeknél szoktunk (2.2. pont): **Texture Type** *Sprite (2D and UI)*, **Sprite Mode** *Single*, **Filter Mode** *Point (no filter)*, **Compression** *None*; **Apply**.
@@ -10060,7 +10060,7 @@ Ki kinek szól?
 | a goblin és a gomba `Health` scriptje | `Died` | `EmberReward` | 50% eséllyel töltetet ad a hősnek |
 | `AbilityIcon` | kérdez: `CooldownFraction`, `CanAfford` | `Ability` | forgatja az órát, szürkíti az ikont |
 
-A fejezet elején a cooldown két scriptben volt leírva, és a harmadikhoz harmadszor is le kellett volna írni. Most egy helyen van, a mana és a töltet vizsgálatával együtt, és egy negyedik képességhez **egyetlen új gyerekobjektum és egyetlen `TryUse()` hívás** kell: a sáv ikonja, a cooldown órája, az elszürkülés és az elutasítás készen várja.
+A fejezet elején a cooldown két scriptben volt leírva, és a harmadikhoz harmadszor is le kellett volna írni. Most egy helyen van, a mana és a töltet vizsgálatával együtt, és egy negyedik képesség **árához és üteméhez egyetlen új gyerekobjektum és egyetlen `TryUse()` hívás** kell. Ami a képességet képességgé teszi (az akció, a saját script, az ikon rajza), azt továbbra is meg kell csinálni; a cooldown órája, az elszürkülés és az elutasítás viszont készen várja.
 
 A kész scriptek megnézhetők a mintaprojektben: [`Mana.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/Mana.cs), [`Embers.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/Embers.cs), [`Ability.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/Ability.cs), [`PlayerBurst.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/PlayerBurst.cs), [`EmberReward.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/EmberReward.cs), [`ManaBar.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/ManaBar.cs), [`EmberPips.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/EmberPips.cs), [`AbilityIcon.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/AbilityIcon.cs), valamint a módosított [`PlayerCaster.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/PlayerCaster.cs), [`PlayerMelee.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/PlayerMelee.cs) és [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/PlayerDeath.cs) a `v0.18` címkén.
 
@@ -10134,10 +10134,10 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Az ütés vagy a varázslat soha nem indul el | az `IsName` más nevet kap, mint az `Actions` réteg üres állapota, vagy a réteg sorszáma nem 1 | az állapot neve `Empty` (12. fejezet); az Animator ablakban a `Base Layer` alatt az `Actions` a második |
 | A tűzgolyó nem kerül manába | a `FireboltAbility` **Mana Cost** értéke 0, vagy a `Mana` component nincs a hősön | 18.2. és 18.3. pont |
 | A tűzgolyó soha nem megy, az ikonja mindig szürke | az `Ability` nem találja a `Mana` componentet: nem a `Player` gyerekén van | a három képességobjektum a `Player` **gyereke** legyen |
-| A mana nem töltődik vissza | a `_currentMana` típusa `int` | legyen `float` (18.2. pont) |
+| A mana nem töltődik vissza | a `_currentMana` típusa `int` lett, és a fordító hibája miatt `(int)` átalakítás került a sorba | legyen `float`, átalakítás nélkül (18.2. pont) |
 | A manacsík nem mozdul | a **Fill** mezőbe az életcsík `Fill` objektuma került | a `ManaBar` alatti `Fill` kell |
 | A manacsík piros, vagy a felirata HP | a másolat színét és szövegét nem írtad át | 18.4. pont, 4–5. lépés |
-| Hiba indításkor: `NullReferenceException` a `HealthBar` `OnEnable` metódusában, a `ManaBar` objektumon | a másolaton rajta maradt a **Health Bar** component | távolítsd el (18.4. pont, 3. lépés) |
+| A kék csík sebzéskor megugrik, mintha az életet mutatná | a másolaton rajta maradt a **Health Bar** component, és ugyanazt a `Fill` képet írja | távolítsd el (18.4. pont, 3. lépés) |
 | Az **E** billentyűre semmi nem történik | nincs töltet (a **Start Embers** 0), vagy a Game nézet nincs fókuszban | próbához **Start Embers** `3`; kattints a Game nézetbe |
 | A robbanás látszik, de nem sebez | a **Hit Layers** üres (*Nothing*) | *Default*, *Enemy* |
 | A robbanás a hőst is megsebzi | a **Hit Layers** között ott a `Player` layer | vedd ki |
