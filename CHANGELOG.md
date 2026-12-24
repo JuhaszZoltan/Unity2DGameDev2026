@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.19] – 2026-12-24
+
+### Hozzáadva
+
+- 19. fejezet: tárgyak és inventory. A terv (GDD) tárgyai, és ami közülük tárgy, ami nem; `ItemData` adatlap (ScriptableObject, `[CreateAssetMenu]`) és három asset (életital, manaital, vaskulcs); `ItemStack` (közönséges C# osztály) és `Inventory` (rekeszek, kötegelés, `TryAdd`, `TryRemove`, `Changed` esemény); új `Pickup` layer és `ItemPickup` (`OnValidate`), négy felvehető prefab; gyorssáv a HUD-on (`ItemSlotView`); `TryHeal` és `TryRestore`, négy új akció (`Item1`–`Item4`), `PlayerItems` (a `||` rövidzárának csapdája); érmék (`Wallet`, `CoinPickup`, `CoinCounter`) és az érme mint útjelző; zsákmány (`LootDrop`, súlyozás ismétléssel) a ládán és az ellenségeken; interakció (`IInteractable`, `PlayerInteract`); zárt kapu (`LockedDoor`, `Vector3.MoveTowards`), a kulcsot az első goblin hordja (prefabpéldány felülírása). Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 19. sora.
+
 ## [0.18] – 2026-12-24
 
 ### Hozzáadva
@@ -136,7 +146,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.18...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.19...HEAD
+[0.19]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.18...v0.19
 [0.18]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.17...v0.18
 [0.17]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.16...v0.17
 [0.16]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.15...v0.16

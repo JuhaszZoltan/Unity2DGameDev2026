@@ -74,7 +74,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 16 | Hang | gépen ellenőrizve, képekkel |
 | | 17 | Tilemap: az első kész pálya | gépen ellenőrizve, képekkel |
 | III. Rendszerek | 18 | Képességek: mana, töltetek, képességsáv | gépen futtatva, képekkel |
-| | 19–23 | Inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
+| | 19 | Tárgyak és inventory: adatlapok, táska, zsákmány, zárt kapu | gépen futtatva, képekkel |
+| | 20–23 | Több pálya, menük, karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
@@ -10153,3 +10154,1156 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Az **E** vagy a **W** billentyűre a régi dolog történik | az akciókészlet nincs mentve | Input Actions Editor: **Save Asset** |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.18` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.18).
+
+---
+
+# 19. fejezet: Tárgyak és inventory
+
+A pályán eddig csak ellenségek és akadályok voltak: minden, amihez a hős hozzáért, ártani akart neki. Ebben a fejezetben megjelenik, amit **keresni** érdemes. Bájital, amely életet vagy manát ad vissza; érme, amely megmutatja az utat; kulcs, amely nélkül nem megy tovább a pálya. A hős táskát (inventory) kap, a HUD gyorssávot, a ládák és az ellenségek zsákmányt hagynak maguk után, a goblintábor elé pedig zárt kapu kerül. A kódban egy új fajta dolog jelenik meg: a **ScriptableObject**, amely nem a jelenetben él, hanem a Project ablakban, és egyetlen dolga, hogy adatot tartson.
+
+**Új fogalmak:** tárgy (item), táska (inventory), rekesz (slot), köteg (stack), felvehető tárgy (pickup), ScriptableObject, `[CreateAssetMenu]`, adatvezérelt tervezés (data-driven design), egyszerű C# osztály (nem component), automatikus tulajdonság (auto-property), `OnValidate`, zsákmány (loot), zsákmánytábla (loot table), súlyozott véletlen, pénznem (currency), interakció (interaction), `IInteractable`, `Vector3.MoveTowards`, prefabpéldány felülírása (override) mint pályatervezési eszköz.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.18` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.18). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.18 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 19.1 Mit kér a terv?
+
+A Cinderwood terve (GDD) a 3.5. pontjában írja le a táskát és a tárgyakat, a 3.6. pontjában azt, mivel mit lehet csinálni a pályán. A számok a hangolótáblában vannak (A.5).
+
+| Tárgy | Fajta | Mit csinál? | Egy rekeszben |
+|---|---|---|---|
+| *Health Potion* (életital) | elhasználható | visszaadja az élet felét (5 életpont) | 5 |
+| *Mana Potion* (manaital) | elhasználható | visszaadja a mana felét (25 mana) | 5 |
+| *Iron Key* (vaskulcs) | kulcs | kinyit egy zárat, és elfogy | 3 |
+| *Rune Shard* (rúnaszilánk) | küldetéstárgy | három kell a pálya kijáratához | 3 |
+| *Coin* (érme) | számláló, nem foglal rekeszt | pontszám | – |
+
+A terv többi mondata:
+
+- A táska **8 rekeszes**. Az egyforma tárgyak egy rekeszben gyűlnek, amíg el nem érik a határt.
+- Az **első négy rekesz** a HUD-on is látszik (gyorssáv), és az **1–4** billentyűvel használható.
+- A felvehető tárgyat a hős **érintésre** veszi fel.
+- A zárt ajtóhoz oda kell állni, és megnyomni az **Interact** gombot; kulcs kell hozzá.
+
+Ebből a fejezetből kimarad három dolog, mindegyik okkal. A **rúnaszilánk** és a kijárat a következő fejezeté (több pálya): amíg nincs hová továbbmenni, nincs mit kinyitnia. A **táska panelje** (mind a nyolc rekesz, szünettel) a menük fejezetében készül el; addig a gyorssáv négy rekesze bőven elég, mert háromféle tárgyunk lesz. A **kincsesláda** (*Chest*) pedig az interakció második példája lesz, miután az elsőt, a kaput megépítettük.
+
+Mielőtt bármit írnánk, érdemes megnézni, **hányféle** dolgot kér a terv, mert a fejezet szerkezete ebből következik:
+
+| Kérdés | Élet- és manaital, kulcs | Érme |
+|---|---|---|
+| Hol van, miután felvettük? | a táska egy rekeszében | sehol, csak egy szám nő |
+| Hány lehet belőle? | rekeszenként 5 (a kulcsból 3) | akármennyi |
+| Mit lehet vele kezdeni? | használni, vagy egy zár elkéri | (később: költeni) |
+
+A bal oszlop három tárgya **ugyanúgy viselkedik**, csak az adataik mások: más a képük, a nevük, a hatásuk. A jobb oszlop más állat. Az előző fejezet „a töltet nem tárgy” döntése itt folytatódik: *az érme sem tárgy*. Ami a játékosnak egyformán „felvehető valami”, az a kódban két külön dolog lesz.
+
+## 19.2 Az adatlap: ScriptableObject
+
+Kezdjük a három egyformán viselkedő tárggyal. Hol legyen leírva, hogy az életital 5 életpontot ad, és öt fér belőle egy rekeszbe?
+
+Az eddigi eszközeinkkel két válasz adódik, és egyik sem jó:
+
+- **A felvehető tárgy prefabján.** Csakhogy miután a hős felvette, a prefab példánya megszűnik. A táskának és a HUD-nak akkor is tudnia kell a tárgy képét és hatását, amikor a tárgy már nincs a pályán.
+- **A táska scriptjében**, egy nagy `switch` ágaiban. Ekkor minden új tárgyhoz kódot kell írni, és a tervező nem tud számot állítani az Inspectorban.
+
+A Unity erre külön eszközt ad. A **ScriptableObject** olyan osztály, amelynek a példányai nem GameObjecten ülnek, hanem **assetként** élnek a Project ablakban, ugyanúgy, mint egy sprite vagy egy hangfájl. Nincs `Update` metódusa, nincs helye a jelenetben: mezői vannak, amelyeket az Inspectorban töltesz ki. Bárki hivatkozhat rá, és mindenki **ugyanazt az egy példányt** látja.
+
+| | Component (`MonoBehaviour`) | Adatlap (`ScriptableObject`) |
+|---|---|---|
+| Hol él? | GameObjecten, a jelenetben vagy prefabban | a Project ablakban, fájlként |
+| Hány van belőle? | ahány GameObjectre rátetted | fajtánként egy |
+| Mire való? | viselkedés: figyel, mozgat, reagál | adat: leírja, milyen valami |
+| Példa | `Health`, `Goblin` | „életital”, „vaskulcs” |
+
+Először a tárgy **fajtája**. Három érték közül az egyik, ez `enum` (13. fejezet). Hozd létre a `Scripts` mappában (**Create > Scripting > Empty C# Script**), a neve `ItemType`:
+
+```csharp
+public enum ItemType
+{
+    Consumable,
+    Key,
+    Quest
+}
+```
+
+Aztán az adatlap. Új script (lehet **MonoBehaviour Script** is, az ősosztályt úgyis átírjuk), a neve `ItemData`:
+
+```csharp
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "NewItem", menuName = "Cinderwood/Item")]
+public class ItemData : ScriptableObject
+{
+    [SerializeField] private string _displayName;
+    [SerializeField] private Sprite _icon;
+    [SerializeField] private ItemType _type;
+    [SerializeField] private int _maxStack = 1;
+    [SerializeField] private int _healthRestored;
+    [SerializeField] private int _manaRestored;
+
+    public string DisplayName => _displayName;
+    public Sprite Icon => _icon;
+    public ItemType Type => _type;
+    public int MaxStack => _maxStack;
+    public int HealthRestored => _healthRestored;
+    public int ManaRestored => _manaRestored;
+}
+```
+
+- **`: ScriptableObject`** áll a `MonoBehaviour` helyén. Ettől az osztály nem tehető GameObjectre (az **Add Component** listájában nincs is ott), cserébe asset készíthető belőle.
+- **`[CreateAssetMenu]`** új sort tesz a Project ablak **Create** menüjébe. A `menuName` a menü útvonala (a perjel almenüt nyit), a `fileName` az új fájl javasolt neve.
+- **Csak olvasható tulajdonságok.** A mezők privátak, kívülről csak olvasni lehet őket. Ez itt fontosabb, mint máshol: az adatlap **közös**. Ha egy script játék közben átírná az életital `HealthRestored` értékét, az a pálya összes életitalára, a táskára és a HUD-ra egyszerre hatna.
+- **Nincs benne `Use()` metódus.** Az adatlap leírja, mit ad a tárgy; hogy ezt ki és mikor váltja be, azt a hős scriptje dönti el (19.6. pont). Az adat és a viselkedés külön marad.
+
+A tárgyak képei saját rajzok (16 × 16 képpont, az érme 8 × 8, a kapu 16 × 80). A mintaprojekt [`Assets/_Project/Sprites`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.19/Assets/_Project/Sprites) mappájából töltheted le őket: `HealthPotion.png`, `ManaPotion.png`, `IronKey.png`, `Coin.png`, `Gate.png`.
+
+<p class="figure"><img class="shot" src="img/ch19-icons.png" alt="Öt képpontrajz nagyítva: piros folyadékkal teli gömbölyű üveg, kék folyadékkal teli üveg, szürke vaskulcs, aranyérme, és két hegyes végű gerendából álló magas fakapu három vaspánttal és zárral" width="560"></p>
+
+Az életital, a manaital, a kulcs, az érme és a kapu.
+
+1. Másold az öt képet az `Assets/_Project/Sprites` mappába.
+2. Jelöld ki mind az ötöt, és az Inspectorban: **Texture Type** *Sprite (2D and UI)*, **Sprite Mode** *Single*, **Pixels Per Unit** `16`, **Filter Mode** *Point (no filter)*, **Compression** *None*; **Apply**. (A 16-os érték a csempéké: így egy képpont a tárgyon ugyanakkora, mint a talajon.)
+3. Jelöld ki külön a `Gate` képet: **Pivot** *Bottom*; **Apply**. (A kaput a talpánál fogva tesszük majd a talajra, ahogy a 17. fejezet díszeit.)
+4. A Project ablakban hozd létre az `Assets/_Project/Items` mappát.
+5. Jobb gomb az `Items` mappán: **Create > Cinderwood > Item**. A neve legyen `HealthPotion`.
+6. Töltsd ki az Inspectorban, aztán készítsd el ugyanígy a másik kettőt:
+
+| Asset | Display Name | Icon | Type | Max Stack | Health Restored | Mana Restored |
+|---|---|---|---|---|---|---|
+| `HealthPotion` | `Health Potion` | `HealthPotion` | *Consumable* | `5` | `5` | `0` |
+| `ManaPotion` | `Mana Potion` | `ManaPotion` | *Consumable* | `5` | `0` | `25` |
+| `IronKey` | `Iron Key` | `IronKey` | *Key* | `3` | `0` | `0` |
+
+<p class="figure"><img class="shot" src="img/ch19-item-asset.png" alt="Az Inspector a kijelölt HealthPotion assettel: Display Name Health Potion, Icon HealthPotion, Type Consumable, Max Stack 5, Health Restored 5, Mana Restored 0" width="400"></p>
+
+Három fájl lett az `Items` mappában, kód nélkül. Egy negyedik tárgyhoz (mondjuk egy nagyobb életitalhoz) megint csak egy jobb kattintás és hat mező kell. Ezt hívják **adatvezérelt** (data-driven) tervezésnek: a játék tartalma adatként bővül, nem kódként.
+
+> **Az adatlap megjegyzi, amit Play közben írsz bele.** Az 1. fejezet óta tudod, hogy a Play módban a jelenet objektumain átírt érték a leállításkor **visszaáll**. A ScriptableObject asset, nem jelenetbeli objektum: amit Play közben az Inspectorában átírsz, az **megmarad**. Hangoláskor ez kényelmes, véletlenül viszont így lesz az életitalból 500 életpontos csodaszer. A mezőket ezért is zártuk el a kód elől.
+
+## 19.3 A táska
+
+A táska rekeszek sora. Egy rekeszről két dolgot kell tudni: **melyik tárgy** van benne, és **hány darab**. Ez a kettő összetartozik, ezért kap egy saját kis osztályt. Új script (**Empty C# Script**), a neve `ItemStack`:
+
+```csharp
+public class ItemStack
+{
+    public ItemStack(ItemData item, int count)
+    {
+        Item = item;
+        Count = count;
+    }
+
+    public ItemData Item { get; }
+
+    public int Count { get; set; }
+}
+```
+
+- **Se `MonoBehaviour`, se `ScriptableObject`.** Ez egy közönséges C# osztály, olyan, amilyet konzolos programban is írnál. Nem kerül GameObjectre, nem lesz belőle asset; a táska hozza létre a `new` szóval, amikor kell, és a memóriában él, amíg a táska hivatkozik rá. A Unityben nem minden osztály component.
+- **Konstruktor:** a `new ItemStack(item, 1)` hívásnál fut le, és beállítja a két értéket.
+- **`{ get; }` és `{ get; set; }`** automatikus tulajdonság (auto-property): a fordító maga készíti el mögé a mezőt. Az `Item` csak a konstruktorban kaphat értéket (egy köteg tárgya nem cserélődik ki), a `Count` bármikor változhat.
+
+Most a táska. Új **MonoBehaviour Script**, a neve `Inventory`:
+
+```csharp
+using System;
+using UnityEngine;
+
+public class Inventory : MonoBehaviour
+{
+    [SerializeField] private int _size = 8;
+
+    private ItemStack[] _slots;
+
+    public event Action Changed;
+
+    public int Size => _size;
+
+    private void Awake()
+    {
+        _slots = new ItemStack[_size];
+    }
+
+    public ItemStack GetSlot(int index)
+    {
+        if (index < 0 || index >= _slots.Length)
+        {
+            return null;
+        }
+
+        return _slots[index];
+    }
+
+    public bool TryAdd(ItemData item)
+    {
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            ItemStack stack = _slots[i];
+
+            if (stack != null && stack.Item == item && stack.Count < item.MaxStack)
+            {
+                stack.Count++;
+                OnChanged();
+                return true;
+            }
+        }
+
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            if (_slots[i] == null)
+            {
+                _slots[i] = new ItemStack(item, 1);
+                OnChanged();
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool TryRemove(ItemData item)
+    {
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            if (_slots[i] != null && _slots[i].Item == item)
+            {
+                RemoveAt(i);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void RemoveAt(int index)
+    {
+        ItemStack stack = GetSlot(index);
+
+        if (stack == null)
+        {
+            return;
+        }
+
+        stack.Count--;
+
+        if (stack.Count <= 0)
+        {
+            _slots[index] = null;
+        }
+
+        OnChanged();
+    }
+
+    private void OnChanged()
+    {
+        Changed?.Invoke();
+    }
+}
+```
+
+- **A szerkezet a régi:** számon tart, és eseménnyel szól, ha változott (`Health`, `Mana`, `Embers`). Hogy a változás hol látszik, azt megint a feliratkozó dönti el.
+- **`new ItemStack[_size]`** nyolc rekeszt foglal, és mindegyik értéke `null`. A tömb elemei hivatkozások; amíg nem teszünk beléjük köteget, nem mutatnak semmire. **Az üres rekesz jele a `null`**, ezért kell minden használat előtt megnézni (`stack != null`).
+- **A `TryAdd` kétszer megy végig a rekeszeken.** Először olyan köteget keres, amelyben már ez a tárgy van, és még fér bele. Csak ha ilyen nincs, akkor kezd új köteget az első üres rekeszben. Ha fordítva csinálná, a második életital új rekeszbe kerülne, hiába van hely az első mellett.
+- **`stack.Item == item`** azt kérdezi, hogy a két hivatkozás **ugyanarra az assetre** mutat-e. Ezért működik a kötegelés: a pálya összes életitala ugyanarra az egy `HealthPotion` adatlapra hivatkozik.
+- **A feltétel sorrendje** megint számít (18.3. pont): a `stack != null` áll elöl. Ha a rekesz üres, a `&&` rövidzára miatt a `stack.Item` már ki sem értékelődik; fordított sorrendben `NullReferenceException` lenne.
+- **`TryRemove` és `RemoveAt`:** az első tárgy szerint keres (a kapu így kér majd kulcsot), a második rekesz szerint vesz ki (a gyorssáv gombja így fogyaszt). A `TryRemove` a `RemoveAt` hívásával végzi el a munkát, hogy a „ha elfogyott, a rekesz kiürül” szabály csak egy helyen legyen leírva.
+- **Ha a táska tele van,** a `TryAdd` hamisat ad vissza, és semmi nem változik. A hívó dolga eldönteni, mi legyen ilyenkor.
+
+1. Nyisd meg a `Player` prefabot, és **Add Component > Inventory**. A **Size** maradjon `8`.
+
+A táskát most még semmi nem tölti, és semmi nem mutatja. A `_slots` tömb az Inspector Debug módjában (11. fejezet) sem látszik: a Unity csak azt tudja megmutatni, amit menteni is tud, a közönséges C# osztály pedig nem ilyen. A következő két pont után a HUD lesz az ablakunk a táskára.
+
+## 19.4 Felvehető tárgy
+
+A felvehető tárgy (pickup) egy kép a pályán, körülötte egy trigger. Ha a hős belesétál, a tárgy a táskába kerül, a kép pedig eltűnik.
+
+### Saját layer
+
+Mielőtt megépítenénk, gondold végig, **ki mindenki** érhet hozzá egy triggerhez a pályán. A tűzgolyó `OnTriggerEnter2D` metódusa (8. fejezet) mindenre felrobban, amihez hozzáér. A goblin falfigyelője (13. fejezet) mindent akadálynak lát a `Default` layeren. Ha az érme a `Default` layerre kerülne, a tűzgolyó felrobbanna rajta, a goblin pedig megfordulna előtte.
+
+A megoldás ugyanaz, mint a 13. fejezetben az ellenségeknél: a felvehető dolgok **saját layert** kapnak, és a mátrixban megmondjuk, kivel találkozhatnak.
+
+1. **Edit > Project Settings > Tags and Layers:** a **User Layer 11** neve legyen `Pickup`.
+2. A **Physics 2D** oldal **Layer Collision Matrix** fülén a `Pickup` sorában és oszlopában **egyetlen pipa** maradjon: a `Player`. A többit vedd ki (a `Pickup` / `Pickup` párét is).
+
+<p class="figure"><img class="shot" src="img/ch19-layer-matrix.png" alt="A Layer Collision Matrix: a bal szélső Pickup oszlopban egyetlen pipa áll, a Player sorában; a Pickup sor egyetlen négyzete üres" width="400"></p>
+
+Ezzel a felvehető tárgy a fizika számára csak a hősnek létezik. A tűzgolyó, a spóra, a goblin és a láda átmegy rajta, mintha ott sem volna.
+
+### A script
+
+Új script, a neve `ItemPickup`:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(SpriteRenderer))]
+[RequireComponent(typeof(CircleCollider2D))]
+public class ItemPickup : MonoBehaviour
+{
+    [SerializeField] private ItemData _item;
+    [SerializeField] private AudioClip _pickupSound;
+    [SerializeField] private OneShotSound _soundPrefab;
+
+    private void OnValidate()
+    {
+        if (_item != null)
+        {
+            GetComponent<SpriteRenderer>().sprite = _item.Icon;
+        }
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!other.TryGetComponent(out Inventory inventory))
+        {
+            return;
+        }
+
+        if (!inventory.TryAdd(_item))
+        {
+            return;
+        }
+
+        if (_pickupSound != null)
+        {
+            OneShotSound sound = Instantiate(_soundPrefab, transform.position, Quaternion.identity);
+            sound.Play(_pickupSound);
+        }
+
+        Destroy(gameObject);
+    }
+}
+```
+
+- **Egyetlen mező mondja meg, mi ez:** az `_item`. A script nem tudja, hogy életitalt vagy kulcsot tart; odaadja az adatlapot annak, aki felveszi.
+- **`TryGetComponent(out Inventory …)`** (11. fejezet): a tárgyat az veheti fel, **akinek táskája van**. Nem kérdezzük, hogy hős-e; ha egyszer egy társ vagy egy tolvaj goblin kap táskát, ő is fel tudja venni.
+- **Ha a `TryAdd` hamis** (tele a táska), a metódus visszatér, és a tárgy a helyén marad. A játékos visszajöhet érte.
+- **A hang** a 16. fejezet `OneShotSound` prefabján szól, mert a tárgy a következő sorban megszűnik, és vele együtt elnémulna a saját hangja is.
+- **`OnValidate`** új üzenet. A Unity a **szerkesztőben** hívja meg, valahányszor a component egy mezője megváltozik az Inspectorban (és amikor a script betöltődik). Itt arra használjuk, hogy a kép kövesse az adatlapot: amint behúzol egy tárgyat az **Item** mezőbe, a Sprite Renderer képe az adatlap ikonja lesz. A kész játékban ez a metódus soha nem fut le.
+
+### A prefab
+
+1. A Hierarchyben **Create Empty**, a neve `HealthPotionPickup`. A **Layer** legyen `Pickup`.
+2. **Add Component > Sprite Renderer.** A **Sorting Layer** `Foreground`, az **Order in Layer** `2`. A 17. fejezet óta az előtér fái és bokrai a `Foreground` layeren állnak, a hős **előtt**. Ha a tárgy a `World` layeren maradna, egy lombkorona vagy egy bokor eltakarná; a mintaprojekt első változatában hat tárgy így tűnt el részben vagy egészen. Amit fel lehet venni, annak mindig látszania kell: ezért kerül a legelső rétegre, a díszek elé.
+3. **Add Component > Circle Collider 2D.** **Is Trigger** bepipálva, a **Radius** `0.4`.
+4. **Add Component > Item Pickup.** Az **Item** mezőbe húzd a `HealthPotion` adatlapot: a jelenetben megjelenik az üveg. **Pickup Sound:** `handleSmallLeather`, **Sound Prefab:** a `OneShotSound` prefab.
+5. Húzd az objektumot a `Prefabs` mappába, a jelenetből pedig töröld.
+6. A Project ablakban másold le a prefabot kétszer (**Ctrl+D**): `ManaPotionPickup` és `IronKeyPickup`. Mindkettőn csak az **Item** mezőt kell átírni (`ManaPotion`, illetve `IronKey`): a kép magától követi.
+
+<p class="figure"><img class="shot" src="img/ch19-pickup-prefab.png" alt="A HealthPotionPickup prefab Inspectora: Layer Pickup; Sprite Renderer a HealthPotion képpel, Sorting Layer Foreground, Order in Layer 2; Circle Collider 2D, Is Trigger bepipálva, Radius 0.4; Item Pickup component, Item HealthPotion, Pickup Sound handleSmallLeather, Sound Prefab OneShotSound" width="400"></p>
+
+A hang a Kenney *RPG Audio* csomagjából való (16. fejezet); másold a `handleSmallLeather.ogg` fájlt az `Assets/ThirdParty/KenneyRpgAudio` mappába. Ugyaninnen kell majd a `handleCoins.ogg`, a `metalLatch.ogg` és a `doorOpen_2.ogg`, a *Digital Audio* csomagból pedig a `powerUp2.ogg` (az `Assets/ThirdParty/KenneyDigitalAudio` mappába): most egyszerre bemásolhatod mindet.
+
+7. A Hierarchyben a `Level` alatt hozz létre egy üres `Pickups` objektumot, és tegyél alá négy bájitalt. A magasság a talaj fölött 0,6 unit, hogy a tárgy ne a földön heverjen:
+
+| Objektum | Prefab | Position X | Y | Hol van? |
+|---|---|---|---|---|
+| `HealthPotion_A` | `HealthPotionPickup` | `49.5` | `1.6` | a szakadék túloldalán, jutalom az ugrásért |
+| `HealthPotion_B` | `HealthPotionPickup` | `72.5` | `5.6` | a fennsíkon, a tüskés árok után |
+| `ManaPotion_A` | `ManaPotionPickup` | `88.5` | `0.6` | a gombás párkány előtt |
+| `ManaPotion_B` | `ManaPotionPickup` | `120.5` | `0.6` | a szurdok után |
+
+Play: sétálj az első életitalhoz. Az üveg eltűnik, a hang megszólal. Lőj egy tűzgolyót a következő felé: átrepül rajta.
+
+**Miért éppen oda kerültek?** A bájital nem dísz: üzenet a játékosnak. A szakadék utáni életital azt mondja, „jól csináltad”; a párkány előtti manaital azt, „itt lőni kell majd”. Ahová tárgyat teszel, oda a játékos el fog menni: a tárgy a pályatervező mutatóujja.
+
+## 19.5 A gyorssáv
+
+A táska első négy rekesze a HUD bal alsó sarkában látszik, a képességsáv párjaként. Egy rekesz három rétegből áll, és nagyon hasonlít a képességsáv egy ikonjára (18.9. pont):
+
+```
+HUD
+└── ItemBar                 üres, ez a sáv helye
+    └── ItemSlot1           Image: kékesszürke négyzet, ez az ikon háttere
+        ├── Icon            Image: a tárgy képe
+        ├── Key             szöveg: a billentyű száma
+        └── Count           szöveg: a darabszám
+```
+
+1. Jobb gomb a `HUD` objektumon: **Create Empty**, a neve `ItemBar`. Anchor Presets, **Shift** lenyomva: **bottom / left**. **Pos X** `40`, **Pos Y** `40`, **Width** `400`, **Height** `88`.
+2. Jobb gomb az `ItemBar` objektumon: **UI (Canvas) > Image**, a neve `ItemSlot1`. Anchor Presets, **Shift** lenyomva: **bottom / left**; **Pos X** `0`, **Pos Y** `0`, **Width** és **Height** `88`. **Source Image:** `Square`, **Color:** `39405E`, **A** `235`; a **Raycast Target** pipáját vedd ki.
+3. Jobb gomb az `ItemSlot1` objektumon: **UI (Canvas) > Image**, a neve `Icon`. Anchor Presets, **Alt** lenyomva: **stretch / stretch**; a **Left, Top, Right, Bottom** mind `12`. A **Raycast Target** pipáját vedd ki. A component neve melletti pipát vedd ki: az `Icon` **kikapcsolva** indul, mert az üres rekeszben nincs mit mutatnia.
+4. Jobb gomb az `ItemSlot1` objektumon: **UI (Canvas) > Text - TextMeshPro**, a neve `Key`. Anchor Presets, **Shift** lenyomva: **top / left**; **Pos X** `6`, **Pos Y** `-2`, **Width** `24`, **Height** `26`. A szövege `1`, **Font Size** `18`, **Alignment** bal és felső, a színe világosszürke (`CCD1E6`).
+5. Még egy szöveg, a neve `Count`. Anchor Presets, **Shift** lenyomva: **bottom / right**; **Pos X** `-6`, **Pos Y** `2`, **Width** `44`, **Height** `30`. A szövege **üres**, **Font Size** `24`, **Alignment** jobb és alsó, a színe fehér.
+
+A script, a neve `ItemSlotView`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+public class ItemSlotView : MonoBehaviour
+{
+    [SerializeField] private Inventory _inventory;
+    [SerializeField] private int _slotIndex;
+    [SerializeField] private Image _icon;
+    [SerializeField] private TMP_Text _countLabel;
+
+    private void OnEnable()
+    {
+        _inventory.Changed += Inventory_Changed;
+    }
+
+    private void OnDisable()
+    {
+        _inventory.Changed -= Inventory_Changed;
+    }
+
+    private void Start()
+    {
+        Refresh();
+    }
+
+    private void Inventory_Changed()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        ItemStack stack = _inventory.GetSlot(_slotIndex);
+
+        if (stack == null)
+        {
+            _icon.enabled = false;
+            _countLabel.text = "";
+            return;
+        }
+
+        _icon.enabled = true;
+        _icon.sprite = stack.Item.Icon;
+
+        if (stack.Count > 1)
+        {
+            _countLabel.text = stack.Count.ToString();
+        }
+        else
+        {
+            _countLabel.text = "";
+        }
+    }
+}
+```
+
+- **Ugyanaz a váz, mint a `ManaBar` scripté:** feliratkozik, induláskor egyszer kirajzol, és minden változáskor újra. Ez a rekesz **esemény**re frissül, nem képkockánként: a táska ritkán változik, és amikor változik, szól (a 18.9. pont szabálya).
+- **`_slotIndex`:** a rekesz sorszáma 0-tól indul, ahogy a tömbé. Az `1` billentyűhöz a `0.` rekesz tartozik.
+- **A kép innen is az adatlapból jön:** `stack.Item.Icon`. A pályán heverő tárgy és a HUD rekesze ugyanazt az egy mezőt olvassa.
+- **Egyetlen darabnál nincs szám.** A kép maga jelenti az egyet; a „1” felirat csak zaj lenne.
+- **A nézet (view)** szó a nevében azt jelzi, hogy ez a script csak **mutat**: a táskába nem nyúl bele.
+
+6. Az `ItemSlot1` objektumon: **Add Component > Item Slot View.** **Slot Index** `0`, **Icon:** az `Icon` objektum, **Count Label:** a `Count` objektum.
+7. Másold le az `ItemSlot1` objektumot háromszor (**Ctrl+D**):
+
+| Név | Pos X | Slot Index | A `Key` szövege |
+|---|---|---|---|
+| `ItemSlot2` | `104` | `1` | `2` |
+| `ItemSlot3` | `208` | `2` | `3` |
+| `ItemSlot4` | `312` | `3` | `4` |
+
+<p class="figure"><img class="shot" src="img/ch19-hud-hierarchy.png" alt="A Hierarchy részlete: a HUD alatt az ItemBar, benne ItemSlot1 lenyitva (Icon, Key, Count), alatta ItemSlot2, ItemSlot3, ItemSlot4; a kép alján a 19.7. pontban elkészülő CoinCounter az Icon és a Label gyerekével" width="360"></p>
+
+A képen már ott a `CoinCounter` is: az a 19.7. pontban készül el.
+
+8. A `HUD` gyökerén: **Overrides > Apply All.**
+9. Jelöld ki a négy rekeszt egyszerre (a jelenetben, nem a prefabban), és az **Inventory** mezőbe húzd a `Player` objektumot. Ez a kötés a jelenet eltérése marad, ahogy az életcsíké és a manacsíké.
+
+Play: vedd fel az első életitalt. A bal alsó rekeszben megjelenik az üveg. A másodiknál a jobb alsó sarkába `2` kerül. A manaital a második rekeszbe megy.
+
+## 19.6 Bájital: a tárgy használata
+
+A tárgy a táskában van; most hasznát is vesszük. Az életital életet ad, a manaital manát, tehát a `Health` és a `Mana` scriptnek tudnia kell **visszaadni** is, nem csak elvenni.
+
+### Gyógyulás
+
+A `Health` scriptbe, a `TakeDamage` után:
+
+```csharp
+    public bool TryHeal(int amount)
+    {
+        if (IsDead || _currentHealth >= _maxHealth)
+        {
+            return false;
+        }
+
+        _currentHealth = Mathf.Min(_currentHealth + amount, _maxHealth);
+        OnHealthChanged();
+        return true;
+    }
+```
+
+A `Mana` scriptbe, a `TrySpend` után:
+
+```csharp
+    public bool TryRestore(int amount)
+    {
+        if (_currentMana >= _maxMana)
+        {
+            return false;
+        }
+
+        _currentMana = Mathf.Min(_currentMana + amount, _maxMana);
+        OnManaChanged();
+        return true;
+    }
+```
+
+Megint a `Try…` minta (18.2. pont): a metódus megpróbálja, és megmondja, sikerült-e. A hamis itt azt jelenti: **nem volt mit visszaadni**, az érték már a maximumon állt (vagy a hős halott). Ezt a választ mindjárt fel is használjuk. A `Mathf.Min` gondoskodik róla, hogy a gyógyulás ne lépje túl a maximumot.
+
+### Négy új akció
+
+A terv 7. pontja szerint a gyorssáv négy rekeszét az **1–4** billentyű használja. A projekt akciókészletében viszont az `1` és a `2` billentyű már foglalt: a sablonból örökölt `Previous` és `Next` akcióé, amelyeket soha nem használtunk.
+
+1. Nyisd meg az akciókészletet (az `Assets/Settings/InputSystem_Actions` eszközre duplán kattintva), a `Player` action mapet.
+2. Töröld a `Previous` és a `Next` akciót (jobb gomb az akción: **Delete**).
+3. Az **Actions** oszlop fejlécében **+**: az új akció neve `Item1`, **Action Type:** *Button*. A kötése: **Path:** `1 [Keyboard]`, control scheme **Keyboard&Mouse**.
+4. Ugyanígy az `Item2`, `Item3`, `Item4` akció a `2`, `3`, `4` billentyűvel.
+5. **Save Asset**, és csukd be az ablakot.
+
+<p class="figure"><img class="shot" src="img/ch19-input-actions.jpg" alt="Az Input Actions Editor: a Player action map akciói között már nincs Previous és Next; a lista végén Item1, Item2, Item3, Item4, az Item1 lenyitva, a kötése 1 [Keyboard]" width="747"></p>
+
+Gamepad-kötés most nem kerül rájuk. A terv a D-padet adja a tárgyaknak, de csak nyitott táskapanel mellett, mert játék közben a D-pad a mozgásé; a panellel együtt készül el.
+
+> **Rendrakás menet közben.** A sablon akciói közül a `Look`, a `Crouch` és a `Sprint` is használatlan. Ezek maradnak: nem foglalnak olyan billentyűt, amely kellene, és a guggolás még jöhet. Amit viszont törölsz, azt előbb keresd meg a kódban (a Visual Studio **Find in Files** parancsa, *Ctrl+Shift+F*): ha egy script `FindAction("Previous")` hívással kérné, a törlés után `null` értéket kapna.
+
+### A script
+
+Új script a hősre, a neve `PlayerItems`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+[RequireComponent(typeof(Inventory))]
+[RequireComponent(typeof(Health))]
+[RequireComponent(typeof(Mana))]
+[RequireComponent(typeof(AudioSource))]
+public class PlayerItems : MonoBehaviour
+{
+    [SerializeField] private int _quickSlots = 4;
+    [SerializeField] private AudioClip _useSound;
+
+    private Inventory _inventory;
+    private Health _health;
+    private Mana _mana;
+    private AudioSource _source;
+    private InputAction[] _itemActions;
+
+    private void Awake()
+    {
+        _inventory = GetComponent<Inventory>();
+        _health = GetComponent<Health>();
+        _mana = GetComponent<Mana>();
+        _source = GetComponent<AudioSource>();
+
+        _itemActions = new InputAction[_quickSlots];
+
+        for (int i = 0; i < _itemActions.Length; i++)
+        {
+            _itemActions[i] = InputSystem.actions.FindAction("Item" + (i + 1));
+        }
+    }
+
+    private void Update()
+    {
+        for (int i = 0; i < _itemActions.Length; i++)
+        {
+            if (_itemActions[i].WasPressedThisFrame())
+            {
+                Use(i);
+            }
+        }
+    }
+
+    private void Use(int index)
+    {
+        ItemStack stack = _inventory.GetSlot(index);
+
+        if (stack == null || stack.Item.Type != ItemType.Consumable)
+        {
+            return;
+        }
+
+        ItemData item = stack.Item;
+
+        bool healed = item.HealthRestored > 0 && _health.TryHeal(item.HealthRestored);
+        bool restored = item.ManaRestored > 0 && _mana.TryRestore(item.ManaRestored);
+
+        if (!healed && !restored)
+        {
+            return;
+        }
+
+        _inventory.RemoveAt(index);
+
+        if (_useSound != null)
+        {
+            _source.PlayOneShot(_useSound);
+        }
+    }
+}
+```
+
+- **Négy akció, egy tömb.** Négy külön mező és négy `if` helyett a négy akció egy tömbbe kerül, és ciklus megy végig rajtuk. A név összerakása: `"Item" + (i + 1)`. A zárójel kell: nélküle a `"Item" + i + 1` a nulladik körben `Item01` lenne, mert a szöveghez adott szám szöveggé válik.
+- **A tömb indexe egyben a rekesz sorszáma:** az `Item1` akció a `0.` rekeszt használja.
+- **Csak az elhasználható tárgy használható.** A kulcsra a gomb nem hat: azt a zár kéri majd el.
+- **A script a tárgy adataiból dolgozik,** nem a nevéből. Nincs benne `if (item == healthPotion)`. Egy új bájital, amely életet **és** manát is ad, kód nélkül működne: csak ki kell tölteni mindkét mezőt.
+- **Miért két külön sor a két hatás?** Kézenfekvő volna egy feltételbe írni őket: `if (TryHeal(…) || TryRestore(…))`. Csakhogy a `||` is rövidzáras: ha a bal oldal igaz, a jobb oldal **le sem fut**. A kettős bájital életet adna, manát nem. A 18. fejezetben a rövidzár védett meg egy hibától; itt ő maga okozná. Ezért fut le mindkét próba a saját sorában, és a feltétel már csak az eredményüket nézi.
+- **Ha a tárgy semmit nem adna, nem fogy el.** Teli élettel az életital a táskában marad: a `TryHeal` hamisat ad, a metódus visszatér. Ezért volt érdemes a gyógyítást is `Try…` formában megírni.
+
+1. A `Player` prefabon: **Add Component > Player Items.** **Use Sound:** `powerUp2`.
+2. Egészítsd ki a `PlayerDeath` scriptet, ahogy a 18.7. pontban a robbanásnál: új mező, egy sor az `Awake` metódusban, egy a `Health_Died` metódusban.
+
+```csharp
+    private PlayerItems _items;
+```
+
+```csharp
+        _items = GetComponent<PlayerItems>();
+```
+
+```csharp
+        _items.enabled = false;
+```
+
+Play: vedd fel az életitalt, és nyomd meg az **1** billentyűt. Semmi nem történik: az élet teli van, az ital megmarad. Sétálj bele egy tüskébe, aztán nyomd meg újra: az életcsík visszanő, a rekesz kiürül.
+
+> **Mikor igyon a játékos?** Az életital **fél** életcsíkot ad. Aki egyetlen hiányzó életpontnál issza meg, az négyet elpazarol; aki túl sokáig vár, az meghal, teli táskával. Ez a feszültség a bájital lényege, és két szám hangolja: mennyit ad, és mennyi van belőle a pályán. A terv hangolótáblájában (A.5) mindkettő „(T)” jelű.
+
+## 19.7 Érmék
+
+Az érme a 19.1. pont táblázatának jobb oszlopa: nem foglal rekeszt, nincs határa, és (egyelőre) nem lehet semmire használni. Egyetlen szám, amely nő. Ehhez nem kell táska és adatlap; elég egy **erszény**.
+
+Új script a hősre, a neve `Wallet`:
+
+```csharp
+using System;
+using UnityEngine;
+
+public class Wallet : MonoBehaviour
+{
+    private int _coins;
+
+    public event Action CoinsChanged;
+
+    public int Coins => _coins;
+
+    public void Add(int amount)
+    {
+        _coins += amount;
+        OnCoinsChanged();
+    }
+
+    private void OnCoinsChanged()
+    {
+        CoinsChanged?.Invoke();
+    }
+}
+```
+
+És a felvehető érme, a neve `CoinPickup`:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(CircleCollider2D))]
+public class CoinPickup : MonoBehaviour
+{
+    [SerializeField] private int _value = 1;
+    [SerializeField] private AudioClip _pickupSound;
+    [SerializeField] private OneShotSound _soundPrefab;
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!other.TryGetComponent(out Wallet wallet))
+        {
+            return;
+        }
+
+        wallet.Add(_value);
+
+        if (_pickupSound != null)
+        {
+            OneShotSound sound = Instantiate(_soundPrefab, transform.position, Quaternion.identity);
+            sound.Play(_pickupSound);
+        }
+
+        Destroy(gameObject);
+    }
+}
+```
+
+A `CoinPickup` az `ItemPickup` testvére: ugyanaz a trigger, ugyanaz a hang, ugyanaz a `Destroy`. A különbség a közepén van: nem táskát keres, hanem erszényt, és nem kérdez, hanem ad (az erszény soha nincs tele).
+
+> **Ez nem ismétlés?** De, részben az. A két script váza egyforma, és a 18. fejezet éppen az ilyen ismétlést szüntette meg az `Ability` scripttel. Ott viszont három helyen állt ugyanaz, és egy negyedik is jött volna. Itt kettő van, és a közös rész tíz sor. A közös ős (egy `Pickup` alaposztály, amelyből mindkettő származik) megoldás volna, de egy új nyelvi eszközt hozna be tíz sor megspórolásáért. A szabály, amelyet a 18.4. pontban is követtünk: **kettőnél még nem, a harmadiknál igen.**
+
+1. A `Player` prefabon: **Add Component > Wallet.**
+2. A Project ablakban másold le a `HealthPotionPickup` prefabot (**Ctrl+D**), a neve `CoinPickup`. Nyisd meg.
+3. Az **Item Pickup** componentet távolítsd el, a helyére **Add Component > Coin Pickup**: **Value** `1`, **Pickup Sound:** `handleCoins`, **Sound Prefab:** `OneShotSound`.
+4. A Sprite Renderer **Sprite** mezőjébe húzd a `Coin` képet (itt nincs adatlap, amely beállítaná), a collider **Radius** értéke legyen `0.3`.
+
+### Az érme mint útjelző
+
+Az érme a pályatervező legolcsóbb eszköze. Nem ad semmit, mégis mindenki felveszi; ezért arra való, hogy **megmutassa, merre érdemes menni**, és hogyan.
+
+5. Tegyél 22 érmét a `Pickups` alá. A talajon állók a felszín fölött 0,75 unittal lebegnek:
+
+| Hol? | Position X | Y | Mit mond a játékosnak? |
+|---|---|---|---|
+| az indulás után | `8.5`, `9.5`, `10.5` | `0.75` | „ezt fel lehet venni” |
+| az első gödörben | `14.5`, `15.5`, `16.5` | `-1.25` | „ide le lehet menni, nem csapda” |
+| a szakadék fölött | `45.5`, `46.5`, `47.5` | `3.6`, `4.1`, `4` | az ugrás íve |
+| a tüskés árok platformjain | `54.5`, `58.5`, `62.5` | `2.75`, `3.75`, `4.75` | „a következő platform ott van” |
+| a fennsíkon | `68.5`, `69.5`, `70.5` | `5.75` | pihenő a nehéz rész után |
+| a hídon | `108.5`, `109.5`, `110.5`, `111.5` | `0.75` | „a híd elbír” |
+| a portáldombon | `132.5`, `133.5`, `134.5` | `2.75` | „erre van a vége” |
+
+A szakadék fölötti három érme a legbeszédesebb: **ív**ben állnak, a középső a legmagasabban. Aki fel akarja venni mindet, az pontosan azt az ugrást csinálja, amellyel át lehet jutni. Az érmék megtanítják az ugrást, mielőtt a játékos elrontaná.
+
+> **Az ívet nem kitalálni kell, hanem kipróbálni.** A mintaprojekt első változatában a három érme szép szimmetrikus ívben állt (`2.8`, `3.3`, `2.8`), és a harmadik minden ugrásnál kimaradt: a hős ekkor még magasan jár, és átrepül fölötte. A mostani számok mérésből valók: négy elrugaszkodási pontról, rövid és hosszú ugrással is mindhárom érme felvehető. Az ív nem szimmetrikus, mert a hős ugrása sem az (7. fejezet: lefelé erősebb a gravitáció, a tetőpont ezért a pálya második felébe esik). Ha érmével ugrást rajzolsz, ugord végig néhányszor.
+
+### A számláló
+
+A terv 9.1. pontjának rajzán az érmék száma a jobb felső sarokban áll.
+
+6. Jobb gomb a `HUD` objektumon: **UI (Canvas) > Image**, a neve `CoinCounter`. Anchor Presets, **Shift** lenyomva: **top / right**; **Pos X** `-40`, **Pos Y** `-40`, **Width** `150`, **Height** `44`. **Source Image:** `Square`, **Color:** `1B1522`, **A** `220` (ugyanaz a sötét lap, mint a töltetjelzőé).
+7. A gyereke egy **Image**, a neve `Icon`: Anchor Presets, **Shift** lenyomva: **middle / left**; **Pos X** `8`, **Width** és **Height** `32`; **Source Image:** `Coin`.
+8. A másik gyereke egy **Text - TextMeshPro**, a neve `Label`: Anchor Presets, **Shift** lenyomva: **middle / right**; **Pos X** `-10`, **Width** `96`, **Height** `40`. A szövege `0`, **Font Size** `28`, **Alignment** jobb és középső.
+
+A script, a neve `CoinCounter`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+
+public class CoinCounter : MonoBehaviour
+{
+    [SerializeField] private Wallet _wallet;
+    [SerializeField] private TMP_Text _label;
+
+    private void OnEnable()
+    {
+        _wallet.CoinsChanged += Wallet_CoinsChanged;
+    }
+
+    private void OnDisable()
+    {
+        _wallet.CoinsChanged -= Wallet_CoinsChanged;
+    }
+
+    private void Start()
+    {
+        Refresh();
+    }
+
+    private void Wallet_CoinsChanged()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        _label.text = _wallet.Coins.ToString();
+    }
+}
+```
+
+9. A `CoinCounter` objektumon: **Add Component > Coin Counter**, **Label:** a `Label` objektum. **Overrides > Apply All**, aztán a jelenetben a **Wallet** mezőbe húzd a `Player` objektumot.
+
+<p class="figure"><img class="shot" src="img/ch19-hud.jpg" alt="A Game nézet: a hős előtt három aranyérme lebeg a talaj fölött; a HUD bal alsó sarkában négy rekesz, az elsőben életital 2-es számmal, a másodikban manaital, a harmadikban kulcs, a negyedik üres; a jobb felső sarokban sötét lapon érme és a 7-es szám" width="747"></p>
+
+① a gyorssáv: két életital, egy manaital, egy kulcs · ② az érmeszámláló · ③ érmék a pályán
+
+Play: szedd össze az első három érmét. A számláló minden érménél lép egyet.
+
+> **Mire jó az érme?** Most semmire, és ez rendben van: a terv szerint pontszám. Ha a játékban egyszer lesz mit venni rajta, ebből lesz a **pénznem** (currency). Az erszénynek ehhez egyetlen új metódus kell majd, és már tudod, mi lesz a neve: `TrySpend`.
+
+## 19.8 Zsákmány
+
+A 17. fejezetben a láda képet kapott, és össze lehet törni, de üres. A terv 5. pontja szerint a láda „rejthet valamit”. Ugyanez jár az ellenségeknek: aki legyőzi őket, találjon náluk valamit.
+
+Új script, a neve `LootDrop`:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Health))]
+public class LootDrop : MonoBehaviour
+{
+    [Range(0f, 1f)]
+    [SerializeField] private float _chance = 0.5f;
+    [SerializeField] private GameObject[] _drops;
+    [SerializeField] private Vector2 _offset = new Vector2(0f, 0.5f);
+
+    private Health _health;
+
+    private void Awake()
+    {
+        _health = GetComponent<Health>();
+    }
+
+    private void OnEnable()
+    {
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Died -= Health_Died;
+    }
+
+    private void Health_Died()
+    {
+        if (_drops.Length == 0 || Random.value >= _chance)
+        {
+            return;
+        }
+
+        GameObject prefab = _drops[Random.Range(0, _drops.Length)];
+        Vector2 position = (Vector2)transform.position + _offset;
+
+        Instantiate(prefab, position, Quaternion.identity);
+    }
+}
+```
+
+- **A váz az `EmberReward` scripté** (18.5. pont): feliratkozik a `Died` eseményre, és a `Random.value` dönti el, lesz-e jutalom. A különbség az, amit a 18.5. pont megígért: ez a jutalom **a földre esik**, és fel kell venni.
+- **Két véletlen egymás után.** Az első (`Random.value >= _chance`) azt dönti el, esik-e **valami**; a második (`Random.Range`) azt, hogy **mi**. A `Random.Range` egész számokkal a felső határt már nem adja vissza (16. fejezet): éppen a tömb egy indexe jön ki.
+- **A lista a zsákmánytábla (loot table).** A script egyenlő eséllyel választ az elemei közül, ezért **ami kétszer szerepel benne, az kétszer olyan gyakran esik**. A `[érme, érme, életital, manaital]` listából az esetek felében érme lesz. Ez a súlyozott véletlen legegyszerűbb formája: nem kell hozzá külön mező.
+- **`GameObject[]`, nem `ItemData[]`.** A lista prefabokat tart, így érme és tárgy vegyesen lehet benne: a script nem tudja, és nem is kell tudnia, melyik micsoda.
+- **Az `_offset`** fél unittal a GameObject helye fölé teszi a zsákmányt. A goblin pivotja a talpánál van; e nélkül a tárgy félig a földben jelenne meg.
+
+1. Nyisd meg a `Crate` prefabot: **Add Component > Loot Drop.** **Chance** `0.6`; a **Drops** lista négy eleme: `CoinPickup`, `CoinPickup`, `HealthPotionPickup`, `ManaPotionPickup`.
+2. A `Goblin` prefabon: **Loot Drop**, **Chance** `0.5`; **Drops:** `CoinPickup`, `CoinPickup`, `HealthPotionPickup`.
+3. A `SporeMushroom` prefabon: **Loot Drop**, **Chance** `0.5`; **Drops:** `CoinPickup`, `ManaPotionPickup`.
+
+Play: törd össze a ládákat. Nagyjából minden másodikból esik valami, többnyire érme.
+
+**A láda és a goblin ugyanazt a scriptet kapta,** mert mindkettőn `Health` van, és mindkettő a `Died` eseménnyel szól. A `LootDrop` nem tudja, hogy ládán ül-e vagy szörnyön; ezért nem kellett kétszer megírni. A `Health` script a 11. fejezet óta sokadszor kap új feliratkozót (villogás, hang, életcsík, törés, töltet, most a zsákmány), és egyszer sem kellett hozzányúlni azért, hogy tudjon róluk.
+
+> **A szerencse nem igazságos.** 0,6-os esélynél a hat ládából átlagosan 3,6 ad valamit, de előfordul, hogy egy sem (ezer játékosból négynél). Aki éppen egy életitalra várt, az becsapva érzi magát. Ezért nem bízunk **fontos** dolgot a véletlenre: a pálya négy bájitala fix helyen áll (19.4. pont), a zsákmány csak ráadás. Ami nélkül nem lehet továbbjutni, annak az esélye mindig 1: mindjárt látsz rá példát.
+
+## 19.9 Interakció
+
+A felvehető tárgyhoz elég hozzáérni. A kapuhoz nem: ott a játékosnak **döntenie** kell, hogy most akarja-e kinyitni. Erre való az `Interact` akció, amelyet az előző fejezetben kötöttünk át a **W** és a fel nyíl billentyűre (18.6. pont), és amelyet azóta semmi nem használ.
+
+A kérdés ugyanaz, mint a 11. fejezetben a sebzésnél. Ott a tűzgolyónak nem kellett tudnia, mit talált el: megkérdezte, van-e rajta `IDamageable`, és szólt neki. Most a hős nyom meg egy gombot valami előtt, és nem akarjuk, hogy tudnia kelljen, kapu, láda vagy árus áll-e ott. A válasz megint egy **interface**.
+
+Új script (**Empty C# Script**), a neve `IInteractable`:
+
+```csharp
+using UnityEngine;
+
+public interface IInteractable
+{
+    void Interact(GameObject actor);
+}
+```
+
+Egyetlen metódus: „valaki megnyomta előtted a gombot”. A paramétere az, **aki** megnyomta. A kapunak erre szüksége lesz: annak a táskájában keres kulcsot, aki előtte áll.
+
+A hős oldala: új script, a neve `PlayerInteract`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerInteract : MonoBehaviour
+{
+    [SerializeField] private Vector2 _centerOffset = new Vector2(0f, 1f);
+    [SerializeField] private float _radius = 1.2f;
+    [SerializeField] private LayerMask _layers;
+
+    private InputAction _interactAction;
+
+    private void Awake()
+    {
+        _interactAction = InputSystem.actions.FindAction("Interact");
+    }
+
+    private void Update()
+    {
+        if (_interactAction.WasPressedThisFrame())
+        {
+            Interact();
+        }
+    }
+
+    private void Interact()
+    {
+        Collider2D[] hits = Physics2D.OverlapCircleAll(GetCenter(), _radius, _layers);
+
+        foreach (Collider2D hit in hits)
+        {
+            if (hit.TryGetComponent(out IInteractable target))
+            {
+                target.Interact(gameObject);
+                return;
+            }
+        }
+    }
+
+    private Vector2 GetCenter()
+    {
+        Vector2 center = transform.position;
+        return center + _centerOffset;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(GetCenter(), _radius);
+    }
+}
+```
+
+Ha ez ismerős, nem véletlen: a botütés (12. fejezet) és a parázsrobbanás (18.7. pont) ugyanez a mondat. Kör a hős körül, `OverlapCircleAll`, aztán végig a találatokon egy `TryGetComponent` hívással. Három különbség van:
+
+- **Mit keres:** nem `IDamageable`, hanem `IInteractable`.
+- **Hányat szólít meg:** a robbanás mindenkit, aki a körben van; az interakció **csak az elsőt**. Ezért áll a hívás után `return`: egy gombnyomás egy dolgot szólít meg. Ha két kapcsoló állna egymás mellett, nem akarnánk mindkettőt átbillenteni.
+- **Mit ad át:** nem sebzést, hanem önmagát (`gameObject`), hogy a megszólított tudja, kivel van dolga.
+
+1. A `Player` prefabon: **Add Component > Player Interact.** **Layers:** *Default*. A **Center Offset** és a **Radius** maradhat.
+2. A `PlayerDeath` scriptet egészítsd ki a szokott három sorral (`_interact` mező, `GetComponent<PlayerInteract>()`, `_interact.enabled = false;`): a halott hős kaput sem nyit.
+
+A script kész, és még nem csinál semmit, mert a pályán nincs semmi, ami `IInteractable` volna. A **W** megnyomására a kör üresen jön vissza.
+
+## 19.10 A zárt kapu és a kulcs
+
+A goblintábor a pálya 32. és 44. mezője között áll, két goblinnal. Eddig be lehetett sétálni. Mostantól kapu állja el az utat, és a kulcsa az első goblinnál van: aki a táborba akar jutni, annak előbb vele kell megküzdenie.
+
+### A kapu scriptje
+
+Új script, a neve `LockedDoor`:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(BoxCollider2D))]
+[RequireComponent(typeof(AudioSource))]
+public class LockedDoor : MonoBehaviour, IInteractable
+{
+    [SerializeField] private ItemData _key;
+    [SerializeField] private Vector2 _openOffset = new Vector2(0f, -5f);
+    [SerializeField] private float _openSpeed = 4f;
+    [SerializeField] private AudioClip _openSound;
+    [SerializeField] private AudioClip _lockedSound;
+
+    private Collider2D _collider;
+    private AudioSource _source;
+    private Vector3 _openPosition;
+    private bool _isOpen;
+
+    private void Awake()
+    {
+        _collider = GetComponent<Collider2D>();
+        _source = GetComponent<AudioSource>();
+    }
+
+    private void Update()
+    {
+        if (!_isOpen)
+        {
+            return;
+        }
+
+        transform.position = Vector3.MoveTowards(transform.position, _openPosition, _openSpeed * Time.deltaTime);
+    }
+
+    public void Interact(GameObject actor)
+    {
+        if (_isOpen)
+        {
+            return;
+        }
+
+        if (!actor.TryGetComponent(out Inventory inventory) || !inventory.TryRemove(_key))
+        {
+            Play(_lockedSound);
+            return;
+        }
+
+        _isOpen = true;
+        _openPosition = transform.position + (Vector3)_openOffset;
+        _collider.enabled = false;
+        Play(_openSound);
+    }
+
+    private void Play(AudioClip clip)
+    {
+        if (clip != null)
+        {
+            _source.PlayOneShot(clip);
+        }
+    }
+}
+```
+
+- **`: MonoBehaviour, IInteractable`:** a kapu vállalja, hogy van `Interact` metódusa (11. fejezet). Ettől találja meg a hős scriptje.
+- **A kulcs egy `ItemData` mező.** A kapu nem „vaskulcsot” keres, hanem **azt a tárgyat, amelyet az Inspectorban megadtál**. Egy másik kapu más kulcsot kérhet; ehhez elég egy új adatlap.
+- **A feltétel két fele megint sorrendben áll.** `!TryGetComponent(…) || !TryRemove(…)`: ha a megszólítónak nincs táskája, a `||` rövidzára miatt a `TryRemove` már nem fut le (nem is tudna: az `inventory` ilyenkor `null`). Ha van táska, a `TryRemove` megpróbál kivenni egy kulcsot, és megmondja, sikerült-e. **Kérdez és cselekszik egy lépésben:** nincs külön „van-e kulcs?” és „vedd el a kulcsot”, a kettő között nem tud elromlani semmi.
+- **Ha nincs kulcs, a zár megzörren,** és ennyi. A gombnyomásra van válasz (a 18.10. pont szabálya), a kapu marad.
+- **Nyitáskor három dolog történik:** az `_isOpen` igaz lesz, a script kiszámolja, hová kell jutnia a kapunak, és kikapcsolja a collidert. Az út ettől a pillanattól szabad; a mozgás már csak látvány.
+- **`Vector3.MoveTowards`** a `Mathf.MoveTowards` (15. fejezet) testvére, pontokkal: a jelenlegi helyről a cél felé lép, legfeljebb a megadott távolságnyit, és soha nem megy túl rajta. Az `Update` minden képkockában közelebb viszi a kaput, amíg oda nem ér; onnantól a hívás már nem mozdít rajta.
+- **A kapu a saját hangforrásán szól** (`PlayOneShot`), nem a `OneShotSound` prefabon: ő nem szűnik meg, van ideje végigjátszani a hangját.
+
+### A kapu prefabja
+
+1. A Hierarchyben **Create Empty**, a neve `Gate`. A **Layer** maradjon `Default`.
+2. **Add Component > Sprite Renderer.** **Sprite:** `Gate`, **Sorting Layer:** `Midground`, **Order in Layer:** `5`.
+3. **Add Component > Box Collider 2D.** **Size** X `1`, Y `5`; **Offset** X `0`, Y `2.5`. (A kép pivotja alul van, a collider közepe ezért két és fél unittal följebb.)
+4. **Add Component > Audio Source.** **Play On Awake** ki, **Output:** `Sfx` (16. fejezet).
+5. **Add Component > Locked Door.** **Key:** az `IronKey` adatlap. **Open Offset** X `0`, Y `-5.2`. **Open Speed** `4`. **Open Sound:** `doorOpen_2`, **Locked Sound:** `metalLatch`.
+6. Húzd a `Prefabs` mappába, aztán a jelenetben tedd a `Level` alá: **Position** X `33.5`, Y `1`.
+
+<p class="figure"><img class="shot" src="img/ch19-gate-inspector.png" alt="A Gate objektum Inspectora: a Transform, a Sprite Renderer, a Box Collider 2D és az Audio Source összecsukva; alattuk a Locked Door component: Key IronKey, Open Offset 0 és -5.2, Open Speed 4, Open Sound doorOpen_2, Locked Sound metalLatch" width="400"></p>
+
+Három döntés van ebben a hat lépésben, érdemes megállni náluk:
+
+- **Öt unit magas.** A hős ugrása nagyjából három mező (GDD 3.1). Ami ennél alacsonyabb, az nem kapu, hanem akadály: át lehet ugrani. A zárnak csak akkor van értelme, ha **nincs más út**.
+- **A `Default` layeren áll.** Így a hős nekimegy, a tűzgolyó felrobban rajta (a táborba nem lehet belőni), a goblin falfigyelője pedig megfordul előtte (17. fejezet). A `PlayerInteract` is ezen a layeren keres.
+- **A `Midground` sorting layeren áll,** a talaj csempéi **mögött**. Amikor lesüllyed, a talaj eltakarja: úgy látszik, mintha a földbe csúszna. Ugyanaz a fogás, mint a 17. fejezet lejjebb ültetett szikláinál. Az **Open Offset** azért `-5.2` és nem `-5`, hogy a hegyes vége se maradjon kint.
+
+<p class="figure"><img class="shot" src="img/ch19-gate-scene.jpg" alt="A Scene nézet: a kijelölt hős a zárt kapu előtt áll; a mellkasa körül zöld kör, amely eléri a kaput; mellette a hős többi segédköre: nagy sárga, kisebb piros és halványkék; a kapu ötször olyan magas, mint amilyen széles" width="560"></p>
+
+A zöld kör a `PlayerInteract` keresési köre (csak akkor látszik, ha a hős ki van jelölve). Ahol a kör beleér a kapu colliderébe, ott már működik a gomb: a mintaprojektben a kapu előtti lépcső tetejéről igen, a lépcső aljáról még nem. A többi kör régi ismerős: a nagy sárga a parázsrobbanásé (18. fejezet), a piros a boté (12. fejezet), a halványkék a talajfigyelőé (7. fejezet). Négy script, négy kör, ugyanaz a gondolat.
+
+Play: állj a kapu elé, és nyomd meg a **W** billentyűt. A zár megzörren, a kapu marad. Ugorj neki: nem jutsz át (a hős talpa a legnagyobb ugrásnál is közel két unittal a kapu teteje alatt marad).
+
+### A kulcs gazdája
+
+A kulcs lehetne egy fix helyen álló tárgy, mint a bájitalok. Érdekesebb, ha **valakinél** van. Az első goblin (`Goblin_A`) a tábor előtt járőrözik: legyen nála.
+
+A `Goblin` prefab `LootDrop` componentje 0,5-ös eséllyel érmét vagy életitalt ad. Ezt nem a prefabban írjuk át, hiszen akkor minden goblin kulcsot dobna. Csak ezen az egy **példányon** térünk el tőle:
+
+1. A Project ablakban ellenőrizd, hogy megvan az `IronKeyPickup` prefab (19.4. pont, 6. lépés).
+2. A Hierarchyben jelöld ki a `Goblin_A` objektumot (az `Enemies` alatt).
+3. A **Loot Drop** componenten: **Chance** `1`; a **Drops** lista egyetlen eleme az `IronKeyPickup` legyen.
+
+<p class="figure"><img class="shot" src="img/ch19-goblin-loot.png" alt="A Goblin_A Inspectorában a Loot Drop component: Chance 1, Drops lista egy elemmel: IronKeyPickup; a megváltozott mezők neve vastag betűs, a bal szélükön kék csík" width="400"></p>
+
+A két mező neve **vastag** lett, a bal szélükön kék csík: a Unity így jelzi, hogy a példány itt eltér a prefabtól (3. fejezet). Ezt az eltérést most **nem** alkalmazzuk a prefabra (nincs *Apply*): pontosan az a célja, hogy csak erre az egy goblinra legyen igaz.
+
+- **Az esély 1.** Ami nélkül nem lehet továbbjutni, azt nem bízzuk a szerencsére (19.8. pont).
+- **A prefab az alapeset, az eltérés a kivétel.** Három goblin egyforma, a negyedik dolog (hogy az egyiknél kulcs van) egyetlen példány két mezője. Ez a prefabpéldány felülírása (override) mint **pályatervezési eszköz**: a pálya attól lesz egyedi, hogy az egyforma építőkockák itt-ott eltérnek.
+- **Elakadhat-e a játékos?** A kérdést minden kulcsnál fel kell tenni. A goblin a 17. és a 31. mező közötti sík részen jár, szakadék nincs a közelében; a kulcs ott marad, ahol a goblin elesett, és nem tűnik el. A táskában mindig van hely (háromféle tárgyunk van, nyolc rekeszre). Ha a hős meghal, a pálya újraindul, a goblin és a kulcsa is. Nincs olyan állapot, amelyből a kapu nem nyitható ki.
+
+Play: győzd le az első goblint. A helyén ott marad a kulcs; vedd fel (az első üres rekeszbe kerül). Állj a kapu elé, **W**: a kulcs eltűnik a gyorssávról, a kapu a földbe süllyed, az út szabad.
+
+<p class="figure"><img class="shot" src="img/ch19-gate-opening.jpg" alt="Két kép a Game nézetből egymás mellett. Az elsőn a hős a zárt kapu előtt áll, a kapu magasabb a fáknál, a közepén vasveret és zár. A másodikon a kapu már félig a földbe süllyedt, csak a felső fele látszik ki a talajból; mögötte a tábor cserzőkerete és egy közeledő goblin" width="747"></p>
+
+> **Egy apróság, amelyet érdemes észrevenni.** A kulcs a gyorssávon van, a rekeszén ott a billentyű száma. Nyomd meg: semmi nem történik, mert a kulcs nem *Consumable*. A játékos ezt kétszer próbálja ki, aztán megjegyzi. Ha zavarónak találod, a 6. feladat erről szól.
+
+## 19.11 A teljes kép és a commit
+
+Ki kinek szól?
+
+| Ki szól? | Mivel? | Ki hallja meg? | Mit csinál? |
+|---|---|---|---|
+| a bájital a pályán (`ItemPickup`) | `TryAdd(item)` | `Inventory` | beteszi egy rekeszbe, vagy visszautasítja |
+| `Inventory` | `Changed` | `ItemSlotView` (négy) | újrarajzolja a rekeszt |
+| `PlayerItems` | kérdez: `GetSlot(i)` | `Inventory` | megmondja, mi van a rekeszben |
+| `PlayerItems` | `TryHeal`, `TryRestore` | `Health`, `Mana` | visszaad, ha van mit |
+| `PlayerItems` | `RemoveAt(i)` | `Inventory` | kivesz egy darabot |
+| az érme (`CoinPickup`) | `Add(1)` | `Wallet` | számol |
+| `Wallet` | `CoinsChanged` | `CoinCounter` | kiírja a számot |
+| a láda, a goblin, a gomba `Health` scriptje | `Died` | `LootDrop` | zsákmányt hagy a helyén |
+| `PlayerInteract` | `Interact(gameObject)` | `LockedDoor` | kulcsot kér, kinyílik vagy megzörren |
+| `LockedDoor` | `TryRemove(key)` | `Inventory` | odaadja a kulcsot, ha van |
+
+Az `ItemData` nincs a táblázatban, mert nem szól senkinek, és őt sem szólítja meg senki: **mindenki olvassa**. A felvehető tárgy tőle kérdezi a képét, a táska tőle a rekesz határát, a HUD tőle az ikont, a `PlayerItems` tőle a hatást, a kapu vele hasonlítja össze, amit a táskában talál. Öt script, egy adatlap, és egyik sem tudja a másikról, hogy ugyanazt olvassa.
+
+A fejezet három dolgot használt újra, mindegyiket a második vagy harmadik alkalommal:
+
+- **Számon tart, és szól, ha változott:** `Health`, `Mana`, `Embers`, most `Inventory` és `Wallet`.
+- **Megpróbálja, és megmondja, sikerült-e:** `TrySpend`, `TryUse`, most `TryAdd`, `TryRemove`, `TryHeal`, `TryRestore`.
+- **Nem kérdezi, mi az, csak hogy tud-e valamit:** `IDamageable`, most `IInteractable`.
+
+Aki ezt a hármat érti, az a jegyzet scriptjeinek nagy részét el tudja olvasni, mielőtt elmagyaráznánk.
+
+**A prefabok.** Öt új prefab készült (`HealthPotionPickup`, `ManaPotionPickup`, `IronKeyPickup`, `CoinPickup`, `Gate`), és öt régi változott: `Player`, `Crate`, `Goblin`, `SporeMushroom`, `HUD`. A `HUD` új elemei a prefabban vannak (**Overrides > Apply All**), a hősre mutató kötéseik a jelenetben. A `Goblin_A` két felülírt mezője szándékosan a jelenetben marad.
+
+**A CREDITS.md.** Az öt új kép saját munka; az öt új hang a Kenney-csomagok már szereplő soraihoz tartozik.
+
+Nézz a Console-ra, mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 19: items and inventory (potions, coins, loot, locked gate)"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben: [`ItemType.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemType.cs), [`ItemData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemData.cs), [`ItemStack.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemStack.cs), [`Inventory.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Inventory.cs), [`ItemPickup.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemPickup.cs), [`ItemSlotView.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemSlotView.cs), [`PlayerItems.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerItems.cs), [`Wallet.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Wallet.cs), [`CoinPickup.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/CoinPickup.cs), [`CoinCounter.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/CoinCounter.cs), [`LootDrop.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/LootDrop.cs), [`IInteractable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/IInteractable.cs), [`PlayerInteract.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerInteract.cs), [`LockedDoor.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/LockedDoor.cs), valamint a módosított [`Health.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Health.cs), [`Mana.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Mana.cs) és [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerDeath.cs) a `v0.19` címkén.
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Negyedik tárgy, kód nélkül.** Készíts `Elixir` adatlapot, amely 3 életpontot **és** 15 manát ad, és kettő fér belőle egy rekeszbe. Rajzolj hozzá képet, vagy használd egyelőre az életitalét. Készíts hozzá felvehető prefabot, és tegyél egyet a pályára. Hány scriptet kellett megnyitnod?
+2. **A rövidzár csapdája.** A `PlayerItems` `Use` metódusában a két `bool` sort és az utánuk álló feltételt cseréld erre az egyre: `if (!(_health.TryHeal(item.HealthRestored) || _mana.TryRestore(item.ManaRestored))) { return; }`. Sérülj meg, lőj el pár tűzgolyót, és idd meg az 1. feladat elixírjét. Mi marad el, és miért?
+3. **Rossz sorrend.** Az `Inventory` `TryAdd` metódusában cseréld meg a két ciklust. Vegyél fel két életitalt. Mit látsz a gyorssávon? Mondd el egy mondatban, miért az első ciklusnak kell elöl állnia.
+4. **Teli táska.** Állítsd az `Inventory` **Size** értékét `1`-re, és vegyél fel egy életitalt, aztán sétálj a manaitalhoz. Mi történik? Honnan tudja a játékos, hogy **miért** nem tudta felvenni? Találj ki rá visszajelzést (a 18.10. pont mintájára), és írd le két mondatban.
+5. **Súlyok.** A `Crate` prefab **Drops** listája legyen `[CoinPickup, CoinPickup, CoinPickup, HealthPotionPickup]`, a **Chance** `1`. Mekkora eséllyel esik életital egy ládából? És hat ládából mekkora eséllyel **egy sem**? Számold ki, aztán törd össze a hat ládát néhányszor.
+6. **A kulcs nem ital.** A gyorssávon a kulcs alatt is ott a billentyű száma, pedig a gombra semmi nem történik. Érd el, hogy az `ItemSlotView` csak akkor mutassa a `Key` feliratot, ha a rekeszben elhasználható tárgy van. Milyen új mező kell a scriptbe?
+7. **Lebegő tárgy.** Az `ItemPickup` kapjon `Update` metódust, amelyben a tárgy lassan fel-le lebeg a kiinduló helye körül (`Mathf.Sin`, 18.10. pont). Mekkora kitérés és milyen gyorsaság mellett veszi észre a szem, de nem zavaró még?
+8. **Teli erszény.** A terv szerint száz érme egy életpontot ad vissza. Írd meg a `Wallet` `Add` metódusában: ha az érmék száma eléri a 100-at, vonjon le 100-at, és gyógyítson egyet a hősön. Mit csinálj, ha a hős élete éppen teli van: vesszen el a száz érme, vagy várjon a gyógyítás? Döntsd el, és indokold.
+9. **Második kapu, második kulcs.** Készíts `BronzeKey` adatlapot és hozzá felvehető prefabot. Tegyél egy második kaput a fennsíkra, amely ezt kéri, a kulcsát pedig rejtsd a tüskés árok egyik platformjára. Próbáld kinyitni a vaskulccsal. Hány sor kódot írtál?
+10. **Beszélő tábla.** Készíts `Sign` scriptet, amely megvalósítja az `IInteractable` interface-t, és az `Interact` hívásra kiír egy mondatot a Console-ra (`Debug.Log`). Tedd egy üres objektumra Box Collider 2D mellé (a `Default` layeren, **Is Trigger** bepipálva, hogy át lehessen sétálni rajta), és állítsd a kapu elé. Mi történik, ha a tábla és a kapu is a körben van? Melyik szólal meg, és min múlik?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Az `Assets/_Project/Items` mappában három adatlap van: `HealthPotion` (5 élet, 5 egy rekeszben), `ManaPotion` (25 mana, 5), `IronKey` (*Key*, 3). |
+| ☐ | Az öt új kép **Pixels Per Unit** értéke 16, a `Gate` pivotja *Bottom*. |
+| ☐ | Van `Pickup` layer, és a Layer Collision Matrixban csak a `Player` layerrel ütközik. |
+| ☐ | A `Player` prefabon ott az **Inventory** (8), a **Wallet**, a **Player Items** és a **Player Interact** (*Default*) component. |
+| ☐ | A négy felvehető prefab a `Pickup` layeren van, a colliderük trigger; az `ItemPickup` képe követi az **Item** mezőt. |
+| ☐ | A tűzgolyó átrepül a bájitalon és az érmén, a goblin nem fordul meg előttük. |
+| ☐ | Az akciókészletben nincs `Previous` és `Next`; van `Item1`…`Item4` az **1–4** billentyűvel. |
+| ☐ | Két életital egy rekeszbe kerül, a rekesz sarkában `2` áll; egyetlen darabnál nincs szám. |
+| ☐ | Teli élettel az **1** billentyű nem fogyasztja el az életitalt; sérülten igen, és az élet nem megy a maximum fölé. |
+| ☐ | Az érmék száma a jobb felső sarokban nő; az érme nem foglal rekeszt. |
+| ☐ | A ládákból és az ellenségekből nagyjából minden második alkalommal esik valami. |
+| ☐ | A kapu előtt a **W** kulcs nélkül csak hangot ad; a kaput nem lehet átugrani. |
+| ☐ | A `Goblin_A` mindig kulcsot hagy maga után; a kulccsal a kapu kinyílik, és a kulcs eltűnik a táskából. |
+| ☐ | A halott hős nem iszik bájitalt, és nem nyit kaput. |
+| ☐ | A `HUD` új elemei a prefabban vannak; a `Goblin_A` eltérése **nincs** a prefabra alkalmazva. |
+| ☐ | El tudod mondani, miben más egy `ScriptableObject`, egy `MonoBehaviour` és egy közönséges C# osztály, és a fejezetből tudsz mindegyikre példát. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A **Create** menüben nincs **Cinderwood > Item** | az `ItemData` fölül hiányzik a `[CreateAssetMenu]`, vagy a script nem fordul le | nézd meg a Console-t; 19.2. pont |
+| Az `ItemData` ott van az **Add Component** listájában, de hibát ad | az ősosztály `MonoBehaviour` maradt | `: ScriptableObject` |
+| A hős átsétál a tárgyon, és semmi nem történik | a tárgy nem a `Pickup` layeren van, vagy a mátrixban a `Pickup` / `Player` pár pipája is kikerült | 19.4. pont |
+| A tűzgolyó felrobban az érmén | az érme a `Default` layeren maradt | **Layer:** `Pickup` |
+| A hős nekimegy a tárgynak, mint egy falnak | a Circle Collider 2D **Is Trigger** mezője nincs bepipálva | pipáld be |
+| A felvehető tárgy láthatatlan | az **Item** mező üres, vagy az adatlap **Icon** mezője üres | töltsd ki; a kép az `OnValidate` miatt azonnal megjelenik |
+| `NullReferenceException` az `ItemSlotView` `OnEnable` metódusában | az **Inventory** mező üres a jelenetben | jelöld ki a négy rekeszt, és húzd rá a `Player` objektumot |
+| Minden rekesz ugyanazt a tárgyat mutatja | a másolatok **Slot Index** értéke `0` maradt | `0`, `1`, `2`, `3` |
+| A rekeszben fehér négyzet áll | az `Icon` kép be van kapcsolva, és nincs képe | kapcsold ki a componentet (19.5. pont, 3. lépés) |
+| A második életital új rekeszbe kerül | a `TryAdd` két ciklusa fordított sorrendben áll, vagy a **Max Stack** `1` | 19.3. pont; az adatlapon `5` |
+| Az **1** billentyűre semmi nem történik | az akciókészlet nincs mentve; az akció neve nem `Item1`; vagy a hős élete teli van | **Save Asset**; a név betűre egyezzen; sérülj meg |
+| `NullReferenceException` a `PlayerItems` `Update` metódusában | a `FindAction("Item1")` `null` értéket adott: nincs ilyen nevű akció | Input Actions Editor, 19.6. pont |
+| A kettős hatású bájital csak életet ad | a két próba egyetlen feltételben áll, *vagy* jellel összekötve | két külön sor (19.6. pont) |
+| Az érme felvétele után a szám nem változik | a `CoinCounter` **Wallet** mezője üres, vagy a hősön nincs `Wallet` | kösd be; **Add Component > Wallet** |
+| A ládából soha nem esik semmi | a **Drops** lista üres, vagy a **Chance** `0` | 19.8. pont |
+| A zsákmány a földbe süllyedve jelenik meg | az **Offset** Y értéke `0` | `0.5` |
+| A **W** billentyűre a kapu meg sem zörren | a hős túl messze áll; a `PlayerInteract` **Layers** mezője üres; vagy a kapu nem a `Default` layeren van | jelöld ki a hőst, és nézd a zöld kört a Scene nézetben |
+| A kapu kulccsal sem nyílik | a **Key** mező üres, vagy más adatlapra mutat, mint ami a táskában van | a kapun és a felvehető kulcson ugyanaz az `IronKey` legyen |
+| A kapu kinyílik, de a hős nem tud átmenni | a script nem kapcsolja ki a collidert | `_collider.enabled = false;` |
+| A kapu a talaj **előtt** süllyed le | a **Sorting Layer** nem `Midground` | 19.10. pont |
+| Minden goblin kulcsot dob | a `Goblin_A` eltérését a prefabra alkalmaztad | a `Goblin` prefabon állítsd vissza: **Chance** `0.5`, a lista a 19.8. pont szerint |
+| Play után az életital 500 életpontot ad | Play közben átírtad az adatlapot, és megmaradt | írd vissza `5`-re (19.2. pont doboza) |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.19` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.19).
