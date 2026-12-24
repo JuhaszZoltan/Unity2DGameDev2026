@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.21] – 2026-12-24
+
+### Hozzáadva
+
+- 21. fejezet: menük. A terv (GDD) képernyői és a játék folyamata; három script, amely a játék egészéhez nyúl, és a kézenfekvő megoldás hibája; a játék állapotai (játék, szünet, vereség) és az átmeneteik táblázata; a `PauseController` átnevezése `GameFlow` névre a Project ablakban (a `.meta` azonosítója és a jelenetbeli kötések megmaradnak), `enum GameState`, egyetlen `SetState` metódus; a `PlayerDeath` már nem tölt újra; a játékidő mérése (`GameSession.PlayTime`); a vereség panelje és a szünetpanel új Main Menu gombja a `HUD` prefabban, a kötések jelenetenként; a főmenü jelenete (vászon, háttér képekből, a Hierarchy sorrendje mint rétegrend, megmaradó zene); a gomb mint prefab (`MenuButton`); `MainMenu` script (új játék tiszta lappal, panelváltás, `Application.Quit`, `Application.platform`, `UI/Cancel`); az induló jelenet a Scene Listben; a közreműködők listája (Credits) és a CC BY feltétele; a győzelem jelenete (`VictoryScreen`, egész osztás és maradék, formátumjelölő); az `EventSystem` akciókészlete és a `UI` akciócsoport (`Navigate`, `Submit`, `Cancel`), a kijelölés megőrzése (*Deselect On Background Click*); tizenkét ábra, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 21. sora; a 22–23. fejezet külön sorba került.
+
 ## [0.20] – 2026-12-24
 
 ### Hozzáadva

@@ -4,7 +4,7 @@ Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépít�
 
 **A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit és címke (`v0.N` az N. fejezet vége), így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.20](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.20) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.21](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.21) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -35,7 +35,8 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | III. Rendszerek | 18 | Képességek: mana, töltetek, képességsáv | gépen futtatva, képekkel |
 | | 19 | Tárgyak és inventory: adatlapok, táska, zsákmány, zárt kapu | gépen futtatva, képekkel |
 | | 20 | Több pálya: kijárat, scene-váltás, megmaradó adatok | gépen futtatva, képekkel |
-| | 21–23 | Menük, karakterválasztó, mentés és betöltés | készül |
+| | 21 | Menük: a játék állapota, főmenü, vereség, győzelem | gépen futtatva, képekkel |
+| | 22–23 | Karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
@@ -89,7 +90,7 @@ Az eredmény a `unity-notes.pdf`, amelyet a `.gitignore` kihagy a repóból. A k
 A verziószám a [Semantic Versioning](https://semver.org/lang/hu/) szerkezetét követi (MAJOR.MINOR.PATCH), egy jegyzetre alkalmazva:
 
 - **MAJOR:** az 1.0 akkor jelenik meg, amikor minden fejezet kész és lektorált.
-- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.20 a 0–20. fejezetet tartalmazza, és a mintaprojekt `v0.20` címkéjével jár párban. A korábbi állapotok a `v0.4`–`v0.19` címkén érhetők el.
+- **MINOR:** a legutolsó kész fejezet sorszáma. A 0.21 a 0–21. fejezetet tartalmazza, és a mintaprojekt `v0.21` címkéjével jár párban. A korábbi állapotok a `v0.4`–`v0.20` címkén érhetők el.
 - **PATCH:** javítás, pontosítás, tördelés a meglévő fejezetekben (például 0.4.1).
 
 A változások részletei a [CHANGELOG.md](CHANGELOG.md) fájlban vannak.

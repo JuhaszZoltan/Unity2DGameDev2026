@@ -76,7 +76,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | III. Rendszerek | 18 | Képességek: mana, töltetek, képességsáv | gépen futtatva, képekkel |
 | | 19 | Tárgyak és inventory: adatlapok, táska, zsákmány, zárt kapu | gépen futtatva, képekkel |
 | | 20 | Több pálya: kijárat, scene-váltás, megmaradó adatok | gépen futtatva, képekkel |
-| | 21–23 | Menük, karakterválasztó, mentés és betöltés | készül |
+| | 21 | Menük: a játék állapota, főmenü, vereség, győzelem | gépen futtatva, képekkel |
+| | 22–23 | Karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
@@ -12229,3 +12230,959 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | A zene a kapunál elhallgat | a `Music` nem a Hierarchy gyökerében áll | húzd ki a szülője alól: a `DontDestroyOnLoad` csak gyökérobjektummal működik |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.20` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.20).
+
+---
+
+# 21. fejezet: Menük
+
+A Cinderwood eddig úgy indult, hogy a játékos a pálya közepén találta magát, és úgy ért véget, hogy nem ért véget: a második pálya kapuja visszavitt az elsőre. Ebben a fejezetben a játék **keretet** kap. Főmenüvel indul, a hős halála után megkérdezi, hogyan tovább, a második pálya kapuja mögött pedig a győzelem képernyője vár. Közben kiderül, hogy a menü a kisebbik feladat. A nagyobbik az, hogy a játéknak mostantól **állapota** van (megy, áll, véget ért), és ennek az állapotnak egyetlen gazda kell.
+
+**Új fogalmak:** játékállapot (game state), a játék folyamata (game flow), főmenü (main menu), vereség (game over), győzelem (victory), közreműködők listája (credits), átnevezés mint átalakítás (rename refactoring), gomb prefabként, panelváltás, `Application.Quit`, `Application.platform`, formázott szöveg (`{érték:00}`), egész osztás és maradék (`/`, `%`), a UI akciócsoport (`Navigate`, `Submit`, `Cancel`), a felület beépített akciókészlete, induló jelenet.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.20` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.20). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.20 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 21.1 Mit kér a terv?
+
+A terv (GDD) 2.4. pontja lerajzolja, milyen képernyők között jár a játékos:
+
+```
+ [Main Menu] --Play--> [Character Select]* --> [Level 1: Whispering Woods]
+      ^                                                 |
+      |                                               portal
+      |                                                 v
+   [Credits]                                  [Level 2: The Old Watchtower]
+      ^                                                 |
+      |                                               portal
+      |                                                 v
+ [Victory] <-----------beacon lit-----------  [Boss: The Beacon Room]
+
+ Any level:  Esc --> [Pause]      health 0 --> [Game Over] --> retry / menu
+
+ * Character Select is a stretch feature; without it the Wizard is the only hero.
+```
+
+A rajzon a pályák nevei és a főellenség a kész játékot mutatják; nekünk két pályánk van, és a rajz **szerkezete** számít: honnan hová lehet eljutni.
+
+A 9.2. pont pedig felsorolja, mi van az egyes képernyőkön:
+
+| Képernyő | A terv szerint | Ebben a fejezetben |
+|---|---|---|
+| Main Menu | *Play, Options, Credits, Quit* | *Play*, *Credits*, *Quit* |
+| Pause | *Resume, Restart from checkpoint, Options, Main Menu* | a meglévő két gomb mellé *Main Menu* |
+| Game Over | *"The light fades…", Retry, Main Menu* | elkészül |
+| Victory | *time, coins, Credits, Main Menu* | játékidő, érmék, *Main Menu* (a közreműködők listája a főmenüből nyílik) |
+| Options, Inventory, Character Select | | később |
+
+Három dolog marad későbbre, és jobb előre tudni róluk.
+
+- **A beállítások (*Options*)** külön téma: hangerő, képernyő, a billentyűk átkötése. A menüben a helye megvan, a gombja akkor kerül be, amikor lesz mögötte képernyő. Olyan gombot, amely nem csinál semmit, ne tegyél a játékba.
+- **A győzelem** a terv szerint a torony jelzőtüzének meggyújtása. Torony még nincs, ezért a győzelem képernyője most a második pálya kapuja mögé kerül. A képernyő kész lesz; hogy mi vezet oda, azt egyetlen mező dönti el.
+- **A felület saját jelenete.** A terv azt írja, hogy a HUD és a menük külön jelenetben élnek, a pálya fölé töltve. Ebben a fejezetben a HUD még a pályák része marad, és a fejezet közepén látni fogod, mibe kerül ez: mindent kétszer kell bekötni. Ez a kellemetlenség lesz a közös jelenet indoka, amikor sorra kerül.
+
+A munka sorrendje:
+
+| Lépés | Mi készül? | Új kód? |
+|---|---|---|
+| 21.2 | a gond: ki állítja meg az időt? | nincs |
+| 21.3 | a `PauseController` átalakul: `GameFlow` | egy script átírva, kettő kiegészítve |
+| 21.4 | a vereség panelje | nincs |
+| 21.5 | a főmenü jelenete | nincs |
+| 21.6 | gombok, a `MainMenu` script, az induló jelenet | egy script |
+| 21.7 | a közreműködők listája | nincs |
+| 21.8 | a győzelem képernyője | egy rövid script |
+| 21.9 | menü billentyűzettel és kontrollerrel | nincs |
+
+## 21.2 Ki állítja meg az időt?
+
+Mielőtt bármi újat építenél, számold össze, hány script nyúl ma a játék **egészéhez**: az órához, a bemenethez, a jelenethez.
+
+| Script | Mit tesz? | Mikor? |
+|---|---|---|
+| `PauseController` | megállítja és elindítja az időt (`Time.timeScale`), ki- és bekapcsolja a `Player` akciócsoportot, újratölti a pályát | **Esc**, a szünetpanel gombjai |
+| `PlayerDeath` | újratölti a pályát | a hős halála után másfél másodperccel |
+| `ExitPortal` | betölti a következő pályát | a nyitott kapu érintésére |
+
+Három script, és eddig megfértek egymás mellett, mert mindegyik egy pillanat alatt végzett. A vereség panelje más: az **ott marad** a képernyőn, áll alatta az idő, és vár egy gombnyomásra. Gondold végig a kézenfekvő megoldást: a `PlayerDeath` az újratöltés helyett megmutat egy panelt, és megállítja az időt.
+
+1. A hős meghal, megjelenik a *Game Over* panel, az idő áll.
+2. A játékos megnyomja az **Esc** billentyűt. A `PauseController` azt látja, hogy nincs szünet, tehát szünetet kapcsol: a szünetpanel **rákerül** a vereség paneljére.
+3. A játékos a *Resume* gombra kattint. A `PauseController` elindítja az időt, és visszaadja az irányítást.
+
+A játék megy tovább, a vereség panelje pedig ott áll a képernyőn egy halott hős fölött. Egyik script sem hibás: mindkettő azt tette, amit kértek tőle. A hiba az, hogy **ketten gondolják magukat az idő gazdájának**, és nem tudnak egymásról.
+
+Ezt a helyzetet már láttad kicsiben. A 13. fejezet goblinja is több dolgot csinált (járőrözött, rohamozott, sérült), és akkor lett kezelhető, amikor kimondtuk: a goblin mindig **pontosan egy állapotban** van, és az állapota dönti el, mit tehet. Ugyanez kell most egy szinttel feljebb, magának a játéknak:
+
+| Állapot | Az idő | A hős irányítása | Ami látszik | Merre lehet tovább? |
+|---|---|---|---|---|
+| `Playing` | megy | van | a HUD | **Esc**: szünet; a hős halála: vereség |
+| `Paused` | áll | nincs | a szünetpanel | **Esc** vagy *Resume*: játék; *Restart*; *Main Menu* |
+| `GameOver` | áll | nincs | a vereség panelje | *Retry*; *Main Menu* |
+
+A táblázat utolsó oszlopa a lényeg. A `GameOver` sorában nincs **Esc**: vereség után a szünet gombja nem csinál semmit, és ezt nem egy külön `if` mondja ki valahol a kód mélyén, hanem maga a táblázat. Amit a táblázat nem enged meg, az nem történhet meg.
+
+> **Egy gazda.** Ha egy értéket (az időt, a bemenetet, egy panel láthatóságát) több script is állít, előbb-utóbb összevesznek rajta. Jelölj ki **egy** scriptet, amely állíthatja; a többi csak **kérjen** tőle.
+
+## 21.3 A `PauseController`-ből `GameFlow` lesz
+
+A gazda már megvan, csak a neve szűk: a `PauseController` eddig is az időt és a bemenetet kezelte. Nem írunk mellé újat. Átnevezzük, és megtanítjuk a harmadik állapotra.
+
+### Az átnevezés
+
+1. A Project ablakban jelöld ki a `Scripts/PauseController` scriptet, nyomd meg az **F2** billentyűt, és írd át a nevét: `GameFlow`.
+2. Nyisd meg, és cseréld le a teljes tartalmát az alábbira.
+
+> **A Unityben nevezd át, ne a fájlkezelőben.** A script mellett van egy `PauseController.cs.meta` fájl, benne a script azonosítója (GUID). A jelenetek ezzel az azonosítóval hivatkoznak a scriptre, nem a nevével. Ha a Project ablakban nevezed át a scriptet, a Unity a `.meta` fájlt is vele viszi: a `GameManager` objektumon a component megmarad, a beállított mezőivel együtt. Ha a fájlkezelőben neveznéd át a `.meta` nélkül, a Unity új scriptnek látná, és a `GameManager` componentje helyén *Missing Script* állna.
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>A játék lehetséges állapotai egy pályán.</summary>
+public enum GameState
+{
+    Playing,
+    Paused,
+    GameOver
+}
+
+/// <summary>
+/// A játék állapotának gazdája egy pályán: egyedül ő állítja a játék óráját (Time.timeScale),
+/// ő kapcsolja a Player akciócsoportot, és ő mutatja meg a szünet és a vereség paneljét.
+/// A Pause akcióra szünetet tart, a hős halála után megmutatja a vereség paneljét.
+/// A panelek gombjai a Resume, a RestartLevel és a QuitToMenu metódust hívják.
+/// Jelenetenként egy GameObjectre való (GameManager).
+/// </summary>
+public class GameFlow : MonoBehaviour
+{
+    [Header("Szünet")]
+    [Tooltip("A szünet panelje a HUD-on; csak szünet alatt látszik.")]
+    [SerializeField] private GameObject _pausePanel;
+
+    [Tooltip("Szünetkor ez a gomb kapja a kijelölést, hogy a panel billentyűzettel és kontrollerrel is kezelhető legyen.")]
+    [SerializeField] private Button _firstButton;
+
+    [Header("Vereség")]
+    [Tooltip("A hős élete: a Died eseménye indítja a vereséget.")]
+    [SerializeField] private Health _playerHealth;
+
+    [Tooltip("A vereség panelje a HUD-on; csak a hős halála után látszik.")]
+    [SerializeField] private GameObject _gameOverPanel;
+
+    [Tooltip("A vereség paneljén ez a gomb kapja a kijelölést.")]
+    [SerializeField] private Button _gameOverFirstButton;
+
+    [Tooltip("Ennyi másodperc telik el a hős halála és a vereség panelje között (ennyi ideig látszik a halál mozdulata).")]
+    [SerializeField] private float _gameOverDelay = 1f;
+
+    [Header("Jelenetek")]
+    [Tooltip("A főmenü jelenetének neve, pontosan úgy, ahogy a Scene Listben szerepel.")]
+    [SerializeField] private string _menuScene = "MainMenu";
+
+    [Header("Hangok")]
+    [Tooltip("A felület hangjait megszólaltató AudioSource (a HUD vásznon van).")]
+    [SerializeField] private AudioSource _uiSource;
+
+    [Tooltip("A szünet bekapcsolásakor szól.")]
+    [SerializeField] private AudioClip _pauseSound;
+
+    [Tooltip("A játék folytatásakor szól.")]
+    [SerializeField] private AudioClip _resumeSound;
+
+    private InputActionMap _playerMap;
+    private InputAction _pauseAction;
+    private GameState _state = GameState.Playing;
+
+    public GameState State => _state;
+
+    private void Awake()
+    {
+        _playerMap = InputSystem.actions.FindActionMap("Player");
+        _pauseAction = InputSystem.actions.FindAction("Pause");
+    }
+
+    private void OnEnable()
+    {
+        _playerHealth.Died += PlayerHealth_Died;
+    }
+
+    private void OnDisable()
+    {
+        _playerHealth.Died -= PlayerHealth_Died;
+    }
+
+    private void Start()
+    {
+        _pausePanel.SetActive(false);
+        _gameOverPanel.SetActive(false);
+    }
+
+    private void Update()
+    {
+        if (_state == GameState.Playing)
+        {
+            // Szünet és vereség alatt a Time.deltaTime 0, de így a szándék is látszik: csak a játék ideje számít.
+            GameSession.AddPlayTime(Time.deltaTime);
+        }
+
+        if (_pauseAction.WasPressedThisFrame())
+        {
+            if (_state == GameState.Playing)
+            {
+                SetState(GameState.Paused);
+            }
+            else if (_state == GameState.Paused)
+            {
+                SetState(GameState.Playing);
+            }
+
+            // Vereség után a Pause akció nem csinál semmit: onnan csak a panel gombjai visznek tovább.
+        }
+    }
+
+    /// <summary>A szünetpanel Resume gombja hívja: folytatja a játékot.</summary>
+    public void Resume()
+    {
+        if (_state == GameState.Paused)
+        {
+            SetState(GameState.Playing);
+        }
+    }
+
+    /// <summary>A Restart és a Retry gomb hívja: újratölti a pályát.</summary>
+    public void RestartLevel()
+    {
+        // Az időt és az akciókat nem itt állítjuk vissza: újratöltéskor ez az objektum megszűnik,
+        // és az OnDestroy elvégzi.
+        Scene current = SceneManager.GetActiveScene();
+        SceneManager.LoadScene(current.buildIndex);
+    }
+
+    /// <summary>A Main Menu gombok hívják: vissza a főmenübe.</summary>
+    public void QuitToMenu()
+    {
+        SceneManager.LoadScene(_menuScene);
+    }
+
+    private void PlayerHealth_Died()
+    {
+        // Előbb lefut a halál mozdulata, csak utána áll meg a játék.
+        Invoke(nameof(ShowGameOver), _gameOverDelay);
+    }
+
+    private void ShowGameOver()
+    {
+        SetState(GameState.GameOver);
+    }
+
+    private void SetState(GameState state)
+    {
+        _state = state;
+
+        _pausePanel.SetActive(_state == GameState.Paused);
+        _gameOverPanel.SetActive(_state == GameState.GameOver);
+
+        if (_state == GameState.Playing)
+        {
+            Time.timeScale = 1f;
+            _playerMap.Enable();
+            PlaySound(_resumeSound);
+        }
+        else
+        {
+            // 0-s időskálánál a fizika és az animáció áll, a Time.deltaTime értéke 0.
+            Time.timeScale = 0f;
+            _playerMap.Disable();
+
+            // A Pause akció a Player csoport tagja: külön visszakapcsoljuk, különben nem lehetne folytatni.
+            _pauseAction.Enable();
+        }
+
+        if (_state == GameState.Paused)
+        {
+            _firstButton.Select();
+            PlaySound(_pauseSound);
+        }
+        else if (_state == GameState.GameOver)
+        {
+            _gameOverFirstButton.Select();
+        }
+    }
+
+    private void PlaySound(AudioClip clip)
+    {
+        if (_uiSource == null || clip == null)
+        {
+            return;
+        }
+
+        // A hang lejátszása nem függ a Time.timeScale értékétől: álló játékidő mellett is megszólal.
+        _uiSource.PlayOneShot(clip);
+    }
+
+    // Az időskála és az akciók állapota nem a jelenethez tartozik: jelenetváltáskor is megmarad.
+    // Ha ez az objektum megszűnik (újratöltjük a pályát, vagy kilépünk a menübe), mindent visszaállítunk.
+    private void OnDestroy()
+    {
+        Time.timeScale = 1f;
+        _playerMap.Enable();
+    }
+}
+```
+
+A script nagy része ismerős a 13., a 15. és a 16. fejezetből. Ami változott:
+
+- **`enum GameState`** az osztály **előtt**, ugyanabban a fájlban. A goblin `State` felsorolása a `Goblin` osztály belsejében volt, `private`: csak a goblinra tartozott. A játék állapotára később mások is kíváncsiak lehetnek (a `State` tulajdonságon át), ezért kívül áll, és `public`.
+- **A `bool _isPaused` helyén `GameState _state` áll.** Egy `bool` két állapotot tud. Ha a harmadikhoz felvennél mellé egy `_isGameOver` mezőt, a két `bool` négyféle kombinációt adna, és ebből az egyik (szünet **és** vereség egyszerre) éppen az a hiba, amelytől az előbb megijedtünk. Az `enum` értéke mindig pontosan egy.
+- **A `SetState` az egyetlen hely, ahol állapot változik.** Itt dől el minden, ami az állapotból következik: melyik panel látszik, megy-e az idő, él-e a `Player` akciócsoport, melyik gomb van kijelölve, szól-e hang. A két `SetActive` sorban nincs elágazás: az összehasonlítás eredménye (`true` vagy `false`) maga a paraméter.
+- **Az `Update` csak két átmenetet enged meg:** `Playing` → `Paused` és vissza. Ez a 21.2. pont táblázatának utolsó oszlopa, kódban.
+- **A `Resume` megnézi, hogy tényleg szünet van-e.** A *Resume* gomb csak a szünetpanelen van, tehát ma ez a feltétel mindig igaz. Mégis ott van, mert a metódus `public`: bárki meghívhatja, és egy gazda nem bízhat abban, hogy mindenki jókor szól.
+- **`PlayerHealth_Died` és `ShowGameOver`.** A script feliratkozik a hős `Died` eseményére, és a 10. fejezet `Invoke` hívásával egy másodpercet vár: ennyi idő alatt lefut a halál mozdulata. Ha rögtön megállítaná az időt, a hős állva merevedne meg.
+- **`GameSession.AddPlayTime`.** A győzelem képernyője játékidőt mutat majd; valakinek mérnie kell. Az méri, aki tudja, mikor megy a játék.
+- **A `QuitToMenu` egyetlen sor,** és az időt nem állítja vissza. Nem is kell: a jelenetváltáskor a `GameManager` megszűnik, és az `OnDestroy` rendet tesz maga után, ahogy a 13. fejezet óta mindig.
+
+### A halál már nem tölt újra
+
+A `PlayerDeath` scriptből kikerül, ami nem az ő dolga. Töröld a `_restartDelay` mezőt, a `RestartLevel` metódust, az `Invoke` sort és a `using UnityEngine.SceneManagement;` sort. A `Health_Died` vége ennyi marad:
+
+```csharp
+        // A halál mozdulata az Actions rétegen fut, és az utolsó képkockáján megáll (a clip nem ismétlődik).
+        _animator.SetTrigger("Die");
+    }
+}
+```
+
+A fejléc megjegyzését is igazítsd: a script elveszi az irányítást, és elindítja a halál animációját; hogy utána mi történik a játékkal, arról a `GameFlow` dönt.
+
+A 16. fejezetben a **Restart Delay** `1.5` lett, hogy a halál hangja végigszóljon az újratöltés előtt. Erre a fogásra már nincs szükség: a jelenet nem töltődik újra magától, a hang pedig a megállított idő alatt is szól tovább (az időskála a hangot nem állítja meg), a vereség panelje alatt ér véget.
+
+Figyeld meg, mi történt. A `PlayerDeath` eddig két dolgot tudott: mi történik a **hőssel**, és mi történik a **játékkal**. Az első az övé maradt, a második átkerült ahhoz, akire tartozik. A két script ugyanarra az eseményre (`Died`) figyel, és nem tud egymásról.
+
+### A játékidő
+
+A `GameSession` osztályba, a `Slots` tulajdonság után:
+
+```csharp
+    /// <summary>A játékkal töltött idő másodpercben, a szünetek nélkül. A GameFlow növeli.</summary>
+    public static float PlayTime { get; private set; }
+```
+
+a `Clear` metódus elé:
+
+```csharp
+    public static void AddPlayTime(float seconds)
+    {
+        PlayTime += seconds;
+    }
+```
+
+a `Clear` metódusba pedig egy új sor kerül: `PlayTime = 0f;`.
+
+A `PlayTime` kívülről csak olvasható (`private set`), növelni a metódussal lehet. Az új tulajdonság statikus tag, de az osztályon már ott az `[AutoStaticsCleanup]` (20.8. pont): a Console üres marad.
+
+Mentsd mind a három scriptet. A Console-nak üresnek kell lennie, de **még ne indítsd el a játékot:** a `GameFlow` három új mezője üres, az `OnEnable` hibát dobna.
+
+## 21.4 A vereség panelje
+
+A panel a HUD része lesz, a szünetpanel testvére. A szünetpanel már megvan, és majdnem pontosan az kell: másoljuk.
+
+### A HUD prefabban
+
+1. Nyisd meg a `HUD` prefabot.
+2. A `PausePanel` alatt jelöld ki a `RestartButton` objektumot, és másold le (**Ctrl+D**). A másolat neve `MainMenuButton`, a **Pos Y** `-160`, a gyerekének szövege `Main Menu`.
+3. Jelöld ki a `PausePanel` objektumot, és másold le. A másolat neve `GameOverPanel`.
+4. A `GameOverPanel` gyerekei:
+
+| Objektum | Mi történjen vele? |
+|---|---|
+| `Title` | a szövege `The light fades...`, a **Width** `900` |
+| `ResumeButton` | a neve legyen `RetryButton`, a szövege `Retry` |
+| `RestartButton` | töröld |
+| `MainMenuButton` | **Pos Y** `-70` |
+
+5. Lépj ki a prefabból.
+
+A gombok **On Click ()** listájának második sora (a kattanás, 16.9. pont) a másolással együtt jött, azzal nincs dolgod. Az első sor a prefabban üres: azt most is a jelenet köti be.
+
+<p class="figure"><img class="shot" src="img/ch21-hud-panels.png" alt="A HUD prefab Hierarchyje: a PausePanel alatt Title, ResumeButton, RestartButton, MainMenuButton; a GameOverPanel alatt Title, RetryButton, MainMenuButton" width="400"></p>
+
+A két panel a `HUD` prefabban
+
+### A jelenetben
+
+6. A `Level01` jelenetben jelöld ki a `GameManager` objektumot. A componentje már **Game Flow** néven szerepel, és a régi mezői (Pause Panel, First Button, a három hangmező) megtartották az értéküket: az átnevezés nem bántotta őket. Kösd be az újakat:
+
+| Mező | Mit húzz rá? |
+|---|---|
+| **Player Health** | a `Player` objektumot |
+| **Game Over Panel** | a `HUD/GameOverPanel` objektumot |
+| **Game Over First Button** | a `HUD/GameOverPanel/RetryButton` objektumot |
+
+7. A három új gomb **On Click ()** listájának **első** sorába húzd be a `GameManager` objektumot, és válassz függvényt:
+
+| Gomb | Függvény |
+|---|---|
+| `PausePanel/MainMenuButton` | **GameFlow > QuitToMenu ()** |
+| `GameOverPanel/RetryButton` | **GameFlow > RestartLevel ()** |
+| `GameOverPanel/MainMenuButton` | **GameFlow > QuitToMenu ()** |
+
+A két régi gombhoz nem kell nyúlnod: a `ResumeButton` sora most **GameFlow.Resume**, a `RestartButton` sora **GameFlow.RestartLevel**. A kötés az objektumra és a metódus nevére szól, és egyik sem változott.
+
+<p class="figure"><img class="shot" src="img/ch21-gameflow-inspector.png" alt="Az Inspector a GameManager objektummal: Game Flow (Script), alatta négy csoport: Szünet (Pause Panel, First Button), Vereség (Player Health: Player, Game Over Panel, Game Over First Button: RetryButton, Game Over Delay: 1), Jelenetek (Menu Scene: MainMenu), Hangok (Ui Source, Pause Sound, Resume Sound)" width="400"></p>
+
+A `[Header]` attribútum csoportokra bontja az Inspector mezőit: tíz mezőnél már megéri
+
+### Próba
+
+Play, és sétálj bele egy tüskébe annyiszor, hogy a hős meghaljon (vagy ugorj a szakadékba).
+
+<p class="figure"><img class="shot" src="img/ch21-game-over.jpg" alt="Két kép a Game nézetről. Bal oldalt a szünetpanel: Paused felirat, alatta a narancssárga Resume, a fehér Restart és a fehér Main Menu gomb. Jobb oldalt a vereség panelje: The light fades... felirat, alatta a narancssárga Retry és a fehér Main Menu gomb; a hős a földön térdel, az életcsíkja üres" width="747"></p>
+
+A két panel: balra a szünet az új *Main Menu* gombbal, jobbra a vereség
+
+| Mit csinálsz? | Mi történik? |
+|---|---|
+| meghalsz | a hős összeesik, egy másodperc múlva megjelenik a panel, a *Retry* narancssárga |
+| **Esc** | semmi: vereség után nincs szünet |
+| *Retry* | a pálya elölről indul, a játék megy, a hős mozog |
+| **Esc**, aztán *Main Menu* | hibaüzenet a Console-ban |
+
+Az utolsó sor hibája ismerős az előző fejezetből:
+
+```
+Scene 'MainMenu' couldn't be loaded because it has not been added to the active build profile
+or shared scene list or the AssetBundle has not been loaded.
+```
+
+A gomb jó, csak még nincs hová vinnie. Előbb azonban a második pálya.
+
+### Ugyanez még egyszer
+
+8. Nyisd meg a `Level02` jelenetet, és ismételd meg a 6. és a 7. lépést: három mező a `GameManager` objektumon, három gomb első sora.
+
+A `HUD` prefab változása (az új gomb, az új panel) magától megjelent a második pályán is. A **kötések** viszont nem: azok a jelenethez tartoznak, mert a jelenet objektumaira mutatnak (`GameManager`, `Player`), és a prefab nem láthat ki a saját falai közül (15.9. pont).
+
+> **Kétszer ugyanaz a munka.** Két pályánál ez hat mező és hat gombsor. Tíz pályánál harminc, és elég egyet elfelejteni. Ez annak az ára, hogy a HUD minden pályán **külön példány**. A terv megoldása az, hogy a felület egyetlen példányban, saját jelenetben él, és a pályák mellé töltődik; ezt a jegyzet egy későbbi fejezete építi meg. Most jegyezd meg az érzést: amikor ugyanazt a kötést másodszor húzod be, a szerkezet szól, hogy valami nincs jó helyen.
+
+## 21.5 A főmenü jelenete
+
+A főmenü külön jelenet: nincs benne pálya, hős és HUD, csak egy vászon.
+
+1. **File > New Scene**, **Lit 2D (URP)** sablon, **Create**. Mentsd el `MainMenu` néven az `Assets/_Project/Scenes` mappába, és az 1. fejezet szabálya szerint nevezd át a két objektumot: `MainCamera`, `GlobalLight2D`.
+2. **GameObject > UI (Canvas) > Canvas.** A vászon neve legyen `MenuCanvas`. Az `EventSystem` vele együtt megjelent.
+3. A **Canvas Scaler** componenten ugyanaz kell, mint a HUD-on (15.2. pont): *Scale With Screen Size*, 1920 × 1080, **Match** `0.5`.
+
+### A háttér
+
+A menü mögé az erdő kerül: ugyanaz a hat kép, amelyből a pálya háttere áll (2.4. pont), és mögéjük egy hetedik. A pályán a legtávolabbi fák mögött a kamera háttérszíne látszik; a vásznon ezt is kép adja, a csomag `BACKGROUND` nevű, egyszínű képe. A képek 512 × 288 képpontosak, az arányuk 16:9, tehát éppen kitöltik a vásznat.
+
+4. Jobb gomb a `MenuCanvas` objektumon: **Create Empty**, a neve `Backdrop`. A Rect Transformon kattints az **Anchor Presets** négyzetre, és **Alt** nyomva tartásával válaszd a jobb alsó *stretch / stretch* mezőt (15.3. pont): a `Backdrop` kitölti a vásznat.
+5. Jobb gomb a `Backdrop` objektumon: **UI (Canvas) > Image**. Ez is legyen *stretch / stretch*; a a neve `Background`, a **Source Image** a `BACKGROUND` kép, a **Raycast Target** pipáját vedd ki.
+6. Másold le hatszor (**Ctrl+D**), és cseréld a neveket és a képeket, ebben a sorrendben:
+
+| A Hierarchyben (fentről lefelé) | Source Image |
+|---|---|
+| `Background` | `BACKGROUND` |
+| `Woods4` | `WOODS - Fourth` |
+| `Woods3` | `WOODS - Third` |
+| `Woods2` | `WOODS - Second` |
+| `Vines` | `VINES - Second` |
+| `Woods1` | `WOODS - First` |
+| `Bushes` | `BUSH - BACKGROUND` |
+
+A vásznon nincs Sorting Layer és Order in Layer: az rajzolódik később, ami a Hierarchyben **lejjebb** áll. A `Backdrop` gyerekeinek sorrendje ezért maga a rétegrend.
+
+7. Jobb gomb a `MenuCanvas` objektumon: **UI (Canvas) > Image**, a neve `Shade`. *Stretch / stretch*, **Color** `000000`, **A** `115`, a **Raycast Target** pipáját vedd ki. Ez a sötét fátyol teszi olvashatóvá a feliratokat a mozgalmas háttér előtt.
+8. Jobb gomb a `MenuCanvas` objektumon: **Create Empty**, a neve `MainPanel`, *stretch / stretch*. Ő tartja majd mindazt, ami a főmenühöz tartozik: a címet és a gombokat.
+9. Jobb gomb a `MainPanel` objektumon: **UI (Canvas) > Text - TextMeshPro**, a neve `Title`.
+
+| Mező | Érték |
+|---|---|
+| **Pos X, Pos Y** | `0`, `300` |
+| **Width, Height** | `1200`, `160` |
+| a szövegdoboz | `Cinderwood` |
+| **Font Style** | **B** |
+| **Font Size** | `120` |
+| **Alignment** | vízszintesen és függőlegesen is középre |
+
+### A zene
+
+10. Nyisd meg a `Level01` jelenetet, jelöld ki a `Music` objektumot, **Ctrl+C**; nyisd meg újra a `MainMenu` jelenetet, kattints a Hierarchy üres részére, **Ctrl+V**.
+
+A `Music` a `PersistentMusic` scripttel együtt érkezett (20.9. pont). A zene mostantól a menüben indul, és megszakítás nélkül szól tovább, amikor a játékos a *Play* gombra kattint: a pálya saját `Music` objektuma megszünteti magát, mert már van egy.
+
+## 21.6 Gombok, a `MainMenu` script, az induló jelenet
+
+### A gomb mint prefab
+
+A szünetpanel gombjait másolással sokszoroztuk. Az egy jeleneten (egy prefabon) belül jó volt. A főmenü másik jelenet, a győzelem képernyője megint másik: ha mindegyikben újra összeraknád a gombot, a negyedik biztosan más árnyalatú lenne, mint az első. A gombból **prefab** lesz.
+
+1. Nyisd meg a `HUD` prefabot, jelöld ki a `ResumeButton` objektumot, **Ctrl+C**. Lépj ki a prefabból.
+2. A `MainMenu` jelenetben kattints jobb gombbal a `MenuCanvas` objektumra, és válaszd a **Paste As Child** pontot. A gomb megjelent a vászon közepe táján.
+3. A neve legyen `MenuButton`, a gyerekének szövege `Button`. Az **On Click ()** lista mindkét sorát töröld (jelöld ki a sort, és kattints a lista alatti **−** jelre): a gombnak prefabként még nincs dolga.
+4. Húzd a `MenuButton` objektumot a `Prefabs` mappába, aztán a jelenetbeli példányt töröld.
+
+A prefab őrzi mindazt, amitől a gomb **a mi gombunk**: a méretét (320 × 70), a narancssárga *Selected Color* színt, a 36-os betűt. Azt, hogy **mit csinál**, minden példány maga mondja meg.
+
+5. Húzd a `MenuButton` prefabot a Hierarchyben a `MainPanel` objektumra, háromszor:
+
+| A példány neve | Pos Y | A felirata |
+|---|---|---|
+| `PlayButton` | `40` | `Play` |
+| `CreditsButton` | `-50` | `Credits` |
+| `QuitButton` | `-140` | `Quit` |
+
+A **Pos X** mindegyiknél `0`.
+
+### A script
+
+Új **MonoBehaviour Script**, a neve `MainMenu`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// A főmenü: új játékot indít, megmutatja a közreműködők listáját, és kilép a játékból.
+/// A gombok a Play, a ShowCredits, a ShowMain és a Quit metódust hívják.
+/// A MainMenu jelenet vásznára való.
+/// </summary>
+public class MainMenu : MonoBehaviour
+{
+    [Tooltip("Az első pálya jelenetének neve, pontosan úgy, ahogy a Scene Listben szerepel.")]
+    [SerializeField] private string _firstLevel = "Level01";
+
+    [Tooltip("A főmenü gombjait tartó panel.")]
+    [SerializeField] private GameObject _mainPanel;
+
+    [Tooltip("A közreműködők listáját tartó panel.")]
+    [SerializeField] private GameObject _creditsPanel;
+
+    [Tooltip("A főpanelen ez a gomb kapja a kijelölést (Play).")]
+    [SerializeField] private Button _firstButton;
+
+    [Tooltip("A Credits panelen ez a gomb kapja a kijelölést (Back).")]
+    [SerializeField] private Button _creditsBackButton;
+
+    [Tooltip("A Quit gomb: a böngészőben futó játékból nem lehet kilépni, ott elrejtjük.")]
+    [SerializeField] private GameObject _quitButton;
+
+    private InputAction _cancelAction;
+
+    private void Awake()
+    {
+        _cancelAction = InputSystem.actions.FindAction("UI/Cancel");
+    }
+
+    private void Start()
+    {
+        if (Application.platform == RuntimePlatform.WebGLPlayer)
+        {
+            _quitButton.SetActive(false);
+        }
+
+        ShowMain();
+    }
+
+    private void Update()
+    {
+        // A Cancel akció (Esc, a kontrolleren a jobb oldali gomb) a Credits panelről visszavisz.
+        if (_creditsPanel.activeSelf && _cancelAction.WasPressedThisFrame())
+        {
+            ShowMain();
+        }
+    }
+
+    /// <summary>A Play gomb hívja: tiszta lappal indítja az első pályát.</summary>
+    public void Play()
+    {
+        GameSession.Clear();
+        SceneManager.LoadScene(_firstLevel);
+    }
+
+    /// <summary>A Credits gomb hívja.</summary>
+    public void ShowCredits()
+    {
+        _mainPanel.SetActive(false);
+        _creditsPanel.SetActive(true);
+        _creditsBackButton.Select();
+    }
+
+    /// <summary>A Credits panel Back gombja hívja; induláskor is ez állítja be a paneleket.</summary>
+    public void ShowMain()
+    {
+        _creditsPanel.SetActive(false);
+        _mainPanel.SetActive(true);
+        _firstButton.Select();
+    }
+
+    /// <summary>A Quit gomb hívja. A szerkesztőben nem történik semmi: csak a kész játék tud kilépni.</summary>
+    public void Quit()
+    {
+        Application.Quit();
+    }
+}
+```
+
+- **`Play`: előbb `GameSession.Clear()`, aztán a pálya.** Aki a szünetpanelről tér vissza a menübe, annak a munkamenetében ott maradt az előző játék: az érméi, a táskája, a játékideje. Az új játék tiszta lappal indul. (Az előző fejezet 5. feladata ugyanezt kérte egy gombtól.)
+- **`ShowMain` és `ShowCredits`.** A menü két panelből áll, és mindig pontosan az egyik látszik. A két metódus egymás tükörképe: az egyiket elrejti, a másikat megmutatja, és kijelöli rajta az első gombot. A `Start` is a `ShowMain` metódust hívja, így a jelenet akkor is jól indul, ha a szerkesztőben véletlenül a Credits panelt hagytad bekapcsolva.
+- **`Application.Quit()`** bezárja a játékot. A szerkesztőben **nem történik semmi**: a szerkesztőt nem akarjuk bezárni. Hogy a gomb működik, azt a kész játékban látod majd (26. fejezet).
+- **`Application.platform`** megmondja, min fut a játék. A böngészőben futó játék (Web build) nem tudja bezárni a böngésző lapját, ott a *Quit* gomb megtévesztő volna; a terv is azt kéri, hogy tűnjön el.
+- **`"UI/Cancel"`.** Az akció neve előtt az akciócsoporté áll: a `Cancel` a `UI` csoport tagja. Róla a 21.9. pont szól.
+
+### Bekötés
+
+6. A `MenuCanvas` objektumra: **Add Component > Main Menu**, és **Add Component > Audio Source** (**Output:** `Sfx`, a **Play On Awake** pipáját vedd ki, **Volume** `0.7`: ugyanaz, mint a HUD-on).
+7. A **Main Menu** mezői: **Main Panel:** `MainPanel`; **First Button:** `PlayButton`; **Quit Button:** `QuitButton`. (A két Credits mező a következő pontban kap értéket.)
+
+<p class="figure"><img class="shot" src="img/ch21-mainmenu-inspector.png" alt="Az Inspector a MenuCanvas objektummal: Rect Transform, Canvas, Canvas Scaler, Graphic Raycaster, Audio Source, Main Menu (Script); a script mezői: First Level: Level01, Main Panel: MainPanel, Credits Panel: CreditsPanel, First Button: PlayButton (Button), Credits Back Button: BackButton (Button), Quit Button: QuitButton" width="400"></p>
+
+A `MenuCanvas` a fejezet végi állapotban (a két Credits mező a 21.7. pontban telik meg)
+
+8. A három gomb **On Click ()** listája két-két sort kap. Mindkét sorba a `MenuCanvas` objektumot húzd:
+
+| Gomb | Első sor | Második sor |
+|---|---|---|
+| `PlayButton` | **MainMenu > Play ()** | **AudioSource > PlayOneShot (AudioClip)**, `select_001` |
+| `CreditsButton` | **MainMenu > ShowCredits ()** | ugyanaz |
+| `QuitButton` | **MainMenu > Quit ()** | ugyanaz |
+
+<p class="figure"><img class="shot" src="img/ch21-onclick.png" alt="A PlayButton Inspectora: fölül a Prefab sor (MenuButton); a Button componenten a Selected Color narancssárga, a Navigation Automatic; az On Click listában két sor: Runtime Only, MenuCanvas, MainMenu.Play; és Runtime Only, MenuCanvas, AudioSource.PlayOneShot, select_001" width="400"></p>
+
+A `PlayButton` a `MenuButton` prefab példánya (kék kocka, **Prefab** sor); a két **On Click ()** sor már a példányé: a gomb elindítja a játékot, és kattan
+
+### Az induló jelenet
+
+9. **File > Build Profiles > Scene List.** Nyitott `MainMenu` jelenet mellett kattints az **Add Open Scenes** gombra, aztán húzd a `MainMenu` sort a lista **tetejére**.
+
+A kész játék mindig a **0-s** sorszámú jelenettel indul. Eddig mindegy volt, mi áll elöl; mostantól a főmenünek kell.
+
+A szerkesztőben a Play gomb ettől függetlenül továbbra is azt a jelenetet indítja, amelyik **nyitva van**. Ez így kényelmes: ha a második pályán dolgozol, nem kell minden próbához a menün és az első pályán átverekedned magad. A hős, a HUD és a `GameFlow` minden pályán ott van, a pálya a menü nélkül is működik.
+
+**Még ne indítsd el a játékot.** A script két Credits mezője üres, és a `Start` rögtön a `ShowMain` metódust hívja, amely az üres `_creditsPanel` mezőhöz nyúlna. Előbb elkészül a panel.
+
+## 21.7 A közreműködők listája
+
+A Cinderwood mások munkájából épül: a hős, a goblin, az erdő, a hangok és a zene mind letöltött csomag. A legtöbbjük CC0 licencű, ezekért nem jár kötelező köszönet. A fák egyik csomagja viszont **CC BY 3.0** (17.9. pont): azt csak úgy használhatod, ha a játékban megnevezed a szerzőjét. A *Credits* képernyő tehát nem udvariasság, hanem a licenc feltétele; és ha már ott van, azokat is felsoroljuk, akiket nem volna kötelező.
+
+> **Mit kér a CC BY?** A mű címét, a szerző nevét, a forrást és a licenc nevét, olyan helyen, ahol a játékos megtalálja. A részletes lista (linkekkel) a projekt `CREDITS.md` fájljában van; a játékbeli képernyő ennek a rövid változata.
+
+1. Jobb gomb a `MenuCanvas` objektumon: **UI (Canvas) > Panel**, a neve `CreditsPanel`. **Color** `000000`, **A** `217`: majdnem teljesen eltakarja a menüt.
+2. A `CreditsPanel` gyerekei:
+
+| Objektum | Honnan? | Beállítás |
+|---|---|---|
+| `Title` | **Text - TextMeshPro** | szöveg `Credits`; **Pos Y** `420`; 600 × 100; **B**, 72-es betű, középre |
+| `Body` | **Text - TextMeshPro** | **Pos Y** `10`; 1500 × 680; 28-as betű; vízszintesen középre, függőlegesen **felülre** igazítva |
+| `BackButton` | a `MenuButton` prefab | **Pos Y** `-440`; felirat `Back` |
+
+3. A `Body` szövege (a mintaprojektben megtalálod, onnan kimásolhatod):
+
+```
+Cinderwood is the sample game of the course notes
+"Unity 2D játékfejlesztés".
+
+ART
+Woods Tileset and Background by karsiori (CC0)
+Wizard Pack by LuizMelo (CC0)
+Monsters Creatures Fantasy by LuizMelo (CC0)
+Sideview Trees Platformer (Tree Set #1) by hernandack (CC BY 3.0)
+opengameart.org/content/sideview-trees-platformer
+Enviroment decorations by CDmir (CC0)
+Wooded Crate by GrumpyDiamond (CC0)
+Icons, items, gate, portal, teleport stone, goblin hut: own work
+
+AUDIO
+RPG Audio, Digital Audio, Interface Sounds by Kenney (CC0)
+Calm Track by pmiller (CC0)
+
+FONT
+Liberation Sans (SIL Open Font License 1.1)
+
+Sources and links: CREDITS.md in the project repository.
+```
+
+A saját játékodban ide a **te** forrásaid kerülnek. Vezesd a listát attól a naptól, hogy az első csomagot letöltöd: utólag kideríteni, honnan való egy hang, sokkal nehezebb.
+
+4. A `BackButton` **On Click ()** listája: **MainMenu > ShowMain ()**, és a kattanás, ahogy a többi gombon.
+5. A `MenuCanvas` **Main Menu** componentjén: **Credits Panel:** `CreditsPanel`; **Credits Back Button:** `BackButton`.
+
+A `CreditsPanel` a `MenuCanvas` **utolsó** gyereke, ezért mindenre rákerül. Most látszik, miért lett a főmenü címe a `MainPanel` gyereke: a Credits panel nem teljesen átlátszatlan, és ha a cím közvetlenül a vásznon állna, átderengene a lista mögött. Így a `MainPanel` kikapcsolásával a cím is eltűnik. Hogy a szerkesztőben melyik panel van bekapcsolva, az mindegy: a `Start` rendet tesz.
+
+### Próba
+
+Play a `MainMenu` jelenetben.
+
+<p class="figure"><img class="shot" src="img/ch21-menu-main.jpg" alt="A Game nézet a főmenüvel: a háttérben az erdő rétegei sötét fátyol alatt, fölül a Cinderwood felirat, alatta három gomb: a narancssárga Play, a fehér Credits és a fehér Quit" width="747"></p>
+
+| Mit csinálsz? | Mi történik? |
+|---|---|
+| **le nyíl**, **fel nyíl** | a kijelölés lépked a három gomb között |
+| **Enter** vagy kattintás a *Quit* gombon | semmi (a szerkesztőben) |
+| *Credits* | megjelenik a lista, a *Back* gomb narancssárga |
+| *Back* vagy **Esc** | vissza a főmenübe, megint a *Play* narancssárga |
+| *Play* | az első pálya indul, a zene megy tovább |
+| a pályán **Esc**, *Main Menu* | vissza a főmenübe |
+| a pályán halál, *Main Menu* | vissza a főmenübe |
+| a főmenüben megint *Play* | a hős nulla érmével, üres táskával indul |
+
+<p class="figure"><img class="shot" src="img/ch21-menu-credits.jpg" alt="A Game nézet a Credits panellel: sötét háttér előtt a Credits cím, alatta a közreműködők listája három csoportban (ART, AUDIO, FONT), legalul a narancssárga Back gomb" width="747"></p>
+
+<p class="figure"><img class="shot" src="img/ch21-hierarchy-menu.png" alt="A Hierarchy ablak a MainMenu jelenettel: MainCamera, GlobalLight2D, MenuCanvas (alatta Backdrop a hét háttérképpel: Background, Woods4, Woods3, Woods2, Vines, Woods1, Bushes; Shade; MainPanel a Title objektummal és a három kék gombbal; CreditsPanel a Title, a Body és a kék BackButton objektummal), EventSystem, Music" width="400"></p>
+
+A kész `MainMenu` jelenet. A négy gomb kék: a `MenuButton` prefab példányai. (A `MainCamera`, a `GlobalLight2D` és a `Music` mellett áthúzott szem áll: a Scene nézetben el vannak rejtve, ahogy a pályákon.)
+
+## 21.8 A győzelem
+
+A győzelem képernyője a főmenü testvére: ugyanaz a háttér, ugyanaz a cím helye, ugyanaz a gomb. Megint másolunk.
+
+1. Mentsd a jelenetet. A Project ablakban jelöld ki a `Scenes/MainMenu` jelenetet, **Ctrl+D**, a másolat neve legyen `Victory`. Nyisd meg.
+2. A `MenuCanvas` neve legyen `VictoryCanvas`. Húzd ki a `Title` objektumot a `MainPanel` alól a `VictoryCanvas` objektumra, a `Shade` alá. Utána töröld a `MainPanel` és a `CreditsPanel` objektumot, és vedd le a vászonról a **Main Menu** componentet (jobb gomb a nevén, **Remove Component**).
+3. A `Title` szövege legyen `Victory`. A `Shade` színében az **A** legyen `153`: itt szöveget kell olvasni a háttér előtt, sötétebb fátyol kell.
+4. A `VictoryCanvas` új gyerekei:
+
+| Objektum | Honnan? | Beállítás |
+|---|---|---|
+| `TimeLabel` | **Text - TextMeshPro** | szöveg `Time  00:00`; **Pos Y** `110`; 800 × 80; 56-os betű, középre |
+| `CoinsLabel` | a `TimeLabel` másolata | szöveg `Coins  0`; **Pos Y** `30` |
+| `MainMenuButton` | a `MenuButton` prefab | **Pos Y** `-140`; felirat `Main Menu` |
+
+Új **MonoBehaviour Script**, a neve `VictoryScreen`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// A győzelem képernyője: kiírja a munkamenet adatait (játékidő, érmék), és visszavisz a főmenübe.
+/// A Victory jelenet vásznára való.
+/// </summary>
+public class VictoryScreen : MonoBehaviour
+{
+    [Tooltip("A játékidőt kiíró szöveg.")]
+    [SerializeField] private TMP_Text _timeLabel;
+
+    [Tooltip("Az érmék számát kiíró szöveg.")]
+    [SerializeField] private TMP_Text _coinsLabel;
+
+    [Tooltip("Ez a gomb kapja a kijelölést (Main Menu).")]
+    [SerializeField] private Button _firstButton;
+
+    [Tooltip("A főmenü jelenetének neve, pontosan úgy, ahogy a Scene Listben szerepel.")]
+    [SerializeField] private string _menuScene = "MainMenu";
+
+    private void Start()
+    {
+        int totalSeconds = Mathf.FloorToInt(GameSession.PlayTime);
+        int minutes = totalSeconds / 60;
+        int seconds = totalSeconds % 60;
+
+        // A :00 formátum két számjegyre egészít ki: 3 perc 7 másodperc így 03:07.
+        _timeLabel.text = $"Time  {minutes:00}:{seconds:00}";
+        _coinsLabel.text = $"Coins  {GameSession.Coins}";
+
+        _firstButton.Select();
+    }
+
+    /// <summary>A Main Menu gomb hívja.</summary>
+    public void QuitToMenu()
+    {
+        SceneManager.LoadScene(_menuScene);
+    }
+}
+```
+
+- **Ebben a jelenetben nincs hős.** Nem is kell: a képernyő a `GameSession` osztályból olvas, az pedig nem tartozik egyik jelenethez sem. Az előző fejezetben azért építettük, hogy a hős megkapja a régi adatait; most ugyanaz az osztály egy olyan jelenetet szolgál ki, amelyben senki nincs, aki emlékezhetne.
+- **`/` és `%`: egész osztás és maradék.** A játékidő másodpercben van, törtszámként. A `Mathf.FloorToInt` levágja a törtrészt: 187,6 másodpercből 187 lesz. `187 / 60` értéke `3`, mert két egész szám osztása egész (ez a 19. fejezetben még csapda volt, itt éppen erre van szükség); `187 % 60` értéke `7`, ez a maradék. 187 másodperc tehát 3 perc 7 másodperc.
+- **`{minutes:00}`.** A kapcsos zárójelben a kettőspont után **formátum** áll. A `00` azt kéri, hogy a szám legalább két számjegyű legyen, és ha rövidebb, nullával egészüljön ki: a `7`-ből `07` lesz. E nélkül az idő `3:7` formában jelenne meg.
+- **Az érmék száma a kapunál mentett érték.** A `GameSession.Coins` akkor frissül, amikor a hős átlép egy kapun (`PlayerSession.Save`, 20.7. pont); a győzelemhez vezető kapu is ment, mielőtt jelenetet vált.
+- **A két szám nem ugyanúgy bánik a kudarccal.** Halál után a *Retry* az érméket az érkezési állapotra állítja vissza, a játékidőt viszont nem: abba a sikertelen próbálkozások is beleszámítanak. Így van rendjén: az érme a hősé, az idő a játékosé.
+
+5. A `VictoryCanvas` objektumra **Add Component > Victory Screen:** **Time Label:** `TimeLabel`; **Coins Label:** `CoinsLabel`; **First Button:** `MainMenuButton`.
+6. A `MainMenuButton` **On Click ()** listája: a `VictoryCanvas` objektummal **VictoryScreen > QuitToMenu ()**, és a kattanás.
+
+<p class="figure"><img class="shot" src="img/ch21-hierarchy-victory.png" alt="A Hierarchy ablak a Victory jelenettel: MainCamera, GlobalLight2D, VictoryCanvas (alatta Backdrop a hét háttérképpel, Shade, Title, TimeLabel, CoinsLabel és a kék MainMenuButton), EventSystem, Music" width="400"></p>
+
+A kész `Victory` jelenet
+
+7. **File > Build Profiles > Scene List > Add Open Scenes.** A lista:
+
+| Sorszám | Jelenet |
+|---|---|
+| 0 | `MainMenu` |
+| 1 | `Level01` |
+| 2 | `Level02` |
+| 3 | `Victory` |
+
+<p class="figure"><img class="shot" src="img/ch21-scene-list.png" alt="A Build Profiles ablak Scene List része négy sorral: _Project/Scenes/MainMenu 0, _Project/Scenes/Level01 1, _Project/Scenes/Level02 2, _Project/Scenes/Victory 3" width="560"></p>
+
+8. Nyisd meg a `Level02` jelenetet, és a `Portal` **Next Scene** mezőjébe írd: `Victory`.
+
+Ennyi kellett ahhoz, hogy a játéknak vége legyen: egy szó egy mezőben. Az `ExitPortal` script nem tud a győzelemről, ő csak a következő jelenet nevét ismeri. Amikor elkészül a torony, a `Level02` kapuja a toronyba visz majd, a győzelem pedig oda kerül, ahová a terv szánta.
+
+Játszd végig a `MainMenu` jelenetből indulva.
+
+<p class="figure"><img class="shot" src="img/ch21-victory.jpg" alt="A Game nézet a győzelem képernyőjével: az erdő sötétített háttere előtt a Victory felirat, alatta Time 03:07 és Coins 23, legalul a narancssárga Main Menu gomb" width="747"></p>
+
+A győzelem képernyője: a játékidő a két pályán töltött idő, a szünetek és a menü nélkül
+
+## 21.9 Menü billentyűzettel és kontrollerrel
+
+A 15. fejezet azt ígérte, hogy a kontrolleres menükezelés ebben a fejezetben kerül sorra. Valójában már majdnem kész van: azzal, hogy minden képernyőn **kijelöltél** egy gombot (`Select()`), megtetted, amit a kódnak tennie kell. A többit az `EventSystem` végzi.
+
+Jelöld ki a `MainMenu` jelenetben az `EventSystem` objektumot, és nézd meg az **Input System UI Input Module** componentet.
+
+<p class="figure"><img class="shot" src="img/ch21-eventsystem.png" alt="Az EventSystem Inspectora: Event System és Input System UI Input Module. A modul mezői: Move Repeat Delay 0.5, Move Repeat Rate 0.1, Deselect On Background Click (a felirat vége levágva, a jelölőnégyzet üres), Actions Asset: DefaultInputActions, Point: UI/Point, Left Click: UI/Click, Move: UI/Navigate, Submit: UI/Submit, Cancel: UI/Cancel" width="400"></p>
+
+① az akciókészlet, amelyből a felület dolgozik · ② a három akció, amelyről ez a pont szól · ③ a jelölőnégyzet, amelyet mindjárt kikapcsolunk (a képen már üres; a felirata a keskeny Inspectorban nem fér ki: **Deselect On Background Click**)
+
+Az **Actions Asset** mezőben a `DefaultInputActions` áll. Ez nem a projekt akciókészlete (`InputSystem_Actions`), hanem az Input System csomag saját, beépített készlete: a 15.2. pont ezt úgy mondta, hogy a felületnek „saját akciókészlete van”. Van benne egy `UI` nevű akciócsoport, és a component alsó sorai megmutatják, melyik akcióját mire használja a felület:
+
+| Akció | Billentyűzet | Kontroller | Mit csinál a felületen? |
+|---|---|---|---|
+| `Navigate` | nyilak, **W A S D** | a karok, D-pad | a kijelölést a szomszédos elemre viszi |
+| `Submit` | **Enter** | alsó gomb | megnyomja a kijelölt gombot |
+| `Cancel` | **Esc** | jobb oldali gomb | „vissza”: a felület maga nem kezd vele semmit, nekünk kell |
+| `Point`, `Click` | egér | | mutatás és kattintás |
+
+A projekt saját akciókészletében is van `UI` csoport, ugyanezekkel az akciókkal és kötésekkel (**Edit > Project Settings > Input System Package > Input Actions**, bal oldalt a `UI` sor): a sablon hozta, és a kettő kötésről kötésre egyezik. Ott meg is nézheted őket. A `Submit` és a `Cancel` kötése szokatlan alakú: `*/{Submit}` és `*/{Cancel}`. Ezek nem egy konkrét gombot neveznek meg, hanem egy **szerepet** („megerősítés”, „vissza”), amelyet minden eszköz a maga gombjával tölt be: a billentyűzet az **Enter** és az **Esc** billentyűvel, a kontroller az alsó és a jobb oldali gombjával.
+
+Három dolgot érdemes megérteni ebből.
+
+**A felület nem a `Player` csoportból dolgozik.** Amikor a `GameFlow` szünetben kikapcsolja a `Player` csoportot, a hős megáll, de a menü tovább működik: a felület akciói másik készletben élnek, és azokat senki nem kapcsolta ki. Ezért lehetett a 15. fejezet óta álló idő mellett is gombot nyomni.
+
+**A `Cancel` az egyetlen, amelyhez kód kellett.** A `Navigate` és a `Submit` a gombokra tartozik, azokat az `EventSystem` elintézi. Hogy a „vissza” egy adott képernyőn mit jelent, azt csak mi tudhatjuk: a `MainMenu` script `Update` metódusa ezért figyeli a `Cancel` akciót, és a Credits panelről visszalép. A script a **projekt** készletéből kéri el az akciót (`InputSystem.actions.FindAction("UI/Cancel")`), nem a beépítettből; a kötésük ugyanaz, tehát ugyanarra a gombra figyelnek. (Ha egyszer átírod a projekt `UI` csoportjának kötéseit, a gombok nem követik: ők a beépített készletet figyelik, amíg az **Actions Asset** mezőbe be nem húzod a projektét.)
+
+**Egy billentyű, több akció.** A pályán az **Esc** a `Player` csoport `Pause` akcióját nyomja meg, a főmenüben a `UI` csoport `Cancel` akcióját. Mindkettő mindig megtörténik, amikor a billentyűt lenyomod; hogy lesz-e belőle valami, az attól függ, figyel-e rá valaki az adott képernyőn.
+
+### A kijelölés ne vesszen el
+
+Indítsd el a `MainMenu` jelenetet, kattints az egérrel a **háttérre** (ne gombra), aztán nyomd meg a le nyilat. Nem történik semmi: a kattintás megszüntette a kijelölést, és a `Navigate` akciónak nincs honnan elindulnia. Aki egérrel és billentyűzettel felváltva játszik, annak a menü így „beragad”; kontrollerrel pedig egyáltalán nem lehet visszaszerezni a kijelölést.
+
+Ezt a viselkedést a képen ③ számmal jelölt jelölőnégyzet kéri.
+
+1. Állítsd le a játékot. Az `EventSystem` objektumon, az **Input System UI Input Module** componenten vedd ki a **Deselect On Background Click** pipáját.
+2. Tedd meg ugyanezt a másik három jelenetben is (`Level01`, `Level02`, `Victory`), és mentsd őket.
+
+Próbáld ki újra: a háttérre kattintás után a *Play* narancssárga marad, a le nyíl a *Credits* gombra lép, és a gombok egérrel ugyanúgy kattinthatók. A pályán a szünet és a vereség panelje is ettől lesz megbízható: akárhová kattint a játékos, az **Enter** utána is a kijelölt gombot nyomja meg.
+
+Ez megint négy jelenetben ugyanaz a mozdulat volt. Tudod már, mit jelez.
+
+Kontrollerrel a jegyzet írásakor nem próbáltam ki a menüt; ha van kéznél, próbáld végig az összes képernyőt.
+
+## 21.10 A teljes kép és a commit
+
+Ki mit állít, és ki kit kér meg?
+
+| Ki szól? | Mivel? | Kinek? | Mi történik? |
+|---|---|---|---|
+| a játékos (**Esc**) | `Pause` akció | `GameFlow` | szünet be, szünet ki |
+| `Health` (a hősön) | `Died` | `PlayerDeath` | a hős irányítása megszűnik, lefut a halál mozdulata |
+| `Health` (a hősön) | `Died` | `GameFlow` | egy másodperc múlva `GameOver` |
+| a panelek gombjai | **On Click ()** | `GameFlow` | folytatás, újratöltés, főmenü |
+| `GameFlow` | `AddPlayTime` | `GameSession` | nő a játékidő |
+| a főmenü gombjai | **On Click ()** | `MainMenu` | új játék, Credits, kilépés |
+| `ExitPortal` (a `Level02` kapuja) | `LoadScene("Victory")` | a Unity | a győzelem jelenete töltődik be |
+| `VictoryScreen` | olvas | `GameSession` | játékidő és érmék a képernyőn |
+
+A jelenetek és ami bennük van:
+
+| Jelenet | Tartalma | Ki tölti be? |
+|---|---|---|
+| `MainMenu` | vászon, zene | a játék indulása; a `GameFlow` és a `VictoryScreen` (*Main Menu* gombok) |
+| `Level01` | pálya, hős, HUD, `GameManager` | a `MainMenu` (*Play*); saját maga (*Retry*, *Restart*) |
+| `Level02` | pálya, hős, HUD, `GameManager` | az első pálya kapuja; saját maga |
+| `Victory` | vászon, zene | a második pálya kapuja |
+
+**A prefabok.** Új a `MenuButton`; a `HUD` új panelt és új gombot kapott (ezek a prefabban vannak), a kötéseik a két pálya jelenetében.
+
+**A CREDITS.md** nem változott: ebben a fejezetben nem került új csomag a projektbe. A játékbeli *Credits* képernyő és a fájl mostantól együtt jár: ha új forrást használsz, mindkettőbe írd be.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd mind a négy jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 21: game flow, main menu, credits, game over, victory"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben: [`GameFlow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.21/Assets/_Project/Scripts/GameFlow.cs), [`MainMenu.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.21/Assets/_Project/Scripts/MainMenu.cs), [`VictoryScreen.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.21/Assets/_Project/Scripts/VictoryScreen.cs), valamint a módosított [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.21/Assets/_Project/Scripts/PlayerDeath.cs) és [`GameSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.21/Assets/_Project/Scripts/GameSession.cs) a `v0.21` címkén.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Szünet a halál pillanatában.** Halj meg, és **mielőtt** a vereség panelje megjelenne, nyomd meg az **Esc** billentyűt. Mi látszik? Várj öt másodpercet, aztán folytasd a játékot. Mikor jelenik meg a vereség panelje, és miért nem előbb? (Segítség: az `Invoke` a játék idejét méri.)
+2. **Két `bool`.** Írd fel papíron a `GameFlow` állapotait két `bool` mezővel (`_isPaused`, `_isGameOver`). Hány kombináció van, és melyiknek nincs értelme? Hány lenne három `bool` mezővel, ha a győzelem is a pályán belüli állapot volna?
+3. **Az elveszett kijelölés kódból.** A `MainMenu` jelenetben tedd vissza a **Deselect On Background Click** pipát, és oldd meg ugyanazt a `MainMenu` scriptben: ha nincs kijelölt elem, és a játékos megnyomja a `Navigate` akciót, a látható panel első gombja kapja a kijelölést. (Segítség: `EventSystem.current.currentSelectedGameObject`.) Melyik megoldás a jobb, és mikor kellene mégis a kód?
+4. **Kilépés a szerkesztőben is.** A *Quit* gomb a szerkesztőben nem csinál semmit, ezért nem lehet kipróbálni. Egészítsd ki a `Quit` metódust úgy, hogy a szerkesztőben a Play módot állítsa le: `UnityEditor.EditorApplication.isPlaying = false;`. Ezt a sort `#if UNITY_EDITOR` és `#endif` közé kell tenned. Mi történik a kész játék fordításakor, ha kihagyod a két sort, és miért?
+5. **Folytatás.** Készíts *Continue* gombot a főmenübe a *Play* fölé. Csak akkor lehessen megnyomni, ha van megőrzött adat (`GameSession.HasData`; a gomb **Interactable** mezője kódból: `button.interactable`). Hová vigyen? A `GameSession` nem tudja, melyik pályán járt a hős: egészítsd ki egy `Level` tulajdonsággal, amelyet a `Save` kap meg. Gondold végig azt is, mi legyen a gombbal a győzelem után: a második pálya kapuja is ment, tehát megőrzött adat akkor is van, amikor a játék már véget ért. (Ez a mentés fejezetének előszobája.)
+6. **Hányadik próbálkozás?** Számold a hős halálait a `GameSession` osztályban, és írd ki a győzelem képernyőjére (`Deaths  3`). Ki szóljon a `GameSession` osztálynak: a `PlayerDeath` vagy a `GameFlow`? Indokold.
+7. **Idő a HUD-on.** Írd ki a játékidőt a HUD-ra, az érmeszámláló fölé. Honnan vegye a script az értéket, és milyen gyakran frissüljön? Emeld ki a `VictoryScreen` három sorát (percek, másodpercek, formázás) egy közös helyre, hogy ne legyen kétszer leírva. Hová tennéd?
+8. **Úszó panel.** A vereség panelje hirtelen jelenik meg. Tegyél rá **Canvas Group** componentet, és írj scriptet, amely fél másodperc alatt 0-ról 1-re viszi az **Alpha** értékét. A `Time.deltaTime` álló időnél 0: mi kell helyette? (Segítség: `Time.unscaledDeltaTime`.)
+9. **Biztos kilépsz?** A szünetpanel *Main Menu* gombja kérdés nélkül eldobja a játékot. Készíts megerősítő panelt (*Leave the game? Yes / No*). Új állapot kell hozzá a `GameFlow` scriptben, vagy elég egy panel a `Paused` állapoton belül? Mit csináljon ilyenkor az **Esc**?
+10. **Hányszor kötötted be?** Számold össze, hány mezőt és gombsort kellett a `Level02` jelenetben újra bekötni ebben a fejezetben. Írd le három mondatban, mi változna, ha a HUD és a `GameManager` egy **harmadik**, közös jelenetben élne, amely minden pálya mellé betöltődik: mit nem kellene többé pályánként bekötni, és mi lenne az új gond? (Gondolj a `Player Health` mezőre: a hős a pálya jelenetében marad.)
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A `Scripts` mappában nincs `PauseController`, van `GameFlow`; a `GameManager` componentje mindkét pályán **Game Flow**, a régi mezői megmaradtak. |
+| ☐ | A `PlayerDeath` scriptben nincs `LoadScene` és `Invoke`. |
+| ☐ | A `HUD` prefabban a `PausePanel` három gombot, a `GameOverPanel` két gombot tartalmaz. |
+| ☐ | Mindkét pályán be van kötve a **Player Health**, a **Game Over Panel** és a **Game Over First Button**, és mind az öt gomb első **On Click ()** sora. |
+| ☐ | A hős halála után egy másodperccel megjelenik a vereség panelje; az **Esc** ilyenkor nem csinál semmit. |
+| ☐ | A *Retry* után a pálya elölről indul, az idő megy, a hős mozog. |
+| ☐ | A `MainMenu` jelenetben a vászon alatt `Backdrop`, `Shade`, `MainPanel`, `CreditsPanel` áll, ebben a sorrendben; a `Title` a `MainPanel` gyereke. |
+| ☐ | A `MenuButton` prefab **On Click ()** listája üres; a jelenetekben minden példánynak két sora van. |
+| ☐ | A főmenü indulásakor a *Play* narancssárga; a *Credits* panelen a *Back*. Az **Esc** a panelről visszavisz. |
+| ☐ | A *Play* mindig tiszta lappal indít: nulla érme, üres táska. |
+| ☐ | A **Deselect On Background Click** pipa mind a négy jelenet `EventSystem` objektumán ki van véve; a háttérre kattintás után a nyilak tovább lépkednek. |
+| ☐ | A zene a menüben indul, és a *Play* után megszakítás nélkül szól tovább. |
+| ☐ | A Scene List négy sora: `MainMenu` (0), `Level01` (1), `Level02` (2), `Victory` (3). |
+| ☐ | A `Level02` kapuja a `Victory` jelenetet tölti be; a képernyőn az idő `00:00` formájú, az érmék száma egyezik azzal, amennyivel a kapun átléptél. |
+| ☐ | El tudod mondani, miért `enum` és nem két `bool` a játék állapota. |
+| ☐ | El tudod mondani, miért kell a Credits képernyő. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, mind a négy jelenet mentve. |
+
+## Ha valami nem megy
+
+Ebben a fejezetben sok mezőt kellett bekötni, ezért a tábla elején az üresen maradt mezők állnak. A hibaüzenet kétféle lehet. Ha a mező a Unity saját típusára mutat (például `GameObject`), az üzenet megnevezi a mezőt: `UnassignedReferenceException`. Ha scriptre mutat (`Health`, `Button`: a gomb is script), sima `NullReferenceException` érkezik, mezőnév nélkül; ilyenkor az üzenet alatti sor mondja meg, melyik script hányadik sorában történt a baj.
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A `GameManager` componentje helyén *Missing Script* áll | a scriptet nem a Unityben nevezted át, és a `.meta` fájl nem ment vele | **Add Component > Game Flow**, és kösd be újra a mezőket (15.8. és 16.9. pont) |
+| `NullReferenceException` a `GameFlow` `OnEnable` metódusában | a **Player Health** mező üres | húzd rá a `Player` objektumot (mindkét pályán) |
+| `UnassignedReferenceException`: *The variable _gameOverPanel of GameFlow has not been assigned* | a **Game Over Panel** mező üres | húzd rá a `HUD/GameOverPanel` objektumot (mindkét pályán) |
+| A hős meghal, és nem történik semmi | a **Player Health** mezőben nem a hős, hanem egy goblin `Health` componentje van | a `Player` objektum kell |
+| A vereség panelje a játék elejétől látszik | a `GameFlow` **Game Over Panel** mezőjében a `PausePanel` van | a `GameOverPanel` kell |
+| A *Retry* vagy a *Main Menu* gombra semmi nem történik | az **On Click ()** első sora üres (*None (Object)*, *No Function*) | húzd be a `GameManager` objektumot, és válassz függvényt; a másik pályán is |
+| A második pályán a gombok nem működnek, az elsőn igen | a kötések jelenetenként külön élnek | 21.4. pont, 8. lépés |
+| A vereség után a hős állva merevedik meg | a **Game Over Delay** `0` | `1` |
+| A *Main Menu* gombra piros sor: *Scene 'MainMenu' couldn't be loaded* | a jelenet nincs a Scene Listben, vagy a **Menu Scene** mező el van gépelve | **File > Build Profiles > Scene List** |
+| A főmenüben a gombok nem reagálnak | a jelenetben nincs `EventSystem` | **GameObject > UI (Canvas) > Event System** |
+| A főmenü gombjaira kattintva a háttér „elnyeli” a kattintást | a `Shade` vagy a háttérképek **Raycast Target** pipája bent maradt, és a gombok **fölöttük** állnak a Hierarchyben | vedd ki a pipát; a `MainPanel` a `Shade` **alatt** legyen a listában |
+| A menü elemei rossz sorrendben takarják egymást | a vásznon a Hierarchy sorrendje a rétegrend | 21.5. pont: ami lejjebb áll, az rajzolódik később |
+| `UnassignedReferenceException`: *The variable _creditsPanel of MainMenu has not been assigned*, és a hiba képkockánként ismétlődik | a **Credits Panel** (vagy a **Main Panel**) mező üres | 21.6. és 21.7. pont |
+| `NullReferenceException` a `MainMenu` `ShowMain` metódusában, induláskor | a **First Button** mező üres | húzd rá a `PlayButton` objektumot |
+| A *Credits* gombra `NullReferenceException` a `ShowCredits` metódusban; a lista megjelenik, de a *Back* nincs kijelölve | a **Credits Back Button** mező üres | húzd rá a `BackButton` objektumot |
+| `NullReferenceException` a `MainMenu` `Update` metódusában | nincs `UI/Cancel` akció a projekt akciókészletében (átnevezted vagy törölted) | Input Actions Editor: `UI` csoport, `Cancel` akció |
+| A háttérre kattintás után a nyilak nem lépnek a gombok között | a **Deselect On Background Click** be van pipálva az adott jelenet `EventSystem` objektumán | 21.9. pont |
+| A *Play* után a hős a régi érméivel indul | a `Play` metódusból hiányzik a `GameSession.Clear()` | 21.6. pont |
+| A menüben nincs zene | a `MainMenu` jelenetben nincs `Music` objektum | másold át a `Level01` jelenetből |
+| A menüből indítva a pályán kétszer szól a zene | a menü `Music` objektumán nincs **Persistent Music** | a `Level01` `Music` objektumát másold, ne újat készíts |
+| A győzelem képernyőjén `Time  3:7` áll | a formátum hiányzik | `{minutes:00}:{seconds:00}` |
+| A győzelem képernyőjén mindig `00:00` és `0` áll | a `Victory` jelenetet közvetlenül indítottad a szerkesztőben: nincs munkamenet | a `MainMenu` jelenetből játszd végig |
+| A kész játék a pályával indul, nem a menüvel | a Scene Listben nem a `MainMenu` áll a 0-s helyen | húzd a lista tetejére |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.21` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.21).
