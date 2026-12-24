@@ -8,11 +8,15 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ### Hozzáadva
 
-- 19. fejezet: tárgyak és inventory. A terv (GDD) tárgyai, és ami közülük tárgy, ami nem; `ItemData` adatlap (ScriptableObject, `[CreateAssetMenu]`) és három asset (életital, manaital, vaskulcs); `ItemStack` (közönséges C# osztály) és `Inventory` (rekeszek, kötegelés, `TryAdd`, `TryRemove`, `Changed` esemény); új `Pickup` layer és `ItemPickup` (`OnValidate`), négy felvehető prefab; gyorssáv a HUD-on (`ItemSlotView`); `TryHeal` és `TryRestore`, négy új akció (`Item1`–`Item4`), `PlayerItems` (a `||` rövidzárának csapdája); érmék (`Wallet`, `CoinPickup`, `CoinCounter`) és az érme mint útjelző; zsákmány (`LootDrop`, súlyozás ismétléssel) a ládán és az ellenségeken; interakció (`IInteractable`, `PlayerInteract`); zárt kapu (`LockedDoor`, `Vector3.MoveTowards`), a kulcsot az első goblin hordja (prefabpéldány felülírása). Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
+- 19. fejezet: tárgyak és inventory. A terv (GDD) tárgyai, és ami közülük tárgy, ami nem; `ItemData` adatlap (ScriptableObject, `[CreateAssetMenu]`) és három asset (életital, manaital, vaskulcs); `ItemStack` (közönséges C# osztály) és `Inventory` (rekeszek, kötegelés, `TryAdd`, `TryRemove`, `Changed` esemény); új `Pickup` layer és `ItemPickup` (`OnValidate`), négy felvehető prefab; gyorssáv a HUD-on (`ItemSlotView`); `TryHeal` és `TryRestore`, négy új akció (`Item1`–`Item4`), `PlayerItems` (a `||` rövidzárának csapdája); érmék (`Wallet`, `CoinPickup`, `CoinCounter`) és az érme mint útjelző; zsákmány (`LootDrop`: esély, darabszám, súlyozás ismétléssel, a darabok sorba rendezése) a ládán és az ellenségeken, a terv szabálya két componenttel; interakció (`IInteractable`, `PlayerInteract`); zárt kapu (`LockedDoor`, `Vector3.MoveTowards`), a kulcsot az első goblin hordja (prefabpéldány felülírása). Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
 
 ### Változott
 
 - Előszó: a fejezettábla 19. sora.
+
+### Javítva
+
+- 18.5. pont: az `EmberReward` feltétele `Random.value > _chance` lett. A `Random.value` az 1-et is visszaadhatja, ezért a korábbi `>=` mellett az 1-es esély sem volt biztos.
 
 ## [0.18] – 2026-12-24
 

@@ -9584,7 +9584,7 @@ public class EmberReward : MonoBehaviour
 
     private void Health_Died()
     {
-        if (Random.value >= _chance)
+        if (Random.value > _chance)
         {
             return;
         }
@@ -9599,7 +9599,7 @@ public class EmberReward : MonoBehaviour
 }
 ```
 
-- **`Random.value`** egy véletlen tört számot ad 0 és 1 között. Az **esély** (drop chance) így egyetlen összehasonlítás: ha a `_chance` 0,5, a véletlen szám az esetek felében kisebb nála. `1`-nél mindig, `0`-nál soha.
+- **`Random.value`** egy véletlen tört számot ad 0 és 1 között; a két szélső értéket is visszaadhatja. Az **esély** (drop chance) így egyetlen összehasonlítás: ha a `_chance` 0,5, a véletlen szám az esetek felében nagyobb nála, és a jutalom elmarad. `1`-nél soha nem marad el (1-nél nagyobb számot nem kapunk), `0`-nál gyakorlatilag mindig.
 - **`[Range(0f, 1f)]`**: az Inspectorban a mező csúszka lesz, és nem lehet 0 és 1 közén kívüli értéket beírni. Ez a mezőt védi az elírástól, nem a kódot.
 - **`GameObject.FindWithTag("Player")`** megkeresi a jelenetben az első objektumot, amelynek ez a tagje. A goblin **prefab**, és egy prefab nem hivatkozhat a jelenet egy objektumára (15.9. pont), ezért itt nem lehet a hőst mezőbe húzni: futás közben kell megkeresni. A keresés nem ingyenes, de ellenségenként egyszer, a halálakor fut le. `Update` metódusba ilyet ne írj.
 - **A `player != null` vizsgálat**: ha az ellenséget olyan pillanatban éri a halál, amikor a hős már nincs a jelenetben, a script ne álljon meg hibával.
@@ -10161,7 +10161,7 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 
 A pályán eddig csak ellenségek és akadályok voltak: minden, amihez a hős hozzáért, ártani akart neki. Ebben a fejezetben megjelenik, amit **keresni** érdemes. Bájital, amely életet vagy manát ad vissza; érme, amely megmutatja az utat; kulcs, amely nélkül nem megy tovább a pálya. A hős táskát (inventory) kap, a HUD gyorssávot, a ládák és az ellenségek zsákmányt hagynak maguk után, a goblintábor elé pedig zárt kapu kerül. A kódban egy új fajta dolog jelenik meg: a **ScriptableObject**, amely nem a jelenetben él, hanem a Project ablakban, és egyetlen dolga, hogy adatot tartson.
 
-**Új fogalmak:** tárgy (item), táska (inventory), rekesz (slot), köteg (stack), felvehető tárgy (pickup), ScriptableObject, `[CreateAssetMenu]`, adatvezérelt tervezés (data-driven design), egyszerű C# osztály (nem component), automatikus tulajdonság (auto-property), `OnValidate`, zsákmány (loot), zsákmánytábla (loot table), súlyozott véletlen, pénznem (currency), interakció (interaction), `IInteractable`, `Vector3.MoveTowards`, prefabpéldány felülírása (override) mint pályatervezési eszköz.
+**Új fogalmak:** tárgy (item), táska (inventory), rekesz (slot), köteg (stack), felvehető tárgy (pickup), ScriptableObject, `[CreateAssetMenu]`, adatvezérelt tervezés (data-driven design), egyszerű C# osztály (nem component), automatikus tulajdonság (auto-property), `OnValidate`, zsákmány (loot), zsákmánytábla (loot table), súlyozott véletlen, egész és tört osztás, több egyforma component egy GameObjecten, pénznem (currency), interakció (interaction), `IInteractable`, `Vector3.MoveTowards`, prefabpéldány felülírása (override) mint pályatervezési eszköz.
 
 **Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.18` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.18). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
 
@@ -10179,7 +10179,7 @@ A Cinderwood terve (GDD) a 3.5. pontjában írja le a táskát és a tárgyakat,
 | *Mana Potion* (manaital) | elhasználható | visszaadja a mana felét (25 mana) | 5 |
 | *Iron Key* (vaskulcs) | kulcs | kinyit egy zárat, és elfogy | 3 |
 | *Rune Shard* (rúnaszilánk) | küldetéstárgy | három kell a pálya kijáratához | 3 |
-| *Coin* (érme) | számláló, nem foglal rekeszt | pontszám | – |
+| *Coin* (érme) | számláló, nem foglal rekeszt | pontszám; száz érme egy életpontot ad | – |
 
 A terv többi mondata:
 
@@ -10864,7 +10864,7 @@ Az érme a pályatervező legolcsóbb eszköze. Nem ad semmit, mégis mindenki f
 
 A szakadék fölötti három érme a legbeszédesebb: **ív**ben állnak, a középső a legmagasabban. Aki fel akarja venni mindet, az pontosan azt az ugrást csinálja, amellyel át lehet jutni. Az érmék megtanítják az ugrást, mielőtt a játékos elrontaná.
 
-> **Az ívet nem kitalálni kell, hanem kipróbálni.** A mintaprojekt első változatában a három érme szép szimmetrikus ívben állt (`2.8`, `3.3`, `2.8`), és a harmadik minden ugrásnál kimaradt: a hős ekkor még magasan jár, és átrepül fölötte. A mostani számok mérésből valók: négy elrugaszkodási pontról, rövid és hosszú ugrással is mindhárom érme felvehető. Az ív nem szimmetrikus, mert a hős ugrása sem az (7. fejezet: lefelé erősebb a gravitáció, a tetőpont ezért a pálya második felébe esik). Ha érmével ugrást rajzolsz, ugord végig néhányszor.
+> **Az ívet nem kitalálni kell, hanem kipróbálni.** A mintaprojekt első változatában a három érme szép szimmetrikus ívben állt (`2.8`, `3.3`, `2.8`), és a harmadik minden ugrásnál kimaradt: a hős ekkor még magasan jár, és átrepül fölötte. A mostani számok mérésből valók: négy elrugaszkodási pontról, rövid és hosszú ugrással is mindhárom érme felvehető. Az ív azért nem szimmetrikus, mert a hős nem a szakadék közepe fölött jár a legmagasabban: a szakadék széle előtt rugaszkodik el, és az ugrás tetőpontja a harmadik érme táján van. Mindhárom érme a **felszálló** ágon áll. Ha érmével ugrást rajzolsz, ugord végig néhányszor.
 
 ### A számláló
 
@@ -10920,13 +10920,13 @@ public class CoinCounter : MonoBehaviour
 
 Play: szedd össze az első három érmét. A számláló minden érménél lép egyet.
 
-> **Mire jó az érme?** Most semmire, és ez rendben van: a terv szerint pontszám. Ha a játékban egyszer lesz mit venni rajta, ebből lesz a **pénznem** (currency). Az erszénynek ehhez egyetlen új metódus kell majd, és már tudod, mi lesz a neve: `TrySpend`.
+> **Mire jó az érme?** Most csak pontszám. A terv másik szabálya (száz érme egy életpontot ad) a 8. feladat. Ha pedig a játékban egyszer lesz mit venni rajta, ebből lesz a **pénznem** (currency): az erszénynek ehhez egyetlen új metódus kell majd, és már tudod, mi lesz a neve: `TrySpend`.
 
 ## 19.8 Zsákmány
 
-A 17. fejezetben a láda képet kapott, és össze lehet törni, de üres. A terv 5. pontja szerint a láda „rejthet valamit”. Ugyanez jár az ellenségeknek: aki legyőzi őket, találjon náluk valamit.
+A 17. fejezetben a láda képet kapott, és össze lehet törni, de üres. A terv 5. pontja szerint a láda „rejthet valamit”, a legyőzött ellenség pedig **mindig ad néhány érmét, és néha egy bájitalt**. A számok a hangolótáblában vannak (A.6): 1–3 érme mindig, életital és manaital 15–15% eséllyel.
 
-Új script, a neve `LootDrop`:
+Ez két külön szabály: az egyik biztos, a másik szerencse dolga. Egy script elég hozzá, ha a szabályt nem a kódba írjuk, hanem a mezőibe. Új script, a neve `LootDrop`:
 
 ```csharp
 using UnityEngine;
@@ -10937,7 +10937,10 @@ public class LootDrop : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float _chance = 0.5f;
     [SerializeField] private GameObject[] _drops;
+    [SerializeField] private int _minCount = 1;
+    [SerializeField] private int _maxCount = 1;
     [SerializeField] private Vector2 _offset = new Vector2(0f, 0.5f);
+    [SerializeField] private float _spacing = 0.5f;
 
     private Health _health;
 
@@ -10958,30 +10961,60 @@ public class LootDrop : MonoBehaviour
 
     private void Health_Died()
     {
-        if (_drops.Length == 0 || Random.value >= _chance)
+        if (_drops.Length == 0 || Random.value > _chance)
         {
             return;
         }
 
-        GameObject prefab = _drops[Random.Range(0, _drops.Length)];
-        Vector2 position = (Vector2)transform.position + _offset;
+        int count = Random.Range(_minCount, _maxCount + 1);
 
-        Instantiate(prefab, position, Quaternion.identity);
+        for (int i = 0; i < count; i++)
+        {
+            GameObject prefab = _drops[Random.Range(0, _drops.Length)];
+            float x = (i - (count - 1) / 2f) * _spacing;
+            Vector2 position = (Vector2)transform.position + _offset + new Vector2(x, 0f);
+
+            Instantiate(prefab, position, Quaternion.identity);
+        }
     }
 }
 ```
 
 - **A váz az `EmberReward` scripté** (18.5. pont): feliratkozik a `Died` eseményre, és a `Random.value` dönti el, lesz-e jutalom. A különbség az, amit a 18.5. pont megígért: ez a jutalom **a földre esik**, és fel kell venni.
-- **Két véletlen egymás után.** Az első (`Random.value >= _chance`) azt dönti el, esik-e **valami**; a második (`Random.Range`) azt, hogy **mi**. A `Random.Range` egész számokkal a felső határt már nem adja vissza (16. fejezet): éppen a tömb egy indexe jön ki.
+- **Három véletlen egymás után.** Az első (`Random.value > _chance`) azt dönti el, esik-e **valami**; a második (`Random.Range(_minCount, _maxCount + 1)`) azt, hogy **hány darab**; a harmadik, darabonként, azt, hogy **mi**. A `Random.Range` egész számokkal a felső határt már nem adja vissza (16. fejezet): ezért kell a `+ 1` a darabszámnál, és ezért jön ki a tömbnél éppen egy érvényes index.
+- **Az 1-es esély tényleg mindig.** A `Random.value` a 0-t és az 1-et is visszaadhatja. Ha a feltétel `>=` volna, akkor 1-es esélynél is kimaradhatna a zsákmány, nagyjából tízmillió esetből egyszer: éppen akkor, amikor a véletlen szám pontosan 1. A `>` mellett ilyen nincs, mert 1-nél nagyobb számot nem kaphatunk. Tízmillióból egy kevésnek hangzik, de mindjárt egy kulcsot bízunk erre a sorra.
 - **A lista a zsákmánytábla (loot table).** A script egyenlő eséllyel választ az elemei közül, ezért **ami kétszer szerepel benne, az kétszer olyan gyakran esik**. A `[érme, érme, életital, manaital]` listából az esetek felében érme lesz. Ez a súlyozott véletlen legegyszerűbb formája: nem kell hozzá külön mező.
 - **`GameObject[]`, nem `ItemData[]`.** A lista prefabokat tart, így érme és tárgy vegyesen lehet benne: a script nem tudja, és nem is kell tudnia, melyik micsoda.
 - **Az `_offset`** fél unittal a GameObject helye fölé teszi a zsákmányt. A goblin pivotja a talpánál van; e nélkül a tárgy félig a földben jelenne meg.
+- **A darabok sorban állnak.** Ha három érme pontosan ugyanoda kerülne, egynek látszana. Az `x` kiszámolja, hová kerül az `i`-edik darab egy vízszintes sorban, amelynek a közepe az `_offset` helye:
 
-1. Nyisd meg a `Crate` prefabot: **Add Component > Loot Drop.** **Chance** `0.6`; a **Drops** lista négy eleme: `CoinPickup`, `CoinPickup`, `HealthPotionPickup`, `ManaPotionPickup`.
-2. A `Goblin` prefabon: **Loot Drop**, **Chance** `0.5`; **Drops:** `CoinPickup`, `CoinPickup`, `HealthPotionPickup`.
-3. A `SporeMushroom` prefabon: **Loot Drop**, **Chance** `0.5`; **Drops:** `CoinPickup`, `ManaPotionPickup`.
+| Darabszám | `(i - (count - 1) / 2f)` értékei | `x`, ha a `_spacing` 0,5 |
+|---|---|---|
+| 1 | 0 | 0 |
+| 2 | −0,5 és 0,5 | −0,25 és 0,25 |
+| 3 | −1, 0 és 1 | −0,5; 0 és 0,5 |
 
-Play: törd össze a ládákat. Nagyjából minden másodikból esik valami, többnyire érme.
+- **A `2f` nem szépség kérdése.** A `(count - 1) / 2` két egész szám osztása volna, és C#-ban az egész osztás eldobja a törtrészt: két darabnál `1 / 2`, azaz `0` jönne ki, a két érme helye 0 és 0,5 lenne, a sor félrecsúszna. A `2f` miatt az osztás tört számokkal megy.
+- **Miért nem véletlen a hely?** Az első változatban a darabok egy kis körben véletlenül szóródtak szét (`Random.insideUnitCircle`). A próbán gyakran egymásra estek, egyszer három érme szinte egy pontra, és az érmék el tudták takarni a kulcsot. Ahol a játékosnak **látnia** kell, mit kapott, ott a rend jobb, mint a véletlen.
+
+A láda egyszerű eset: egy component, egy húzás.
+
+1. Nyisd meg a `Crate` prefabot: **Add Component > Loot Drop.** **Chance** `0.6`; a **Drops** lista négy eleme: `CoinPickup`, `CoinPickup`, `HealthPotionPickup`, `ManaPotionPickup`. A **Min Count** és a **Max Count** maradjon `1`.
+
+Az ellenségnek két szabálya van, ezért **két** `Loot Drop` componentet kap. Ugyanabból a componentből több is lehet egy GameObjecten; mindegyik külön iratkozik fel a `Died` eseményre, és külön dönt.
+
+2. A `Goblin` prefabon: **Add Component > Loot Drop.** Ez az érméké: **Chance** `1`, **Drops:** `CoinPickup`, **Min Count** `1`, **Max Count** `3`. Az **Offset** marad `0`, `0.5`.
+3. Ugyanott még egyszer: **Add Component > Loot Drop.** Ez a bájitalé: **Chance** `0.3`, **Drops:** `HealthPotionPickup`, `ManaPotionPickup`; a két darabszám `1`. Az **Offset** Y értéke legyen `1.1`: a bájital így az érmék sora **fölé** kerül, nem közéjük.
+4. A `SporeMushroom` prefabon ugyanez a két component, ugyanezekkel az értékekkel.
+5. A pályán a gomba egy párkányon áll, ahová a hős nem tud felugrani (14. fejezet). Ami ott marad, azt soha nem lehetne felvenni. A **jelenetben** jelöld ki a `SporeMushroom` objektumot, és a két **Loot Drop** component **Offset** Y értékét írd át: az érméké legyen `-3`, a bájitalé `-2.4`. A zsákmány így a párkány alatt, a talaj fölött jelenik meg, mintha leesett volna. Ezt ne alkalmazd a prefabra: a prefab a sík talajon álló gombát írja le, a párkány ennek az egy példánynak a sajátossága.
+
+<p class="figure"><img class="shot" src="img/ch19-loot-prefab.png" alt="A Goblin prefab Inspectorának alsó része két Loot Drop componenttel. Az elsőn Chance 1, a Drops lista egyetlen eleme CoinPickup, Min Count 1, Max Count 3, Offset 0 és 0.5. A másodikon Chance 0.3, a Drops lista két eleme HealthPotionPickup és ManaPotionPickup, Min Count 1, Max Count 1, Offset 0 és 1.1" width="400"></p>
+
+A terv 15–15%-a így jön ki: a második component az esetek 30%-ában ad, és akkor fele-fele eséllyel életitalt vagy manaitalt. (Egy apró eltérés marad: a terv szerint a két ital akár egyszerre is eshetne, nálunk soha. Ha ez számít, három component kell kettő helyett.)
+
+> **Miért nem gyerekobjektumokra kerültek, mint a képességek?** A 18. fejezetben a három `Ability` azért kapott külön-külön gyerekobjektumot, mert **hivatkozni** kellett rájuk: a `PlayerCaster` mezőjébe pontosan a tűzgolyó képességét kellett behúzni, és egy GameObject több egyforma componense közül az Inspectorban nehéz kiválasztani az egyiket. A `LootDrop`-ra senki nem hivatkozik; teszi a dolgát, amikor az esemény megszólal. Így kettő is elfér egymás alatt.
+
+Play: győzz le egy goblint. A helyén egy-három érme marad egy sorban; nagyjából minden harmadiknál fölöttük egy bájital is. Törd össze a ládákat: nagyjából minden másodikból esik valami, többnyire érme.
 
 **A láda és a goblin ugyanazt a scriptet kapta,** mert mindkettőn `Health` van, és mindkettő a `Died` eseménnyel szól. A `LootDrop` nem tudja, hogy ládán ül-e vagy szörnyön; ezért nem kellett kétszer megírni. A `Health` script a 11. fejezet óta sokadszor kap új feliratkozót (villogás, hang, életcsík, törés, töltet, most a zsákmány), és egyszer sem kellett hozzányúlni azért, hogy tudjon róluk.
 
@@ -11178,21 +11211,24 @@ Play: állj a kapu elé, és nyomd meg a **W** billentyűt. A zár megzörren, a
 
 A kulcs lehetne egy fix helyen álló tárgy, mint a bájitalok. Érdekesebb, ha **valakinél** van. Az első goblin (`Goblin_A`) a tábor előtt járőrözik: legyen nála.
 
-A `Goblin` prefab `LootDrop` componentje 0,5-ös eséllyel érmét vagy életitalt ad. Ezt nem a prefabban írjuk át, hiszen akkor minden goblin kulcsot dobna. Csak ezen az egy **példányon** térünk el tőle:
+A `Goblin` prefab második `LootDrop` componentje 0,3-as eséllyel egy bájitalt ad. Ezt nem a prefabban írjuk át, hiszen akkor minden goblin kulcsot dobna. Csak ezen az egy **példányon** térünk el tőle:
 
 1. A Project ablakban ellenőrizd, hogy megvan az `IronKeyPickup` prefab (19.4. pont, 6. lépés).
 2. A Hierarchyben jelöld ki a `Goblin_A` objektumot (az `Enemies` alatt).
-3. A **Loot Drop** componenten: **Chance** `1`; a **Drops** lista egyetlen eleme az `IronKeyPickup` legyen.
+3. A **második** **Loot Drop** componenten (a bájitalén): **Chance** `1`; a **Drops** lista egyetlen eleme az `IronKeyPickup` legyen. Az elsőhöz ne nyúlj: az érmék ennek a goblinnak is járnak.
 
-<p class="figure"><img class="shot" src="img/ch19-goblin-loot.png" alt="A Goblin_A Inspectorában a Loot Drop component: Chance 1, Drops lista egy elemmel: IronKeyPickup; a megváltozott mezők neve vastag betűs, a bal szélükön kék csík" width="400"></p>
+<p class="figure"><img class="shot" src="img/ch19-goblin-loot.png" alt="A Goblin_A Inspectorában a két Loot Drop component. Az első a prefab értékeit mutatja: Chance 1, CoinPickup, Min Count 1, Max Count 3. A másodikon Offset 0 és 1.1, Chance 1, a Drops lista egyetlen eleme IronKeyPickup; ennek a két mezőnek a neve vastag betűs, a bal szélükön kék csík" width="400"></p>
 
 A két mező neve **vastag** lett, a bal szélükön kék csík: a Unity így jelzi, hogy a példány itt eltér a prefabtól (3. fejezet). Ezt az eltérést most **nem** alkalmazzuk a prefabra (nincs *Apply*): pontosan az a célja, hogy csak erre az egy goblinra legyen igaz.
 
 - **Az esély 1.** Ami nélkül nem lehet továbbjutni, azt nem bízzuk a szerencsére (19.8. pont).
-- **A prefab az alapeset, az eltérés a kivétel.** Három goblin egyforma, a negyedik dolog (hogy az egyiknél kulcs van) egyetlen példány két mezője. Ez a prefabpéldány felülírása (override) mint **pályatervezési eszköz**: a pálya attól lesz egyedi, hogy az egyforma építőkockák itt-ott eltérnek.
+- **A prefab az alapeset, az eltérés a kivétel.** Három goblin egyforma; az, hogy az egyiknél kulcs van, egyetlen példány két mezője. Ez a prefabpéldány felülírása (override) mint **pályatervezési eszköz**: a pálya attól lesz egyedi, hogy az egyforma építőkockák itt-ott eltérnek.
 - **Elakadhat-e a játékos?** A kérdést minden kulcsnál fel kell tenni. A goblin a 17. és a 31. mező közötti sík részen jár, szakadék nincs a közelében; a kulcs ott marad, ahol a goblin elesett, és nem tűnik el. A táskában mindig van hely (háromféle tárgyunk van, nyolc rekeszre). Ha a hős meghal, a pálya újraindul, a goblin és a kulcsa is. Nincs olyan állapot, amelyből a kapu nem nyitható ki.
 
-Play: győzd le az első goblint. A helyén ott marad a kulcs; vedd fel (az első üres rekeszbe kerül). Állj a kapu elé, **W**: a kulcs eltűnik a gyorssávról, a kapu a földbe süllyed, az út szabad.
+Play: győzd le az első goblint. A helyén ott marad a kulcs az érmék fölött; vedd fel (az első üres rekeszbe kerül).
+
+<p class="figure"><img class="shot" src="img/ch19-loot-game.jpg" alt="A Game nézet: a hős a legyőzött goblin helye mellett áll; a goblin helyén három aranyérme egy sorban, fölöttük egy szürke kulcs" width="747"></p>
+ Állj a kapu elé, **W**: a kulcs eltűnik a gyorssávról, a kapu a földbe süllyed, az út szabad.
 
 <p class="figure"><img class="shot" src="img/ch19-gate-opening.jpg" alt="Két kép a Game nézetből egymás mellett. Az elsőn a hős a zárt kapu előtt áll, a kapu magasabb a fáknál, a közepén vasveret és zár. A másodikon a kapu már félig a földbe süllyedt, csak a felső fele látszik ki a talajból; mögötte a tábor cserzőkerete és egy közeledő goblin" width="747"></p>
 
@@ -11211,7 +11247,7 @@ Ki kinek szól?
 | `PlayerItems` | `RemoveAt(i)` | `Inventory` | kivesz egy darabot |
 | az érme (`CoinPickup`) | `Add(1)` | `Wallet` | számol |
 | `Wallet` | `CoinsChanged` | `CoinCounter` | kiírja a számot |
-| a láda, a goblin, a gomba `Health` scriptje | `Died` | `LootDrop` | zsákmányt hagy a helyén |
+| a láda, a goblin, a gomba `Health` scriptje | `Died` | `LootDrop` (az ellenségeken kettő) | zsákmányt hagy a helyén |
 | `PlayerInteract` | `Interact(gameObject)` | `LockedDoor` | kulcsot kér, kinyílik vagy megzörren |
 | `LockedDoor` | `TryRemove(key)` | `Inventory` | odaadja a kulcsot, ha van |
 
@@ -11225,7 +11261,9 @@ A fejezet három dolgot használt újra, mindegyiket a második vagy harmadik al
 
 Aki ezt a hármat érti, az a jegyzet scriptjeinek nagy részét el tudja olvasni, mielőtt elmagyaráznánk.
 
-**A prefabok.** Öt új prefab készült (`HealthPotionPickup`, `ManaPotionPickup`, `IronKeyPickup`, `CoinPickup`, `Gate`), és öt régi változott: `Player`, `Crate`, `Goblin`, `SporeMushroom`, `HUD`. A `HUD` új elemei a prefabban vannak (**Overrides > Apply All**), a hősre mutató kötéseik a jelenetben. A `Goblin_A` két felülírt mezője szándékosan a jelenetben marad.
+**Ami a halállal elvész.** Ha a hős meghal, a jelenet újratöltődik (10. fejezet), és vele a `Player` objektum is: a táska kiürül, az erszény nullára áll. Ez most következetes, hiszen a pálya is elölről indul, a ládákkal, a goblinokkal és a kulccsal együtt. De a kérdés már itt van: mi maradjon meg, amikor a játékos **továbbmegy** egy másik pályára? A táska és az érmék biztosan. Erről szól a következő fejezet.
+
+**A prefabok.** Öt új prefab készült (`HealthPotionPickup`, `ManaPotionPickup`, `IronKeyPickup`, `CoinPickup`, `Gate`), és öt régi változott: `Player`, `Crate`, `Goblin`, `SporeMushroom`, `HUD`. A `HUD` új elemei a prefabban vannak (**Overrides > Apply All**), a hősre mutató kötéseik a jelenetben. A `Goblin_A` két felülírt mezője és a `SporeMushroom` két **Offset** értéke szándékosan a jelenetben marad.
 
 **A CREDITS.md.** Az öt új kép saját munka; az öt új hang a Kenney-csomagok már szereplő soraihoz tartozik.
 
@@ -11254,7 +11292,7 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 7. **Lebegő tárgy.** Az `ItemPickup` kapjon `Update` metódust, amelyben a tárgy lassan fel-le lebeg a kiinduló helye körül (`Mathf.Sin`, 18.10. pont). Mekkora kitérés és milyen gyorsaság mellett veszi észre a szem, de nem zavaró még?
 8. **Teli erszény.** A terv szerint száz érme egy életpontot ad vissza. Írd meg a `Wallet` `Add` metódusában: ha az érmék száma eléri a 100-at, vonjon le 100-at, és gyógyítson egyet a hősön. Mit csinálj, ha a hős élete éppen teli van: vesszen el a száz érme, vagy várjon a gyógyítás? Döntsd el, és indokold.
 9. **Második kapu, második kulcs.** Készíts `BronzeKey` adatlapot és hozzá felvehető prefabot. Tegyél egy második kaput a fennsíkra, amely ezt kéri, a kulcsát pedig rejtsd a tüskés árok egyik platformjára. Próbáld kinyitni a vaskulccsal. Hány sor kódot írtál?
-10. **Beszélő tábla.** Készíts `Sign` scriptet, amely megvalósítja az `IInteractable` interface-t, és az `Interact` hívásra kiír egy mondatot a Console-ra (`Debug.Log`). Tedd egy üres objektumra Box Collider 2D mellé (a `Default` layeren, **Is Trigger** bepipálva, hogy át lehessen sétálni rajta), és állítsd a kapu elé. Mi történik, ha a tábla és a kapu is a körben van? Melyik szólal meg, és min múlik?
+10. **Beszélő tábla.** Készíts `Sign` scriptet, amely megvalósítja az `IInteractable` interface-t, és az `Interact` hívásra kiír egy mondatot a Console-ra (`Debug.Log`). Tedd egy üres objektumra Box Collider 2D mellé (**Is Trigger** bepipálva, hogy át lehessen sétálni rajta), és állítsd a kapu elé. Előbb hagyd a `Default` layeren: lőj felé egy tűzgolyót, és figyeld meg, mit csinál előtte a goblin (19.4. pont). Aztán tedd a `Pickup` layerre, és a hős **Player Interact** componentjén a **Layers** mezőben pipáld be azt is. Végül: mi történik, ha a tábla és a kapu is a körben van? Melyik szólal meg, és min múlik?
 
 ## Ellenőrizd
 
@@ -11270,11 +11308,12 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | ☐ | Két életital egy rekeszbe kerül, a rekesz sarkában `2` áll; egyetlen darabnál nincs szám. |
 | ☐ | Teli élettel az **1** billentyű nem fogyasztja el az életitalt; sérülten igen, és az élet nem megy a maximum fölé. |
 | ☐ | Az érmék száma a jobb felső sarokban nő; az érme nem foglal rekeszt. |
-| ☐ | A ládákból és az ellenségekből nagyjából minden második alkalommal esik valami. |
+| ☐ | A párkányon álló gomba zsákmánya a párkány alatt jelenik meg, és a földről felvehető. |
+| ☐ | A legyőzött ellenség mindig hagy 1–3 érmét, és nagyjából minden harmadik egy bájitalt is; a ládákból nagyjából minden másodikból esik valami. |
 | ☐ | A kapu előtt a **W** kulcs nélkül csak hangot ad; a kaput nem lehet átugrani. |
-| ☐ | A `Goblin_A` mindig kulcsot hagy maga után; a kulccsal a kapu kinyílik, és a kulcs eltűnik a táskából. |
+| ☐ | A `Goblin_A` az érmék mellett mindig kulcsot hagy maga után; a kulccsal a kapu kinyílik, és a kulcs eltűnik a táskából. |
 | ☐ | A halott hős nem iszik bájitalt, és nem nyit kaput. |
-| ☐ | A `HUD` új elemei a prefabban vannak; a `Goblin_A` eltérése **nincs** a prefabra alkalmazva. |
+| ☐ | A `HUD` új elemei a prefabban vannak; a `Goblin_A` és a `SporeMushroom` eltérése **nincs** a prefabra alkalmazva. |
 | ☐ | El tudod mondani, miben más egy `ScriptableObject`, egy `MonoBehaviour` és egy közönséges C# osztály, és a fejezetből tudsz mindegyikre példát. |
 | ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
 | ☐ | A fejezet állapota commitolva van. |
@@ -11299,11 +11338,16 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Az érme felvétele után a szám nem változik | a `CoinCounter` **Wallet** mezője üres, vagy a hősön nincs `Wallet` | kösd be; **Add Component > Wallet** |
 | A ládából soha nem esik semmi | a **Drops** lista üres, vagy a **Chance** `0` | 19.8. pont |
 | A zsákmány a földbe süllyedve jelenik meg | az **Offset** Y értéke `0` | `0.5` |
+| A goblin három érméje egynek látszik | a **Spacing** `0` | `0.5` |
+| Két érménél a sor félrecsúszik | a scriptben `(count - 1) / 2` áll `2f` helyett | 19.8. pont |
+| A gomba zsákmánya fent marad a párkányon | a jelenetbeli `SporeMushroom` két **Offset** értéke nincs átírva | 19.8. pont, 5. lépés |
+| A bájital vagy a kulcs az érmék közé esik | a második **Loot Drop** **Offset** Y értéke `0.5` maradt | `1.1` |
+| Az első goblin után nincs kulcs, csak érme | a `Goblin_A` **első** Loot Drop componentjét írtad át, vagy egyiket sem | 19.10. pont: a másodikon **Chance** `1`, **Drops:** `IronKeyPickup` |
 | A **W** billentyűre a kapu meg sem zörren | a hős túl messze áll; a `PlayerInteract` **Layers** mezője üres; vagy a kapu nem a `Default` layeren van | jelöld ki a hőst, és nézd a zöld kört a Scene nézetben |
 | A kapu kulccsal sem nyílik | a **Key** mező üres, vagy más adatlapra mutat, mint ami a táskában van | a kapun és a felvehető kulcson ugyanaz az `IronKey` legyen |
 | A kapu kinyílik, de a hős nem tud átmenni | a script nem kapcsolja ki a collidert | `_collider.enabled = false;` |
 | A kapu a talaj **előtt** süllyed le | a **Sorting Layer** nem `Midground` | 19.10. pont |
-| Minden goblin kulcsot dob | a `Goblin_A` eltérését a prefabra alkalmaztad | a `Goblin` prefabon állítsd vissza: **Chance** `0.5`, a lista a 19.8. pont szerint |
+| Minden goblin kulcsot dob | a `Goblin_A` eltérését a prefabra alkalmaztad | a `Goblin` prefab második **Loot Drop** componentjén állítsd vissza: **Chance** `0.3`, a lista a 19.8. pont szerint |
 | Play után az életital 500 életpontot ad | Play közben átírtad az adatlapot, és megmaradt | írd vissza `5`-re (19.2. pont doboza) |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.19` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.19).
