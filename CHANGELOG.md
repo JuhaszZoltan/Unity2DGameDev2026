@@ -4,6 +4,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+### Javítva
+
+- PDF: azoknak a táblázatoknak a fejsora, amelyekben egy cella üres volt, kimaradt a PDF-ből (a jegyzetben kilenc táblázat). A fejsor most megjelenik; a fejsorba írt kód kisbetűs marad.
+
 ## [0.21] – 2026-12-24
 
 ### Hozzáadva
