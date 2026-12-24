@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.20] – 2026-12-24
+
+### Hozzáadva
+
+- 20. fejezet: több pálya. A terv (GDD) mondatai a pálya céljáról; `RuneShard` adatlap és `RuneShardPickup` prefab (új kód nélkül), három szilánk az első pályán; `Inventory.CountOf` és szilánkjelző a HUD-on (`ShardPips`); a kijárat (`ExitPortal`: feliratkozás a táska `Changed` eseményére, izzás és hang a nyitás pillanatában, `SceneManager.LoadScene` névvel; `Portal` prefab a `Pickup` layeren); a második pálya (`Level02`: a jelenet másolása, mi másolódik és mi nem, új pályarajz, szilánk a földön, ládában és goblinnál, alkonyi fény a Global Light 2D színével, Scene List); az első átlépés tanulsága és három út az adatok megőrzésére; statikus `GameSession` és `PlayerSession` (`Wallet.Set`, `Embers.Set`, `Inventory.CopySlots` és `Restore`), hivatkozás és másolat, mély másolat, pillanatkép, újrakezdés az érkezési állapottal; a statikus adat csapdája (Enter Play Mode Settings, `UAL0010`, `[AutoStaticsCleanup]` és `partial`, a `RuntimeInitializeOnLoadMethod` mint régebbi megoldás); megmaradó zene (`DontDestroyOnLoad`, `PersistentMusic`, az egyke minta); tizennégy ábra, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 20. sora; a 21–23. fejezet külön sorba került.
+
 ## [0.19] – 2026-12-24
 
 ### Hozzáadva

@@ -75,7 +75,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 17 | Tilemap: az első kész pálya | gépen ellenőrizve, képekkel |
 | III. Rendszerek | 18 | Képességek: mana, töltetek, képességsáv | gépen futtatva, képekkel |
 | | 19 | Tárgyak és inventory: adatlapok, táska, zsákmány, zárt kapu | gépen futtatva, képekkel |
-| | 20–23 | Több pálya, menük, karakterválasztó, mentés és betöltés | készül |
+| | 20 | Több pálya: kijárat, scene-váltás, megmaradó adatok | gépen futtatva, képekkel |
+| | 21–23 | Menük, karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
@@ -11351,3 +11352,880 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Play után az életital 500 életpontot ad | Play közben átírtad az adatlapot, és megmaradt | írd vissza `5`-re (19.2. pont doboza) |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.19` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.19).
+
+---
+
+# 20. fejezet: Több pálya
+
+A Cinderwood eddig egyetlen jelenet volt: a pálya végén a hős megállt a domb tetején, és nem történt semmi. Ebben a fejezetben a pályának **célja** lesz, és lesz hová továbbmenni. A hős három rúnaszilánkot gyűjt, a domb tetején kinyílik a kijárat, mögötte pedig egy második pálya vár. Az első átlépésnél kiderül, amire az előző fejezet vége már figyelmeztetett: a jelenet cseréje **mindent** eldob, a táskát és az érméket is. A fejezet második fele arról szól, hogyan marad meg az, aminek meg kell maradnia, és milyen csapdát rejt az a megoldás, amelyik a legkézenfekvőbbnek látszik.
+
+**Új fogalmak:** küldetéstárgy (quest item), kijárat (exit portal), jelenetváltás (scene change), jelenet másolása, `SceneManager.LoadScene` névvel, a Global Light 2D színe, statikus osztály és statikus tulajdonság (`static`), munkamenet (session), hivatkozás és másolat (deep copy), pillanatkép (snapshot), domain reload, `[AutoStaticsCleanup]`, `partial`, `DontDestroyOnLoad`, egyke (singleton).
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.19` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.19). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.19 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 20.1 Mit kér a terv?
+
+A terv (GDD) négy helyen szól arról, ami most következik.
+
+| A terv mondata | Mi lesz belőle? |
+|---|---|
+| *Level: reach the exit portal. The portal opens when all 3 rune shards of the level are collected.* | a pálya célja: három szilánk, aztán a kijárat |
+| *Rune Shard: quest; all 3 open the level's exit portal; removed when the level ends* | a szilánk tárgy a táskában, de a következő pályára nem megy át |
+| *Exit portal: inactive until 3 rune shards are held; then touch to finish the level* | a kijárat sötét, amíg nincs meg mind; utána érintésre működik |
+| a HUD rajzán: *Shards: \* \* o* | három pötty a HUD-on, annyi világít, ahány szilánk megvan |
+
+Két dologban a fejezet **kevesebbet** épít, mint amit a terv kér, és jobb ezt előre tudni.
+
+- **A második pálya.** A terv második pályája az Öreg Őrtorony (*The Old Watchtower*), új ellenségekkel és csapdákkal. Ahhoz toronycsempe, repülő szem és csontváz kell, és egyik sincs még. Itt egy rövid **próbapálya** készül az erdő mélyén, alkonyi fényben: arra való, hogy legyen hová átlépni, és ki lehessen próbálni rajta mindent, amit a jelenetváltás megkövetel. Ha saját pályát építenél helyette, tedd: a fejezet egyetlen dolgot kér tőle, hogy legyen benne három szilánk és egy kijárat.
+- **A jelenetek rendje.** A terv azt írja, hogy a kész játékban a közös dolgok (a hős, a kamera, a HUD) külön jelenetben élnek, és a pálya melléjük töltődik be. Ez a jó végső rend, de a menükkel együtt érdemes megépíteni (következő fejezet), mert a főmenü ugyanezt a kérdést teszi fel. Ebben a fejezetben minden pálya **teljes jelenet** marad, a saját hősével és HUD-jával. Látni fogod, hogy ez miért működik mégis: a `Player` és a `HUD` prefab, tehát a két jelenet ugyanabból a mintából dolgozik.
+
+A munka sorrendje:
+
+| Lépés | Mi készül? | Új kód? |
+|---|---|---|
+| 20.2 | a rúnaszilánk: adatlap, felvehető prefab, három darab a pályán | nincs |
+| 20.3 | a szilánkjelző a HUD-on | egy rövid script, egy új metódus a táskán |
+| 20.4 | a kijárat | egy script |
+| 20.5 | a második pálya | nincs |
+| 20.6 | első átlépés: mi veszett el, és miért? | nincs |
+| 20.7 | a megőrzött adatok | két rövid script, három új metódus |
+| 20.8 | a statikus adat csapdája | egy attribútum |
+| 20.9 | zene, amely nem szakad meg | egy rövid script |
+
+## 20.2 A rúnaszilánk
+
+Az előző fejezet 1. feladata azt kérte, hogy készíts negyedik tárgyat **kód nélkül**. Most a terv kér egyet, és ugyanúgy készül.
+
+A három új kép (`RuneShard.png`, `Portal.png`, `PortalGlow.png`) a mintaprojekt `Assets/_Project/Sprites` mappájában van; saját rajzok, a `CREDITS.md` *own work* sorában szerepelnek. Másold át őket a saját projektedbe, vagy rajzolj helyettük sajátot.
+
+<p class="figure"><img class="shot" src="img/ch20-art.png" alt="A fejezet három új képe felnagyítva: narancssárgán izzó, szürke rúnaszilánk; rúnákkal vésett kőív; és ugyanez a kőív, a belsejében narancssárga örvénnyel" width="560"></p>
+
+A rúnaszilánk, a kapu, és a kapu a rá fektetett örvénnyel (`PortalGlow`)
+
+1. Jelöld ki a három képet a Project ablakban. Az Inspectorban: **Pixels Per Unit:** `16`, **Filter Mode:** *Point (no filter)*, **Compression:** *None*, majd **Apply**. A `Portal` és a `PortalGlow` **Pivot** értéke legyen *Bottom* (a kaput a talajra állítjuk), a `RuneShard` maradhat *Center*.
+2. Az `Assets/_Project/Items` mappában jobb gomb, **Create > Cinderwood > Item**, a neve `RuneShard`. Töltsd ki:
+
+| Mező | Érték |
+|---|---|
+| **Display Name** | `Rune Shard` |
+| **Icon** | `RuneShard` |
+| **Type** | *Quest* |
+| **Max Stack** | `3` |
+| **Health Restored**, **Mana Restored** | `0` |
+
+3. A `Prefabs` mappában jelöld ki az `IronKeyPickup` prefabot, és nyomd meg a **Ctrl+D** billentyűt. A másolat neve legyen `RuneShardPickup`. Nyisd meg, és az **Item Pickup** component **Item** mezőjébe húzd a `RuneShard` adatlapot. A kép abban a pillanatban szilánkra vált: ez az `OnValidate` (19.4. pont).
+4. Húzz három példányt a `Level01` jelenetbe, a `Level/Pickups` objektum alá:
+
+| Név | Position | Hol van? |
+|---|---|---|
+| `RuneShard_A` | (66.5, 5.75) | a fennsík szélén, a tüskés árok platformjai után: jutalom a pontos ugrásokért |
+| `RuneShard_B` | (99.5, 0.75) | a gomba párkánya mögött: előbb a gombával kell kezdeni valamit |
+| `RuneShard_C` | (110.5, -4.25) | a szurdokban, a híd **alatt**: aki csak átsétál a hídon, nem látja meg |
+
+A három hely a terv pályarajzából jön (GDD 6.2), és mindhárom ugyanazt a kérdést teszi fel a játékosnak: *észrevetted?* Az érmék az utat mutatják; a szilánk ott van, ahová az út **nem** visz magától.
+
+**Képernyőkép:** a `RuneShard` adatlap az Inspectorban.
+
+<p class="figure"><img class="shot" src="img/ch20-item-shard.png" alt="Az Inspector a RuneShard adatlappal: Display Name: Rune Shard, Icon: RuneShard, Type: Quest, Max Stack: 3, Health Restored: 0, Mana Restored: 0" width="400"></p>
+
+Indítsd el a játékot, és vedd fel az elsőt. A szilánk megjelenik a gyorssáv első üres rekeszében, a második darabnál `2` áll a sarkában, és a rekesz billentyűjére **nem történik semmi**: a `PlayerItems` csak az elhasználható (*Consumable*) tárgyakkal foglalkozik, a szilánk pedig *Quest*. Egyetlen scriptet sem nyitottál meg. Ezt jelenti az, hogy a tárgyak **adatból** vannak (19.2. pont).
+
+> **A gyorssáv nem elég.** A szilánk most ott látszik, ahol a bájital: ha a hősnél már van négyféle tárgy, az ötödik rekeszbe kerül, és eltűnik a szem elől. A pálya célját viszont **mindig** látni kell. Ezért kap a szilánk saját jelzőt a HUD-on, ahogy a terv rajza is mutatja.
+
+## 20.3 A szilánkjelző
+
+A jelzőnek egyetlen számra van szüksége: **hány szilánk van a táskában?** A táska ezt eddig nem tudta megmondani, mert senki nem kérdezte: a `GetSlot` egy rekeszt ad vissza, a szilánkok viszont akár több rekeszben is lehetnek. Nyisd meg az `Inventory` scriptet, és írd a `RemoveAt` metódus után:
+
+```csharp
+    public int CountOf(ItemData item)
+    {
+        int count = 0;
+
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            if (_slots[i] != null && _slots[i].Item == item)
+            {
+                count += _slots[i].Count;
+            }
+        }
+
+        return count;
+    }
+```
+
+Végigmegy a rekeszeken, és összeadja azoknak a kötegeknek a darabszámát, amelyekben a kérdezett tárgy van. A feltétel első fele (`!= null`) itt is az üres rekesz ellen véd: az `&&` rövidzár miatt a második fele üres rekesznél le sem fut (19.6. pont).
+
+Most a jelző. Új **MonoBehaviour Script**, a neve `ShardPips`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public class ShardPips : MonoBehaviour
+{
+    [SerializeField] private Inventory _inventory;
+    [SerializeField] private ItemData _shard;
+    [SerializeField] private Image[] _pips;
+    [SerializeField] private Color _fullColor = Color.white;
+    [SerializeField] private Color _emptyColor = new Color(0.25f, 0.25f, 0.25f, 0.8f);
+
+    private void OnEnable()
+    {
+        _inventory.Changed += Inventory_Changed;
+    }
+
+    private void OnDisable()
+    {
+        _inventory.Changed -= Inventory_Changed;
+    }
+
+    private void Start()
+    {
+        Refresh();
+    }
+
+    private void Inventory_Changed()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        int count = _inventory.CountOf(_shard);
+
+        for (int i = 0; i < _pips.Length; i++)
+        {
+            if (i < count)
+            {
+                _pips[i].color = _fullColor;
+            }
+            else
+            {
+                _pips[i].color = _emptyColor;
+            }
+        }
+    }
+}
+```
+
+Ha ismerősnek tűnik, nem véletlen: ez a 18. fejezet `EmberPips` scriptje, két különbséggel. A szám nem az `Embers` componenstől jön, hanem a táskától (`CountOf`), és az esemény neve `Changed`. A minta ugyanaz: feliratkozik, és ha szólnak neki, újrarajzolja magát. A táska nem tud a jelzőről; a jelző pedig nem tudja, **miért** változott a táska, csak újraszámol.
+
+A HUD-elem:
+
+1. Nyisd meg a `HUD` prefabot. A `CoinCounter` objektumon jobb gomb, **Duplicate**, a másolat neve `ShardPips`. A **Pos Y** értéke legyen `-92` (az érmeszámláló alá kerül).
+2. A másolatról vedd le a **Coin Counter** componentet (jobb gomb a nevén, **Remove Component**), és töröld a `Label` gyerekét.
+3. Az `Icon` gyereket nevezd át `Pip1`-re: **Source Image:** `RuneShard`, **Pos X** `14`, a mérete 34 × 34. Másold le kétszer (`Pip2`, `Pip3`), a **Pos X** értékük `58` és `102`.
+4. A `ShardPips` objektumra **Add Component > Shard Pips**. A **Shard** mezőbe a `RuneShard` adatlap, a **Pips** listába sorban a három kép kerül.
+5. Lépj ki a prefabból. A jelenetben jelöld ki a `HUD/ShardPips` objektumot, és az **Inventory** mezőbe húzd a `Player` objektumot. Ez a kötés itt is a jelenetben marad, ahogy a HUD többi, hősre mutató mezője (15. fejezet).
+
+<p class="figure"><img class="shot" src="img/ch20-hud-shardpips.png" alt="Az Inspector a ShardPips objektummal: a Shard Pips componentben Inventory: Player (Inventory), Shard: RuneShard (Item Data), Pips: 3 elem, alatta a Full Color fehér és az Empty Color szürke színmezője" width="400"></p>
+
+**Képernyőkép:** az első szilánk a fennsík szélén, a jobb felső sarokban a szilánkjelző.
+
+<p class="figure"><img class="shot" src="img/ch20-shard-game.jpg" alt="A Game nézet: a hős a fennsík szélén áll, előtte lebeg egy rúnaszilánk; a jobb felső sarokban az érmeszámláló alatt három szilánk képe, közülük az első világít, a másik kettő sötét" width="747"></p>
+
+① a szilánk a pályán · ② a jelző: egy megvan, kettő hiányzik
+
+## 20.4 A kijárat
+
+A kijárat egy kőív. Két állapota van: **sötét**, amíg a hősnél nincs meg a három szilánk, és **izzó**, amikor megvan. Az izzó kapuhoz elég hozzáérni.
+
+### A script
+
+Új **MonoBehaviour Script**, a neve `ExitPortal`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+[RequireComponent(typeof(AudioSource))]
+public class ExitPortal : MonoBehaviour
+{
+    [SerializeField] private Inventory _inventory;
+    [SerializeField] private ItemData _shard;
+    [SerializeField] private int _required = 3;
+    [SerializeField] private string _nextScene;
+    [SerializeField] private GameObject _glow;
+    [SerializeField] private AudioClip _readySound;
+
+    private AudioSource _source;
+    private bool _isReady;
+
+    private void Awake()
+    {
+        _source = GetComponent<AudioSource>();
+    }
+
+    private void OnEnable()
+    {
+        _inventory.Changed += Inventory_Changed;
+    }
+
+    private void OnDisable()
+    {
+        _inventory.Changed -= Inventory_Changed;
+    }
+
+    private void Start()
+    {
+        Refresh();
+    }
+
+    private void Inventory_Changed()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        bool ready = _inventory.CountOf(_shard) >= _required;
+
+        if (ready && !_isReady && _readySound != null)
+        {
+            _source.PlayOneShot(_readySound);
+        }
+
+        _isReady = ready;
+        _glow.SetActive(ready);
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!_isReady)
+        {
+            return;
+        }
+
+        // A halott hős teste még beleeshet a kapuba: őt már nem engedjük tovább.
+        if (other.TryGetComponent(out Health health) && health.IsDead)
+        {
+            return;
+        }
+
+        for (int i = 0; i < _required; i++)
+        {
+            _inventory.TryRemove(_shard);
+        }
+
+        SceneManager.LoadScene(_nextScene);
+    }
+}
+```
+
+- **A kapu is feliratkozó.** Ugyanarra a `Changed` eseményre figyel, mint a szilánkjelző, és ugyanazt kérdezi a táskától (`CountOf`). A kettő nem tud egymásról, és nem is kell tudniuk: a HUD pöttyei és a kapu izzása azért jár mindig együtt, mert **ugyanabból a számból** dolgoznak.
+- **`_glow.SetActive(ready)`.** Az izzás a kapu gyerekobjektuma, amelyet a script ki- és bekapcsol. A `SetActive` az objektum pipája az Inspector tetején: a kikapcsolt objektum nem látszik, és a componentjei nem futnak.
+- **`ready && !_isReady`.** A hang csak a **változás** pillanatában szól: akkor, amikor a kapu az imént még nem volt nyitva, most pedig igen. E nélkül a hang minden olyan alkalommal megszólalna, amikor a táska változik, és a szilánkok megvannak (például ha a nyitott kapu előtt megiszol egy bájitalt).
+- **Az `OnTriggerEnter2D` nem nézi, ki ért hozzá.** Nem kell: a kapu a `Pickup` layerre kerül, az pedig csak a `Player` layerrel ütközik (19.4. pont). A tűzgolyó átrepül rajta, a goblin nem veszi észre.
+- **A halott hős nem lép át.** A hős teste a halála után még egy másodpercig a pályán marad, mielőtt a jelenet újratöltődik (10. fejezet). Ha éppen a nyitott kapu fölött hal meg, a teste beleesik, és a kapu e vizsgálat nélkül továbbengedné: a következő pályán teli élettel állna. Ez nem kitalált eset: a gépi próbán a kapu fölött megölt hős 0,4 másodperc múlva a második pályán volt. Az `IsDead` a `Health` tulajdonsága (11. fejezet).
+- **A szilánkok elfogynak.** A terv szerint a szilánk a pályához tartozik (*removed when the level ends*): a kapu elveszi őket, mielőtt továbbenged. A `TryRemove` egy darabot vesz ki, ezért hívjuk annyiszor, ahány kell.
+- **`SceneManager.LoadScene(_nextScene)`.** A 10. fejezetben sorszámmal töltöttünk újra jelenetet (`buildIndex`), mert ugyanazt kellett újratölteni. Itt **név** áll, és szándékosan az Inspectorban: ugyanaz a script minden pályán más nevet kap, a kód változatlan.
+
+> **A jelenet neve szöveg.** A fordító nem tudja ellenőrizni: ha `Level2`-t írsz `Level02` helyett, a játék csak akkor szól, amikor a hős már a kapuban áll. Ezért érdemes a kaput rögtön kipróbálni, amint egy új pályára leteszed.
+
+### A prefab
+
+1. Üres GameObject a jelenetben, a neve `Portal`, **Layer:** `Pickup`.
+2. **Add Component > Sprite Renderer:** **Sprite:** `Portal`, **Sorting Layer:** `Midground`, **Order in Layer:** `4`. A kapu így a hős mögött áll, a hős átsétál előtte.
+3. **Add Component > Box Collider 2D:** **Is Trigger** bepipálva, **Size** 1.5 × 3, **Offset** (0, 1.5). A doboz a kapu **nyílása**, nem az egész kőív: a hősnek be kell lépnie a kapuba, nem elég súrolnia az oszlopot.
+4. **Add Component > Audio Source:** a **Play On Awake** pipáját vedd ki, az **Output** legyen `Sfx` (16. fejezet), a **Pitch** `0.7`.
+5. A `Portal` alá hozz létre egy gyereket, a neve `Glow`: **Position** (0, 0.125), Sprite Renderer: **Sprite:** `PortalGlow`, **Sorting Layer:** `Midground`, **Order in Layer:** `3`. Az izzás a kőív **mögé** kerül, így a kép széle nem lóg ki az ív alól. Végül vedd ki a `Glow` pipáját az Inspector tetején: a kapu sötéten indul.
+6. A `Portal` objektumra **Add Component > Exit Portal:** **Shard:** `RuneShard`, **Required:** `3`, **Glow:** a `Glow` gyerek, **Ready Sound:** `phaserUp5` (a Kenney Digital Audio csomagból). Ez a hang szól a spóra becsapódásakor is; a 0,7-es **Pitch** miatt itt mélyebben és lassabban szól, a fül más hangnak hallja (18.7. pont).
+7. Húzd a `Portal` objektumot a `Prefabs` mappába, aztán a jelenetbeli példányt tedd a `Level` alá: **Position** (136.25, 2), a pálya végi domb tetejére. A domb nagy fenyője (`Decor/Tree_L`) éppen itt áll, és a törzse kitöltené a kapu nyílását: told balra, a **Position X** értéke legyen `132`. Az **Inventory** mezőbe húzd a `Player` objektumot, a **Next Scene** mezőbe írd: `Level02`.
+
+Az **Inventory** és a **Next Scene** a jelenetben kap értéket, nem a prefabban: az egyik a jelenet hősére mutat, a másik pályánként más.
+
+**Képernyőkép:** a `Portal` a jelenetben, az Inspectorban az **Exit Portal** component.
+
+<p class="figure"><img class="shot" src="img/ch20-portal-inspector.png" alt="Az Inspector a Portal objektummal: Layer: Pickup; az Exit Portal componentben Inventory: Player (Inventory), Shard: RuneShard (Item Data), Required: 3, Next Scene: Level02, Glow: Glow, Ready Sound: phaserUp5" width="400"></p>
+
+Próbáld ki. Sétálj a kapuhoz szilánk nélkül: sötét, és átmehetsz rajta, mintha ott sem volna. Gyűjtsd össze a hármat: a harmadiknál megszólal a hang, a kapu felizzik, a HUD három pöttye világít.
+
+**Képernyőkép:** a kapu két szilánkkal és hárommal.
+
+<p class="figure"><img class="shot" src="img/ch20-portal-states.jpg" alt="Két Game nézet egymás mellett. Balra a hős a sötét kőív előtt áll, a HUD-on két szilánk világít. Jobbra ugyanott az ív belsejében narancssárga örvény izzik, a HUD-on mindhárom szilánk világít" width="747"></p>
+
+① két szilánk: a kapu sötét · ② három szilánk: a kapu nyitva
+
+Most lépj bele. A kapu kialszik, a három szilánk eltűnik a HUD-ról, a hős pedig ott áll, ahol volt. A Console-ban piros sor jelent meg:
+
+```
+Scene 'Level02' couldn't be loaded because it has not been added to the active build profile
+or shared scene list or the AssetBundle has not been loaded.
+To add a scene to the active build profile or shared scene list use the menu File->Build Profiles
+```
+
+A kapu azt tette, amit kértünk tőle: elvette a szilánkokat, és betöltötte volna a `Level02` jelenetet, csak éppen ilyen jelenet még nincs. (Hogy a szilánkok közben odalettek, az a kapu hibája; a 2. feladat kijavítja.) Állítsd le a játékot: jöhet a második pálya.
+
+## 20.5 A második pálya
+
+Új pályát kétféleképpen lehet kezdeni: üres jelenetből, vagy egy meglévő **másolatából**. Az üres jelenetbe mindent újra be kellene tenni és kötni (hős, kamera, határok, HUD, zene, háttér), a másolatban minden ott van, és működik. A másolatot választjuk, aztán kicseréljük benne azt, ami pályánként más.
+
+1. Mentsd a jelenetet (**Ctrl+S**). A Project ablakban jelöld ki a `Scenes/Level01` jelenetet, és nyomd meg a **Ctrl+D** billentyűt. Nevezd át a másolatot `Level02`-re (**F2**).
+2. Nyisd meg a `Level02` jelenetet dupla kattintással. A Hierarchy tetején most ez a név áll; minden, amit innentől csinálsz, ebbe a jelenetbe kerül, a `Level01` érintetlen marad.
+
+**Mi másolódott, és mi nem?** A Hierarchyben kék kockával jelölt objektumok prefabpéldányok: a `Player`, a `HUD`, a goblinok, a ládák, a kapu. Belőlük nem lett új minta, csak új **példány**: ha később a `Player` prefabon változtatsz, mindkét pályán változik a hős. Ezért nem baj, hogy most két jelenetben van `Player` és `HUD`. Ami nem prefab (a `Grid` a kifestett csempékkel, a `CameraBounds`, a `KillZone`, a `Decor` díszei), az valódi másolat: a két jelenetben egymástól függetlenül él.
+
+A felülírások is átjöttek. A `Goblin_A` második **Loot Drop** componentje itt is mindig kulcsot dob, a `HUD` mezői itt is a `Player` objektumra mutatnak, mégpedig **ennek** a jelenetnek a `Player` objektumára: a jeleneten belüli hivatkozásokat a Unity a másolatban a másolat objektumaira köti át.
+
+### Az új pálya
+
+A próbapálya 64 mező hosszú, és ugyanazokból az elemekből áll, mint az első: lépcső, szakadék, goblin, tüske, gomba a párkányon, domb a kijárattal. A talajt a 17. fejezet módszerével fested át (Tile Palette, `WoodsGround` Rule Tile): előbb a radírral (**D**) töröld a régit, aztán fesd meg az újat.
+
+| Mezők (X) | A talaj teteje (Y) | Mi van ott? |
+|---|---|---|
+| 0–1 | 6 | fal: balra nincs tovább |
+| 2–11 | 0 | kezdőhely, teleportkő |
+| 12–13 | 1 | lépcső |
+| 14–19 | 2 | láda (benne az első szilánk) |
+| 20–22 | nincs talaj | szakadék |
+| 23–31 | 2 | goblin (nála a második szilánk) |
+| 32–33 | 0 | lépcső lefelé |
+| 34–43 | -2 | völgy: tüske, fölötte gomba a párkányon, alatta a harmadik szilánk |
+| 44–45 | 0 | lépcső fölfelé |
+| 46–51 | 2 | goblin |
+| 52–61 | 3 | domb, rajta a kijárat |
+| 62–63 | 9 | fal: jobbra nincs tovább |
+
+Az objektumok. Ami az első pályáról megmaradt, azt **áthelyezed**; ami fölösleges, azt törlöd.
+
+| Objektum | Mi történjen vele? |
+|---|---|
+| `Player` | marad a helyén: (5.5, 0) |
+| `Level/Gate`, `Crate_B`…`Crate_F`, `Spikes_B`…`Spikes_H`, `Enemies/Goblin_C` | törlöd |
+| `Level/Pickups` gyerekei | mindet törlöd, az alábbiakat teszed a helyükre |
+| `Crate_A` | **Position** (16.5, 2.375) |
+| `Goblin_A`, `Goblin_B` | (27, 2) és (48.5, 2) |
+| `Spikes_A` | (38, -2) |
+| `MushroomLedge`, `SporeMushroom` | (40.5, 1) és (40.5, 1.5) |
+| `Portal` | (58.5, 3); **Next Scene:** `Level01` |
+| `CameraBounds` | **Position** (32, 2), a Box Collider 2D **Size** értéke 64 × 22 |
+| `KillZone` | **Position** (32, -11), **Size** 84 × 2 |
+| `Decor` | a régi fák és bokrok a levegőben maradtak: töröld a gyerekeit, és díszítsd újra a pályát a 17.10. pont szerint |
+
+A kijárat egyelőre **visszavisz** az első pályára. Körbe lehet járni a két pályát, ami próbálgatáshoz éppen jó; a győzelem képernyője a következő fejezetben kerül a helyére.
+
+A felvehető tárgyak a `Level/Pickups` alatt: három érme a kezdőhelyen (7.5, 8.5 és 9.5; Y: 0.75), három a szakadék fölött ugyanazzal az ívvel, mint az első pályán (20.5, 21.5, 22.5; Y: 4.6, 5.1, 5), három a dombon (54.5, 55.5, 56.5; Y: 3.75), egy életital (30.5, 2.6) és egy manaital (44.5, 0.6).
+
+### Három szilánk, háromféleképpen
+
+Az első pályán mindhárom szilánk a földön feküdt. Itt az előző fejezet mindhárom eszköze előkerül:
+
+- **A földön.** `RuneShardPickup` a `Pickups` alá, a neve `RuneShard_C`, **Position** (41.5, -1.25): a völgyben, a gomba párkánya alatt. Aki érte megy, azt a gomba végig lövi.
+- **A ládában.** Jelöld ki a `Crate_A` ládát. A **Loot Drop** componenten: **Chance** `1`, a **Drops** lista egyetlen eleme a `RuneShardPickup`, **Min Count** és **Max Count** `1`. Ez a láda mindig szilánkot ad; a többi láda (ha teszel még a pályára) a prefab szabálya szerint dob.
+- **A goblinnál.** A `Goblin_A` **második** Loot Drop componentjén a **Drops** elemét cseréld `IronKeyPickup`-ról `RuneShardPickup`-ra. A **Chance** már `1`: ezt a másolat az első pályáról hozta.
+
+Mindhárom a jelenetben marad felülírásként, a prefabokhoz nem nyúlunk (19.10. pont). A pályatervező így dönt arról, **ki** hordja a szilánkot, miközben a goblin és a láda scriptje semmit nem tud a szilánkokról.
+
+<p class="figure"><img class="shot" src="img/ch20-valley.jpg" alt="A Game nézet a második pálya völgyében: a hős a völgy alján áll, előtte három tüske, fölöttük a párkányon spóragomba, a párkány alatt lebeg a rúnaszilánk" width="747"></p>
+
+① a tüske · ② a gomba a párkányon · ③ a harmadik szilánk (a kép már az alkonyi fénnyel készült, amelyet a következő lépés állít be)
+
+### Alkonyi fény
+
+A másolat pontosan úgy néz ki, mint az eredeti. Egyetlen beállítás elég ahhoz, hogy a játékos érezze: máshol jár.
+
+Jelöld ki a `GlobalLight2D` objektumot. A **Light 2D** componenten a **Color** legyen `FF9CD0` (halvány rózsaszín), az **Intensity** maradjon `1`. A Global Light a jelenet minden megvilágított képére hat, és a színeiket **megszorozza** a sajátjával: a türkiz háttérből mélykék lesz, a fűből szalmasárga, a földből bordó. A HUD-ra nem hat, mert az nem a jelenet fényében áll. A fényekről a 25. fejezet szól részletesen; az 1. fejezet „ne állítgasd” kérése alól ez az egy mező most kivétel.
+
+> **Miért nem színezzük át a képeket?** Lehetne: a Sprite Renderer **Color** mezője és a Tilemap **Color** mezője is megszorozza a kép színeit. De akkor minden objektumon külön kellene beállítani, és az új objektum mindig a régi színében érkezne. A fény egy helyen van, és arra is hat, amit csak később teszel a pályára.
+
+**Képernyőkép:** a `Level02` a Scene nézetben, teljes hosszában.
+
+<p class="figure"><img class="shot" src="img/ch20-level02-scene.jpg" alt="A Scene nézet a Level02 pályával: balról jobbra a kezdőhely a teleportkővel, lépcső, láda, szakadék, fennsík goblinnal, völgy tüskékkel és a párkányon álló gombával, újabb fennsík goblinnal, végül a domb a kőívvel; a színek az alkonyi fénytől melegebbek" width="747"></p>
+
+① kezdőhely · ② láda (szilánk) · ③ szakadék · ④ goblin (szilánk) · ⑤ völgy: tüske, gomba, alatta szilánk · ⑥ goblin · ⑦ kijárat
+
+A képen a háttér ki van kapcsolva, hogy a pálya alakja látsszon.
+
+### A Scene List
+
+A `LoadScene` csak olyan jelenetet tud betölteni, amely szerepel a játék jelenetei között (10. fejezet).
+
+1. A `Level02` jelenet legyen nyitva. **File > Build Profiles**, bal oldalt **Scene List**, majd az **Add Open Scenes** gomb.
+2. A listában most két sor áll: `_Project/Scenes/Level01` a 0-s, `_Project/Scenes/Level02` az 1-es sorszámmal. A kész játék a 0-s jelenettel indul, ezért a sorrend számít: ha fordítva állnak, húzd a helyére az egyiket.
+
+**Képernyőkép:** a Scene List a két pályával.
+
+<p class="figure"><img class="shot" src="img/ch20-scene-list.png" alt="A Build Profiles ablak, bal oldalt a Scene List kijelölve; a listában két sor: _Project/Scenes/Level01 a 0-s és _Project/Scenes/Level02 az 1-es sorszámmal, alatta az Add Open Scenes gomb" width="560"></p>
+
+Mentsd a jelenetet, és nyisd meg újra a `Level01` jelenetet: a próbát mindig az első pályáról indítjuk.
+
+## 20.6 Az első átlépés
+
+Indítsd el a játékot, és játszd végig az első pályát úgy, hogy figyeled, mid van. Vegyél fel néhány érmét és egy-két bájitalt, győzz le egy goblint (hátha ad töltetet), gyűjtsd össze a három szilánkot, és lépj a kapuba.
+
+A második pálya betöltődik, a fény alkonyi, a hős a teleportkőnél áll. A HUD pedig ezt mutatja:
+
+| | A kapu előtt | A kapu után |
+|---|---|---|
+| érmék | amennyit összeszedtél | `0` |
+| gyorssáv | bájitalok, talán egy kulcs | üres |
+| töltetek | amennyit szereztél | egy sem |
+| szilánkok | három | egy sem |
+| élet, mana | amennyi maradt | teli |
+| zene | szól | **elölről** kezdődik |
+
+A szilánkok eltűnése szándékos: a kapu elvette őket. A többi nem az.
+
+**Miért veszett el?** A `LoadScene` a régi jelenet **minden** GameObjectjét megsemmisíti, mielőtt az újat betölti (10.4. pont). A `Level01` hőse megszűnt, vele az `Inventory`, a `Wallet` és az `Embers` componentje, bennük a számokkal. A `Level02` hőse **másik objektum**: ugyanabból a prefabból készült, de most jött létre, az `Awake` metódusai most futottak le, a táskája üres tömb. A játékos egyetlen hőst lát; a Unity kettőt, és a kettő között nincs semmi kapcsolat.
+
+Ugyanez történt eddig minden halálnál is, csak ott nem tűnt fel, mert a pálya is elölről indult.
+
+Három út van arra, hogy valami túlélje a jelenet cseréjét:
+
+| Megoldás | Hogyan? | Mikor jó? | Mi az ára? |
+|---|---|---|---|
+| **maga az objektum marad meg** | `DontDestroyOnLoad(gameObject)`: a Unity nem semmisíti meg a jelenettel | ha az objektum minden jelenetben ugyanaz, és senki nem hivatkozik rá a jelenetből (zene) | az új jelenetben is ott a saját példánya: kettő lesz belőle, és valakinek el kell tűnnie |
+| **az adat marad meg, az objektum nem** | az értékeket a váltás előtt eltesszük egy helyre, amely nem tartozik jelenethez, utána visszatöltjük | ha kevés, jól körülírható adatról van szó (táska, érmék) | el kell dönteni, **mi** az adat; és a helynek, ahová tesszük, megvan a maga csapdája (20.8. pont) |
+| **az adat fájlba kerül** | mentés és betöltés | ha a játék bezárását is túl kell élnie | a legtöbb munka: a 23. fejezet témája |
+
+A hősre az első út nem jó. Ha a `Level01` hőse megmaradna, a `Level02` saját `Player` objektuma mellé érkezne: két hős, két táska, és a HUD a rosszat mutatná. A második pálya `Player` objektumát törölni lehetne, de akkor a `Level02` jelenetet nem lehetne önmagában elindítani és kipróbálni, a kamera és a HUD pedig hiába keresné, kire mutasson.
+
+A hős tehát minden pályán új lesz, és az **adatait** visszük át. A zenére viszont éppen az első út illik (20.9. pont).
+
+## 20.7 A megőrzött adatok
+
+### Hová tegyük?
+
+Olyan hely kell, amely **nem GameObject**, mert a GameObject a jelenettel megy. A C# ad ilyet: a **statikus** (`static`) osztályt.
+
+Eddig minden osztályunkból **példány** készült: az `Inventory` scriptből annyi táska van, ahány GameObjectre rátettük, és mindegyiknek saját rekeszei vannak. A statikus osztályból nem készül példány. A mezői **egyszer** léteznek az egész programban, és nem egy objektumhoz tartoznak, hanem magához az osztályhoz: a nevével éred el őket (`GameSession.Coins`), bárhonnan, `GetComponent` és Inspector-mező nélkül. Mivel nincs GameObjectje, a jelenet cseréje nem ér el hozzá.
+
+Találkoztál már ilyennel, csak nem neveztük meg: a `Time.deltaTime`, a `Mathf.Max`, a `Random.value`, a `Physics2D.OverlapCircle` mind statikus tag. Senki nem írt `new Time()` sort.
+
+Új script (**Empty C# Script**), a neve `GameSession`:
+
+```csharp
+public static class GameSession
+{
+    public static bool HasData { get; private set; }
+
+    public static int Coins { get; private set; }
+
+    public static int Embers { get; private set; }
+
+    public static ItemStack[] Slots { get; private set; }
+
+    public static void Save(int coins, int embers, ItemStack[] slots)
+    {
+        Coins = coins;
+        Embers = embers;
+        Slots = slots;
+        HasData = true;
+    }
+
+    public static void Clear()
+    {
+        Coins = 0;
+        Embers = 0;
+        Slots = null;
+        HasData = false;
+    }
+}
+```
+
+- **`static class`:** az osztályból nem lehet példányt készíteni, és minden tagjának statikusnak kell lennie. Nem `MonoBehaviour`: nem kerül GameObjectre.
+- **`{ get; private set; }`:** az értéket bárki olvashatja, de írni csak az osztály maga tudja, a `Save` és a `Clear` metódusban. Ez itt fontosabb, mint máshol: a statikus adatot **bárhonnan** el lehet érni, tehát bárhonnan el is lehetne rontani. Így egyetlen ajtó vezet be.
+- **`HasData`:** a játék első indításakor még senki nem mentett semmit. A hősnek tudnia kell, hogy a munkamenet (session) üres, és akkor nem kell visszatöltenie semmit.
+- **Mi nincs benne?** Az élet és a mana. Ez döntés: minden pályát teli élettel és teli manával kezd a hős. (A 6. feladat megfordítja.)
+
+Mentéskor a Console-ban sárga figyelmeztetések jelennek meg (`UAL0010`, `UAL0013`). Nem hibák, a játék fut tőlük; a 20.8. pont róluk szól, addig hagyd őket.
+
+> **A statikus adat kényelmes, és ezért veszélyes.** Ami bárhonnan elérhető, arról nehéz megmondani, ki változtatta meg. Egy nagy játékban, ahol minden statikus, senki nem tudja követni, mi mitől függ. Itt azért vállalható, mert kicsi és zárt: három szám és egy tömb, egyetlen író (`Save`), és pontosan két hely a játékban, amely hozzányúl.
+
+### Ki tölti fel, ki olvassa ki?
+
+A `GameSession` csak tárol. Kell valaki a hősön, aki a pálya végén beleteszi az adatokat, a pálya elején kiveszi. Ehhez a három componentnek, amely az adatokat őrzi, előbb meg kell engednie, hogy **beállítsák** az értékét. Eddig egyik sem engedte: érmét csak hozzáadni lehetett, töltetet csak szerezni és költeni.
+
+A `Wallet` scriptbe, az `Add` után:
+
+```csharp
+    public void Set(int coins)
+    {
+        _coins = coins;
+        OnCoinsChanged();
+    }
+```
+
+Az `Embers` scriptbe, a `TrySpend` után:
+
+```csharp
+    public void Set(int embers)
+    {
+        _currentEmbers = Mathf.Clamp(embers, 0, _maxEmbers);
+        OnEmbersChanged();
+    }
+```
+
+Mindkettő **szól**, hogy változott: a HUD így magától frissül, amikor a hős megkapja a régi értékeit. Az `Embers` a határok közé is szorítja az értéket (`Mathf.Clamp`): ami kívülről jön, azt ellenőrizni kell.
+
+Az `Inventory` scriptbe, a `CountOf` után:
+
+```csharp
+    public ItemStack[] CopySlots()
+    {
+        ItemStack[] copy = new ItemStack[_slots.Length];
+
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            if (_slots[i] != null)
+            {
+                copy[i] = new ItemStack(_slots[i].Item, _slots[i].Count);
+            }
+        }
+
+        return copy;
+    }
+
+    public void Restore(ItemStack[] saved)
+    {
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            _slots[i] = null;
+
+            if (i < saved.Length && saved[i] != null)
+            {
+                _slots[i] = new ItemStack(saved[i].Item, saved[i].Count);
+            }
+        }
+
+        OnChanged();
+    }
+```
+
+Mindkét metódus **új kötegeket** készít (`new ItemStack(...)`), pedig egyszerűbb is lehetne: a `CopySlots` visszaadhatná magát a `_slots` tömböt, a `Restore` pedig egyszerűen betehetné a mentett kötegeket a rekeszekbe (`_slots[i] = saved[i];`). Hogy ez miért volna hiba, arra a fejezet egyik legfontosabb bekezdése felel.
+
+### Hivatkozás és másolat
+
+A tömb és az `ItemStack` **referenciatípus**. A változóban nem maga a köteg van, hanem egy hivatkozás rá: egy cím, amely megmondja, hol van a memóriában. Ha a `Restore` a mentett kötegeket úgy tenné a rekeszekbe, ahogy kapta őket, a hős táskája és a munkamenet **ugyanazokra a kötegekre** mutatna. Amikor a hős a második pályán megiszik egy életitalt, a köteg darabszáma eggyel csökken; és mivel köteg csak egy van, két névvel, a „mentésben” is csökken.
+
+| | `_slots[i] = saved[i];` | `new ItemStack(...)` |
+|---|---|---|
+| hány köteg van? | egy, ketten mutatnak rá | kettő |
+| a hős megiszik egy italt a pályán | a mentésben is eggyel kevesebb van | a mentés nem változik |
+| mit kap vissza a hős a halála után? | amije a halálakor volt | amivel **megérkezett** |
+
+A `Restore` ezért a munkamenet kötegeit nem veszi át, csak **leolvassa**: mindegyikről újat készít magának. A mentés így akkor is érintetlen marad, ha a hős a pályán mindenét elhasználja. Az olyan másolatot, amely a belső objektumokat is lemásolja, mély másolatnak (deep copy) hívják. Az `ItemData` adatlapot viszont nem másoljuk: az életital adatlapjából egy van az egész játékban, arra mindenki nyugodtan hivatkozhat.
+
+**És a `CopySlots`?** Itt őszintének kell lenni: a mostani játékban a `return _slots;` is hibátlanul működne. A kapu a mentés után azonnal jelenetet vált, a régi hős megszűnik, a kötegeihez többé senki nem nyúl. A másolat mégis ott van, mert a szabály nem a mai helyzetről szól: **aki adatot ad ki a kezéből, másolatot ad.** Amint a mentés olyankor történik, amikor a hős utána tovább játszik (ellenőrzőpont a pálya közepén), a kiadott kötegek megint közösek volnának, és ugyanez a hiba visszajönne a másik irányból.
+
+A két másolat tehát két irányban véd:
+
+| Melyik? | Mitől védi a mentést? | Mikor számít? |
+|---|---|---|
+| `Restore` | attól, amit a hős a visszatöltés **után** tesz | már most: minden halálnál |
+| `CopySlots` | attól, amit a hős a mentés **után** tesz | amint lesz ellenőrzőpont |
+
+Az ilyen érintetlen másolat neve pillanatkép (snapshot): azt rögzíti, mi volt igaz **egy adott pillanatban**, és később sem változik.
+
+### A híd
+
+Új **MonoBehaviour Script**, a neve `PlayerSession`:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Inventory))]
+[RequireComponent(typeof(Wallet))]
+[RequireComponent(typeof(Embers))]
+public class PlayerSession : MonoBehaviour
+{
+    private Inventory _inventory;
+    private Wallet _wallet;
+    private Embers _embers;
+
+    private void Awake()
+    {
+        _inventory = GetComponent<Inventory>();
+        _wallet = GetComponent<Wallet>();
+        _embers = GetComponent<Embers>();
+    }
+
+    private void Start()
+    {
+        if (!GameSession.HasData)
+        {
+            return;
+        }
+
+        _wallet.Set(GameSession.Coins);
+        _embers.Set(GameSession.Embers);
+        _inventory.Restore(GameSession.Slots);
+    }
+
+    public void Save()
+    {
+        GameSession.Save(_wallet.Coins, _embers.CurrentEmbers, _inventory.CopySlots());
+    }
+}
+```
+
+- **Visszatöltés a `Start` metódusban, nem az `Awake`-ben.** Az `Inventory` az `Awake` metódusában hozza létre a rekeszek tömbjét, az `Embers` ott állítja be a kezdőértékét. Hogy egy GameObject componentjeinek `Awake` metódusai milyen sorrendben futnak, arra nem építhetünk; arra viszont igen, hogy a `Start` csak azután fut, hogy **minden** `Awake` lefutott (0. és 14. fejezet). A `Start`-ban a táska már biztosan létezik, és a kezdőértékeket felülírhatjuk.
+- **A `Save` nyilvános,** mert nem a hős dönti el, mikor kell menteni, hanem a kapu.
+
+Tedd rá a hősre: nyisd meg a `Player` prefabot, **Add Component > Player Session**.
+
+Végül a kapu. Az `ExitPortal` `OnTriggerEnter2D` metódusa így változik:
+
+```csharp
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!_isReady)
+        {
+            return;
+        }
+
+        // A halott hős teste még beleeshet a kapuba: őt már nem engedjük tovább.
+        if (other.TryGetComponent(out Health health) && health.IsDead)
+        {
+            return;
+        }
+
+        if (!other.TryGetComponent(out PlayerSession session))
+        {
+            return;
+        }
+
+        for (int i = 0; i < _required; i++)
+        {
+            _inventory.TryRemove(_shard);
+        }
+
+        session.Save();
+        SceneManager.LoadScene(_nextScene);
+    }
+```
+
+A sorrend a lényeg: előbb a szilánkok kerülnek ki a táskából, **utána** készül a pillanatkép, és csak a legvégén jön a jelenetváltás. Ha a mentés a szilánkok elvétele előtt állna, a hős három szilánkkal érkezne a következő pályára, és a kapuja már nyitva várná.
+
+Próbáld ki ugyanazt, mint az előbb. A második pályán az érmék száma, a bájitalok és a töltetek megvannak, a szilánkjelző sötét.
+
+**Képernyőkép:** megérkezés a második pályára.
+
+<p class="figure"><img class="shot" src="img/ch20-arrive.jpg" alt="A Game nézet a második pályán, alkonyi fényben: a hős a teleportkő mellett áll, a HUD-on tizenkét érme, a gyorssávon két életital és egy manaital, a töltetjelzőn két töltet világít, a három szilánk helye sötét" width="747"></p>
+
+① az érmék megvannak · ② a táska megvan · ③ a töltetek megvannak · ④ a szilánkok a kapunál maradtak
+
+### A halál, még egyszer
+
+Most gyűjts valamit a második pályán, aztán ugorj a szakadékba. A jelenet újratöltődik (10. fejezet), a hős megint új objektum, a `PlayerSession` `Start` metódusa megint lefut, és visszatölti a pillanatképet. A hős azzal kezdi újra a pályát, amivel **megérkezett**: amit a halála előtt itt szedett össze, az elveszett, de amit az első pályáról hozott, az megvan.
+
+Ezt nem kellett külön megírni. A halál és a pályaváltás a hős szemszögéből ugyanaz: új jelenet, új objektum, és valaki megmondja neki, mije van. A terv ennyit kér: *restart … with the inventory at that checkpoint*. Ellenőrzőpontunk még nincs, tehát az „ellenőrzőpont” most a pálya eleje.
+
+Az első pályán a kapu előtt meghalva a táska ugyanúgy kiürül, mint eddig: ott még senki nem mentett, a `HasData` hamis.
+
+## 20.8 A statikus adat csapdája
+
+Amikor a `GameSession` scriptet elmentetted, a Console-ban öt sárga sor jelent meg, és azóta ott van: egy az osztályról, és egy-egy a négy tulajdonságáról. Az első így kezdődik:
+
+```
+warning UAL0010: A type with static fields, automatic properties or events must have a
+Unity.Scripting.LifecycleManagement.AutoStaticsCleanup or NoAutoStaticsCleanup attribute. […]
+Static members: HasData, Coins, Embers, Slots.
+```
+
+<p class="figure"><img class="shot" src="img/ch20-static-warning.png" alt="A Console ablak sárga figyelmeztetésekkel, mind a GameSession.cs fájlra mutat; négy sor látszik, az ötödikhez görgetni kell; a jobb felső sarokban a számláló: 0 hiba, 5 figyelmeztetés" width="747"></p>
+
+A figyelmeztetés nem hiba: a játék fut. De a jegyzet elejétől az a szabály, hogy a Console **üres**, és ez a sor ráadásul egy valódi csapdára mutat. Előbb lépj bele, utána megszüntetjük.
+
+1. Indítsd el a játékot az első pályán. Szedj össze néhány érmét és a három szilánkot, és lépj át a kapun. (Ezzel a `GameSession` megtelt.)
+2. Állítsd le a Play módot.
+3. Indítsd el **újra**. A hős az első pálya elején áll, a HUD-on pedig ott vannak az előző játék érméi.
+
+A játék el sem kezdődött, és a hősnél már ott az előző menet zsákmánya. A jelenet objektumai rendben újra létrejöttek; a `GameSession` értékei viszont **túlélték a Play leállítását**.
+
+**Miért?** A statikus adat nem a jelenethez tartozik, hanem a betöltött **kódhoz**. A szerkesztő a Play indításakor kétféle dolgot tölthet újra: a jelenetet és a kódot. A kód és a hozzá tartozó statikus adatok együttesét a Unity *domain*nek hívja; az újratöltése a *domain reload*. Ez lassú (minden Play indítása másodpercekkel tovább tartana), ezért a Unity 6.7 új projektjeiben alapértelmezés szerint ki van kapcsolva:
+
+**Edit > Project Settings > Editor**, az **Enter Play Mode Settings** részben a **When entering Play Mode** értéke *Reload Scene only*.
+
+<p class="figure"><img class="shot" src="img/ch20-enter-play-mode.png" alt="A Project Settings ablak Editor lapjának részlete: Enter Play Mode Settings, alatta a When entering Play Mode legördülő lista, a kiválasztott érték: Reload Scene only" width="560"></p>
+
+A jelenet tehát minden indításkor tiszta lappal kezd, a kód viszont **ugyanaz a betöltött példány** marad, a statikus értékeivel együtt. Eddig ez nem tűnt fel, mert a projektben egyetlen saját statikus mező sem volt.
+
+| A beállítás értéke | A jelenet objektumai | A statikus adatok | A Play indítása |
+|---|---|---|---|
+| *Reload Domain and Scene* | újra létrejönnek | alaphelyzetbe állnak | lassú |
+| *Reload Scene only* (alapérték) | újra létrejönnek | **megmaradnak** | gyors |
+
+> **A kész játékban ez a hiba nincs meg.** Ott minden indítás új program, üres statikus adatokkal. A csapda a szerkesztőé: a teszt mást mutat, mint amit a játékos látni fog. Ettől veszélyes: az ember hajlamos a szerkesztőben látott viselkedéshez igazítani a kódot.
+
+A beállítást **ne** írd át: a gyors indítás megéri. Ehelyett azt kérjük a Unitytől, amit a figyelmeztetés is javasol. A `GameSession` eleje így változik:
+
+```csharp
+using Unity.Scripting.LifecycleManagement;
+
+[AutoStaticsCleanup]
+public static partial class GameSession
+{
+```
+
+- **`[AutoStaticsCleanup]`:** arra kéri a Unityt, hogy a Play mód minden indításakor állítsa **alaphelyzetbe** az osztály statikus tagjait. Az alaphelyzet az, amit a deklaráció mond: ahol nincs megadva kezdőérték, ott a típus alapértéke (`false`, `0`, `null`). A `HasData` tehát minden indításkor hamis, és a hős nem tölt vissza semmit.
+- **`partial`:** az osztály több darabban is megírható, akár több fájlban. A másik darabot itt nem te írod: a visszaállító kódot a Unity **generálja** fordításkor, és a `partial` szó engedi meg neki, hogy a te osztályodhoz hozzátegye. A generált darabot nem látod a Project ablakban, és nem kell vele törődnöd.
+
+Mentsd el. A sárga sorok eltűnnek a Console-ból, és a három lépés megismétlésekor a hős üres táskával indul.
+
+> **Régebbi anyagokban** ugyanerre egy kézzel írt metódust találsz, amelyet a `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]` attribútum futtat le minden indításkor. Az is működik. A 6.7 azonban minden statikus tagról **döntést** kér: vagy a Unity állítsa vissza (`AutoStaticsCleanup`), vagy kimondod, hogy szándékosan nem kéred (`NoAutoStaticsCleanup`), például mert magad intézed. Amíg egyik sincs ott, a figyelmeztetés marad.
+
+A `Clear` metódusra így a Play indításakor nincs szükség. Azért marad meg, mert a játékon **belül** is kell majd üríteni: amikor a játékos új játékot kezd (5. feladat, és a következő fejezet főmenüje).
+
+## 20.9 Zene, amely nem szakad meg
+
+A táska megvan, a zene viszont minden kapunál és minden halálnál **elölről** kezdődik. A `Music` objektum a jelenet része: megsemmisül a jelenettel, az új jelenet `Music` objektuma pedig az elejéről indítja a számot.
+
+A zenére az a megoldás illik, amelyet a hősnél elvetettünk: maga az **objektum** maradjon meg. A zene minden pályán ugyanaz, a jelenetből senki nem hivatkozik rá, és nincs benne semmi, amit pályánként újra kellene kezdeni.
+
+Új **MonoBehaviour Script**, a neve `PersistentMusic`:
+
+```csharp
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+
+public partial class PersistentMusic : MonoBehaviour
+{
+    [AutoStaticsCleanup]
+    private static PersistentMusic _instance;
+
+    private void Awake()
+    {
+        if (_instance != null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        _instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+}
+```
+
+- **`DontDestroyOnLoad(gameObject)`:** a Unity ezt az objektumot átteszi egy külön, mindig betöltött jelenetbe, amelynek a neve `DontDestroyOnLoad`. A `LoadScene` ehhez nem nyúl. Csak a Hierarchy **gyökerében** álló objektummal működik; a `Music` ott áll.
+- **Miért kell az `_instance`?** Mert a `Level02` jelenetnek is van `Music` objektuma (a másolat hozta), és a `Level01` újratöltésekor is érkezik egy. A megmaradt zene mellé minden jelenetváltásnál beállna egy második, harmadik: a számok egymásra szólnának. A statikus `_instance` mező megjegyzi az **első** példányt. Aki később érkezik, és azt látja, hogy a hely foglalt, megszünteti magát, mielőtt megszólalna.
+- **`_instance` statikus, de `private`:** minden `PersistentMusic` példány ugyanazt az egy mezőt látja (ezért tudja az új, hogy van már régi), kívülről viszont senki nem éri el.
+- **`[AutoStaticsCleanup]` és `partial`:** statikus mező, tehát ugyanaz a döntés kell hozzá, mint az előző pontban. Itt az attribútum egyetlen mezőn áll, nem az egész osztályon; a `partial` így is kell. A Play leállításakor a megmaradt `Music` objektum is megsemmisül, a mező pedig a következő indításra kiürül.
+
+Ezt a mintát egykének (singleton) hívják: *ebből pontosan egy lehet*. Sok Unity-projekt mindenre ezt használja (`GameManager.Instance`, `AudioManager.Instance`), és a végén minden mindenről tud. Itt szándékosan a legszűkebb változata áll: az egyke **senkinek nem adja oda magát**, csak arra ügyel, hogy egyedül maradjon.
+
+1. Nyisd meg a `Level01` jelenetet, jelöld ki a `Music` objektumot: **Add Component > Persistent Music**.
+2. Nyisd meg a `Level02` jelenetet, és tedd ugyanezt. (A jelenet másolásakor a script még nem volt a `Music` objektumon. Ha a `Music` prefab lenne, elég volna egy helyen.)
+
+Play. Lépj át a kapun: a zene megszakítás nélkül szól tovább. Közben nézz a Hierarchyre: a pálya jelenete alatt megjelent egy második, `DontDestroyOnLoad` nevű, benne a `Music`.
+
+**Képernyőkép:** a Hierarchy Play módban, a jelenetváltás után.
+
+<p class="figure"><img class="shot" src="img/ch20-hierarchy-ddol.png" alt="A Hierarchy ablak Play módban: felül a Level02 jelenet az objektumaival, alatta külön jelenetként a DontDestroyOnLoad, benne egyetlen objektum, a Music" width="400"></p>
+
+① a pálya jelenete: ez cserélődik · ② a `DontDestroyOnLoad` jelenet: ez marad
+
+> **A zene most a halált is túléli.** Eddig minden halál után elölről indult a szám, most megszakítás nélkül megy tovább. Ez jobb is: a gyakran ismétlődő kudarc mellé nem jár még egy zenei újrakezdés is.
+
+## 20.10 A teljes kép és a commit
+
+Ki kinek szól?
+
+| Ki szól? | Mivel? | Ki hallja meg? | Mit csinál? |
+|---|---|---|---|
+| a szilánk a pályán (`ItemPickup`) | `TryAdd(item)` | `Inventory` | beteszi egy rekeszbe |
+| `Inventory` | `Changed` | `ShardPips`, `ExitPortal` | megkérdezik: `CountOf(shard)` |
+| `ExitPortal` | `TryRemove(shard)`, háromszor | `Inventory` | odaadja a szilánkokat |
+| `ExitPortal` | `Save()` | `PlayerSession` | pillanatképet készít a hősről |
+| `PlayerSession` | `GameSession.Save(...)` | `GameSession` | eltárolja |
+| `ExitPortal` | `SceneManager.LoadScene(név)` | a Unity | eldobja a régi jelenetet, betölti az újat |
+| az új hős `PlayerSession` scriptje | `Set`, `Set`, `Restore` | `Wallet`, `Embers`, `Inventory` | visszakapják az értékeiket, és szólnak a HUD-nak |
+
+Három dolog élte túl a jelenet cseréjét, háromféleképpen:
+
+| Mi? | Hol él? | Miért ott? |
+|---|---|---|
+| a tárgyak **adatlapjai** (`ItemData`) | a Project ablakban, assetként | soha nem voltak a jelenet részei (19.2. pont) |
+| az érmék, a töltetek, a táska tartalma | a `GameSession` statikus tulajdonságaiban | adat, amelyet objektum nélkül kell megőrizni |
+| a zene | a `DontDestroyOnLoad` jelenetben | objektum, amelyből egy kell, mindig ugyanaz |
+
+Érdemes megjegyezni a kérdést is, amely a hármat elválasztja: *adatot* akarok megőrizni, vagy *objektumot*? A kezdők legtöbb jelenetváltási hibája abból jön, hogy objektumot őriznek meg ott, ahol adat is elég volna.
+
+**Ami még hiányzik.** A második pálya kapuja visszavisz az elsőre, mert a játéknak nincs vége: nincs győzelmi képernyő, és nincs főmenü, ahonnan újra lehetne kezdeni. A HUD mindkét jelenetben külön példány. A munkamenet a játék bezárásakor elvész. A következő három fejezet ezt a három hiányt pótolja: menük és a közös jelenet, aztán a mentés fájlba.
+
+**A prefabok.** Két új prefab készült (`RuneShardPickup`, `Portal`), és két régi változott: a `Player` (új component: **Player Session**) és a `HUD` (új elem: `ShardPips`). A `Portal` **Inventory** és **Next Scene** mezője, a `ShardPips` **Inventory** mezője és a `Level02` három felülírása (a láda, a goblin, a fény) a jelenetekben marad.
+
+**A CREDITS.md.** A három új kép saját munka; az új hang a Kenney Digital Audio csomag már szereplő sorához tartozik.
+
+Nézz a Console-ra, mentsd mindkét jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 20: second level, rune shards, exit portal, session data"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben: [`ShardPips.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Scripts/ShardPips.cs), [`ExitPortal.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Scripts/ExitPortal.cs), [`GameSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Scripts/GameSession.cs), [`PlayerSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Scripts/PlayerSession.cs), [`PersistentMusic.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Scripts/PersistentMusic.cs), valamint a módosított [`Inventory.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Scripts/Inventory.cs), [`Wallet.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Scripts/Wallet.cs) és [`Embers.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Scripts/Embers.cs) a `v0.20` címkén.
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Két szilánk is elég.** Az első pálya kapuján írd át a **Required** értékét `2`-re. Mit mutat a HUD, amikor a kapu kinyílik? Mi történik a harmadik szilánkkal, ha a kapu után veszed észre? Mit kellene átírni ahhoz, hogy a jelző is két pöttyből álljon, és hány helyen szerepel most a „három”?
+2. **Elgépelt név.** A kapu **Next Scene** mezőjébe írd: `Level2`. Gyűjtsd össze a szilánkokat, és lépj a kapuba. Mit látsz a Console-ban, és mi történt a szilánkokkal? Javítsd ki az `ExitPortal` scriptet úgy, hogy a szilánkok csak akkor fogyjanak el, ha a jelenet létezik. (Segítség: `Application.CanStreamedLevelBeLoaded(név)`.)
+3. **Sekély másolat.** Az `Inventory` `Restore` metódusában a `new ItemStack(...)` sort cseréld erre: `_slots[i] = saved[i];`. Érkezz a második pályára két életitallal, sérülj meg, idd meg az egyiket, aztán ugorj a szakadékba. Hány életitalod van az újrakezdés után, és hánynak kellene lennie? Magyarázd el egy rajzzal: hány tömb van, és hány köteg? Ezután állítsd vissza a sort, és rontsd el ugyanígy a `CopySlots` metódust (`copy[i] = _slots[i];`). Most miért **nem** látszik hiba?
+4. **Hová tűnt a kulcs?** Az első pályán szerezd meg a kulcsot, de **ne** nyisd ki vele a kaput: menj körbe (a kapu átugorhatatlan, tehát ehhez előbb ki kell kapcsolnod a kapu objektumát). Mi történik a kulccsal a második pályán? Jó ez így? Írd le két mondatban, mit tennél: vesszen el a kulcs a pálya végén, mint a szilánk, vagy legyen a második pályán is zár?
+5. **Vissza a kezdetekhez.** A szünetpanel **Restart** gombja újratölti a pályát. Mit kap vissza a hős a második pályán? Készíts a panelre **New Game** gombot, amely a `GameSession.Clear()` hívása után az első pályát tölti be. (A gomb bekötése: 15.8. pont.)
+6. **Sebesülten tovább.** Vidd át az életet is: a `GameSession` kapjon `Health` tulajdonságot, a `Health` script `Set` metódust. A manát hagyd ki. Játssz így két kört, és döntsd el: jobb lett a játék, vagy csak nehezebb?
+7. **Kapu billentyűre.** A terv szerint a kapuhoz elég hozzáérni. Írd át úgy, hogy a kapu `IInteractable` legyen, és a **W** billentyűre vigyen tovább (19.9. pont). Melyik layerre kell kerülnie, és mit kell átállítani a hős **Player Interact** componentjén? Melyik változat a jobb, ha a kapu mögött még van felfedezni való?
+8. **Zene pályánként.** Keress egy második zenét (CC0), és tedd a `Level02` `Music` objektumára. Mi történik most a kapunál? Írd át a `PersistentMusic` scriptet: ha az érkező példány **más** clipet játszana, mint a megmaradt, a régi adja át a helyét az újnak. Mi a dolga ilyenkor az `_instance` mezőnek?
+9. **Harmadik pálya.** Készítsd el a `Level03` jelenetet a `Level02` másolatából, saját pályarajzzal, és kösd a második pálya kapuja mögé. Hány helyen kellett a pályák **sorrendjét** megadnod? Hol tárolnád, ha tíz pálya lenne?
+10. **A rossz megoldás.** Mentsd a projektet (commit). Tedd a `Player` prefab gyökerére ezt az egysoros scriptet: az `Awake` metódusában `DontDestroyOnLoad(gameObject);`. Vedd le a hősről a **Player Session** componentet, és lépj át a kapun. Írd össze, mi romlott el: hány hős van, kit követ a kamera, mit mutat a HUD? Ezután állítsd vissza a commitot (`git restore .`), és töröld a próbához írt scriptet.
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Az `Items` mappában ott a `RuneShard` adatlap (*Quest*, 3 egy rekeszben); a `RuneShardPickup` prefab a `Pickup` layeren van. |
+| ☐ | Az első pályán három szilánk van: a fennsík szélén, a gomba párkánya mögött és a híd alatt. |
+| ☐ | A HUD jobb felső sarkában három szilánk képe áll; annyi világít, ahány szilánk a táskában van. |
+| ☐ | A `Portal` prefab a `Pickup` layeren van, a collidere trigger, a `Glow` gyereke kikapcsolva indul. |
+| ☐ | Két szilánkkal a kapu sötét, és át lehet sétálni rajta; a harmadiknál megszólal és felizzik. |
+| ☐ | A Scene List két sora: `Level01` (0) és `Level02` (1). |
+| ☐ | Az első pálya kapuja a `Level02`, a másodiké a `Level01` jelenetet tölti be. |
+| ☐ | A második pályán a `CameraBounds` (32, 2), 64 × 22; a `KillZone` (32, -11), 84 × 2; a `GlobalLight2D` színe `FF9CD0`. |
+| ☐ | A második pályán a láda és az első goblin mindig szilánkot dob; a harmadik szilánk a völgyben fekszik. |
+| ☐ | A kapu után az érmék, a töltetek és a bájitalok megvannak; a szilánkok nincsenek; az élet és a mana teli. |
+| ☐ | A második pályán a halál után a hős azzal indul újra, amivel megérkezett. |
+| ☐ | A `GameSession` osztályon ott az `[AutoStaticsCleanup]`, és az osztály `partial`; a Play leállítása és újraindítása után az első pálya **üres** táskával indul. |
+| ☐ | A zene a kapunál és a halálnál sem kezdődik elölről; a Hierarchyben Play közben látszik a `DontDestroyOnLoad` jelenet. |
+| ☐ | El tudod mondani, mi a különbség aközött, hogy egy **objektum** marad meg, és aközött, hogy az **adata**. |
+| ☐ | El tudod mondani, miért készít a `Restore` új kötegeket, és mikor lesz szükség arra, hogy a `CopySlots` is ezt tegye. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, mindkét jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A szilánk képe kulcs maradt | a `RuneShardPickup` **Item** mezője még az `IronKey` | húzd rá a `RuneShard` adatlapot |
+| A szilánkot fel lehet venni, de a jelző nem változik | a `ShardPips` **Shard** mezője üres, vagy más adatlapra mutat, mint a felvehető szilánk | mindkét helyen a `RuneShard` legyen |
+| `NullReferenceException` a `ShardPips` vagy az `ExitPortal` `OnEnable` metódusában | az **Inventory** mező üres a jelenetben | húzd rá a `Player` objektumot |
+| Mindhárom pötty mindig világít | a **Pips** lista üres, vagy az **Empty Color** fehér maradt | 20.3. pont |
+| A kapu rögtön izzik | a `Glow` nincs kikapcsolva, és a **Glow** mező üres (a script nem éri el) | kösd be; a `Glow` pipáját vedd ki |
+| A kapu három szilánkkal sem izzik | a **Required** nagyobb, mint 3, vagy a kapu **Shard** mezője üres | 20.4. pont |
+| A hős nekimegy a kapunak, mint egy falnak | a Box Collider 2D **Is Trigger** mezője nincs bepipálva | pipáld be |
+| A tűzgolyó felrobban a kapun | a kapu a `Default` layeren maradt | **Layer:** `Pickup` |
+| A kapu elveszi a szilánkokat, de nem történik semmi | a **Next Scene** el van gépelve, vagy a jelenet nincs a Scene Listben | **File > Build Profiles > Scene List > Add Open Scenes** |
+| A játék a második pályával indul | a Scene Listben a `Level02` áll elöl; vagy egyszerűen a `Level02` van nyitva a szerkesztőben | húzd a `Level01` sort az elsőnek; a szerkesztő mindig a **nyitott** jelenetet indítja |
+| A második pályán a kamera nem megy el a pálya végéig, vagy túlmegy rajta | a `CameraBounds` a régi méretében maradt | (32, 2), 64 × 22 |
+| A második pályán a hős a semmibe zuhan, és nem hal meg | a `KillZone` a régi helyén maradt, vagy véletlenül törölted | (32, -11), 84 × 2 |
+| A második pályán a fák a levegőben lógnak | a `Decor` a régi pályához készült | töröld a gyerekeit, és díszíts újra |
+| A kapu után a táska üres | a hősön nincs **Player Session**; vagy a kapu scriptjéből hiányzik a `session.Save()` sor | 20.7. pont |
+| A kapu nem enged tovább, pedig izzik | a `Player` prefabról hiányzik a **Player Session**, ezért a `TryGetComponent` hamisat ad | **Add Component > Player Session** |
+| A hős három szilánkkal érkezik, a kapu már nyitva | a `session.Save()` a szilánkok elvétele **előtt** áll | 20.7. pont: előbb elvesz, aztán ment |
+| A halál után nem azt kapom vissza, amivel érkeztem: az elhasznált bájital hiányzik | a `Restore` nem készít új kötegeket (`_slots[i] = saved[i];`) | `new ItemStack(...)` a `Restore` metódusban |
+| Play után az első pálya az előző játék érméivel indul | a `GameSession` osztályról hiányzik az `[AutoStaticsCleanup]` | 20.8. pont |
+| `UAL0012` hiba a Console-ban | az attribútum ott van, de az osztály nem `partial` | `public static partial class GameSession`, illetve `public partial class PersistentMusic` |
+| Sárga `UAL0010` sor a Console-ban | egy statikus tagról nincs döntés | 20.8. pont |
+| A zene a kapu után kétszer szól, egymásra csúszva | az egyik jelenet `Music` objektumán nincs **Persistent Music** | tedd rá mindkét jelenetben |
+| A zene a kapunál elhallgat | a `Music` nem a Hierarchy gyökerében áll | húzd ki a szülője alól: a `DontDestroyOnLoad` csak gyökérobjektummal működik |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.20` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.20).
