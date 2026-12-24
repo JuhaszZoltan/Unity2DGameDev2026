@@ -73,7 +73,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 15 | A HUD és a szünetpanel | gépen ellenőrizve, képekkel |
 | | 16 | Hang | gépen ellenőrizve, képekkel |
 | | 17 | Tilemap: az első kész pálya | gépen ellenőrizve, képekkel |
-| III. Rendszerek | 18–23 | Képességek, inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
+| III. Rendszerek | 18 | Képességek: mana, töltetek, képességsáv | gépen futtatva, képekkel |
+| | 19–23 | Inventory, több pálya, menük, karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 27 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
@@ -8151,7 +8152,7 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 
 A próbapálya eddig hat nyújtott téglalapból állt: arra volt jó, hogy legyen min futni, amíg a hős, a goblin és a gomba elkészül. Ebben a fejezetben megépül az első **igazi** pálya, a terv szerinti Whispering Woods: 140 mező hosszú, gödörrel, goblintáborral, tüskés árokkal, fennsíkkal és egy híddal, amely alatt rejtett szurdok húzódik. A talajt nem objektumokból rakjuk ki, hanem **csempékből** festjük, a Unity erre való eszközével, a Tilemappel. A pálya fákat, bokrokat, kunyhót kap, a láda végre ládának látszik, és össze is törik. A fejezet második fele arról szól, ami minden új pálya után következik: a kész pálya előhoz három hibát, amely a próbapályán nem látszott, és a hátteret is újra be kell állítani.
 
-**Új fogalmak:** csempe (tile), Tilemap, Grid, Tile asset, Tile Palette, Tilemap Renderer, ecset (brush), Box Fill, szeletelés rácsra (Grid By Cell Size), a szeletelés módszerei (Delete Existing, Smart, Safe), Rule Tile, 2D Tilemap Extras csomag, Tilemap Collider 2D, Composite Collider 2D, Composite Operation, Geometry Type (Outlines, Polygons), CC BY licenc, megnevezés (attribution), „minden jog fenntartva”, számolás az Inspector mezőjében (`-=`), Flip X, `Rigidbody2D.simulated`, `IsTouchingLayers`, `Rigidbody2D.position`, Interpolate.
+**Új fogalmak:** csempe (tile), Tilemap, Grid, Tile asset, Tile Palette, Tilemap Renderer, ecset (brush), Box Fill, szeletelés rácsra (Grid By Cell Size), a szeletelés módszerei (Delete Existing, Smart, Safe), Rule Tile, 2D Tilemap Extras csomag, Tilemap Collider 2D, Composite Collider 2D, Composite Operation, Geometry Type (Outlines, Polygons), CC BY licenc, megnevezés (attribution), „minden jog fenntartva”, számolás az Inspector mezőjében (`-=`), `Rigidbody2D.simulated`, `IsTouchingLayers`, `Rigidbody2D.position`, Interpolate.
 
 **Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.16` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.16). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
 
@@ -8602,7 +8603,7 @@ Az előtér adja a mélységet: a hős befut egy fa mögé, a goblin eltűnik eg
 
 A fű, a gombák, a virágok és a kövek helye nincs megkötve: szórd el őket a pályán ízlés szerint (`Midground`, 2). A mintaprojektben a `Decor` alatt 105 objektum van.
 
-**A karó nézzen a játékos felé.** A koponyás karó a tábor két szélén áll, és figyelmeztet: innen a goblinok földje következik. A képen a koponya jobbra néz, a játékos viszont balról érkezik. A Sprite Renderer **Flip** sorában pipáld be az **X** négyzetet mindkét karón: a kép tükröződik, a hely és a méret nem változik. (A 6. fejezetben a hőst a Scale előjelével fordítottuk meg, mert vele együtt a gyerekeinek is fordulniuk kell. Egy magában álló képnél a Flip az egyszerűbb.)
+**A karó nézzen a játékos felé.** A koponyás karó a tábor két szélén áll, és figyelmeztet: innen a goblinok földje következik. A képen a koponya jobbra néz, a játékos viszont balról érkezik. A Sprite Renderer **Flip** sorában pipáld be az **X** négyzetet mindkét karón: a kép tükröződik, a hely és a méret nem változik. (Ugyanez a pipa, amelyet a 6. fejezet óta a hős scriptje állít kódból, `flipX` néven, valahányszor a hős megfordul.)
 
 **Lebegő fák, kilógó csizmák.** Indítsd el a játékot, és állj a hőssel egy bokor mögé. A csizmája kilátszik a bokor alól. Nézd meg a fenyők tövét: mintha a fű fölött lebegnének.
 
@@ -9055,3 +9056,1100 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | Fordítás után egy piros sor: `NullReferenceException … UnityEditor.Graphs.Edge.WakeUp` | a szerkesztő saját hibája, ha fordításkor az Animator ablak nyitva van; nem a te kódod | **Clear**; ha zavar, fordítás előtt válts másik fülre |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.17` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.17).
+
+---
+
+# 18. fejezet: Képességek
+
+A hős két dolgot tud: üt a botjával, és tűzgolyót lő. Mindkettő korlátlanul megy, és a játékos egy idő után rájön, hogy a tűzgolyó biztonságosabb: megáll a pálya szélén, és lő, amíg van mire. Ebben a fejezetben a képességek **árat** kapnak. A tűzgolyó manába kerül, a mana pedig lassabban töltődik, mint ahogy fogy. Megérkezik a harmadik képesség, a parázsrobbanás (Ember Burst), amelyhez töltetet kell gyűjteni, töltetet pedig csak az kap, aki harcol. A HUD-ra manacsík, töltetjelző és képességsáv kerül, hogy a játékos lássa, mije van, és mire kell várnia. A kódban közben rendet rakunk: az, hogy egy képesség mibe kerül és milyen sűrűn használható, mostantól egyetlen scriptben áll, nem háromban szétszórva.
+
+**Új fogalmak:** erőforrás (resource), mana, töltet (charge), visszatöltődés (regeneration), a `Try…` minta (`TrySpend`, `TryUse`), időbélyeg a visszaszámláló helyett (`Time.time`), számított tulajdonság (`get` blokk), a `&&` rövidzára (short-circuit), `GetComponentInParent`, gyerekobjektum mint adathordozó, az Animator állapotának lekérdezése (`GetCurrentAnimatorStateInfo`, `IsInTransition`), interaction (*Hold*), `Random.value`, esély (drop chance), `GameObject.FindWithTag`, területi sebzés (area of effect), képességsáv (ability bar), *Radial 360* kitöltés, `Time.unscaledDeltaTime`, `Mathf.Sin`, `RectTransform.anchoredPosition`, Audio Source **Pitch**, hangolás (tuning), hangolótábla (tuning sheet).
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.17` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.17). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.17 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 18.1 Mit kér a terv?
+
+A Cinderwood terve (GDD) a 3.2. pontjában három **erőforrást** (resource) ad a hősnek, a 3.3. pontjában három képességet:
+
+| Erőforrás | Mekkora? | Hogyan szerezhető? | Mire megy el? |
+|---|---|---|---|
+| *Health* (élet) | nagyjából öt találatot bír ki | gyógyital, checkpoint | az ellenségek és a csapdák sebzése |
+| *Mana* | öt tűzgolyóra elég; magától körülbelül tíz másodperc alatt telik meg | magától töltődik, manaital | tűzgolyó |
+| *Embers* (töltetek) | legfeljebb három | a legyőzött ellenségek nagyjából fele ad egyet | parázsrobbanás |
+
+| Képesség | Akció | Mivel fizet a játékos? | Ütem | Hatás |
+|---|---|---|---|---|
+| *Staff Strike* (botütés) | Attack | semmivel | másodpercenként körülbelül két ütés | rövid ív a hős előtt |
+| *Firebolt* (tűzgolyó) | Cast | manával | kicsit lassabb a botnál | egyenes lövedék, nagyobbat sebez a botnál |
+| *Ember Burst* (parázsrobbanás) | Burst | egy töltettel | minden használat után érezhető szünet | nagy sebzés a hős körül mindenkinek, és ellöki őket |
+
+A táblázat alatt a terv azt is leírja, **miért** ilyen a három képesség:
+
+- A botütés mindig megy, de veszélybe sodor: oda kell állni az ellenség elé.
+- A tűzgolyó biztonságos, viszont a mana gyorsabban fogy, mint ahogy visszatér: körülbelül hat lövés egymás után, aztán várni kell, vagy bottal folytatni.
+- A parázsrobbanás a „pánikgomb”. Ki kell érdemelni: harcolni kell érte.
+
+Ez a három mondat fontosabb a számoknál. A játékos előtt mindig ott a kérdés: *most melyiket használjam?* Ha az egyik képesség minden helyzetben a legjobb, a másik kettő fölösleges. Az ár arra való, hogy a döntésnek tétje legyen.
+
+A képességeknek háromféle ára van, és a fejezet mindhármat megépíti:
+
+| Ár | Hogyan működik? | Kinél? |
+|---|---|---|
+| **idő** | használat után várni kell (cooldown) | mindhárom képességnél |
+| **magától töltődő erőforrás** | elfogy, de ha kivársz, visszajön | mana |
+| **gyűjtött erőforrás** | csak akkor van, ha megszerezted | töltet |
+
+**Hol vannak a számok?** A terv törzse szándékosan a játékos szavaival beszél („öt tűzgolyóra elég”), a pontos értékeket pedig a végén, az **A függelékben** gyűjti össze: ez a **hangolótábla** (tuning sheet). A mi sorai:
+
+| A terv sora (A.2, A.3) | Érték |
+|---|---|
+| *Mana*, max | 50 |
+| *Mana*, visszatöltődés | 5 másodpercenként |
+| *Embers*, max | 3 |
+| *Embers*, esély egy legyőzött ellenség után | 50% |
+| *Staff Strike* | ingyenes; cooldown 0,4 s |
+| *Firebolt* | 10 mana; cooldown 0,5 s |
+| *Ember Burst* | 1 töltet; cooldown 1,0 s; 5 sebzés 2,5 unit sugarú körben |
+
+A táblában minden szám mellett **(T)** áll: *tunable*, vagyis hangolható. Ezek kiinduló értékek, amelyeket a játék kipróbálása után át fogunk írni; a 18.11. pontban meg is tesszük. A törzs és a függelék szétválasztásának ez az értelme: ha a tűzgolyó ára 10-ről 12-re változik, a terv szövegéhez nem kell nyúlni, mert az „öt tűzgolyóra elég” mondat a szándékot írja le, nem a számot.
+
+> **A terv változott.** A Cinderwood terve ezzel a fejezettel a 0.7-es változatra lépett: a számok a szövegből a függelékbe kerültek, a grafika és a hang leírása külön részt kapott, a végére pedig bekerült a piac és a kiadás fejezete. A mintaprojekt `docs` mappájában az új változat van. A 10. fejezetben kitöltött saját terved pontszámai nem változtak, a sablon új változata a jegyzet repójában van.
+
+**Mi van már meg ebből?** A két cooldown: a `PlayerCaster` és a `PlayerMelee` scriptben egy-egy `_cooldown` mező és egy visszaszámláló (8. és 12. fejezet). A harmadik képességnél ugyanezt harmadszor is le kellene írni, és ott lenne mellette a mana meg a töltet vizsgálata is. Mielőtt bármi új készül, ezt a közös részt kiemeljük.
+
+## 18.2 A mana
+
+A mana ugyanolyan szerepű script, mint a `Health`: **számon tart egy értéket, és szól, ha megváltozott**. Nem tudja, ki költi el, és azt sem, hol látszik.
+
+Hozd létre a `Scripts` mappában a `Mana` scriptet:
+
+```csharp
+using System;
+using UnityEngine;
+
+public class Mana : MonoBehaviour
+{
+    [SerializeField] private int _maxMana = 50;
+    [SerializeField] private float _regenPerSecond = 5f;
+
+    private float _currentMana;
+
+    public event Action ManaChanged;
+
+    public float CurrentMana => _currentMana;
+    public int MaxMana => _maxMana;
+
+    private void Awake()
+    {
+        _currentMana = _maxMana;
+    }
+
+    private void Update()
+    {
+        if (_currentMana >= _maxMana)
+        {
+            return;
+        }
+
+        _currentMana = Mathf.Min(_currentMana + _regenPerSecond * Time.deltaTime, _maxMana);
+        OnManaChanged();
+    }
+
+    public bool TrySpend(int amount)
+    {
+        if (_currentMana < amount)
+        {
+            return false;
+        }
+
+        _currentMana -= amount;
+        OnManaChanged();
+        return true;
+    }
+
+    private void OnManaChanged()
+    {
+        ManaChanged?.Invoke();
+    }
+}
+```
+
+- **A `_currentMana` tört szám (`float`), pedig az ára egész.** A visszatöltődés képkockánként történik: másodpercenként 5 mana hatvan képkockára elosztva képkockánként nagyjából 0,08. Ha a mana egész szám lenne, ezt a nyolc századot nem tudná eltárolni, és soha nem nőne. A maximum és az ár maradhat egész: azokat ember írja be.
+- **A visszatöltődés (regeneration) képlete** a mozgásé a 6. fejezetből: *sebesség × eltelt idő*. Másodpercenként 5 mana, szorozva a képkocka hosszával.
+- **`Mathf.Min(…, _maxMana)`**: a két szám közül a kisebbet adja vissza, így a mana nem nő a maximum fölé. A `Health` a `Mathf.Max` hívással ugyanígy védi a nullát.
+- **Az `Update` elején a korai kilépés** (early return): ha a mana teli van, nincs mit számolni, és az esemény sem szól fölöslegesen.
+- **Az esemény töltődés közben képkockánként szól.** A 15. fejezetben azt mondtuk: ne kérdezzünk képkockánként olyat, ami ritkán változik. Ez nem mond ellent annak: itt az érték **tényleg** képkockánként változik, amíg töltődik, és amint megtelt, az esemény elhallgat.
+
+> **A `Try…` minta.** A `TrySpend` nem egyszerűen levon: **megpróbál** levonni, és visszaadja, sikerült-e. A hívónak így nem kell előbb megkérdeznie, van-e elég mana, aztán külön levonnia (két lépés, amelyek közé hiba csúszhat): egyetlen hívás dönt és cselekszik. A mintát ismered: a `TryGetComponent` is megpróbál valamit, és `bool` értékkel felel. A C# könyvtáraiban a `Try` előtag mindig ezt jelenti: *nem dob hibát, ha nem megy, hanem hamisat ad vissza*.
+
+Tedd a hősre:
+
+1. A Project ablakban kattints duplán a `Player` prefabra (prefab szerkesztő mód).
+2. **Add Component > Mana.** A két mező a tervé: **Max Mana** `50`, **Regen Per Second** `5`.
+
+A mana megvan, de még senki nem költi, és nem is látszik. Először az lesz meg, aki költi.
+
+## 18.3 Az Ability: ár és ütem egy helyen
+
+Mit kell tudni egy képességről ahhoz, hogy eldöntsük, használható-e most?
+
+- mennyi a **cooldownja**, és letelt-e;
+- mennyi **manába** kerül, és van-e annyi;
+- hány **töltetbe** kerül, és van-e annyi.
+
+Ez mindhárom képességnél ugyanaz a három kérdés, csak a számok mások. Azt viszont, hogy a képesség **mit csinál** (üt, lő, robban), mindegyiknél más kód végzi. A közös részt ezért külön scriptbe tesszük, `Ability` néven, a különbözőt pedig ott hagyjuk, ahol van. A `PlayerCaster` ezután nem azt kérdezi: „letelt-e a visszaszámlálóm?”, hanem azt: „használhatom a képességemet?”
+
+Hozd létre az `Ability` scriptet:
+
+```csharp
+using System;
+using UnityEngine;
+
+public class Ability : MonoBehaviour
+{
+    [SerializeField] private float _cooldown = 0.5f;
+    [SerializeField] private int _manaCost = 0;
+    [SerializeField] private int _emberCost = 0;
+
+    private Mana _mana;
+    private Embers _embers;
+    private float _readyTime;
+
+    public event Action Denied;
+
+    public bool IsOnCooldown => Time.time < _readyTime;
+
+    public float CooldownFraction
+    {
+        get
+        {
+            if (_cooldown <= 0f)
+            {
+                return 0f;
+            }
+
+            return Mathf.Clamp01((_readyTime - Time.time) / _cooldown);
+        }
+    }
+
+    public bool CanAfford
+    {
+        get
+        {
+            if (_manaCost > 0 && (_mana == null || _mana.CurrentMana < _manaCost))
+            {
+                return false;
+            }
+
+            if (_emberCost > 0 && (_embers == null || _embers.CurrentEmbers < _emberCost))
+            {
+                return false;
+            }
+
+            return true;
+        }
+    }
+
+    private void Awake()
+    {
+        _mana = GetComponentInParent<Mana>();
+        _embers = GetComponentInParent<Embers>();
+    }
+
+    public bool TryUse()
+    {
+        if (IsOnCooldown)
+        {
+            return false;
+        }
+
+        if (!CanAfford)
+        {
+            OnDenied();
+            return false;
+        }
+
+        if (_manaCost > 0)
+        {
+            _mana.TrySpend(_manaCost);
+        }
+
+        if (_emberCost > 0)
+        {
+            _embers.TrySpend(_emberCost);
+        }
+
+        _readyTime = Time.time + _cooldown;
+        return true;
+    }
+
+    private void OnDenied()
+    {
+        Denied?.Invoke();
+    }
+}
+```
+
+A script hivatkozik az `Embers` típusra, amely még nem létezik, ezért a Console egyelőre hibát jelez (*The type or namespace name 'Embers' could not be found*). Hozd létre most az `Embers` scriptet is, hogy a projekt leforduljon; a tartalmát a 18.5. pontban beszéljük meg:
+
+```csharp
+using System;
+using UnityEngine;
+
+public class Embers : MonoBehaviour
+{
+    [SerializeField] private int _maxEmbers = 3;
+    [SerializeField] private int _startEmbers = 0;
+
+    private int _currentEmbers;
+
+    public event Action EmbersChanged;
+
+    public int CurrentEmbers => _currentEmbers;
+    public int MaxEmbers => _maxEmbers;
+
+    private void Awake()
+    {
+        _currentEmbers = Mathf.Min(_startEmbers, _maxEmbers);
+    }
+
+    public void Add(int amount)
+    {
+        int newValue = Mathf.Min(_currentEmbers + amount, _maxEmbers);
+
+        if (newValue == _currentEmbers)
+        {
+            return;
+        }
+
+        _currentEmbers = newValue;
+        OnEmbersChanged();
+    }
+
+    public bool TrySpend(int amount)
+    {
+        if (_currentEmbers < amount)
+        {
+            return false;
+        }
+
+        _currentEmbers -= amount;
+        OnEmbersChanged();
+        return true;
+    }
+
+    private void OnEmbersChanged()
+    {
+        EmbersChanged?.Invoke();
+    }
+}
+```
+
+Vissza az `Ability` scripthez; négy új dolog van benne.
+
+**Időbélyeg a visszaszámláló helyett.** A 8. fejezet cooldownja visszaszámláló volt: egy szám, amelyből minden képkockában levontuk az eltelt időt. Az `Ability` mást csinál: használatkor **felírja, mikor lesz újra kész** (`_readyTime`), utána pedig csak összehasonlít. A `Time.time` a játék órája: a játék indulása óta eltelt másodpercek száma. Ha most 12,3 másodpercnél járunk, és a cooldown 0,5, akkor a `_readyTime` 12,8 lesz, és a képesség addig „várakozik”, amíg az óra ennél kevesebbet mutat.
+
+| | Visszaszámláló | Időbélyeg |
+|---|---|---|
+| Mit tárol? | mennyi van **hátra** | **mikor** telik le |
+| Mit kell tenni képkockánként? | levonni az eltelt időt (`Update` kell) | semmit |
+| Hogyan kérdezed meg, letelt-e? | `timer <= 0f` | `Time.time >= readyTime` |
+
+Az `Ability` scriptnek így nincs `Update` metódusa: ha senki nem kérdezi, semmit nem csinál. A `Time.time` a szünetben megáll (a 13. fejezet óta a szünet a `Time.timeScale` nullázása), a cooldown tehát szünet alatt nem telik.
+
+**Számított tulajdonság.** Eddig a tulajdonságaink egy mezőt adtak vissza (`public int MaxMana => _maxMana;`). A `CooldownFraction` és a `CanAfford` nem tárol semmit: minden lekérdezéskor **kiszámolja** az értékét. Ha a számítás több sor, a `=>` helyett `get` blokkot írunk, és `return` adja vissza az eredményt; kívülről ugyanúgy olvasható, mint egy mező. A `CooldownFraction` a hátralévő idő **aránya**: közvetlenül a használat után `1`, félidőben `0.5`, a végén `0`. A `Mathf.Clamp01` 0 és 1 közé szorítja, hogy a letelt cooldown ne adjon negatív számot. Ezt az arányt fogja kirajzolni a képességsáv, ugyanúgy, ahogy az életcsík a `fillAmount` számát.
+
+**`GetComponentInParent`.** A `GetComponent` azon a GameObjecten keres, amelyiken a script van. A `GetComponentInParent` ott kezdi, aztán **fölfelé** megy a szülőkön, amíg talál. Az `Ability` a hős egy gyerekobjektumán fog ülni (mindjárt kiderül, miért), a `Mana` és az `Embers` pedig a hősön: ez a hívás találja meg őket. Ha nincs ilyen component (egy képességnek, amely nem kerül manába, nem is kell), a mező `null` marad; a `CanAfford` ezért vizsgálja a `null` értéket is.
+
+**A `Denied` esemény** akkor szól, amikor a játékos megnyomta a gombot, de nem tudta megfizetni a képességet. Az `Ability` nem tudja, mi történjen ilyenkor: a 18.10. pontban a képességsáv ikonja iratkozik fel rá. Figyeld meg, hogy cooldown közben az esemény **nem** szól: aki gyorsan nyomkodja a gombot, annak ne csipogjon a játék minden második nyomásra. A várakozást az ikon úgyis mutatja majd.
+
+### Három képesség, három gyerekobjektum
+
+Hová kerüljön a három `Ability`? Mehetne mind a hős GameObjectjére: egy objektumon több egyforma component is lehet. Az Inspectorban azonban három egyforma **Ability** blokk állna egymás alatt, és amikor a `PlayerCaster` mezőjébe be kell húzni „a tűzgolyóét”, semmi nem mondaná meg, melyik az. Ezért mindegyik saját, **névvel ellátott gyerekobjektumot** kap. Ezeken az objektumokon nincs kép, nincs collider: csak adatot hordoznak, és a nevük mondja meg, mik.
+
+A `Player` prefab szerkesztő módjában:
+
+1. Jobb gomb a `Player` objektumon: **Create Empty**. A neve legyen `StaffStrikeAbility`. **Add Component > Ability.**
+2. Ugyanígy még kettő: `FireboltAbility` és `EmberBurstAbility`.
+3. Az értékek a hangolótáblából:
+
+| Objektum | Cooldown | Mana Cost | Ember Cost |
+|---|---|---|---|
+| `StaffStrikeAbility` | `0.4` | `0` | `0` |
+| `FireboltAbility` | `0.5` | `10` | `0` |
+| `EmberBurstAbility` | `1` | `0` | `1` |
+
+<p class="figure"><img class="shot" src="img/ch18-ability-children.jpg" alt="A Hierarchyben a Player alatt három gyerek: StaffStrikeAbility, FireboltAbility, EmberBurstAbility; a FireboltAbility kijelölve, az Inspectorban Transform és Ability: Cooldown 0.5, Mana Cost 10, Ember Cost 0" width="747"></p>
+
+① a három képesség a `Player` gyereke · ② a kijelölt `FireboltAbility` · ③ az ára és az üteme: ezeket a számokat fogjuk hangolni
+
+### A két régi script átírása
+
+Nyisd meg a `PlayerCaster` scriptet. Három helyen változik.
+
+A `_cooldown` mező helyére:
+
+```csharp
+    [SerializeField] private Ability _ability;
+```
+
+A `_cooldownTimer` mezőt töröld. Az `Update` metódus pedig ennyi lesz:
+
+```csharp
+    private void Update()
+    {
+        if (_castAction.WasPressedThisFrame() && _ability.TryUse())
+        {
+            _animator.SetTrigger("Cast");
+        }
+    }
+```
+
+A levonás, a visszaszámláló indítása és a vizsgálata eltűnt: mindet a `TryUse` végzi. A `PlayerMelee` scriptben ugyanez a három változás: a `_cooldown` helyett `_ability` mező, a `_cooldownTimer` törlése, az `Update` feltételében pedig:
+
+```csharp
+        if (_attackAction.WasPressedThisFrame() && _ability.TryUse())
+        {
+            _animator.SetTrigger("Attack");
+        }
+```
+
+> **A `&&` sorrendje itt számít.** A `&&` (és) **rövidre zár** (short-circuit): ha a bal oldala hamis, a jobb oldalát **meg sem nézi**, hiszen az eredmény már biztosan hamis. Ezen múlik a kód helyessége. A `TryUse` nem ártatlan kérdés: ha sikerül, manát von le. Ha a két feltétel fordítva állna (`_ability.TryUse() && _castAction.WasPressedThisFrame()`), a `TryUse` **minden képkockában** lefutna, akár nyomja a játékos a gombot, akár nem, és a mana fél másodpercenként magától fogyna. Szabály: ami csak kérdez, az álljon elöl; ami változtat is, az hátul.
+
+Mentsd a scripteket, és kösd be a prefab szerkesztő módban a `Player` objektumon:
+
+1. A **Player Caster** componenten megjelent az **Ability** mező (a **Cooldown** eltűnt): húzd rá a Hierarchyből a `FireboltAbility` objektumot.
+2. A **Player Melee** **Ability** mezőjébe a `StaffStrikeAbility` objektumot.
+3. Lépj ki a prefab szerkesztő módból (a Hierarchy tetején a **<** nyíl).
+
+Play. Lőj folyamatosan (**K**): hat tűzgolyó megy el, a hetedik gombnyomásra nem történik semmi. Várj két másodpercet: megint megy egy. A számolás:
+
+| Lövés | Idő (s) | Mana előtte | Mana utána |
+|---|---|---|---|
+| 1. | 0,0 | 50 | 40 |
+| 2. | 0,5 | 42,5 | 32,5 |
+| 3. | 1,0 | 35 | 25 |
+| 4. | 1,5 | 27,5 | 17,5 |
+| 5. | 2,0 | 20 | 10 |
+| 6. | 2,5 | 12,5 | 2,5 |
+| 7. | 3,0 | 5 | nincs elég |
+
+Két lövés között fél másodperc telik el, ez alatt 2,5 mana jön vissza: a lövés ára így valójában 7,5. Pontosan az történik, amit a terv kért („körülbelül hat lövés egymás után”), és a szám nem a tervben volt előre kitalálva, hanem a három értékből (50, 10, 5) **következik**. Ha bármelyiket átírod, ez a szám is megváltozik.
+
+> **Mikor fizet a játékos?** A gombnyomáskor, nem akkor, amikor a tűzgolyó megszületik. A kettő között ott a varázslás mozdulata (három képkocka, 12. fejezet), és ha a hőst közben találat éri, a mozdulat megszakad: a tűzgolyó elvész, a mana is. Ez **szabály**, nem hiba, és a terv 3.3. pontja ki is mondja: aki az ellenség orra előtt varázsol, kockáztat. Az ilyen döntést érdemes leírni, különben az első játékos, aki belefut, hibának fogja jelenteni.
+
+A játékos viszont ebből most semmit nem lát: a tűzgolyó egyszer csak nem jön. Ez rossz játék. Amiből gazdálkodni kell, annak látszania kell.
+
+## 18.4 A manacsík
+
+A manacsík az életcsík testvére: ugyanaz a három elem, más színnel, más számmal. Nem építjük újra.
+
+1. A Hierarchyben nyisd le a `HUD` objektumot, jelöld ki a `HealthBar` objektumot, és másold le (**Ctrl+D**). A másolat neve legyen `ManaBar`.
+2. A `ManaBar` Rect Transformja: **Pos Y** `-90`, **Height** `30`. (Az életcsík -40-től -80-ig tart; tíz képpont hézag, és a manacsík kicsit alacsonyabb: az élet a fontosabb.)
+3. A `ManaBar` **Health Bar** componentjét távolítsd el (a component jobb felső sarkában a ⋮ menü: **Remove Component**). Ez a script `Health` típust vár, a manához nem jó.
+4. A `ManaBar` alatti `Label` szövege legyen `MP`.
+5. A `ManaBar` alatti `Background/Fill` **Color** értéke: `4080F2` (kék).
+
+A script az életcsíké, a szükséges változtatásokkal. Hozd létre a `ManaBar` scriptet:
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public class ManaBar : MonoBehaviour
+{
+    [SerializeField] private Mana _mana;
+    [SerializeField] private Image _fill;
+
+    private void OnEnable()
+    {
+        _mana.ManaChanged += Mana_ManaChanged;
+    }
+
+    private void OnDisable()
+    {
+        _mana.ManaChanged -= Mana_ManaChanged;
+    }
+
+    private void Start()
+    {
+        Refresh();
+    }
+
+    private void Mana_ManaChanged()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        _fill.fillAmount = _mana.CurrentMana / _mana.MaxMana;
+    }
+}
+```
+
+Egy különbség van: az osztás előtt nincs `(float)`. A `CurrentMana` már tört szám, és ha az osztás egyik oldala tört, az eredmény is az.
+
+6. A `ManaBar` objektumon: **Add Component > Mana Bar**. **Mana:** húzd rá a Hierarchyből a `Player` objektumot. **Fill:** a `ManaBar` alatti `Fill` objektumot. (Vigyázz: a Hierarchyben most két `Fill` van. A manacsíké az, amelyik a `ManaBar` alatt áll.)
+
+<p class="figure"><img class="shot" src="img/ch18-mana-bar.jpg" alt="A Game nézet bal felső sarka: HP felirat teli piros csíkkal, alatta MP felirat kék csíkkal, amely a hosszának körülbelül négyötödéig van kitöltve" width="560"></p>
+
+Play, és lőj: a kék csík lövésenként az ötödével rövidül, és közben folyamatosan kúszik vissza.
+
+### Kifizetett, de meg nem született tűzgolyó
+
+Most, hogy a mana látszik, próbálj ki valamit. Play, és nyomd **felváltva, gyorsan** a **J** és a **K** billentyűt, néhány másodpercig. Figyeld a kék csíkot és a tűzgolyókat.
+
+A csík fogy, de nem minden fogyáshoz tartozik tűzgolyó. Egy mérés a mintaprojektből: nyolc J–K pár, a gombnyomások között negyed másodperc. Az eredmény: **hét** varázslat ára ment el, és **három** tűzgolyó született.
+
+Az ok a 12. fejezetben keresendő. A `SetTrigger("Cast")` nem indít el semmit: beállít egy jelzőt, amelyet az Animator akkor használ fel, amikor az `Actions` réteg az `Empty` állapotból tovább tud lépni. Ha a hős éppen üt, a jelző **vár**. Közben a tűzgolyó cooldownja (fél másodperc) letelik, a következő **K** újra fizet, és újra beállítja a jelzőt, amely már be volt állítva. Két kifizetés, egy jelző, egy tűzgolyó.
+
+Ez a hiba a 12. fejezet óta ott volt a projektben. Azért nem vette észre senki, mert nem került semmibe: az elveszett gombnyomásnak nem volt ára. Most minden elveszett varázslat 10 mana. Ugyanaz történt, mint a 17. fejezetben az új pályával: **egy új rendszer régi hibát tesz láthatóvá.**
+
+A javítás egy szabály: *amíg a hős egy mozdulat közepén van, nem kezdhet újat.* Hogy éppen mozdulat közepén van-e, azt az Animator tudja. Mindkét scriptbe (`PlayerCaster`, `PlayerMelee`) kerüljön be ez a metódus:
+
+```csharp
+    private bool IsFree()
+    {
+        return _animator.GetCurrentAnimatorStateInfo(1).IsName("Empty") && !_animator.IsInTransition(1);
+    }
+```
+
+A `PlayerCaster` feltétele pedig:
+
+```csharp
+        if (_castAction.WasPressedThisFrame() && IsFree() && _ability.TryUse())
+```
+
+A `PlayerMelee` scriptben ugyanígy, az `_attackAction` után.
+
+- **`GetCurrentAnimatorStateInfo(1)`** megmondja, melyik állapotban van az Animator megadott rétege. A rétegek sorszáma nullától indul: a `Base Layer` a 0., az `Actions` az 1.
+- **`IsName("Empty")`** igaz, ha ez az állapot az `Empty`: a hős nem üt, nem varázsol, és nem most kapott találatot.
+- **`IsInTransition(1)`** igaz, amíg a réteg éppen átmenetben van két állapot között. Ilyenkor a „jelenlegi” állapot még a régi, de a hős már úton van a következőbe: ez sem szabad pillanat.
+- **A sorrend megint számít.** Az `IsFree()` csak kérdez, ezért a `TryUse()` elé kerül: ha a hős nem szabad, a mana hozzá sem ér a kérdéshez.
+
+Ismételd meg a próbát: ahány fogyás, annyi tűzgolyó (a mintaprojektben ugyanazzal a nyolc párral: hat kifizetés, hat tűzgolyó). Az ára: a mozdulat közben megnyomott gomb mostantól **elvész**, nem áll sorba. A játék egy hajszállal kevésbé engedékeny lett, cserébe a mana nem tűnik el nyomtalanul. A parázsrobbanás (18.7. pont) szándékosan **nem** kapja meg ezt a szabályt: a pánikgombnak ütés közben is működnie kell.
+
+A metódus két scriptben szerepel szóról szóra. Két előfordulásnál ez még belefér; ha egy harmadik script is kérné, a hős kapna egy közös scriptet, amelytől mindenki megkérdezheti, szabad-e.
+
+> **Miért nem lett a két csíkból egy közös script?** A `HealthBar` és a `ManaBar` majdnem ugyanaz, és a programozó keze ilyenkor megindul, hogy összevonja őket. Meg lehet tenni (a C# erre való eszköze az *interface*, amelyet a 11. fejezet `IDamageable` típusánál láttál), de az életcsíknak van két külön képessége (elrejtés, keresés a szülőn), a manának nincs, és a kettő innentől másfelé fejlődik. Két rövid, érthető script jobb, mint egy közös, amelyet mindkét irányból feltételek szabdalnak. Összevonni akkor érdemes, amikor a **harmadik** ugyanilyen is megjelenik.
+
+## 18.5 Töltetek
+
+A mana azt jutalmazza, aki **kivár**. A töltet azt, aki **harcol**: nem töltődik magától, a legyőzött ellenségek adják, és egyszerre legfeljebb három lehet a hősnél. Az `Embers` scriptet a 18.3. pontban már létrehoztad; most nézzük meg, mi van benne.
+
+- **Egész szám**, nem tört: töltetből nincs fél.
+- **`_startEmbers`**: ennyivel indul a hős. A terv szerint nullával; a mező arra jó, hogy próbálgatás közben ne kelljen minden indításnál goblint keresni.
+- **`Add`**: hozzáad, de a `Mathf.Min` a maximumnál megállítja: ami nem fér el, elvész. Ha a szám nem változott (a hős már teli volt), az esemény sem szól.
+- **`TrySpend`**: ugyanaz a minta, mint a mananál.
+
+A `Player` prefabon: **Add Component > Embers**. A próbák idejére a **Start Embers** legyen `3`; a fejezet végén visszaírjuk.
+
+### Aki legyőzi, megkapja
+
+A töltetet az ellenség adja, amikor meghal. A `Health` erre már szól (`Died` esemény); egy új, kicsi script feliratkozik rá. Hozd létre az `EmberReward` scriptet:
+
+```csharp
+using UnityEngine;
+
+[RequireComponent(typeof(Health))]
+public class EmberReward : MonoBehaviour
+{
+    [SerializeField] private int _amount = 1;
+
+    [Range(0f, 1f)]
+    [SerializeField] private float _chance = 0.5f;
+
+    private Health _health;
+
+    private void Awake()
+    {
+        _health = GetComponent<Health>();
+    }
+
+    private void OnEnable()
+    {
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Died -= Health_Died;
+    }
+
+    private void Health_Died()
+    {
+        if (Random.value >= _chance)
+        {
+            return;
+        }
+
+        GameObject player = GameObject.FindWithTag("Player");
+
+        if (player != null && player.TryGetComponent(out Embers embers))
+        {
+            embers.Add(_amount);
+        }
+    }
+}
+```
+
+- **`Random.value`** egy véletlen tört számot ad 0 és 1 között. Az **esély** (drop chance) így egyetlen összehasonlítás: ha a `_chance` 0,5, a véletlen szám az esetek felében kisebb nála. `1`-nél mindig, `0`-nál soha.
+- **`[Range(0f, 1f)]`**: az Inspectorban a mező csúszka lesz, és nem lehet 0 és 1 közén kívüli értéket beírni. Ez a mezőt védi az elírástól, nem a kódot.
+- **`GameObject.FindWithTag("Player")`** megkeresi a jelenetben az első objektumot, amelynek ez a tagje. A goblin **prefab**, és egy prefab nem hivatkozhat a jelenet egy objektumára (15.9. pont), ezért itt nem lehet a hőst mezőbe húzni: futás közben kell megkeresni. A keresés nem ingyenes, de ellenségenként egyszer, a halálakor fut le. `Update` metódusba ilyet ne írj.
+- **A `player != null` vizsgálat**: ha az ellenséget olyan pillanatban éri a halál, amikor a hős már nincs a jelenetben, a script ne álljon meg hibával.
+- **Nincs `using System;`**, a 16. fejezetben látott okból: a `Random` a `System` névtérben is létezik.
+
+Figyeld meg megint a függés irányát: az `EmberReward` tud a hős tölteteiről, de a `Goblin`, a `SporeMushroom` és a `Health` script **nem változott**. A jutalom egy külön darab, amelyet rá lehet tenni egy ellenségre, vagy le lehet venni róla.
+
+1. Nyisd meg a `Goblin` prefabot: **Add Component > Ember Reward**. Az **Amount** `1`, a **Chance** `0.5`.
+2. Ugyanez a `SporeMushroom` prefabon.
+
+**A töltet nem tárgy.** A legyőzött ellenség után a töltet azonnal a hősnél van: nem esik a földre, nem kell érte odamenni. A következő fejezetben lesznek felvehető tárgyak (ital, kulcs, érme), a töltet azonban nem lesz köztük. Harci jutalom: azért jár, hogy legyőzted az ellenséget, nem azért, hogy utána odasétáltál a helyére. A párkányon ülő gomba töltete így sem vész kárba.
+
+A töltetet egyelőre semmi nem költi el, és nem is látszik. Jöjjön, ami elkölti.
+
+## 18.6 A Burst akció
+
+A harmadik képesség saját akciót kap, `Burst` néven. A terv 7. pontja szerint:
+
+| Akció | Billentyűzet | Gamepad |
+|---|---|---|
+| *Ember Burst (Burst)* | **E** vagy **L** | felső gomb (Xbox: Y, PlayStation: háromszög) |
+| *Interact* | **W** vagy **fel nyíl** | jobb váll gomb |
+
+Az **E** billentyű és a gamepad felső gombja azonban foglalt: a projekt akciókészletében ezeken az `Interact` akció ül, a sablon így érkezett. Az `Interact` akciót még egyetlen scriptünk sem használja, de két akció ne maradjon ugyanazon a gombon: előbb átköltöztetjük oda, ahová a terv szánja.
+
+1. A Project ablakban kattints duplán az `Assets/Settings/InputSystem_Actions` eszközre: megnyílik az **Input Actions Editor** (8. fejezet). Az **Action Maps** oszlopban a `Player` legyen kijelölve.
+2. Nyisd le az `Interact` akciót, és jelöld ki alatta az `E [Keyboard]` kötést. Jobbra a **Path** listában: **Listen**, nyomd meg a **W** billentyűt, és válaszd a `W [Keyboard]` sort.
+3. Jelöld ki a `Button North [Gamepad]` kötést: **Path:** **Gamepad > Right Shoulder**.
+4. Az `Interact` sorának jobb szélén **+ > Add Binding**: **Path:** **Keyboard > Up Arrow**, a control scheme **Keyboard&Mouse**.
+5. Jelöld ki magát az `Interact` akciót. Jobbra, az **Interactions** alatt egy *Hold* sor áll: töröld (jobb gomb a soron: **Delete**).
+6. Az **Actions** oszlop fejlécében **+**: az új akció neve `Burst`, az **Action Type** `Button`.
+7. A `Burst` alatti üres kötés: **Path:** `E [Keyboard]`, control scheme **Keyboard&Mouse**.
+8. **+ > Add Binding**: `L [Keyboard]`, **Keyboard&Mouse**.
+9. **+ > Add Binding**: **Gamepad > Button North**, control scheme **Gamepad**.
+10. **Save Asset**, és csukd be az ablakot.
+
+<p class="figure"><img class="shot" src="img/ch18-input-actions.jpg" alt="Az Input Actions Editor: a Player action map akciói között az Interact W, Right Shoulder és Up Arrow kötéssel, a lista végén a kijelölt Burst E, L és Button North kötéssel; jobbra Action Type: Button, az Interactions alatt: No interactions have been added" width="747"></p>
+
+① az `Interact` új kötései · ② az új `Burst` akció · ③ az **Interactions** lista (a képen a kijelölt `Burst` akcióé; a *Hold* törlése után az `Interact` akcióé is ugyanígy üres)
+
+**Mi volt az a *Hold*?** Az **interaction** azt szabja meg, hogy a gomb milyen kezelése számít az akció elvégzésének. A *Hold* azt jelenti: nyomva kell tartani egy ideig. A sablon így adta az `Interact` akciót, mi viszont egyszerű gombnyomásra fogjuk használni (ajtó, láda), ahogy a többit. Ha rajta maradna, az akció attól függően viselkedne másképp, hogy a script melyik kérdést teszi fel neki (`WasPressedThisFrame` vagy `WasPerformedThisFrame`), és ez az a fajta hiba, amelyet órákig lehet keresni.
+
+A `W` és a fel nyíl a `Move` akció kötései között is szerepel (a sablon négyirányú mozgásra készült). Ez nem ütközés: a platformerünk a `Move` értékéből csak a vízszintes részt olvassa ki, a függőlegeset senki nem használja.
+
+## 18.7 A parázsrobbanás
+
+A parázsrobbanás **területi sebzés** (area of effect): nem egy irányba hat, hanem a hős körül mindenkire. A mozdulata nincs, a gombnyomás pillanatában robban: a pánikgombnak azonnal kell hatnia.
+
+A kód nagy részét ismered. A botütés egy kört rajzolt a hős **elé**, és megsebezte, aki belelógott (12. fejezet); a robbanás ugyanezt teszi egy nagyobb körrel a hős **körül**. Hozd létre a `PlayerBurst` scriptet:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerBurst : MonoBehaviour
+{
+    [SerializeField] private Ability _ability;
+    [SerializeField] private Vector2 _centerOffset = new Vector2(0f, 1f);
+    [SerializeField] private float _radius = 2.5f;
+    [SerializeField] private int _damage = 5;
+    [SerializeField] private LayerMask _hitLayers;
+    [SerializeField] private GameObject _effectPrefab;
+
+    private InputAction _burstAction;
+
+    private void Awake()
+    {
+        _burstAction = InputSystem.actions.FindAction("Burst");
+    }
+
+    private void Update()
+    {
+        if (_burstAction.WasPressedThisFrame() && _ability.TryUse())
+        {
+            Burst();
+        }
+    }
+
+    private void Burst()
+    {
+        Vector2 center = GetCenter();
+
+        Instantiate(_effectPrefab, center, Quaternion.identity);
+
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, _radius, _hitLayers);
+
+        foreach (Collider2D hit in hits)
+        {
+            if (hit.TryGetComponent(out IDamageable target))
+            {
+                target.TakeDamage(_damage, center);
+            }
+        }
+    }
+
+    private Vector2 GetCenter()
+    {
+        Vector2 center = transform.position;
+        return center + _centerOffset;
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = new Color(1f, 0.5f, 0f);
+        Gizmos.DrawWireSphere(GetCenter(), _radius);
+    }
+}
+```
+
+- **Az `Update` ugyanaz a mondat**, mint a másik két képességnél: *ha megnyomták, és a képesség használható*. A töltet levonását, a cooldownt és az elutasítást az `Ability` intézi; ez a script csak robbant.
+- **A kör közepe** a hős talpa fölött egy unittal van (`_centerOffset`), nagyjából a mellkasánál: a hős pivotja a talpán van, és a robbanás ne a föld alól induljon.
+- **A sebzés forrása a kör közepe** (`TakeDamage(_damage, center)`). A `Health` és az ellenségek scriptjei ebből a pontból számolják, merre lökődjenek: mindenki a hőstől **távolodva** repül el. A „löki őket” kérést így nem kellett megírni: a 13. fejezet visszalökése megcsinálja.
+- **Ellenség nincs a kódban.** A robbanás mindenkit megsebez, aki `IDamageable`, és a megadott layerek egyikén áll: a ládát is.
+- **A robbanás a falon és a talajon is áthat.** A kör nem néz akadályt: a párkány alatt álló hős robbanása eléri a fölötte ülő gombát. Ez döntés, nem figyelmetlenség: a robbanás varázslat, a pánikgomb pedig ne azon múljon, hogy éppen egy láda sarka áll az útban. Ha a te játékodban a fal megállítja, minden találat előtt meg kell nézni, van-e talaj a kör közepe és a célpont között (`Physics2D.Linecast`).
+
+### A robbanás látványa
+
+Új részecskerendszert nem építünk: a tűzgolyó robbanása (8. fejezet) ugyanez kicsiben.
+
+1. A `Prefabs` mappában jelöld ki a `FireboltExplosion` prefabot, és másold le (**Ctrl+D**). A másolat neve legyen `EmberBurstEffect`.
+2. Nyisd meg, és a **Particle System** componenten írd át:
+
+| Mező | Érték |
+|---|---|
+| **Start Lifetime** | `0.45` |
+| **Start Speed** | `6` |
+| **Start Size** | `0.2` |
+| **Start Color** | `FF7A1A` |
+| **Emission > Bursts > Count** | `80` |
+| **Shape > Radius** | `0.3` |
+
+3. Az **Audio Source** componenten: **Pitch** `0.6`, **Volume** `0.9`.
+
+A **Pitch** a hangmagasság: `1` az eredeti, kisebb értéknél a hang lassabban, és ezért **mélyebben** szól. A tűzgolyó robbanásának hangja 0,6-os értékkel tompa dörrenés lesz: ugyanaz a fájl, új hang. Kis játékoknál ez gyakori fogás; a 16. fejezetben ugyanezzel a mezővel tettük változatossá a sérülés hangját.
+
+### Bekötés
+
+1. Nyisd meg a `Player` prefabot: **Add Component > Player Burst**.
+2. **Ability:** az `EmberBurstAbility` gyerekobjektum. **Hit Layers:** ugyanazok, mint a **Player Melee** componenten (*Default* és *Enemy*). **Effect Prefab:** az `EmberBurstEffect` prefab a Project ablakból.
+3. A **Center Offset** (0, 1), a **Radius** `2.5`, a **Damage** `5` maradjon.
+
+A Scene nézetben a kijelölt hős körül narancssárga kör jelent meg: ekkora területen hat a robbanás. A piros kör a botütésé; egymás mellett jól látszik a két képesség közti különbség.
+
+<p class="figure"><img class="shot" src="img/ch18-burst-gizmo.jpg" alt="A Scene nézet a kijelölt hőssel: körülötte nagy narancssárga kör, előtte kis piros kör" width="560"></p>
+
+A narancssárga kör a parázsrobbanás hatóköre (2,5 unit), a piros a botütésé (0,7 unit).
+
+Még egy hely van, ahol a hős képességeit felsoroltuk: a `PlayerDeath` a halál pillanatában kikapcsolja a mozgás, a varázslás és az ütés scriptjét (11. és 12. fejezet). A robbanás is közéjük tartozik: a halott hős ne robbantson. A `PlayerDeath` scriptben a többi mező mellé:
+
+```csharp
+    private PlayerBurst _burst;
+```
+
+Az `Awake` metódusba:
+
+```csharp
+        _burst = GetComponent<PlayerBurst>();
+```
+
+A `Health_Died` metódusba, a másik három kikapcsolás mellé:
+
+```csharp
+        _burst.enabled = false;
+```
+
+Play. Állj egy goblin mellé, és nyomd meg az **E** billentyűt: a goblin elrepül, az élete hatról egyre csökken. Három robbanás után a negyedik gombnyomásra nem történik semmi: elfogyott a három töltet, amellyel a próba kedvéért indultál.
+
+<p class="figure"><img class="shot" src="img/ch18-burst.jpg" alt="A Game nézet: a hős körül szétrepülő narancssárga szikrák, mellette a hátralökött goblin, a feje fölött fogyó életcsík" width="747"></p>
+
+## 18.8 A töltetjelző
+
+A töltetből kevés van, és darabra számít: ezt nem csíkkal, hanem **pöttyökkel** mutatjuk, ahogy a terv HUD-rajza is: `(o)(o)( )`. Három kis kép, amelyek közül annyi világít, ahány töltet van.
+
+A pötty képe saját rajz, 8 × 8 képpont, a neve `Ember.png`. A három képességikonnal együtt a mintaprojekt [`Assets/_Project/Sprites`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.18/Assets/_Project/Sprites) mappájából töltheted le, ahogy a 17. fejezetben a teleportkő és a kunyhó rajzát. (Ha kedved van, rajzolj sajátot: 16 × 16 képpont, átlátszó háttér.)
+
+1. Másold a négy képet (`Ember.png`, `IconStaffStrike.png`, `IconFirebolt.png`, `IconEmberBurst.png`) a saját projekted `Assets/_Project/Sprites` mappájába.
+2. Jelöld ki mind a négyet, és az Inspectorban állítsd be, amit a pixel art képeknél szoktunk (2.2. pont): **Texture Type** *Sprite (2D and UI)*, **Sprite Mode** *Single*, **Filter Mode** *Point (no filter)*, **Compression** *None*; **Apply**.
+
+<p class="figure"><img class="shot" src="img/ch18-icons.png" alt="Négy pixel art kép felnagyítva: bot kék kristállyal, jobbra repülő tűzgolyó, sugarasan szétnyíló sárga robbanás, kerek narancssárga parázs" width="560"></p>
+
+A három képességikon (16 × 16 képpont) és a töltet képe (8 × 8). A HUD-on a **Pixels Per Unit** értéke nem számít: az `Image` akkora, amekkorának a Rect Transform mondja.
+
+3. Jobb gomb a `HUD` objektumon: **UI (Canvas) > Image**. A neve legyen `EmberPips`. Anchor Presets, **Shift** lenyomva: **top / left**. **Pos X** `110`, **Pos Y** `-130`, **Width** `120`, **Height** `40`. (A 110 a csíkok bal széle: 40 a `HealthBar` helye, 70 a felirat.) **Color:** `1B1522`, **A** `220`: ugyanaz a sötét lap, mint a két csík háttere. A **Source Image** maradjon üres, a **Raycast Target** pipát vedd ki (15.6. pont).
+4. Jobb gomb az `EmberPips` objektumon: **UI (Canvas) > Image**. A neve `Pip1`. Anchor Presets, **Shift** lenyomva: **middle / left**. **Pos X** `6`, **Pos Y** `0`, **Width** és **Height** `32`. **Source Image:** `Ember`. **Raycast Target** ki.
+5. Másold le kétszer (**Ctrl+D**): `Pip2` (**Pos X** `44`) és `Pip3` (**Pos X** `82`).
+
+A script:
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public class EmberPips : MonoBehaviour
+{
+    [SerializeField] private Embers _embers;
+    [SerializeField] private Image[] _pips;
+    [SerializeField] private Color _fullColor = Color.white;
+    [SerializeField] private Color _emptyColor = new Color(0.25f, 0.25f, 0.25f, 0.8f);
+
+    private void OnEnable()
+    {
+        _embers.EmbersChanged += Embers_EmbersChanged;
+    }
+
+    private void OnDisable()
+    {
+        _embers.EmbersChanged -= Embers_EmbersChanged;
+    }
+
+    private void Start()
+    {
+        Refresh();
+    }
+
+    private void Embers_EmbersChanged()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        for (int i = 0; i < _pips.Length; i++)
+        {
+            if (i < _embers.CurrentEmbers)
+            {
+                _pips[i].color = _fullColor;
+            }
+            else
+            {
+                _pips[i].color = _emptyColor;
+            }
+        }
+    }
+}
+```
+
+- **`Image[]`**: tömb típusú mező. Az Inspectorban lista lesz belőle, amelybe a három pötty behúzható (a 16. fejezet lépéshangjai ugyanilyen listában álltak).
+- **`i < _embers.CurrentEmbers`**: a tömb indexe nullától indul. Két töltetnél a 0. és az 1. pötty világít, a 2. nem.
+- **A szín szorzó.** Az `Image` **Color** értéke megszorozza a kép minden képpontját: fehérrel (csupa 1) a kép a saját színeiben látszik, sötétszürkével majdnem feketére sötétül. Az üres hely így nem tűnik el, hanem a töltet **árnyéka** marad ott, és a játékos látja, hogy oda még fér. A sötét lap ezért kell alá: a puszta háttéren, egy barna földfal előtt a sötét árnyék elveszne.
+
+6. Az `EmberPips` objektumon: **Add Component > Ember Pips**. **Embers:** a `Player` a Hierarchyből. A **Pips** lista mérete `3`; a három elembe sorban a `Pip1`, `Pip2`, `Pip3` objektum.
+
+Play: három világító pötty (a **Start Embers** még 3). Minden robbanás elolt egyet.
+
+## 18.9 A képességsáv
+
+A terv HUD-rajzának jobb alsó sarkában három ikon áll: `[Staff][Fire][Burst]`. Ez a **képességsáv** (ability bar). Minden ikonja két dolgot mutat:
+
+- sötét, **körbeforduló réteggel**, mennyi van hátra a cooldownból;
+- **elszürküléssel**, ha a képességet most nem lehet megfizetni.
+
+Egy ikon három egymásra rakott képből áll:
+
+```
+HUD
+└── AbilityBar              üres: a sáv helye
+    └── FireboltIcon        Image: kékesszürke négyzet, az ikon háttere
+        └── Icon            Image: a képesség rajza
+            └── Cooldown    Image: fekete, félig átlátszó, Filled / Radial 360
+```
+
+1. Jobb gomb a `HUD` objektumon: **Create Empty**, a neve `AbilityBar`. Anchor Presets, **Shift** lenyomva: **bottom / right**. **Pos X** `-40`, **Pos Y** `40`, **Width** `296`, **Height** `88`.
+
+A horgony a jobb alsó sarok, mert a sáv oda tartozik (15.3. pont): ha a képernyő szélesebb lesz, a sáv a sarokkal együtt megy.
+
+2. Jobb gomb az `AbilityBar` objektumon: **UI (Canvas) > Image**, a neve `StaffStrikeIcon`. Anchor Presets, **Shift** lenyomva: **bottom / left**. **Pos X** `0`, **Pos Y** `0`, **Width** és **Height** `88`. **Source Image:** `Square`; **Color:** `39405E`, **A** `235`. A **Raycast Target** pipát vedd ki. (A szín szándékosan világosabb és kékebb a csíkok hátterénél: a sáv a kép alján van, ahol legtöbbször sötétbarna föld látszik, és azon a sötét lap eltűnne.)
+3. Jobb gomb a `StaffStrikeIcon` objektumon: **UI (Canvas) > Image**, a neve `Icon`. Anchor Presets, **Alt** lenyomva: **stretch / stretch**; a **Left, Top, Right, Bottom** mind `12`. **Source Image:** `IconStaffStrike`. **Raycast Target** ki.
+4. Jobb gomb az `Icon` objektumon: **UI (Canvas) > Image**, a neve `Cooldown`. Anchor Presets, **Alt** lenyomva: **stretch / stretch**; a **Left, Top, Right, Bottom** mind `-12` (a negatív szám **kijjebb** tolja a szélét a szülőnél: a réteg így az egész négyzetet takarja, nem csak a rajzot). **Source Image:** `Square`; **Color:** fekete (`000000`), **A** `178`. **Raycast Target** ki.
+5. A `Cooldown` **Image** componentjén: **Image Type** *Filled*; **Fill Method** *Radial 360*; **Fill Origin** *Top*; a **Clockwise** pipát **vedd ki**; **Fill Amount** `0`.
+
+Húzd a **Fill Amount** csúszkáját 1-ről 0 felé: a sötét réteg felülről indulva, az óramutató járása szerint tűnik el, mint egy fogyó tortaszelet. Ez a 15. fejezetben megígért visszaszámláló óra. A **Clockwise** pipa azt adja meg, merre **nő** a kitöltés; mi fogyasztjuk, ezért a fogyás akkor megy az óramutató szerint, ha a pipa nincs bent. A végén a csúszka álljon `0`-n.
+
+<p class="figure"><img class="shot" src="img/ch18-cooldown-image.png" alt="A Cooldown objektum Image componente: Source Image Square, fekete félig átlátszó Color, Image Type Filled, Fill Method Radial 360, Fill Origin Top, Fill Amount csúszka, Clockwise pipa nélkül" width="400"></p>
+
+A script első változata. Hozd létre az `AbilityIcon` scriptet:
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+public class AbilityIcon : MonoBehaviour
+{
+    [SerializeField] private Ability _ability;
+    [SerializeField] private Image _icon;
+    [SerializeField] private Image _cooldownOverlay;
+    [SerializeField] private Color _unavailableColor = new Color(0.35f, 0.35f, 0.35f);
+
+    private void Update()
+    {
+        _cooldownOverlay.fillAmount = _ability.CooldownFraction;
+
+        if (_ability.CanAfford)
+        {
+            _icon.color = Color.white;
+        }
+        else
+        {
+            _icon.color = _unavailableColor;
+        }
+    }
+}
+```
+
+Ez a script **képkockánként kérdez**, nem eseményre vár, pedig a 15. fejezet óta az eseményt dicsérjük. Itt a kérdezés a helyes: a cooldown órája folyamatosan forog, minden képkockában máshol áll, nincs olyan pillanat, amelyről szólni lehetne. Szabály: ami **ritkán, ugrásszerűen** változik (élet, töltet), arról esemény szóljon; ami **folyamatosan** változik (egy forgó óra, egy mozgó tárgy helye), azt az kérdezze le, aki kirajzolja.
+
+6. A `StaffStrikeIcon` objektumon: **Add Component > Ability Icon**. **Ability:** a Hierarchyben nyisd le a `Player` objektumot, és húzd rá a `StaffStrikeAbility` gyerekét. **Icon:** az `Icon` objektum. **Cooldown Overlay:** a `Cooldown` objektum.
+7. Másold le a `StaffStrikeIcon` objektumot kétszer (**Ctrl+D**):
+
+| Név | Pos X | az `Icon` képe | Ability |
+|---|---|---|---|
+| `FireboltIcon` | `104` | `IconFirebolt` | `FireboltAbility` |
+| `EmberBurstIcon` | `208` | `IconEmberBurst` | `EmberBurstAbility` |
+
+Az **Icon** és a **Cooldown Overlay** mezőt a másolatokon nem kell újra bekötni: a Unity a másolat mezőit a másolat **saját** gyerekeire állítja át. Az **Ability** mező viszont a másolaton is a botütésre mutat, azt neked kell kicserélni.
+
+<p class="figure"><img class="shot" src="img/ch18-hud.jpg" alt="A Game nézet játék közben: bal felül HP és MP csík, alattuk három pötty, közülük kettő világít; jobb alul három ikon: bot, tűzgolyó, robbanás; a tűzgolyó ikonján sötét tortaszelet" width="747"></p>
+
+① életcsík és manacsík · ② töltetjelző: két töltet a háromból · ③ a képességsáv · ④ a tűzgolyó cooldownja éppen telik
+
+Play, és próbáld végig:
+
+- Üss (**J**): a bot ikonján gyorsan körbefut a sötét réteg.
+- Lőj, amíg van mana: a tűzgolyó ikonja minden lövés után forog, a hatodik után pedig **elszürkül**, és csak akkor világosodik ki, amikor a mana megint eléri a tízet.
+- Robbants háromszor: a harmadik után a robbanás ikonja szürke marad.
+
+## 18.10 Ha nem megy, szóljon
+
+Egy hiányosság maradt. Ha a játékos megnyomja a gombot, és nem történik semmi, két dolgot gondolhat: *nincs elég manám*, vagy *nem működik a gomb*. A jó játék mindig válaszol a gombnyomásra, akkor is, ha a válasz „nem”. A terv 3.3. pontja ezt így kéri: az a képesség, amelyet nem lehet megfizetni, rövid **elutasító hanggal** és az ikonja **megrázkódásával** jelez.
+
+Az `Ability` már szól ilyenkor (`Denied` esemény), csak még senki nem figyel rá. Egészítsd ki az `AbilityIcon` scriptet. Új mezők a meglévők alá:
+
+```csharp
+    [SerializeField] private AudioClip _deniedSound;
+    [SerializeField] private float _shakeTime = 0.25f;
+    [SerializeField] private float _shakeDistance = 6f;
+
+    private AudioSource _source;
+    private RectTransform _iconTransform;
+    private Vector2 _restPosition;
+    private float _shakeTimer;
+```
+
+Az `Update` elé:
+
+```csharp
+    private void Awake()
+    {
+        _source = GetComponentInParent<AudioSource>();
+        _iconTransform = _icon.rectTransform;
+        _restPosition = _iconTransform.anchoredPosition;
+    }
+
+    private void OnEnable()
+    {
+        _ability.Denied += Ability_Denied;
+    }
+
+    private void OnDisable()
+    {
+        _ability.Denied -= Ability_Denied;
+    }
+```
+
+Az `Update` végére egy sor:
+
+```csharp
+        UpdateShake();
+```
+
+És a két új metódus:
+
+```csharp
+    private void Ability_Denied()
+    {
+        _shakeTimer = _shakeTime;
+
+        if (_deniedSound != null && _source != null)
+        {
+            _source.PlayOneShot(_deniedSound);
+        }
+    }
+
+    private void UpdateShake()
+    {
+        if (_shakeTimer <= 0f)
+        {
+            return;
+        }
+
+        _shakeTimer -= Time.unscaledDeltaTime;
+
+        if (_shakeTimer <= 0f)
+        {
+            _iconTransform.anchoredPosition = _restPosition;
+            return;
+        }
+
+        float strength = _shakeTimer / _shakeTime;
+        float offset = Mathf.Sin(_shakeTimer * 60f) * _shakeDistance * strength;
+        _iconTransform.anchoredPosition = _restPosition + new Vector2(offset, 0f);
+    }
+```
+
+- **`anchoredPosition`**: a Rect Transform **Pos X, Pos Y** mezője kódból. Az `Awake` megjegyzi az ikon nyugalmi helyét, a rázkódás ehhez képest tologatja, a végén pedig pontosan ide teszi vissza.
+- **`Mathf.Sin`**: a szinusz -1 és 1 között hullámzik. Ha gyorsan változó számot kap (`_shakeTimer * 60f`), gyorsan vált előjelet: az ikon jobbra-balra rezeg.
+- **`strength`**: 1-ről 0-ra fogy, ahogy a rázkódás ideje telik. A kitérést megszorozva vele a rezgés **elcsendesedik**, nem egyszer csak megáll.
+- **`Time.unscaledDeltaTime`**: az eltelt idő, a `timeScale` figyelembevétele nélkül. A HUD a szünetben is él; a felület mozgásait ezért ezzel számoljuk (a 16. fejezet 10. feladatában a beúszó zenénél találkoztál vele).
+- **`GetComponentInParent<AudioSource>()`**: a hangot a `HUD` gyökerén lévő Audio Source szólaltatja meg, amelyet a 16. fejezetben a gombok kattanásához tettünk oda. Az ikon a `HUD` unokája: a keresés fölfelé megtalálja.
+- **Miért van itt esemény, ha a script amúgy képkockánként kérdez?** Mert az elutasítás **pillanat**, nem állapot: egyetlen képkockában történik, és ha nem szólna róla senki, az ikon csak úgy vehetné észre, ha maga figyelné a gombot. A két módszer megfér egy scriptben: az állapotot kérdezi, a pillanatról értesül.
+
+A hang a Kenney *Interface Sounds* csomagjából való (16. fejezet), a neve `error_004.ogg`.
+
+1. Másold az `error_004.ogg` fájlt a letöltött csomagból az `Assets/ThirdParty/KenneyInterfaceSounds` mappába.
+2. Mindhárom ikonon (`StaffStrikeIcon`, `FireboltIcon`, `EmberBurstIcon`) a **Denied Sound** mezőbe húzd be. (Kijelölheted egyszerre mind a hármat: a közös mezőt egyszer kell kitölteni.)
+
+Play. Lődd ki a manát, és nyomd tovább a **K** billentyűt: a tűzgolyó ikonja megrázkódik, és megszólal a tompa hang. Robbants töltet nélkül: ugyanez. Cooldown közben viszont csend van, ahogy a 18.3. pontban eldöntöttük.
+
+## 18.11 Hangolás
+
+A rendszer kész; most jön az, amiért a számokat az Inspectorba tettük. A **hangolás** (tuning) az a munka, amikor a játékot játszva addig igazítod a számokat, amíg jó érzés nem lesz. Ezt nem lehet papíron elvégezni, és nem lehet megúszni: a terv számai becslések.
+
+Hol állítható a rendszer?
+
+| Mit? | Hol? |
+|---|---|
+| a mana mérete és töltődése | `Player` prefab, **Mana** |
+| a töltetek száma | `Player` prefab, **Embers** |
+| a három képesség ára és cooldownja | a `Player` három gyerekobjektuma, **Ability** |
+| a robbanás sugara és sebzése | `Player` prefab, **Player Burst** |
+| mekkora eséllyel ad töltetet egy ellenség | `Goblin` és `SporeMushroom` prefab, **Ember Reward** |
+
+Kódhoz egyik miatt sem kell nyúlni. A hangolás menete:
+
+1. **Egyszerre egy számot változtass.** Ha kettőt írsz át, nem tudod, melyik miatt lett jobb vagy rosszabb.
+2. **Play közben állíts.** A hős a jelenet része: jelöld ki a Hierarchyben a `Player` objektumot vagy valamelyik gyerekét, és írd át az értéket játék közben. Azonnal hat.
+3. **Ami bevált, azt írd fel.** Amit Play közben állítasz, a leállításkor elvész (1. fejezet). Jegyezd fel a számot, állítsd le a játékot, és írd be a **prefabba**.
+4. **Vezesd át a tervbe.** A hangolótábla (a terv A függeléke) arra való, hogy a terv és a játék ugyanazt mondja. Ha a tűzgolyó ára 12 lett, a táblában is 12 álljon.
+
+Mit érdemes figyelni? A terv három mondatát a 18.1. pontból:
+
+- *A botütés veszélybe sodor.* Ha a goblint bottal sérülés nélkül le lehet győzni, a tűzgolyóra nincs szükség.
+- *A mana gyorsabban fogy, mint ahogy visszatér.* Ha a játékos soha nem fogy ki belőle, a mana csak dísz a HUD-on; ha folyton üres, a tűzgolyó nem képesség, hanem bosszúság.
+- *A robbanást ki kell érdemelni.* Ha mindig van töltet, nem pánikgomb, hanem a legerősebb támadás, és a játékos csak azt fogja használni.
+
+**A próbák vége.** A `Player` prefabon az **Embers** **Start Embers** mezőjét írd vissza `0`-ra: a játékos töltet nélkül indul, és az első goblinoknál szerzi meg az elsőt.
+
+## 18.12 A teljes kép és a commit
+
+Ki kinek szól?
+
+| Ki szól? | Mivel? | Ki figyel rá? | Mit csinál? |
+|---|---|---|---|
+| `PlayerMelee`, `PlayerCaster` | kérdez: `IsFree()` | az Animator `Actions` rétege | megmondja, tart-e még egy mozdulat |
+| `PlayerMelee`, `PlayerCaster`, `PlayerBurst` | `TryUse()` | a saját `Ability` gyerekobjektuma | dönt, levon, elindítja a cooldownt |
+| `Ability` | `TrySpend()` | `Mana`, `Embers` | levonja az árat, ha van miből |
+| `Mana` | `ManaChanged` | `ManaBar` | átírja a kék csík hosszát |
+| `Embers` | `EmbersChanged` | `EmberPips` | meggyújtja vagy eloltja a pöttyöket |
+| `Ability` | `Denied` | `AbilityIcon` | megrázza az ikont, megszólaltatja a hangot |
+| a goblin és a gomba `Health` scriptje | `Died` | `EmberReward` | 50% eséllyel töltetet ad a hősnek |
+| `AbilityIcon` | kérdez: `CooldownFraction`, `CanAfford` | `Ability` | forgatja az órát, szürkíti az ikont |
+
+A fejezet elején a cooldown két scriptben volt leírva, és a harmadikhoz harmadszor is le kellett volna írni. Most egy helyen van, a mana és a töltet vizsgálatával együtt, és egy negyedik képességhez **egyetlen új gyerekobjektum és egyetlen `TryUse()` hívás** kell: a sáv ikonja, a cooldown órája, az elszürkülés és az elutasítás készen várja.
+
+A kész scriptek megnézhetők a mintaprojektben: [`Mana.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/Mana.cs), [`Embers.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/Embers.cs), [`Ability.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/Ability.cs), [`PlayerBurst.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/PlayerBurst.cs), [`EmberReward.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/EmberReward.cs), [`ManaBar.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/ManaBar.cs), [`EmberPips.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/EmberPips.cs), [`AbilityIcon.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/AbilityIcon.cs), valamint a módosított [`PlayerCaster.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/PlayerCaster.cs), [`PlayerMelee.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/PlayerMelee.cs) és [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Scripts/PlayerDeath.cs) a `v0.18` címkén.
+
+A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
+
+**A prefabok.** Egy új prefab készült (`EmberBurstEffect`), négy módosult: `Player`, `Goblin`, `SporeMushroom`, `HUD`. A HUD új elemeit a jelenetbeli példányon építetted: jelöld ki a `HUD` objektumot, és **Overrides > Apply All**. A listában ezután is marad néhány sor, és a hozzájuk tartozó mezők neve félkövér: a `ManaBar` **Mana**, az `EmberPips` **Embers** és a három ikon **Ability** mezője. Ezek a jelenet egy objektumára (a hősre és a gyerekeire) mutatnak, a prefab pedig fájl, nem hivatkozhat rájuk: ugyanaz a helyzet, mint a 15.9. pontban az életcsíknál. A prefabban ezek a mezők üresek, a kötést a jelenet őrzi.
+
+**A CREDITS.md.** A négy új kép saját rajz: ezt is írd be, a forrásmegjelölés a saját munkára is vonatkozik (ki készítette, milyen feltétellel használható). Az `error_004.ogg` a Kenney-csomag sorához tartozik, amely már szerepel benne.
+
+Nézz rá a Console-ra, mentsd a jelenetet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 18: abilities (mana, embers, Ember Burst, ability bar)"
+git push
+```
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti értéket.
+
+1. **Fordított feltétel.** A `PlayerCaster` `Update` metódusában cseréld meg a `&&` két oldalát. Play, és ne nyúlj semmihez: mi történik a manacsíkkal? És mit csinál közben a tűzgolyó ikonja? Magyarázd el a rövidzárral.
+2. **Számolj előre.** Mielőtt kipróbálnád: hány tűzgolyót lehet egymás után kilőni, ha a **Mana Cost** 15? És ha a **Regen Per Second** 20, a **Mana Cost** pedig 10? Készíts táblázatot, mint a 18.3. pontban, aztán ellenőrizd Play módban.
+3. **Mindig jár.** Az `EmberReward` **Chance** értéke legyen `1`, aztán `0`. Győzz le három ellenséget mindkét beállítással. Melyik érzés jobb a játékosnak, és miért nem jó egyik sem?
+4. **Óra visszafelé.** A három `Cooldown` képen pipáld be a **Clockwise** mezőt. Merre forog most a sötét réteg? Állítsd a **Fill Origin** értékét *Bottom*-ra. Melyik beállítás olvasható a legjobban egy pillantásra?
+5. **Nagyobb robbanás.** Állítsd a **Radius** értékét 5-re, és figyeld a narancssárga kört a Scene nézetben. A robbanás látványa követi a változást? Mit kellene átírni az `EmberBurstEffect` prefabon, hogy a szikrák nagyjából a kör széléig repüljenek? (Segítség: út = sebesség × idő.)
+6. **Billentyű az ikonon.** Tegyél mindhárom ikon bal felső sarkába egy kis TextMeshPro feliratot a gombja betűjével (`J`, `K`, `E`). Hová horgonyzod? Miért rossz megoldás ez akkor, ha a játékos gamepaddel játszik?
+7. **Negyedik képesség: gyógyítás.** Készíts `HealAbility` gyerekobjektumot (cooldown 5 s, 25 mana) és egy `PlayerHeal` scriptet, amely a **H** billentyűre 3 életet ad vissza. A `Health` scriptnek ehhez kell egy `Heal(int amount)` metódus, amely nem enged a maximum fölé, és kiváltja a `HealthChanged` eseményt. Kell hozzá új akció és egy negyedik ikon. Mennyi kódot kellett írnod a cooldownhoz és a manához?
+8. **Visszajáró mana.** A 18.3. pont szabálya szerint a megszakított varázslat ára odavész. Tegyük fel, hogy a te játékodban ez nem így van: a mana csak akkor fogyjon, amikor a tűzgolyó tényleg elindul. Írd le két mondatban, hogyan oldanád meg. Mit veszítene ezzel a `TryUse()`?
+9. **Csúszó manacsík.** A tűzgolyó után a kék csík ugrik. Érd el, hogy a fogyás gyorsan, de láthatóan csússzon, a `Mathf.MoveTowards` hívással (a 15. fejezet 9. feladata ugyanezt kérte az életcsíknál). Töltődés közben szükség van rá?
+10. **Nehezebb: töltet a levegőben.** Most a töltet a goblin halálakor azonnal a hősnél van. Készíts `EmberPickup` prefabot (a `Ember` kép, trigger collider), amelyet az `EmberReward` a goblin helyén hoz létre (`Instantiate`), és amelyet a hősnek **fel kell vennie** (`OnTriggerEnter2D`, a `Player` tag vizsgálatával). Melyik változat a jobb játék, és miért? (A 19. fejezet a felvehető tárgyakról szól: ott visszatérünk rá.)
+
+<!-- pdf-page-break -->
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A `Player` prefabon ott a **Mana** (50, 5), az **Embers** (3; a **Start Embers** `0`) és a **Player Burst** component. |
+| ☐ | A `Player` három gyereke: `StaffStrikeAbility` (0.4, 0, 0), `FireboltAbility` (0.5, 10, 0), `EmberBurstAbility` (1, 0, 1). |
+| ☐ | A `PlayerCaster` és a `PlayerMelee` scriptben nincs `_cooldown` mező és visszaszámláló; az **Ability** mezőjük be van kötve. |
+| ☐ | Az `Update` feltételeiben a `WasPressedThisFrame()` áll elöl, a `TryUse()` hátul, és el tudod mondani, miért. |
+| ☐ | Hat tűzgolyó megy el egymás után, a hetedikhez várni kell. |
+| ☐ | A `PlayerCaster` és a `PlayerMelee` feltételében ott az `IsFree()`; a **J** és a **K** gyors váltogatásánál minden manafogyáshoz tartozik tűzgolyó. |
+| ☐ | Az akciókészletben van `Burst` akció (**E**, **L**, gamepad *Button North*); az `Interact` kötései: **W**, *Up Arrow*, *Right Shoulder*, és nincs rajta *Hold*. |
+| ☐ | A parázsrobbanás a hős körül mindenkit megsebez és ellök; a `PlayerDeath` a halálkor ezt a scriptet is kikapcsolja. |
+| ☐ | Az `EmberBurstEffect` prefab a `Prefabs` mappában van; a hangja mélyebb, mint a tűzgolyó robbanásáé. |
+| ☐ | A `Goblin` és a `SporeMushroom` prefabon ott az **Ember Reward** (1, 0.5). |
+| ☐ | A HUD-on a `ManaBar` az életcsík alatt van, a kitöltése kék, és követi a manát. |
+| ☐ | Az `EmberPips` három pöttye közül annyi világít, ahány töltet van. |
+| ☐ | Az `AbilityBar` a jobb alsó sarokhoz van horgonyozva; mindhárom ikonon forog a cooldown órája. |
+| ☐ | A `Cooldown` képek: *Filled*, *Radial 360*, *Top*, a **Clockwise** nincs bepipálva. |
+| ☐ | Ha nincs elég mana vagy töltet, az ikon szürke; gombnyomásra megrázkódik, és megszólal az elutasító hang. Cooldown közben csend van. |
+| ☐ | A `HUD` prefabra alkalmaztad a változásokat (**Apply All**); a félkövér mezők a hősre és a gyerekeire mutatnak. |
+| ☐ | A négy saját kép szerepel a `CREDITS.md` fájlban. |
+| ☐ | El tudod mondani, mi a különbség a visszaszámláló és az időbélyeg között, és mikor kérdezünk képkockánként esemény helyett. |
+| ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van. |
+
+<!-- pdf-page-break -->
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| *The type or namespace name 'Embers' could not be found* | az `Ability` script hivatkozik rá, de az `Embers` script még nincs meg | hozd létre (18.3. pont) |
+| `NullReferenceException` a `PlayerCaster` vagy a `PlayerMelee` `Update` metódusában | az **Ability** mező üres | húzd rá a megfelelő gyerekobjektumot (18.3. pont) |
+| `NullReferenceException` a `PlayerBurst` `Awake` vagy `Update` metódusában | nincs `Burst` nevű akció, vagy nem mentetted az akciókészletet | Input Actions Editor: a név `Burst`, **Save Asset** |
+| A mana magától fogy, a tűzgolyó ikonja folyamatosan forog | a `&&` két oldala fel van cserélve | elöl a `WasPressedThisFrame()`, hátul a `TryUse()` |
+| A mana fogy, de nem jön tűzgolyó, ha gyorsan váltogatod az ütést és a varázslatot | a mozdulat közben megnyomott gomb is fizet, a trigger pedig sorban áll | `IsFree()` a feltételbe (18.4. pont) |
+| Az ütés vagy a varázslat soha nem indul el | az `IsName` más nevet kap, mint az `Actions` réteg üres állapota, vagy a réteg sorszáma nem 1 | az állapot neve `Empty` (12. fejezet); az Animator ablakban a `Base Layer` alatt az `Actions` a második |
+| A tűzgolyó nem kerül manába | a `FireboltAbility` **Mana Cost** értéke 0, vagy a `Mana` component nincs a hősön | 18.2. és 18.3. pont |
+| A tűzgolyó soha nem megy, az ikonja mindig szürke | az `Ability` nem találja a `Mana` componentet: nem a `Player` gyerekén van | a három képességobjektum a `Player` **gyereke** legyen |
+| A mana nem töltődik vissza | a `_currentMana` típusa `int` | legyen `float` (18.2. pont) |
+| A manacsík nem mozdul | a **Fill** mezőbe az életcsík `Fill` objektuma került | a `ManaBar` alatti `Fill` kell |
+| A manacsík piros, vagy a felirata HP | a másolat színét és szövegét nem írtad át | 18.4. pont, 4–5. lépés |
+| Hiba indításkor: `NullReferenceException` a `HealthBar` `OnEnable` metódusában, a `ManaBar` objektumon | a másolaton rajta maradt a **Health Bar** component | távolítsd el (18.4. pont, 3. lépés) |
+| Az **E** billentyűre semmi nem történik | nincs töltet (a **Start Embers** 0), vagy a Game nézet nincs fókuszban | próbához **Start Embers** `3`; kattints a Game nézetbe |
+| A robbanás látszik, de nem sebez | a **Hit Layers** üres (*Nothing*) | *Default*, *Enemy* |
+| A robbanás a hőst is megsebzi | a **Hit Layers** között ott a `Player` layer | vedd ki |
+| `UnassignedReferenceException`: *The variable _effectPrefab … has not been assigned* | az **Effect Prefab** mező üres | húzd rá az `EmberBurstEffect` prefabot |
+| Soha nem jön töltet | az `EmberReward` nincs a prefabon (csak a jelenet egy goblinján), vagy a hős tagje nem `Player` | **Overrides > Apply All**; a `Player` tagje a 4. fejezet óta `Player` |
+| A pöttyök sötét narancssárgák, nem világítanak | a **Full Color** nem fehér | állítsd fehérre |
+| A cooldown rétege mindig takarja az ikont | a `Cooldown` kép **Image Type** értéke nem *Filled*, vagy nincs **Source Image** | `Square`, *Filled*, *Radial 360* |
+| A cooldown rétege csak az ikon közepét takarja | a `Cooldown` szélei nem `-12`, hanem `0` | **Left, Top, Right, Bottom:** `-12` |
+| A három ikon ugyanazt a képességet mutatja | a másolatok **Ability** mezője a botütésen maradt | 18.9. pont, 7. lépés |
+| Az ikon megrázkódik, de nincs hang | a **Denied Sound** üres, vagy a `HUD` gyökerén nincs Audio Source | 18.10. pont; a forrást a 16. fejezetben tettük a `HUD` objektumra |
+| Az ikon a rázkódás után arrébb marad | a script a rázkódás végén nem teszi vissza a nyugalmi helyére | `_iconTransform.anchoredPosition = _restPosition;` |
+| A szünetben az ikon megáll a rázkódás közepén | a script `Time.deltaTime` értékkel számol | `Time.unscaledDeltaTime` |
+| Az **E** vagy a **W** billentyűre a régi dolog történik | az akciókészlet nincs mentve | Input Actions Editor: **Save Asset** |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.18` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.18).

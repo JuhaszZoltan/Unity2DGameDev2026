@@ -4,6 +4,21 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.18] – 2026-12-24
+
+### Hozzáadva
+
+- 18. fejezet: képességek. A terv (GDD) három erőforrása és három képessége, a képességek háromféle ára (idő, magától töltődő és gyűjtött erőforrás); `Mana` script (visszatöltődés, a `Try…` minta); közös `Ability` script a hős gyerekobjektumain (ár, cooldown időbélyeggel, számított tulajdonságok, `Denied` esemény), a `PlayerCaster` és a `PlayerMelee` átírása, a `&&` rövidzárának szerepe; manacsík a HUD-on; egy régi hiba, amelyet a mana tett láthatóvá (sorban álló trigger, az Animator állapotának lekérdezése); töltetek (`Embers`) és jutalom a legyőzött ellenségért (`EmberReward`, `Random.value`, `FindWithTag`); új `Burst` akció, az `Interact` átkötése; parázsrobbanás (`PlayerBurst`, területi sebzés, a robbanás látványa és hangja a meglévő prefabból, Pitch); töltetjelző (`EmberPips`); képességsáv három ikonnal (`AbilityIcon`, Radial 360 kitöltés, elszürkülés), elutasító hang és rázkódás (`unscaledDeltaTime`, `Mathf.Sin`); hangolás a terv hangolótáblája szerint. Nyolc új ábra, tíz feladat, ellenőrzőlista és hibatábla.
+- `gdd-template.md`: a sablon három részre tagolva (játékterv, grafikai és hangi irány, gyártás), új 15. pont (piac és kiadás) és A függelék (hangolótábla). A pontok sorszáma nem változott.
+
+### Változott
+
+- Előszó: a fejezettábla 18. sora.
+
+### Javítva
+
+- 17. fejezet: a 17.10. pontban a koponyás karó tükrözésénél hibás volt a visszautalás (a hős a 6. fejezet óta a `flipX` tulajdonsággal fordul, nem a Scale előjelével); a Flip X kikerült az új fogalmak közül.
+
 ## [0.17] – 2026-12-21
 
 ### Hozzáadva
@@ -121,7 +136,9 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.16...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.18...HEAD
+[0.18]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.17...v0.18
+[0.17]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.16...v0.17
 [0.16]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.15...v0.16
 [0.15]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.14...v0.15
 [0.14]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.13.1...v0.14

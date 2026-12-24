@@ -11,6 +11,8 @@
 | Engine | Unity 6.7 LTS, Universal 2D |
 
 > How to use this template: fill in section 1 first (the one-pager) and show it to your teacher before you build anything. Fill in the other sections before the second milestone. Keep it short: a table is better than a paragraph. Delete the hints in *italics* as you go. Update the change log whenever a decision changes.
+>
+> The template has three parts. Part I is the design: write it in the player's words ("jumps about three tiles high"), not in engine values. Part II is the look and the sound. Part III is how the game gets built and released. Exact numbers go to the tuning sheet at the end, because they change after every playtest and the design should not.
 
 **Change log**
 
@@ -19,6 +21,8 @@
 | 0.1 | | First draft |
 
 ---
+
+## Part I: Game design
 
 ## 1. One-pager
 
@@ -77,19 +81,18 @@
 
 ### 3.1 Movement
 
-| Parameter | Value | Note |
-|---|---|---|
-| Run speed | | |
-| Jump height | | |
+*How should moving feel? Describe it so that someone who has not seen the game can imagine it: how fast is the hero compared to the screen, how high and how far does it jump (in tiles), what makes it forgiving?*
 
 ### 3.2 Health and resources
 
-| Resource | Max | How it is gained | How it is spent |
+| Resource | Size | How it is gained | How it is spent |
 |---|---|---|---|
+
+*Size in the player's terms: how many hits, how many uses.*
 
 ### 3.3 Abilities
 
-| Ability | Input | Cost | Cooldown | Effect |
+| Ability | Input | Paid with | Rhythm | Effect |
 |---|---|---|---|---|
 
 *For each ability: when should the player choose this one and not another?*
@@ -103,8 +106,8 @@
 
 ## 4. Enemies
 
-| Enemy | Health | Damage | Behaviour |
-|---|---|---|---|
+| Enemy | Toughness | Behaviour |
+|---|---|---|
 
 *Describe each behaviour as states and the conditions that switch between them.*
 
@@ -117,7 +120,7 @@
 
 ### 6.1 Metrics
 
-*How high and how far can the player jump? What follows for gaps and steps?*
+*How high and how far can the player jump? What follows for gaps and steps? Give these in tiles: they are design rules for whoever builds the levels.*
 
 ### 6.2 Levels
 
@@ -134,13 +137,19 @@
 
 *Sketch the HUD. List the screens (menu, pause, game over…) and what is on each.*
 
+## Part II: Art and audio direction
+
+*In a larger project this part is a separate document, the art bible, with its own owner, and the GDD only links to it. Write it so that an artist could work from it without reading Part I.*
+
 ## 10. Art direction
 
-*Style, mood, palette (5–10 colours with their roles), resolution and scale (camera size, pixels per unit). Add 2–3 reference pictures and at least one mockup: your real sprites placed together at their real size. Who makes what? In a larger project this section becomes a separate document, the art bible, and the GDD only links to it.*
+*Style, mood, palette (5–10 colours with their roles), resolution and scale (camera size, pixels per unit). Add 2–3 reference pictures and at least one mockup: your real sprites placed together at their real size. Who makes what?*
 
 ## 11. Audio
 
 *Music and the list of sound effects. Where do they come from?*
+
+## Part III: Production
 
 ## 12. Technical overview
 
@@ -176,3 +185,29 @@
 
 | Use | Asset | Author | Source | Licence |
 |---|---|---|---|---|
+
+## 15. Market and release
+
+*Even a free student game is made for someone. Answer briefly; for a competition entry or a portfolio piece this section decides what the jury or the visitor sees first.*
+
+| | |
+|---|---|
+| Audience | *Who is it for (age, what else do they play)? Is the content suitable for them?* |
+| Positioning | *One sentence for the game page. What must the first screenshot show?* |
+| Price and licence | *Free? May others reuse it?* |
+| Where it is published | *Game page (for example itch.io), repository release, competition upload* |
+| What you show and when | *Per milestone: a clip, screenshots, a playable demo, a trailer* |
+| Why play again | *Score or time, secrets, a second character, updates* |
+| How you find out | *Playtests, a feedback form, comments* |
+
+## Appendix A: Tuning sheet
+
+*The exact starting values behind Part I. Expect to change them often; note the date when you do.*
+
+| Section | Parameter | Value | Note |
+|---|---|---|---|
+| 3.1 Movement | Run speed | | |
+| 3.1 Movement | Jump height | | |
+| 3.2 Resources | Health | | |
+| 3.3 Abilities | | | |
+| 4 Enemies | | | |
