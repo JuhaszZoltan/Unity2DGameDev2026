@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.35] – 2026-12-25
+
+### Hozzáadva
+
+- 35. fejezet: build és közzététel. Mi kerül a csomagba; build profilok Windowsra és Webre; cégnév, verziószám, ikon; fejlesztői és kiadási build; füstpróba; az Editor Log leltára, és mit ér a csomagok kivétele meg a kódeltávolítás, mérve; Web build: tömörítés, hang, második szünetbillentyű, saját weboldal-sablon, hogy a mentés az újratöltés után is megmaradjon; README, közreműködők, GitHub Release, itch.io. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
+### Javítva
+
+- 34. fejezet: a nullára állított megállás tényleg kikapcsol (`GameFlow.StopTime`), és a szöveg elmondja, hogyan derült ki a hiba; új feladat (Melyik nyer?).
+
 ## [0.34] – 2026-12-25
 
 ### Hozzáadva

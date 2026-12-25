@@ -90,7 +90,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | gépen futtatva, képekkel |
 | | 33 | Nehézségi szintek | gépen futtatva, képekkel |
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | gépen futtatva, képekkel |
-| | 35 | Build és közzététel (Windows, Web) | készül |
+| | 35 | Build és közzététel (Windows, Web) | gépen futtatva, képekkel |
 | | 36 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | készül |
 
@@ -22883,7 +22883,7 @@ Vedd sorra, mi történik most, amikor valami történik. A harmadik oszlop az, 
 | parázsrobbanás | hang, fény, robbanás képe | morajló rázkódás |
 | a varázsló eltűnik, megjelenik | hang, villanás | gyenge rázkódás |
 | a hős megsérül | hang, mozdulat, villogás, visszalökés, vörös kép | hosszabb megállás és rázkódás; a vörös a kép szélére kerül |
-| kevés az élet | az életcsík rövid | halvány vörös keret, amíg meg nem gyógyul |
+| kevés az élet (30% vagy kevesebb) | az életcsík rövid | halvány vörös keret, amíg meg nem gyógyul |
 | a hős meghal | mozdulat, aztán a panel | dallam |
 
 Nézd meg a táblázat alakját. A lépésnek egy halk hang jut, a sérülésnek öt jelzés egyszerre. Ez nem véletlen: **a visszajelzés ereje legyen arányos az esemény fontosságával.** Ha a lépés is megrázza a képet, akkor a sérülés már nem tud nagyobbat szólni, és a játékos fél perc múlva egyikre sem figyel. A kiabáló játék ugyanolyan unalmas, mint a néma, csak hamarabb fáraszt.
@@ -22905,7 +22905,7 @@ A Cinemachine ezt maga tudja, két componenttel:
 | **Cinemachine Impulse Source** | azon, **ami** a rázkódást okozza | lökést küld: iránya, alakja és hossza van |
 | **Cinemachine Impulse Listener** | a Cinemachine **kamerán** | fogadja a lökést, és eltolja vele a kamerát |
 
-Ismerős felállás: a forrás nem tudja, melyik kamera figyel, a kamera nem tudja, ki lökött. Ugyanaz, mint az esemény és a feliratkozó. Ezért fog a termében is működni, ahol másik kamera van.
+Ismerős felállás: a forrás nem tudja, melyik kamera figyel, a kamera nem tudja, ki lökött. Ugyanaz, mint az esemény és a feliratkozó. Ezért fog a főellenség termében is működni, ahol másik kamera van.
 
 1. Nyisd meg a `Level01` jelenetet, és jelöld ki a `FollowCamera` objektumot. A **Cinemachine Camera** component alján, az **Add Extension** listában válaszd a **CinemachineImpulseListener** sort. (A **CinemachineConfiner2D** is innen jött.)
 2. Ugyanezt a `Level02` és a `Boss` jelenetben is, és a `Boss` jelenetben az `ArenaCamera` objektumon is. Amelyik kamerán nincs, az nem remeg.
@@ -22990,7 +22990,7 @@ Az **Impulse Type** *Uniform*: a lökés mindenhol egyforma. A *Dissipating* a t
 
 7. Az `EmberBurstEffect` (a harcos földcsapása is ezt használja) és a `TeleportFlash` prefabra is `ScreenShake`, **On Start** bepipálva, a táblázat szerinti értékekkel. Kódot egyikhez sem kell írni.
 
-> **Mekkora legyen?** Play közben jelöld ki a `Player` objektumot, és az Impulse Source **Test with Force** gombjával lökdösd a képet. Aztán feleztesd meg, amit jónak találtál. Fejlesztés közben az ember az ötvenediket már alig érzi, a játékos viszont az elsőt kapja.
+> **Mekkora legyen?** Play közben jelöld ki a `Player` objektumot, és az Impulse Source **Test with Force** sorának **Invoke** gombjával lökdösd a képet. Aztán feleztesd meg, amit jónak találtál. Fejlesztés közben az ember az ötvenediket már alig érzi, a játékos viszont az elsőt kapja.
 
 ## 34.3 És aki rosszul lesz tőle?
 
@@ -23135,7 +23135,8 @@ A `Bind` metódusban feliratkozunk a két eseményre (az `OnDestroy` metódusban
 
     private void StopTime(float seconds)
     {
-        if (_state != GameState.Playing)
+        // A nulla: kikapcsolva. A várakozás nulla másodpercnél is kivárna egy képkockát, az pedig lassítva menne.
+        if (_state != GameState.Playing || seconds <= 0f)
         {
             return;
         }
@@ -23199,7 +23200,7 @@ Húsz sérülésből húszszor ott állt a hős a képen. Az új jelzés tehát 
 
 ## 34.5 Kevés az élet
 
-A 15. fejezet 10. feladatában azt kértük: 30% életerő alatt a vörös jelzés halványan maradjon ott. Ha megoldottad, vesd össze; ha nem, most elkészül.
+A 15. fejezet 10. feladatában azt kértük: 30% életerőnél és az alatt a vörös jelzés halványan maradjon ott. Ha megoldottad, vesd össze; ha nem, most elkészül.
 
 Közben a jelzés képe is változik. Eddig a teljes képernyő vált vörösbe, és egy pillanatra ez jó is volt. De ami tartósan ott marad, az nem takarhatja el azt, amit nézni kell. A játékos a képernyő közepét nézi, a széle szabad: a vörös kerüljön oda.
 
@@ -23272,10 +23273,10 @@ Ha nem érzed, mérd. Mi mindkettővel és nélküle is lemértük, tíz-tíz al
 | az ütés megállása | 0,042–0,044 mp | – |
 | milyen messzire lök a goblin | 1,32 unit | 1,32 unit |
 | a harcos három ütése, a játék órája szerint | 0,94 mp | 0,94 mp |
-| a harcos három ütése, a te órád szerint | **1,05 mp** | **0,98 mp** |
+| a harcos három ütése, a te órád szerint | **1,05 mp** | 0,98 mp (még a lenti hibával) |
 | a szem zuhanása | 0,47–0,49 mp | 0,47–0,49 mp |
 
-A 0,08-ból azért lesz 0,083, mert a coroutine csak képkockák határán tud továbblépni. A táblázat többi sora a fontosabb: **a játék szabályaiból semmi nem változott.** A visszalökés ugyanakkora, az ellenség ugyanolyan gyors, mert mindegyik a játék óráját nézi, és az a megállás alatt mindenkinek egyszerre lassul. Egyedül a játékos órája szerint lett a három ütés hét századdal hosszabb: pont ezt érzed súlynak.
+A 0,08-ból azért lesz 0,083, mert a coroutine csak képkockák határán tud továbblépni. A táblázat többi sora a fontosabb: **a játék szabályaiból semmi nem változott.** A visszalökés ugyanakkora, az ellenség ugyanolyan gyors, mert mindegyik a játék óráját nézi, és az a megállás alatt mindenkinek egyszerre lassul. Egyedül a játékos órája szerint lett a három ütés tizenegy századdal hosszabb: pont ezt érzed súlynak.
 
 | Ha ezt érzed… | …valószínűleg ez az oka |
 |---|---|
@@ -23295,10 +23296,9 @@ A 0,08-ból azért lesz 0,083, mert a coroutine csak képkockák határán tud t
 | párbeszéd nyílik | 0 |
 | ötven sérülés és ötven ütés egymás után | 1 |
 
-És két dolog, amit elfogadtunk:
+**A mérés egy hibát is talált.** Az első változatban a fenti táblázat jobb oldali oszlopában 0,94 alatt 0,98 állt. Megállás nélkül a két órának egyformán kellene járnia, nem? A `WaitForSecondsRealtime` nulla másodpercnél is kivár egy képkockát, és azt a játék lassítva töltötte: ütésenként 0,016 másodperc, háromszor. Szemmel senki nem vette volna észre, két szám viszont, amelynek egyeznie kellett volna, elárulta. A javítás a `StopTime` első feltételének második fele: `|| seconds <= 0f`.
 
-- **A kép szélén kilógunk.** A rázkódás a Confiner **után** hat, ezért a pálya jobb szélén a kamera legfeljebb 0,15 unittal túlnéz a határon, néhány képkockára. Ennyiért nem építettük át. Ha a te pályád széle mögött a kamera üres háttérszíne látszik, a `CameraBounds` kerüljön 0,2 unittal beljebb.
-- **A nulla nem egészen nulla.** Ha a **Hit Stop** értékét 0-ra állítod, egyetlen képkockára akkor is lelassul az óra, mert a `WaitForSecondsRealtime(0)` is vár egyet. Szemmel nem látszik.
+**És egy dolog, amit elfogadtunk.** A rázkódás a Confiner **után** hat, ezért a pálya jobb szélén a kamera legfeljebb 0,15 unittal túlnéz a határon, néhány képkockára. Ennyiért nem építettük át. Ha a te pályád széle mögött a kamera üres háttérszíne látszik, a `CameraBounds` kerüljön 0,2 unittal beljebb.
 
 ## 34.8 A teljes kép és a commit
 
@@ -23323,8 +23323,9 @@ Commit üzenet: `Chapter 34: game feel`.
 3. **Por.** Földet éréskor és elrugaszkodáskor szálljon fel egy kis por a hős lábánál. A `PlayerMovement` `Jumped` és `Landed` eseménye már szól; a por egy rövid életű prefab, mint a robbanás. Mikor **ne** legyen?
 4. **A kapu dördülése.** A `Boss` jelenet kapujának becsapódásakor is remegjen meg a kép. Hol a legkevesebb munka, és miért nem a `BossFight` a jó hely?
 5. **A gomb képe.** A gombjelzés most `[W]` és `[RB]`. A TextMesh Pro szövegbe képet is lehet tenni (**Sprite Asset**, a szövegben `<sprite name="…">`). Keress CC0 gombképeket, és cseréld le a szögletes zárójelet. Mi történik, ha a játékos olyan billentyűre köti át, amelyhez nincs kép?
-6. **Lassított halál.** Amikor a főellenség meghal, a játék egy másodpercig járjon harmad sebességgel. A `GameFlow` csinálja; ki szóljon neki? Mi történik, ha közben valaki szünetet tart?
-7. **Nehezebb: fehér villanás.** A sok játékban látott fehér felvillanás szorzással nem megy (a **Color** csak sötétíteni tud). Nézz utána a **Shader Graph** *Sprite Lit* sablonjának, és készíts olyan anyagot, amelynek van egy 0 és 1 közötti `_Flash` értéke.
+6. **Lassított halál.** Amikor a főellenség meghal, a játék egy másodpercig járjon harmad sebességgel. A `GameFlow` csinálja; ki szóljon neki? Mi történik, ha közben valaki szünetet tart? És mi lesz az utolsó ütés megállásával, amelynek a vége 1-re állítja az órát?
+7. **Melyik nyer?** Egyetlen képkockán belül a hőst is eltalálják (0,08), és az ő ütése is talál (0,04). Milyen hosszú lesz a megállás? Függ attól, melyik esemény érkezik előbb? Írd át úgy, hogy mindig a hosszabb nyerjen.
+8. **Nehezebb: fehér villanás.** A sok játékban látott fehér felvillanás szorzással nem megy (a **Color** csak sötétíteni tud). Nézz utána a **Shader Graph** *Sprite Lit* sablonjának, és készíts olyan anyagot, amelynek van egy 0 és 1 közötti `_Flash` értéke.
 
 ## Ellenőrizd
 
@@ -23343,7 +23344,7 @@ Commit üzenet: `Chapter 34: game feel`.
 | Jelenség | Ok és megoldás |
 |---|---|
 | Semmi nem remeg, hiba sincs | nincs Impulse Listener azon a kamerán, amelyik éppen él; vagy a kapcsoló ki van kapcsolva |
-| A pályán remeg, a termében nem | az `ArenaCamera` objektumról hiányzik a Listener |
+| A pályán remeg, a főellenség termében nem | az `ArenaCamera` objektumról hiányzik a Listener |
 | `NullReferenceException` sérüléskor | a **Player Hurt** **Shake** mezője üres |
 | A robbanás nem rázza meg a képet | a prefabon az **On Start** nincs bepipálva |
 | A játék egy találat után lassú marad | `WaitForSeconds` áll `WaitForSecondsRealtime` helyett, vagy a coroutine objektumát közben kikapcsolták |
@@ -23354,3 +23355,510 @@ Commit üzenet: `Chapter 34: game feel`.
 | A kapcsoló átállítja a teljes képernyőt | a másolt sor **On Value Changed** listájában maradt a **ChangeFullscreen** |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.34` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.34).
+
+---
+
+# 35. fejezet: Build és közzététel
+
+A játék eddig a szerkesztőben élt. Aki játszani akart vele, annak Unity kellett hozzá, a teljes projekt, és valaki, aki megmutatja, melyik gombot nyomja meg. Ebben a fejezetben elhagyja a házat: lesz belőle egy mappa, amelyet bárki elindít a gépén, és egy weboldal, ahol telepíteni sem kell.
+
+Kódot alig írunk. Annál több lesz a mérés és a döntés: mi kerül a csomagba, mennyit nyom, mi működik másképp a szerkesztőn kívül, és mit kell a játék mellé adni, hogy egy idegen is boldoguljon vele.
+
+**Új fogalmak:** build, **Build Profiles**, fejlesztői és kiadási build (development, release), **Player Settings**, **Company Name**, **Product Name**, verziószám, scripting backend (Mono, IL2CPP), kódeltávolítás (stripping), **Editor Log**, WebAssembly, tömörítés (gzip, Brotli), kiadás (release), füstpróba (smoke test).
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.34` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.34). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.34 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 35.1 Mit kér a terv?
+
+A terv (GDD) 15.3. pontja két csomagot kér:
+
+| Csomag | Hol lesz? | Kinek jó? |
+|---|---|---|
+| **Windows build** | zip fájl a repó egyik kiadása (release) mellett | aki letölti és a saját gépén játszik |
+| **Web build** | nyilvános játékoldal, például az itch.io-n | aki rákattint, és azonnal kipróbálja |
+
+A kettő ugyanabból a projektből készül, a platform átállításával. A sorrendünk: Windows, mérés, karcsúsítás, Web, közzététel. A Windows az első, mert az áll legközelebb a szerkesztőhöz: ha ott nem jó valami, a böngészőben sem lesz.
+
+## 35.2 Mi kerül a csomagba?
+
+A **build** a projektből készült önálló program. A Unity nem másolja bele az egész `Assets` mappát: a Scene List jeleneteiből indul el, és követi a hivatkozásokat.
+
+```
+Scene List:  MainMenu, Level01, Level02, Boss, Victory, UI
+  └ Level01  →  Goblin prefab  →  Animator Controller  →  klipek  →  képek
+             →  WoodsGround     →  csempék
+             →  MoodForest profil
+```
+
+- **Amire hivatkozik valami, az bekerül.** Amire semmi, az kimarad, akármekkora. A letöltött csomagok használatlan képei tehát a repót hizlalják, a játékot nem.
+- **A scriptek mind bekerülnek,** mert egyetlen fájlba (`Assembly-CSharp.dll`) fordulnak.
+- **A `Resources` nevű mappák teljes tartalma bekerül,** hivatkozás nélkül is. A sajátunkban nincs ilyen, a TextMesh Pro hoz egyet: abban van a betűkészletünk.
+- **A képfájl formátuma nem számít.** A Unity az importbeállítások szerint, a saját formátumában csomagolja be a képet: egy PNG és ugyanannak a képnek a PSD változata ugyanannyit nyom.
+
+Ezért fontos a Scene List. Nyisd meg: **File > Build Profiles**, bal oldalt felül **Scene List**.
+
+| Sorszám | Jelenet |
+|---|---|
+| 0 | `MainMenu` |
+| 1 | `Level01` |
+| 2 | `Level02` |
+| 3 | `Boss` |
+| 4 | `Victory` |
+| 5 | `UI` |
+
+- A **legfelső jelenet indul**. A mi listánkban ez a `MainMenu`.
+- A `Sandbox` nincs a listában: a próbajelenet a szerkesztőben marad.
+- A pipa nélküli sor olyan, mintha ott sem volna.
+
+> **Hiányzó jelenet.** Ami nincs a listában, azt a `SceneManager.LoadScene` a kész játékban nem találja meg. A hibaüzenetet a szerkesztőben is láttad a 20. fejezetben; ott még a Console szólt, a játékosnál senki.
+
+## 35.3 A játék adatai
+
+A **Edit > Project Settings > Player** oldal a játék személyi igazolványa. Négy mezőt töltünk ki.
+
+1. **Company Name:** a csapatod neve, például `Cinderwood Team`. Az alapértéke `DefaultCompany`; ezt így kiadni olyan, mint kitöltetlenül leadni a dolgozatot.
+2. **Product Name:** a játék neve, ahogy az ablak címsorában áll: `Cinderwood`.
+3. **Version:** `1.0.0`.
+4. **Default Icon:** egy négyzetes kép, legalább 256 × 256 képpont. Ez lesz az `.exe` ikonja is. A mintaprojekté egy lángoló parázstartó, saját rajz: 32 × 32 képpontból áll, tizenhatszorosra nagyítva. A kis méretet előbb nézd meg, mint a nagyot, mert a játékos a tálcán 32 képpont szélesen látja. Az importbeállításai: **Texture Type: Default**, **Filter Mode: Bilinear**, **Compression: None**. A *Bilinear* itt kivételesen jó, mert a rendszer ezt a képet sokféle méretre kicsinyíti.
+
+<p class="figure"><img src="img/ch35-exe-icon.png" alt="Az .exe fájlba került ikon 256, 64, 48, 32 és 16 képpont szélesen" width="360"></p>
+
+*Ugyanaz az ikon a kész `.exe` fájlban, öt méretben. A legkisebben már csak a láng marad meg belőle, de az felismerhető.*
+
+<p class="figure"><img class="shot" src="img/ch35-player-settings.png" alt="A Project Settings Player oldalának teteje: Company Name DefaultCompany, Product Name Cinderwood, Version 1.0, Default Icon üres" width="520"></p>
+
+*A mintaprojekt a kitöltés előtt.*
+
+**A cégnév többet ér, mint gondolnád.** A `persistentDataPath` (24. fejezet) és a `PlayerPrefs` (23. fejezet) helye a **Company Name** és a **Product Name** mezőből áll össze:
+
+```
+C:\Users\<felhasználó>\AppData\LocalLow\<Company Name>\<Product Name>\saves
+HKEY_CURRENT_USER\Software\<Company Name>\<Product Name>
+```
+
+Ha átírod valamelyiket, a játék **másik mappában** keresi a mentéseket, és a régieket nem találja. Nem tűntek el, csak senki nem nézi már azt a helyet. Az első kiadás **előtt** írd be a végleges nevet, utána ne nyúlj hozzá. A próbamentéseid eddig a `DefaultCompany` mappában gyűltek: ezeket a játék a névváltás után nem látja többé. Kiadás előtt ez még nem baj, utána már az volna.
+
+Kipróbáltuk: a `Cinderwood Team` névvel készült buildben mind a három mentési hely üresen fogadott, és a mentés, a napló meg a beállítások is új helyre kerültek. A `DefaultCompany` nevet visszaírva a régi mentések újra megjelentek.
+
+**A verziószám** segít, amikor valaki hibát jelent: az első kérdésed az lesz, melyik változattal játszik. A szokásos írásmód három szám: `1.0.0`. Az első akkor nő, ha a játék lényegesen más lett; a második, ha új dolog került bele; a harmadik, ha csak javítottál. Kódból az `Application.version` adja vissza; a 3. feladatban a főmenü sarkába kerül.
+
+## 35.4 Az első Windows-build
+
+1. **File > Build Profiles.** Bal oldalt a **Build Profiles** felirat alatt ez áll: *No build profiles in your project*. A Unity magától nem készít profilt.
+2. **Add Build Profile**. A **Platform Browser** ablakban válaszd a **Windows** kártyát, majd jobb alul **Add Build Profile**. Az új profil azonnal **Active**. A profil is asset (`Assets/Settings/Build Profiles/Windows.asset`): bekerül a projektbe, és a csapat minden tagja ugyanazzal a beállítással készít buildet.
+3. A **Development Build** pipa maradjon **kikapcsolva**.
+4. **Build**, és válassz egy üres mappát a projekt mellett: `Builds/Windows`. Az első fordítás percekig tart, a mintaprojektnél majdnem háromig; az ismételt már csak fél percig.
+
+<p class="figure"><img class="shot" src="img/ch35-build-profiles.png" alt="A Build Profiles ablak profil nélkül: No build profiles in your project, középen az Add Build Profile gomb" width="600"></p>
+
+A mappa tartalma:
+
+```
+Builds/Windows                                            151 MB
+  Cinderwood.exe                                          0,6 MB
+  Cinderwood_Data                                        91,7 MB
+  UnityPlayer.dll                                        40,5 MB
+  MonoBleedingEdge                                        8,0 MB
+  D3D12, dstorage.dll, dstoragecore.dll                   6,7 MB
+  msvcp140.dll, vcruntime140.dll és hét társuk            1,7 MB
+  UnityCrashHandler64.exe                                 1,6 MB
+  Cinderwood_BackUpThisFolder_ButDontShipItWithYourGame   0,4 MB
+```
+
+| Fájl, mappa | Mi ez? |
+|---|---|
+| `Cinderwood.exe` | az indítófájl; néhány száz kilobájt, a játék nincs benne |
+| `UnityPlayer.dll` | maga a motor |
+| `Cinderwood_Data` | a jelenetek, képek, hangok és a kódod |
+| `MonoBleedingEdge` | ez futtatja a C#-kódodat |
+| `D3D12`, `dstorage*.dll` | a Windows rajzoló és töltő könyvtárai |
+| `msvcp140*.dll`, `vcruntime140*.dll` | C++ futtatókönyvtár: így annak a gépén is elindul, akinél nincs telepítve |
+| `UnityCrashHandler64.exe` | összeomláskor jelentést ír |
+| `…_ButDontShipItWithYourGame` | a neve a használati utasítás: hibakereséshez tedd el, a játékosnak ne küldd |
+
+Zip fájlban az egész 46,8 MB. A menü a dupla kattintás után nagyjából négy másodperccel jelenik meg, közte a Unity nyitóképével.
+
+**A mappa egyben a játék.** Az `.exe` egyedül nem indul el: aki elküldi a barátjának csak az indítófájlt, hibaüzenetet küld neki. Ezért megy zip fájlban, egyben.
+
+**A build nem kerül a repóba.** A Git a forrást őrzi, a build bármikor újra elkészíthető belőle, viszont nagy, és minden változata teljes egészében új. A `.gitignore` a `Builds` mappát kihagyja; ha máshová mentesz, nézd meg a `git status` kimenetét, mielőtt commitolsz. A kész csomag helye a **release**.
+
+### Fejlesztői és kiadási build
+
+A Build Profiles ablak **Development Build** pipája kétféle csomagot ad:
+
+| | Fejlesztői (development) | Kiadási (release) |
+|---|---|---|
+| Kinek? | neked, hibakereséshez | a játékosnak |
+| Hiba esetén | megjelenik a képernyőn egy konzol | csendben a naplófájlba kerül |
+| Profiler | csatlakoztatható | nem |
+| Sebesség, méret | lassabb, nagyobb | gyorsabb, kisebb |
+
+A mintaprojektben mérve:
+
+| | Kiadási | Fejlesztői |
+|---|---|---|
+| a teljes mappa | 151,1 MB | 227,7 MB |
+| zip fájlban | 46,8 MB | 79,5 MB |
+| ebből `UnityPlayer.dll` | 40,5 MB | 97,4 MB |
+| ebből a C#-könyvtárak (`Managed`) | 38,9 MB | 47,3 MB |
+| ebből a képek, hangok, jelenetek | 49,5 MB | 49,5 MB |
+
+A különbség tehát nem a te játékod, hanem a motor hibakereső változata.
+
+**Hol a hibaüzenet, ha nincs Console?** A kész játék naplót ír: a mentések mappája mellett, a `Player.log` fájlba. Ha egy játékosod azt mondja, „nem megy”, ezt a fájlt kérd el tőle.
+
+## 35.5 Mi más a szerkesztőn kívül?
+
+A program ugyanaz, a környezet nem. Az első futtatáskor ezeket nézd végig:
+
+| Mit? | A szerkesztőben | A kész játékban |
+|---|---|---|
+| **Quit** gomb | semmi nem történik | bezárja a játékot |
+| Teljes képernyő | a kapcsoló nem hat (23. fejezet) | működik |
+| Az első jelenet | az, amelyik nyitva van | a Scene List legfelső sora |
+| Beállítások helye | a szerkesztő saját tárolója | a játék saját tárolója: tiszta lappal indul |
+| Mentések helye | `persistentDataPath` | **ugyanaz a mappa** |
+| Ablakméret, képarány | a Game nézet beállítása | a játékos monitora |
+| Domain reload | kikapcsolható (20. fejezet) | mindig friss indulás |
+
+A mentések sora meglepetés szokott lenni: a szerkesztőben készült próbamentéseidet a kész játék is látja, és fordítva.
+
+> **Füstpróba.** Az elektronikában a frissen összerakott készüléket először csak bekapcsolják: ha füstöl, felesleges mérni. A szoftvernél ugyanez a rövid, mindig azonos sorrendű próba minden build után: elindul, új játék, ugrás, lövés, szünet, beállítás, mentés, kilépés, újraindítás, folytatás. Öt perc, és a hibák java része itt kiderül. Írd le a sajátodat, ne fejből csináld.
+
+A mintajáték kiadási buildjén ezt egy segédscript csinálta végig, mindkét hőssel, a menütől a győzelemig, *High* kódeltávolítással is: a `Player.log` hibátlan maradt. A hős közben sebezhetetlen volt, és a script a pályák egy részét átugrotta. Ami nem fér bele egy scriptbe, azt neked kell megnézned: jó-e a kézben, és olvasható-e minden a te monitorodon.
+
+**A másik gép.** A te gépeden minden megvan, amitől a játék elindul. Próbáld ki olyanon is, amelyiken nincs Unity: másold át a zip fájlt, csomagold ki, és indítsd el. A Windows ilyenkor figyelmeztethet, hogy a program ismeretlen kiadótól származik (*Windows protected your PC*): ez nem hiba, hanem az, hogy a programot nem írtad alá egy megvásárolt tanúsítvánnyal. A letöltőoldalon érdemes egy mondatban szólni róla.
+
+## 35.6 Mennyit nyom?
+
+Találgatás helyett mérj. A Unity minden build után leltárt ír az **Editor Log** fájlba: a Console ablak **⋮** menüjében **Open Editor Log**, és keress rá arra, hogy `Build Report`.
+
+A mintaprojekt leltára, a közepe kihagyva:
+
+```
+Uncompressed usage by category (Percentages based on user generated assets only):
+Textures               39.1 mb   82.0%
+Animations            118.8 kb    0.2%
+Sounds                  5.1 mb   10.7%
+Shaders               560.0 kb    1.1%
+Other Assets            1.7 mb    3.5%
+Levels                675.6 kb    1.4%
+Total User Assets      47.7 mb  100.0%
+Complete build size   144.1 mb
+
+ 2.7 mb   1.9% Built-in Texture2D: Splash Screen Unity Logo
+ 1.9 mb   1.3% Assets/ThirdParty/LuizMeloEvilWizard2/Attack2.png
+ 1.9 mb   1.3% Assets/ThirdParty/LuizMeloEvilWizard2/Attack1.png
+ 1.9 mb   1.3% Assets/ThirdParty/LuizMeloEvilWizard2/Idle.png
+ 1.9 mb   1.3% Assets/ThirdParty/PmillerCalmTrack/calm_track-loop.ogg
+```
+
+A 144 megabájtból a miénk 48, vagyis a harmada. (A napló 1024-gyel vált, a mi táblázataink ezerrel: ami itt 144, az fent 151.) A legnagyobb kép a játékunkban a Unity saját logója az indulóképernyőn, utána rögtön a főellenség: hatalmas képkockái vannak, és egyetlen teremben szerepel.
+
+
+
+Olvasd így:
+
+- **Fölül a típusok** (Textures, Sounds, Shaders, Levels …), alul az egyes fájlok, méret szerint.
+- **A leltár tömörítés előtti méretet ír,** és csak a te tartalmadat sorolja: a motor maga nincs benne.
+- **A legfelső öt sorral foglalkozz.** Aminek a részesedése 0,1%, azon nem spórolsz semmit.
+
+### Mit lehet kivenni?
+
+A sablon, amelyből a projekt indult, sokféle 2D játékra készült, ezért olyan csomagokat (package) és beépített modulokat is hoz, amelyeket ez a játék nem használ. Hogy a kivételük mennyit ér, azt csak mérés mondja meg: egyszerre **egy** dolgot változtass, készíts buildet, írd fel.
+
+| Állapot | A mappa | Zip | A C#-könyvtárak |
+|---|---|---|---|
+| kiindulás | 151,1 MB | 46,8 MB | 38,9 MB |
+| nyolc csomag és tíz beépített modul nélkül | 149,1 MB | 46,1 MB | 37,4 MB |
+| ugyanez, **Managed Stripping Level**: **High** | 124,6 MB | 37,2 MB | 13,1 MB |
+
+A kivett csomagok: Visual Scripting, AI Navigation, Version Control, 2D Animation, PSD Importer, Aseprite Importer, SpriteShape, Timeline. A modulok: Terrain, Terrain Physics, Vehicles, Cloth, Wind, Video, XR, Unity Analytics, Umbra, Tetgen. A játék mind a tizennyolc nélkül lefordul és végigjátszható.
+
+Kijózanító eredmény: tizennyolc csomag és modul kivétele **1%-ot** hozott, utána egyetlen beállítás **16%-ot**. A megérzésünk fordítva tippelt volna. A csomagokat ezért nem a méret miatt ritkítjuk, hanem mert amit nem használsz, azt frissíteni és érteni sem kell.
+
+**Csomagot így vegyél ki:** **Window > Package Management > Package Manager**, bal oldalt **In Project**, kattints a csomagra, majd **Remove**. Ha más csomag is használja, a Unity nem engedi. Utána a Console-nak üresnek kell maradnia; ha nem az, a csomagra szükség volt: tedd vissza.
+
+**Kódeltávolítás** (stripping): a Unity a buildből kihagyja azt a kódot, amelyet szerinte senki nem hív. A mértékét a **Project Settings > Player > Other Settings > Managed Stripping Level** mező állítja. Mono mellett az alapértéke **Disabled**, vagyis minden könyvtár bekerül. A **High** értéknél a könyvtárak méretének kétharmada eltűnt.
+
+<p class="figure"><img class="shot" src="img/ch35-stripping.png" alt="Az Other Settings Optimization része: Managed Stripping Level Disabled, Managed Code Variant Release" width="520"></p>
+
+A kockázat a „szerinte” szóban van. Amit a program csak futás közben, a neve alapján keres meg (reflection), azt az elemző nem látja, és kidobhatja. Az ilyen hiba a szerkesztőben soha nem jön elő, csak a kész játékban. Ha feljebb állítod, a füstpróba teljes hosszában kötelező; ha valami eltűnt, menj egy szinttel lejjebb.
+
+> **Két kódfordító.** A **Scripting Backend** mező dönti el, mi lesz a C#-kódodból. A **Mono** ugyanúgy futtatja, mint a szerkesztő: gyorsan elkészül. Az **IL2CPP** előbb C++-ra, aztán gépi kódra fordítja: a build percekkel tovább tart, a játék gyorsabb lehet, a kódja nehezebben visszafejthető. Weben nincs választás: ott mindig az IL2CPP dolgozik. A mintaprojekt Windowson Monóval készül.
+
+## 35.7 A böngészőben
+
+A Web build ugyanaz a játék, **WebAssembly** formában: ez az a bájtkód, amelyet minden mai böngésző futtatni tud. Telepítés nincs, cserébe a böngésző szabályai érvényesek.
+
+1. **File > Build Profiles > Add Build Profile**, a platform most a **Web**. Ha a listában nincs, a Unity Hubban add hozzá a szerkesztőhöz a *Web Build Support* modult. A Web profil nem lesz magától aktív: jelöld ki, és **Switch Profile**.
+2. **Player Settings > Web fül > Publishing Settings**: a **Target WebAssembly 2023** alatt a szerkesztő figyelmeztet, hogy a régi változat hamarosan megszűnik. Pipáld be.
+3. **Build**, és egy új üres mappa: `Builds/Web`.
+
+<p class="figure"><img class="shot" src="img/ch35-web-profile.png" alt="A Build Profiles ablak két profillal: Web kijelölve, Windows Active; jobb oldalt a Web beállításai, alul a Switch Profile gomb" width="600"></p>
+
+> **Kétfelé vált beállítások.** Egy profil saját **Player Settings** másolatot is hordozhat. Az **Add Settings** gombbal kérhető, de nálunk a frissen készült Web profilban magától ott volt. Onnantól a közös beállítás átírása arra a profilra nem hat: a Windows-játék már `Cinderwood Team`, a webes még `DefaultCompany`. Ha a profil alján látsz **Player Settings** részt, és nem te kérted, vedd ki.
+
+<p class="figure"><img class="shot" src="img/ch35-web-publishing.png" alt="A Player oldal Web fülének Publishing Settings része: Compression Format Brotli, Decompression Fallback kikapcsolva, Target WebAssembly 2023 kikapcsolva, alatta figyelmeztetés" width="520"></p>
+
+**Az első Web build lassú.** A Unity a C#-kódodat és a motort is C++-ra, aztán WebAssembly-re fordítja, a végén pedig optimalizálja és tömöríti. A mintaprojektnél az első 11 perc volt, a továbbiak hat–nyolc perc, mert a lefordított részek megmaradnak. Egy másik alkalommal, amikor a gép közben mást is dolgozott, az első 50 perc alatt sem készült el. Ne óra elején indítsd.
+
+<p class="figure"><img class="shot" src="img/ch35-game-web.png" alt="A játék a böngészőben, a pálya kezdete" width="560"></p>
+
+A mintaprojekt csomagja, háromféle tömörítéssel:
+
+| Fájl a `Build` mappában | Mi ez? | **Disabled** | **Gzip** | **Brotli** |
+|---|---|---|---|---|
+| `….wasm` | a motor és a kódod | 48,9 MB | 12,5 MB | 8,9 MB |
+| `….data` | pályák, képek, hangok | 21,9 MB | 14,6 MB | 13,8 MB |
+| `….framework.js` | összeköti a böngészővel | 0,4 MB | 0,1 MB | 0,1 MB |
+| a teljes csomag | | **71,2 MB** | **27,2 MB** | **22,8 MB** |
+
+(Ez a mérés még a régi WebAssembly-változattal készült. A **Target WebAssembly 2023** bekapcsolása után a nagyságrend ugyanaz maradt: tömörítés nélkül 69,0 MB.)
+
+Tömörítés nélkül a **kód** a nagyobb. Tömörítve megfordul: a kódban sok az ismétlődés, az jól összenyomható, a képek és a hangok viszont már eleve tömörítettek. Weben a **Managed Stripping Level** alapértéke nem Disabled, hanem **Minimal**, éppen a kód mérete miatt.
+
+**Dupla kattintásra nem indul el.** Az `index.html` fájlt a böngésző a merevlemezről megnyitja ugyan, de biztonsági okból nem engedi, hogy a mellette lévő fájlokat betöltse. Kell hozzá egy webszerver. A **Build And Run** gomb indít egyet a gépeden, és meg is nyitja az oldalt.
+
+**Tömörítés.** A **Player > Web > Publishing Settings > Compression Format** mező értékei:
+
+| Érték | Méret | Mikor? |
+|---|---|---|
+| **Gzip** | kicsi | minden böngésző érti, sima http oldalon is |
+| **Brotli** | a legkisebb | az alapérték; lassabban készül el, és csak https oldalon működik |
+| **Disabled** | nagy | ha a szerver maga tömörít |
+
+A tömörített fájlhoz a szervernek egy fejlécet is küldenie kell (`Content-Encoding`), különben a böngésző nem tudja, hogy ki kell csomagolnia. Az itch.io ezt elintézi. Ha a saját tárhelyeden nem tudod beállítani, kapcsold be a **Decompression Fallback** pipát: ilyenkor az oldal maga csomagol ki, valamivel lassabban.
+
+A mintaprojekten a Brotli bő másfél perccel tartott tovább, mint a tömörítés nélküli build, és harmadannyit kell letölteni. Próbálgatáshoz **Disabled**, közzétételhez **Brotli**.
+
+### Amit a böngésző másképp csinál
+
+| Mit? | Mi történik? | Mit teszünk? |
+|---|---|---|
+| **Hang** | az első kattintásig vagy gombnyomásig néma | semmit: a főmenüben úgyis kattint a játékos |
+| **Esc teljes képernyőn** | a böngészőé: kilép a teljes képernyőből, és a játék vagy megkapja, vagy nem | második szünetbillentyű, a `P` |
+| **Quit** | a lapot a játék nem zárhatja be | a gomb rejtve van (21. fejezet) |
+| **Mentés** | a böngésző saját tárolójába (IndexedDB) kerül, nem fájlba | lásd lent |
+| **Hangkeverő** | csak a hangerő állítható, effektek nem | nekünk csak a hangerő kell |
+
+**A második szünetbillentyű.** Nyisd meg az `InputSystem_Actions` ablakot, a `Player` térképen a `Pause` akció **+** gombja, **Add Binding**, **Path:** `P [Keyboard]`, és alatta pipáld be a **Keyboard&Mouse** sémát. **Save Asset**. Scripthez nem kell nyúlni: a `GameFlow` az akciót figyeli, nem a billentyűt. A `P` mindenben úgy viselkedik, mint az Esc: a táskát és a párbeszédet is bezárja, és a beállítások között más akciót nem lehet rátenni. Írd bele a játék leírásába is, különben senki nem tudja meg.
+
+**Hová lesz a mentés?** A `persistentDataPath` itt a böngésző tárolójába mutat, és a helye az oldal **címétől** függ. Ebből két dolog következik:
+
+- Másik böngészőben, privát ablakban vagy az adatok törlése után nincs mentés.
+- Ha a játék új címre költözik, a régi mentések ott maradnak a régi cím alatt. Játékoldalon ez a tudtod nélkül is megtörténhet: egy fejlesztő leírása szerint az itch.io minden új feltöltést új címről szolgál ki, és ilyenkor minden frissítésnél elvész a mentés. Tölts fel kétszer egymás után, és nézd meg, mielőtt a játékosok jelentik. Ha nálad is így van, írd oda a leírásba.
+
+**És ami a legkellemetlenebb: alapból nincs mentés.** A mintajáték első webes változatában új játékot kezdtünk, újratöltöttük az oldalt, és mind a három hely megint üres volt. Hibaüzenet nem volt. A `persistentDataPath` ugyanis weben a memóriában lévő mappa; a böngésző tárolójába külön át kell másolni. Ezt a Unity megteszi helyetted, ha az `index.html` kéri:
+
+```javascript
+autoSyncPersistentDataPath: true
+```
+
+A gyári oldalban ez a sor megjegyzésként van benne, tehát ki van kapcsolva. Átírhatnád a kész `index.html` fájlban, de azt minden build felülírja. A tartós megoldás egy **saját sablon**: egy weboldal, amelybe a Unity minden buildnél beírja a fájlok nevét.
+
+1. A projektben hozd létre az `Assets/WebGLTemplates/Cinderwood` mappát, benne egy `index.html` fájllal.
+2. **Player > Web fül > Resolution and Presentation > WebGL Template**: válaszd a `Cinderwood` képet. Ez a lépés nem hagyható ki: attól, hogy a mappa ott van, a Unity még a gyárit használja.
+
+<p class="figure"><img class="shot" src="img/ch35-web-loading.png" alt="A saját sablon betöltés közben: sötét háttér, alul vékony, egyharmadáig megtelt narancssárga töltőcsík" width="420"></p>
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: #0b1416; color: #f5b342; font-family: sans-serif; }
+    body { display: flex; align-items: center; justify-content: center; }
+
+    /* A kép mindig 16 : 9, és akkora, amekkora elfér az ablakban. */
+    .game { width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); }
+
+    .loading { position: fixed; bottom: 15vh; width: 40vw; height: 8px; background: #24343a; }
+    .bar { width: 0; height: 100%; background: #f5b342; }
+  </style>
+</head>
+<body>
+  <canvas class="game" id="game" tabindex="-1"></canvas>
+  <div class="loading"><div class="bar"></div></div>
+
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    // A háromszoros kapcsos zárójelek helyére a Unity írja be a fájlok nevét és a Player Settings értékeit.
+    const config = {
+      dataUrl: "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+      codeUrl: "Build/{{{ CODE_FILENAME }}}",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "{{{ COMPANY_NAME }}}",
+      productName: "{{{ PRODUCT_NAME }}}",
+      productVersion: "{{{ PRODUCT_VERSION }}}",
+
+      // Enélkül a mentés az oldal újratöltésekor elvész.
+      autoSyncPersistentDataPath: true
+    };
+
+    function showProgress(value) {
+      document.querySelector(".bar").style.width = value * 100 + "%";
+    }
+
+    function hideLoading() {
+      document.querySelector(".loading").remove();
+    }
+
+    function showError(message) {
+      document.body.textContent = message;
+    }
+
+    createUnityInstance(document.getElementById("game"), config, showProgress)
+      .then(hideLoading)
+      .catch(showError);
+  </script>
+</body>
+</html>
+```
+
+Ha tanultál már weboldalt készíteni, minden sora ismerős. Ami új:
+
+- **`{{{ … }}}`:** ide a Unity ír. A fájlok nevét csak a build végén lehet tudni.
+- **`createUnityInstance`:** a játékot elindító függvény, a `loader` fájlban van. Betöltés közben hívogatja a `showProgress` függvényt egy 0 és 1 közötti számmal; ebből lesz a töltőcsík.
+- **A `min(100vw, 177.78vh)`:** a szélesség a teljes ablak, de legfeljebb annyi, hogy a 16 : 9-es kép magassága is beleférjen (100 · 16 / 9 = 177,78).
+
+Tedd fel a füstpróbád listájára: *új játék, tábortűz, oldal újratöltése, megvan-e a mentés?*
+
+A mintajátékkal végigpróbáltuk: a mentés megmaradt, a **Play** a tábortűzhöz vitt vissza. A sablont álló és nagyon széles ablakban is megnéztük: a kép mindkettőben 16 : 9 maradt.
+
+A `File.Replace` (24. fejezet) weben is működik: a második mentés hiba nélkül felülírta az elsőt.
+
+> **Mérd meg, ne reméld.** A Web build az a platform, ahol a „nálam működik” a legkevesebbet ér. A mintajáték egy laptopon a böngészőben is ugyanolyan simán futott, mint Windowson, a főellenség csatájában is. Egy régi iskolai gépről ez semmit nem mond. Próbáld ki legalább két böngészőben, és egy gyengébb gépen is. Ha akadozik, az első gyanúsítottak a fények (26. fejezet) és a részecskék.
+
+## 35.8 A közzététel
+
+### A csomag
+
+Egy kiadásban a játék mellett ott van minden, ami egy idegennek kell. A minimum egy `README`:
+
+- **mi ez** (egy mondat) és egy kép;
+- **hogyan indul** (csomagold ki, indítsd el a `Cinderwood.exe` fájlt);
+- **irányítás** (táblázat);
+- **ismert hibák** (ami rossz, de tudsz róla);
+- **kinek a munkája** (készítők, a felhasznált anyagok és a licencük).
+
+Az utolsó nem udvariasság. A játékban van CC BY licencű kép: azt csak a szerző megnevezésével adhatjuk tovább, **a játékkal együtt**, nem csak a repóban. Nálunk ezt a főmenü **Credits** képernyője teljesíti; mielőtt kiadod, vesd össze a `CREDITS.md` tartalmával. Mi is összevetettük: a 28. fejezet óta nyolc csomag jött, és a képernyőn egyik sem volt rajta: Fantasy Warrior, GothicVania Church Pack, Castle Cellar, Impact Sounds, Evil Wizard 2 és 3, Boss Battle Loop, Music Jingles. Ezek CC0 licencűek, tehát nem kötelező megnevezni őket. Mi mégis kiírjuk mindet: aki ingyen odaadta a munkáját, annak ennyi jár. A hosszabb szöveghez a `CreditsPanel` szövegdoboza 1500 × 760-as lett, a betű 28 helyett 24-es.
+
+<p class="figure"><img class="shot" src="img/ch35-credits.png" alt="A Credits képernyő három szakasszal: Art, Audio, Font; alatta a Back gomb" width="520"></p>
+
+### GitHub Release
+
+1. Csomagold zip fájlba a build mappáját, a `…_ButDontShipItWithYourGame` mappa **nélkül**. A neve mondja meg, mi ez: `Cinderwood-1.0.0-windows.zip`.
+2. Commitolj és pusholj mindent. A kiadás arra a commitra mutat, amelyből a build készült.
+3. A repó GitHub-oldalán jobb oldalt **Releases**, majd **Draft a new release**.
+4. **Choose a tag:** írd be: `v1.0.0`, és kattints a **Create new tag** sorra. A cél a `main` ág.
+5. Cím: `Cinderwood 1.0.0`. A leírásba: mi ez, hogyan indul, ismert hibák.
+6. Húzd a zip fájlt a leírás alatti mezőbe, várd meg a feltöltést, aztán **Publish release**.
+
+A címke (tag) és a kiadás (release) nem ugyanaz. A **címke** a Git fogalma: név egy commiton. A **kiadás** a GitHub oldala: egy címke, hozzá leírás és letölthető fájlok. A kettőtől lesz visszakereshető, melyik forrásból készült, amit valaki letöltött.
+
+### itch.io
+
+Az [itch.io](https://itch.io) ingyenes játékoldal, tele diákok és játékjamek munkáival. Web buildet is futtat. A feltétele egy zip fájl, amelynek a **legfelső szintjén** van az `index.html`:
+
+| Korlát | Érték |
+|---|---|
+| fájlok száma kicsomagolva | legfeljebb 1000 |
+| teljes méret kicsomagolva | legfeljebb 500 MB |
+| egy fájl mérete | legfeljebb 200 MB |
+| fájlnevek | kis- és nagybetű számít |
+
+1. Csomagold zip fájlba a Web build mappájának **tartalmát**: az `index.html` a zip legfelső szintjén legyen, ne egy almappában.
+2. Az itch.io oldalon a fiókod menüjében **Upload new project**. **Kind of project:** **HTML**.
+3. Töltsd fel a zipet, és pipáld be: *This file will be played in the browser*.
+4. Állítsd be a játék méretét (például 1280 × 720), és engedélyezd a teljes képernyő gombot.
+5. Töltsd ki a leírást: irányítás, készítők, licencek.
+
+Az oldal felülete időnként változik, a mintajátékot pedig nem töltöttük fel: ezeket a lépéseket az itch.io leírása alapján írtuk. Ha valami máshol van, a leírás a mérvadó: [Uploading HTML5 games](https://itch.io/docs/creators/html5).
+
+A játékoldalt először **korlátozott** láthatósággal (*Restricted* vagy *Draft*) készítsd el, és egy másik böngészőből próbáld ki. Nyilvánosra csak akkor állítsd, amikor a füstpróba ott is végigment.
+
+> **Ami egyszer kint van.** A letöltött csomagot nem tudod visszakérni. Kiadás előtt nézd át, nem maradt-e benne jelszó, valódi név, egy osztálytársról készült kép vagy olyan hang, amelyet csak „ideiglenesen” tettél be.
+
+## 35.9 A teljes kép és a commit
+
+```
+projekt  →  Scene List  →  build profil  →  mappa  →  zip  →  kiadás
+                 │               │             │
+           mi kerül bele?   Windows / Web   füstpróba
+```
+
+| Kérdés | Hol dől el? |
+|---|---|
+| Melyik jelenet indul? | a Scene List legfelső sora |
+| Mi kerül a csomagba? | amire a jelenetek hivatkoznak |
+| Hol lesz a mentés? | **Company Name** és **Product Name** (Windows), az oldal címe (Web) |
+| Mekkora lesz? | az Editor Log leltára megmondja |
+| Melyik forrásból készült? | a címke |
+
+**Változott:** a **Player Settings** (név, cég, verzió, ikon, web sablon), két build profil (`Assets/Settings/Build Profiles`), a `WebGLTemplates` mappa, a `Pause` akció második billentyűje és a **Credits** képernyő szövege. **Nem került a repóba:** a `Builds` mappa.
+
+A mintaprojektben a cégnév `DefaultCompany`, a csomagok és a **Managed Stripping Level** pedig az alapértéken maradtak: ezek a te döntéseid.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a projektet (**File > Save Project**), és commitolj:
+
+```
+git add .
+git commit -m "Chapter 35: build and release (Windows, Web)"
+git push
+```
+
+## Próbáld ki
+
+1. **Leltár.** Írd fel az Editor Log öt legnagyobb fájlját. Melyiken tudnál változtatni úgy, hogy a játékos ne vegye észre?
+2. **Fölösleges kép.** Tegyél a projektbe egy nagy (4000 × 4000 képpontos) képet, és ne használd sehol. Nő a build? Most tedd be egy `Resources` nevű mappába. És most?
+3. **Verziószám.** Írasd ki a főmenü sarkába az `Application.version` értékét. Miért jobb innen venni, mint kézzel beírni a szövegbe?
+4. **Elköltözött mentés.** Írd át a **Product Name** mezőt, készíts buildet, és nézd meg a mentések paneljét. Hol vannak a régi mentések? Hogyan segítenél annak a játékosnak, akivel ez megtörtént?
+5. **Halott jelenet.** Vedd ki a pipát a `Victory` jelenet elől a Scene List ablakban, készíts fejlesztői buildet, és játszd végig. Mit lát a játékos, és mi áll a `Player.log` fájlban?
+6. **Füstpróba papíron.** Írd meg a saját projekted tízpontos füstpróbáját úgy, hogy valaki más is végig tudja csinálni. Add oda valakinek, és figyeld meg, hol akad el.
+7. **Két böngésző.** Játssz a Web builddel egy böngészőben, ments, majd nyisd meg egy másikban. Mit látsz? Magyarázd el egy mondatban a játékosnak.
+8. **Gyenge gép.** Kapcsold be a Game nézet **Stats** ablakát, vagy a fejlesztői buildhez csatlakoztasd a Profilert. Melyik képernyőn a leglassabb a játék, és mi van azon a képernyőn?
+9. **README.** Írd meg a saját játékod README fájlját a 35.8. pont öt pontja szerint. Add oda valakinek, aki még nem látta a játékot: el tudja indítani segítség nélkül?
+10. **Nehezebb: két profil.** Készíts a **Build Profiles** ablakban két Windows-profilt: egy fejlesztőit és egy kiadásit. Az elsőnek legyen saját Scene Listje, benne a `Sandbox` jelenettel. Mikor hasznos ez?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A Scene List legfelső sora a `MainMenu`, és benne van minden jelenet, amelyet a játék betölt. |
+| ☐ | A **Company Name** és a **Product Name** végleges. |
+| ☐ | A kiadási Windows-build elindul egy olyan gépen is, amelyen nincs Unity. |
+| ☐ | A füstpróba végigment a kész játékon, nem csak a szerkesztőben. |
+| ☐ | Tudod, mi a három legnagyobb tétel a buildben. |
+| ☐ | A Web build legalább két böngészőben elindul, és a mentés egy újratöltés után is megvan. |
+| ☐ | A csomagban benne van a README, a készítőkkel és a licencekkel. |
+| ☐ | A `Builds` mappa nincs a repóban. |
+| ☐ | A kiadás címkéje arra a commitra mutat, amelyből a build készült. |
+| ☐ | El tudod mondani, miért nem elég elküldeni az `.exe` fájlt. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+
+## Ha valami nem megy
+
+| Jelenség | Ok és javítás |
+|---|---|
+| A barátomnál az `.exe` nem indul | csak az indítófájlt kapta meg; az egész mappa kell, zip fájlban |
+| A kész játékban eltűntek a mentések | változott a **Company Name** vagy a **Product Name**: a játék másik mappában keresi őket |
+| *Unreadable save* a mentés sorában | a fájlt a játék újabb változata írta, vagy megsérült (24.7. pont) |
+| A kész játékban egy gomb nem csinál semmit, a szerkesztőben igen | a betöltendő jelenet nincs a Scene Listben; nézd meg a `Player.log` fájlt |
+| A karcsúsítás óta valami hiányzik a kész játékból | túl magas a **Managed Stripping Level**: menj egy szinttel lejjebb |
+| Az `index.html` megnyitva üres vagy hibát ír | webszerver kell hozzá: **Build And Run** |
+| Feltöltve a böngésző a tömörített fájlra panaszkodik | a szerver nem küldi a `Content-Encoding` fejlécet: **Decompression Fallback** |
+| A böngészőben újratöltés után eltűnik a mentés | a gyári sablon készült: a **WebGL Template** mezőben a sajátot kell kiválasztani, benne az `autoSyncPersistentDataPath: true` sorral |
+| A webes változat a régi cégnévvel készül | a Web profilnak saját **Player Settings** másolata van (35.7. pont) |
+| Frissítés után a játékosok mentése eltűnt a játékoldalon | az új feltöltés új címet kapott; a böngésző a mentést a címhez köti |
+| A böngésző konzoljában *favicon.ico 404* | ártalmatlan: a böngésző a lap fülére keres ikont, és a sablonban nincs |
+| Az itch.io nem találja a játékot | az `index.html` almappában van a zipen belül |
+| A `git push` óriási | a `Builds` mappa bekerült a repóba: vedd fel a `.gitignore` fájlba |

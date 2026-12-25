@@ -4,7 +4,7 @@ Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépít�
 
 **A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit és címke (`v0.N` az N. fejezet vége), így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.26](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.26) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** 0.35, kiadás előtt (lásd [CHANGELOG.md](CHANGELOG.md)); az utolsó kiadott: [0.17](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.17) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -49,7 +49,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | gépen futtatva, képekkel |
 | | 33 | Nehézségi szintek | gépen futtatva, képekkel |
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | gépen futtatva, képekkel |
-| | 35 | Build és közzététel (Windows, Web) | készül |
+| | 35 | Build és közzététel (Windows, Web) | gépen futtatva, képekkel |
 | | 36 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | készül |
 
