@@ -80,8 +80,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 22 | Közös felület és táska: UI-jelenet, táskapanel | gépen futtatva, képekkel |
 | | 23 | Beállítások: hangerő, teljes képernyő, gombkiosztás | gépen futtatva, képekkel |
 | | 24 | Mentés és betöltés: mentési helyek, JSON, állandó azonosító | gépen futtatva, képekkel |
-| | 25 | Karakterválasztó | készül |
-| IV. Világ | 26–28 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
+| IV. Világ | 25 | Fizikai játékszerek: egyirányú és mozgó platform, kötélhíd, lengő rönk, csapóajtó, ugrasztó gomba | gépen futtatva, képekkel |
+| | 26–28 | Fények, karakterválasztó, build és közzététel (Windows, Web) | készül |
 | | 29 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
 
@@ -464,7 +464,7 @@ Amikor a projekt megnyílik, ezt az elrendezést látod. Ha valamit elhúztál v
 
 Felül középen három gomb van: **Play** (indítás), **Pause** (szünet) és **Step** (egy képkocka léptetése).
 
-Az új scene-ben két GameObject van. A **Main Camera** adja a Game nézet képét. A **Global Light 2D** egy fény, ami az egész jelenetet egyenletesen megvilágítja. A fényekről a 27. fejezet szól; addig ne töröld és ne állítgasd. Kattints rájuk a Hierarchyben, és nézd meg az Inspectorban, milyen componentekből állnak. (A nevüket az 1.5. pontban mindjárt átírjuk.)
+Az új scene-ben két GameObject van. A **Main Camera** adja a Game nézet képét. A **Global Light 2D** egy fény, ami az egész jelenetet egyenletesen megvilágítja. A fényekről a 26. fejezet szól; addig ne töröld és ne állítgasd. Kattints rájuk a Hierarchyben, és nézd meg az Inspectorban, milyen componentekből állnak. (A nevüket az 1.5. pontban mindjárt átírjuk.)
 
 ### Mozgás a Scene nézetben
 
@@ -11732,7 +11732,7 @@ Mindhárom a jelenetben marad felülírásként, a prefabokhoz nem nyúlunk (19.
 
 A másolat pontosan úgy néz ki, mint az eredeti. Egyetlen beállítás elég ahhoz, hogy a játékos érezze: máshol jár.
 
-Jelöld ki a `GlobalLight2D` objektumot. A **Light 2D** componenten a **Color** legyen `FF9CD0` (halvány rózsaszín), az **Intensity** maradjon `1`. A Global Light a jelenet minden megvilágított képére hat, és a színeiket **megszorozza** a sajátjával: a türkiz háttérből mélykék lesz, a fűből szalmasárga, a földből bordó. A HUD-ra nem hat, mert az nem a jelenet fényében áll. A fényekről a 27. fejezet szól részletesen; az 1. fejezet „ne állítgasd” kérése alól ez az egy mező most kivétel.
+Jelöld ki a `GlobalLight2D` objektumot. A **Light 2D** componenten a **Color** legyen `FF9CD0` (halvány rózsaszín), az **Intensity** maradjon `1`. A Global Light a jelenet minden megvilágított képére hat, és a színeiket **megszorozza** a sajátjával: a türkiz háttérből mélykék lesz, a fűből szalmasárga, a földből bordó. A HUD-ra nem hat, mert az nem a jelenet fényében áll. A fényekről a 26. fejezet szól részletesen; az 1. fejezet „ne állítgasd” kérése alól ez az egy mező most kivétel.
 
 > **Miért nem színezzük át a képeket?** Lehetne: a Sprite Renderer **Color** mezője és a Tilemap **Color** mezője is megszorozza a kép színeit. De akkor minden objektumon külön kellene beállítani, és az új objektum mindig a régi színében érkezne. A fény egy helyen van, és arra is hat, amit csak később teszel a pályára.
 
@@ -16164,3 +16164,692 @@ Minden feladat végén állítsd vissza az eredeti állapotot, és töröld a pr
 | *Unreadable save*, de a Console-ban nincs figyelmeztetés | a fájl üres, vagy a `Version` értéke nagyobb, mint amit a játék ismer | ilyenkor nincs értelmezési hiba, csak elutasítás; töröld a mentést |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.24` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.24).
+
+---
+
+# 25. fejezet: Fizikai játékszerek
+
+Eddig a pálya állt, és a hős mozgott rajta. Ebben a fejezetben a pálya is megmozdul: a híd belóg a hős alatt, a rönk leng, a csapóajtó kinyílik, a platform visz. Közben kiderül, hogy a Unity fizikája mennyi mindent tud magától, ha nem mi írjuk le a mozgást, hanem csak azt, **mi mihez van kötve**.
+
+A legtöbb játékszerhez alig kell kód. Cserébe a hőshöz hozzá kell nyúlni: a 6–7. fejezet mozgása arra épült, hogy a talaj áll. Ez most megdől, és megmutatja, milyen az, amikor egy régi, jól működő script egy új helyzettel találkozik.
+
+**Új fogalmak:** effektor (effector), `Platform Effector 2D` és egyirányú platform (one-way platform), `Area Effector 2D`, csukló (joint), `Hinge Joint 2D`, horgony (anchor), motor és szöghatár (angle limits), egymáshoz kötött testek lánca, viszonylagos sebesség.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.24` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.24). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.24 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 25.1 Mit kér a terv?
+
+A terv (GDD) 5. pontja sorolja fel a pálya elemeit. A tüske, a láda és a zárt kapu már megvan. Ami hátravan:
+
+| Elem | Mit csinál? | Miből épül? | Hol lesz? |
+|---|---|---|---|
+| egyirányú platform | alulról át lehet ugrani rajta | `Platform Effector 2D` | `Level02`, mászás |
+| mozgó platform | két pont között ingázik, és viszi a hőst | kinematikus test és egy script | `Level02`, széles szakadék |
+| kötélhíd | belóg és hullámzik a hős alatt | csuklók lánca | `Level01`, a szurdok fölött |
+| lengő rönk | nagyot üt, és ellök | csukló motorral | `Level02`, folyosó |
+| csapóajtó | a hős súlya alatt kinyílik | csukló szöghatárral | `Level02`, verem |
+| ugrasztó gomba | kétszer olyan magasra dob, mint egy ugrás | rövid script | `Level01`, a szurdok alja |
+| szélrúna | oldalra fúj mindent | `Area Effector 2D` | 9. feladat |
+
+> **Két út egy mozgáshoz.** Mozgást eddig úgy csináltunk, hogy megmondtuk a **sebességet**: a hős 7-tel fut, a tűzgolyó 12-vel repül. A csuklóknál nem ezt mondjuk meg, hanem a **szabályt**: ez a palló ahhoz van kötve. A mozgás a szabályokból, a súlyból és a lökésekből adódik. Az első pontos és kiszámítható, a második élő, de nehezebb kézben tartani. Mindig döntsd el, melyik kell: a mozgó platformnak **oda kell érnie**, a híd viszont akkor jó, ha minden alkalommal kicsit másképp lóg be.
+
+A hat kép (`BridgePlank`, `BridgePost`, `Trapdoor`, `MovingPlatform`, `SwingingLog`, `BounceMushroom`) saját rajz, a mintaprojekt [`Assets/_Project/Sprites`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.25/Assets/_Project/Sprites) mappájából töltheted le őket. Másold át a sajátodba, vagy rajzolj helyettük mást. Beállításuk a szokásos (**Pixels Per Unit** `16`, **Filter Mode** *Point*, **Compression** *None*), a **Pivot** viszont most számít, mert több közülük nem a közepe körül fordul:
+
+| Kép | **Pivot** | Miért? |
+|---|---|---|
+| `BridgePlank` | *Center* | a két végén kötjük |
+| `BridgePost`, `MovingPlatform` | *Top* | a tetejét kell a talajhoz igazítani |
+| `Trapdoor` | *Left* | a bal végén van a zsanér |
+| `SwingingLog` | *Top* | fönt van felakasztva |
+| `BounceMushroom` | *Bottom* | a talajon áll |
+
+A jelenetben mindegyik a `World` sorting layerre kerül, mint a pálya többi eleme.
+
+## 25.2 Egyirányú platform
+
+A 3. fejezet `Platform` prefabja tömör: alulról beleütöd a fejed. Kell egy olyan, amelyen felfelé át lehet ugrani, de megtart. Ehhez nem kell kód.
+
+1. A `Prefabs` mappában jobb gomb a `Platform` prefabon, **Create > Prefab Variant**, a neve `PlatformOneWay` (3.6. pont).
+2. Nyisd meg. **Add Component > Physics 2D > Platform Effector 2D**.
+3. A **Box Collider 2D** componenten pipáld be a **Used By Effector** négyzetet. E nélkül az effektor nem tudja, melyik colliderre vonatkozik.
+4. Ugyanitt vedd ki az **Auto Tiling** pipát. A 3. fejezetben ez igazította a collidert a kép méretéhez; most mi akarjuk megadni, és amíg be van kapcsolva, az Inspector nem engedi (*Collider cannot be edited because it is driven by SpriteRenderer's tiling properties*).
+5. **Size** `3` × `0.25`, **Offset** `0`, `0.375`: a collider csak a platform felső negyede. Így a hős rövidebb ideig van benne, és oldalról sem akad el benne.
+6. A **Platform Effector 2D** componenten a **Use One Way** már be van pipálva. A **Surface Arc** értéke legyen `170`.
+
+<p class="figure"><img class="shot" src="img/ch25-oneway.png" alt="Az Inspector a PlatformOneWay prefabbal: a Box Collider 2D Used By Effector négyzete pipált, az Auto Tiling üres, Offset Y 0.375, Size 3 és 0.25; alatta a Platform Effector 2D, Use One Way pipálva, Surface Arc 170" width="560"></p>
+
+A `PlatformOneWay` két componentje. A bal szélen a kék vonalak mutatják, miben tér el a változat az eredeti `Platform` prefabtól.
+
+Az **effektor** olyan component, amely megváltoztatja, hogyan viselkedik egy collider a hozzáérőkkel. A `Platform Effector 2D` azt mondja: csak a **Surface Arc** ívén belülről érkezőket állítsd meg, a többit engedd át. Az ív a platform tetején ül, tehát fölülről megtart, alulról és oldalról nem.
+
+Tegyél egyet a hős elé a `Sandbox` jelenetbe vagy a pályára, és próbáld ki. Működik. Aztán ugorj alulról, és **amíg a hős teste a platformban van**, nyomd meg újra az ugrást.
+
+A hős a levegőben, a platform belsejéből újra elrugaszkodik. A sima ugrás 3,05 unit magas, ezzel a „dupla ugrással” 5,3-ig jut: minden egyirányú platform ugródeszka lett. És ha nem nyomkodsz semmit, akkor is hallod a hibát: a földet érés hangja kétszer szól, egyszer a platform belsejében, egyszer a tetején.
+
+### Ki áll a talajon?
+
+A 7. fejezet így döntötte el, talajon van-e a hős: van-e `Ground` layerű collider a talpa körül. Ez addig volt elég, amíg a talajba nem lehetett **belelógni**. A platformon átugró hős talpa egy pillanatra a platform belsejében van: a vizsgálat igent mond, pedig a hős felfelé repül.
+
+Mi különbözteti meg azt, aki **áll** a platformon, attól, aki **átrepül** rajta? A sebessége. Aki áll, az nem emelkedik a talajhoz képest. A `PlayerMovement` talajvizsgálata külön metódusba kerül, és kap még egy feltételt:
+
+```csharp
+    // Megnézi, talajon áll-e a hős, és ha igen, milyen gyorsan mozog alatta a talaj.
+    private void CheckGround()
+    {
+        // Van-e Ground layerű collider a talp körüli téglalapban? (A pivot a talpnál van.)
+        Collider2D ground = Physics2D.OverlapBox(transform.position, _groundCheckSize, 0f, _groundLayer);
+
+        if (ground == null)
+        {
+            _isGrounded = false;
+            return;
+        }
+
+        Vector2 velocity = Vector2.zero;
+
+        if (ground.attachedRigidbody != null)
+        {
+            velocity = ground.attachedRigidbody.linearVelocity;
+        }
+
+        // Aki alulról éppen átugrik egy egyirányú platformon, annak a talpa beleér a platformba, de nem áll rajta.
+        _isGrounded = _rigidbody.linearVelocityY - velocity.y < _maxRisingSpeed;
+
+        // A levegőben az utolsó érték marad érvényben: aki a platformról ugrik el, megtartja a lendületét.
+        if (_isGrounded)
+        {
+            _groundVelocity = velocity;
+        }
+    }
+```
+
+A mezők közé: 
+
+```csharp
+    [Tooltip("Aki ennél gyorsabban (unit/másodperc) emelkedik a talajhoz képest, az nem áll rajta: éppen átugrik egy egyirányú platformon.")]
+    [SerializeField] private float _maxRisingSpeed = 3f;
+
+    // Annak a talajnak a sebessége, amelyen a hős áll vagy utoljára állt. Álló talajon nulla, mozgó platformon a platformé.
+    private Vector2 _groundVelocity;
+```
+
+A `FixedUpdate` eleje így egyszerűsödik:
+
+```csharp
+        bool wasGrounded = _isGrounded;
+        CheckGround();
+```
+
+A `_groundVelocity` a következő pontban kap szerepet: addig a script csak megjegyzi. A **Max Rising Speed** nem nulla, hanem `3`: aki mozgó dolgon áll, annak a sebessége sem pontosan nulla. Hogy miért éppen ennyi, az a kötélhídnál derül ki.
+
+Próbáld újra. A földet érés hangja egyszer szól, és a felfelé repülő hős nem tud a platform belsejéből elrugaszkodni.
+
+> **Egy kiskapu maradt.** Aki pontosan az ugrása tetején, már alig emelkedve van benne a platformban, és éppen akkor nyomja meg a gombot, az még ugrik egyet. Kisebb határértékkel sem tűnik el, mert a csúcsponton a sebesség úgyis nulla. A tökéletes megoldás az lenne, ha a hős azt is megnézné, a platform **fölött** van-e a talpa. Döntsd el, megéri-e: egy játékban, ahol a dupla ugrás nem rontja el a pályát, mi hagytuk.
+
+## 25.3 Mozgó platform
+
+### A platform
+
+A tűzgolyó óta ismered a **Kinematic** testet (8.4. pont): mozog, de **csak úgy, ahogy mi mondjuk**. Nem esik le, nem lehet ellökni, ő viszont mindent eltol. A platformnak pontosan ez kell.
+
+1. Húzd a `MovingPlatform` képet a jelenetbe, a **Layer** legyen `Ground`.
+2. **Rigidbody 2D**, **Body Type:** *Kinematic*, **Interpolate:** *Interpolate*.
+3. **Box Collider 2D**, **Size** `3` × `0.44`, **Offset** `0`, `-0.22`.
+4. A script, a neve `MovingPlatform`. Az eleje: honnan hová megy, milyen gyorsan, és mennyit vár a két végén.
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Két pont között ingázó platform. A Rigidbody 2D sebességét állítja (Kinematic test), nem a Transformot:
+/// így a fizika tud a mozgásról, és a hős ki tudja olvasni, milyen gyors alatta a talaj.
+/// A Ground layeren legyen, hogy a hős állhasson rajta.
+/// </summary>
+[RequireComponent(typeof(Rigidbody2D))]
+public class MovingPlatform : MonoBehaviour
+{
+    [Tooltip("Az út másik vége a kiinduló helyhez képest, unitban. (5, 0): öt unittal jobbra.")]
+    [SerializeField] private Vector2 _travel = new Vector2(5f, 0f);
+
+    [Tooltip("Sebesség unit/másodpercben.")]
+    [SerializeField] private float _speed = 2f;
+
+    [Tooltip("Ennyi másodpercet vár a két végén.")]
+    [SerializeField] private float _waitTime = 0.5f;
+
+    private Rigidbody2D _rigidbody;
+    private Vector2 _start;
+    private Vector2 _target;
+    private float _waitTimer;
+
+    private void Awake()
+    {
+        _rigidbody = GetComponent<Rigidbody2D>();
+        _start = _rigidbody.position;
+        _target = _start + _travel;
+    }
+}
+```
+
+A mozgás az osztály végére, az utolsó kapcsos zárójel elé kerül:
+
+```csharp
+    private void FixedUpdate()
+    {
+        if (_waitTimer > 0f)
+        {
+            _waitTimer -= Time.fixedDeltaTime;
+            _rigidbody.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        Vector2 toTarget = _target - _rigidbody.position;
+        float step = _speed * Time.fixedDeltaTime;
+
+        if (toTarget.magnitude > step)
+        {
+            _rigidbody.linearVelocity = toTarget.normalized * _speed;
+            return;
+        }
+
+        // Az utolsó lépés rövidebb: pontosan akkora sebesség kell, amellyel odaér. Aztán vár, és visszafordul.
+        _rigidbody.linearVelocity = toTarget / Time.fixedDeltaTime;
+        _waitTimer = _waitTime;
+
+        if (_target == _start)
+        {
+            _target = _start + _travel;
+        }
+        else
+        {
+            _target = _start;
+        }
+    }
+```
+
+Végül egy segítség a szerkesztőnek:
+
+```csharp
+    // A Scene nézetben megrajzolja az utat, ha a platform ki van jelölve.
+    private void OnDrawGizmosSelected()
+    {
+        Vector3 start = transform.position;
+
+        // Játék közben a platform már elmozdult, ezért a megjegyzett kezdőpontból rajzolunk.
+        if (Application.isPlaying)
+        {
+            start = _start;
+        }
+
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawLine(start, start + (Vector3)_travel);
+        Gizmos.DrawWireSphere(start + (Vector3)_travel, 0.2f);
+    }
+```
+
+- **Sebességet állítunk, nem helyet.** A `transform.position` átírása is mozgatná, de a fizika teleportnak látná: a platform egyik helyről a másikra ugrana, és nem lenne sebessége. A sebességre mindjárt szükségünk lesz.
+- **Az utolsó lépés** ritkán jön ki pontosan. Ha a cél közelebb van, mint egy lépés, akkor éppen akkora sebesség kell, amellyel odaér. Enélkül a platform a végén rezegne, vagy lassan elvándorolna.
+- **`OnDrawGizmosSelected`:** a Scene nézetben látod, meddig megy el. A pályatervező ennek örül a legjobban.
+
+5. Csinálj belőle prefabot, és tedd a pályára. Állj rá.
+
+<p class="figure"><img class="shot" src="img/ch25-movingplatform.png" alt="Az Inspector a MovingPlatform prefabbal: Layer Ground, Rigidbody 2D Kinematic, Interpolate; Box Collider 2D 3 és 0.44; a Moving Platform script mezői: Travel 5 és 0, Speed 2, Wait Time 0.5" width="560"></p>
+
+A `MovingPlatform` prefab. A **Travel** a kiinduló helyhez képest értendő, ezért a prefab bárhová letehető.
+
+### Miért csúszik ki a hős alól?
+
+A platform elindul, a hős pedig ott marad, ahol volt. Másodpercenként 2 unitot csúszik ki alóla a platform, és két másodperc múlva a hős lepottyan.
+
+A hős nem súrlódással áll a talajon: a `NoFriction` anyagot éppen azért kapta, hogy a falra ne tapadjon (6.6. pont). És ha lenne súrlódása, akkor sem segítene, mert a `FixedUpdate` minden lépésben **felülírja** a vízszintes sebességét: `_moveInput * _moveSpeed`, vagyis álló hősnél nulla. Nulla **a világhoz képest**. A platformon állónak viszont a platformhoz képest kellene nullának lennie.
+
+Ez a két változás a `PlayerMovement` scriptben:
+
+```csharp
+        _rigidbody.linearVelocityX = _moveInput * _moveSpeed + _groundVelocity.x;
+```
+
+és az `Update` végén az Animatornak átadott érték:
+
+```csharp
+        _animator.SetFloat("Speed", Mathf.Abs(_rigidbody.linearVelocityX - _groundVelocity.x));
+```
+
+A `_groundVelocity` a `CheckGround` metódusból jön: megkérdezi a talaj Rigidbody 2D componentjét, milyen gyors. Álló talajon nulla, tehát ott semmi nem változott.
+
+- **A második sor nélkül** a hős futna: a platform viszi, a sebessége nem nulla, az Animator tehát a futás mozdulatát játszaná, miközben a hős áll.
+- **A levegőben az utolsó érték marad érvényben.** Aki a platformról helyből felugrik, visszaérkezik rá, mert megtartja a lendületét. Aki álló talajra érkezik, annál nullázódik.
+
+## 25.4 Kötélhíd: csuklók lánca
+
+A `Level01` hídja a szurdok fölött most nyolc mozdulatlan csempe. A terv szerint kötélhíd: belóg és hullámzik.
+
+A **csukló** (joint) két testet köt össze. A **Hinge Joint 2D** olyan, mint egy zsanér: a két test egy közös pont, a **horgony** körül elfordulhat, de el nem távolodhat egymástól. Ha nyolc pallót kötsz így láncba, és a két végét rögzíted, kész a híd. Nincs hozzá script.
+
+**A palló.**
+
+1. Húzd a `BridgePlank` képet a jelenetbe. **Layer:** `Ground`.
+2. **Rigidbody 2D**, *Dynamic*, **Mass** `0.5`, **Linear Damping** `3`, **Angular Damping** `5`, **Interpolate:** *Interpolate*.
+3. **Box Collider 2D**, **Size** `1` × `0.3`, **Used By Effector** bepipálva.
+4. **Add Component > Physics 2D > Hinge Joint 2D**. Vedd ki az **Auto Configure Connected Anchor** pipát. **Anchor:** `0.506`, `0` (a palló jobb vége). **Connected Anchor:** `-0.506`, `0` (a következő palló bal vége).
+5. **Platform Effector 2D**, **Surface Arc** `170`.
+6. Csinálj belőle prefabot.
+
+**Az oszlop.** A `BridgePost` képből is prefab lesz: egy **Rigidbody 2D**, **Body Type:** *Static*, a **Sprite Renderer** **Order in Layer** értéke `-1`. Collider nem kell rá: a hős elsétál előtte. Az oszlop tartja a hidat, és azért kell rá a test, hogy legyen mihez kötni a két szélső pallót.
+
+**A híd.**
+
+7. Üres objektum, a neve `RopeBridge`. Alá két `BridgePost` (`BridgePost_L` és `BridgePost_R`), a helyük `(-4, 0)` és `(4, 0)`.
+8. Alá nyolc `BridgePlank`, `BridgePlank_1`-től `BridgePlank_8`-ig. Az **X** értékük `-3.5`, `-2.5` … `3.5`, az **Y** mind `-0.15`: így a tetejük 0-ban van.
+9. Kösd össze őket: a `BridgePlank_1` **Connected Rigid Body** mezőjébe a `BridgePlank_2` kerül, a `BridgePlank_2` mezőjébe a `BridgePlank_3`, és így tovább a hetedikig.
+10. A `BridgePlank_8` a `BridgePost_R` testhez kapcsolódik, a **Connected Anchor** itt `0`, `-0.15`.
+11. A lánc eleje még a levegőben lóg. A `BridgePlank_1` kap egy **második** Hinge Joint 2D componentet: **Connected Rigid Body** `BridgePost_L`, **Auto Configure Connected Anchor** kikapcsolva, **Anchor** `-0.506`, `0`, **Connected Anchor** `0`, `-0.15`.
+12. Csinálj prefabot a `RopeBridge` objektumból.
+
+> **Miért nem a világhoz kötjük a két végét?** Egy csukló másik oldala lehet üres is, ilyenkor a világ egy pontjához köt. Ez a pont viszont **világkoordináta**, ha tehát a kész hidat máshová teszed, a horgony a régi helyén marad: a mérésünkben az arrébb tett híd az első pillanatban visszarántotta magát oda, ahol készült. Az oszlopok a híddal együtt mozognak, a hozzájuk kötött végek is.
+
+<p class="figure"><img class="shot" src="img/ch25-plank.png" alt="Az Inspector a BridgePlank prefabbal: a Hinge Joint 2D Auto Configure Connected Anchor négyzete üres, Anchor 0.506 és 0, Connected Anchor -0.506 és 0; alatta a Platform Effector 2D, Surface Arc 170" width="560"></p>
+
+A `BridgePlank` prefab. A **Connected Rigid Body** itt még üres: azt a hídon belül, pallónként adjuk meg.
+
+<p class="figure"><img class="shot" src="img/ch25-bridge.png" alt="Balra a RopeBridge prefab a Hierarchyben: BridgePost_L, BridgePost_R és nyolc BridgePlank; jobbra a híd a Scene nézetben a szurdok fölött, két faoszlop között, alatta az ugrasztó gomba" width="747"></p>
+
+A `RopeBridge` prefab részei, és a híd a helyén. A szerkesztőben a pallók vízszintesek: a fizika csak a játék indulásakor kezd húzni rajtuk.
+
+| Mező | Mit jelent? |
+|---|---|
+| **Connected Rigid Body** | a másik test; ha üres, a csukló **a világhoz** köt |
+| **Anchor** | a zsanér helye ezen a testen, a saját középpontjához képest |
+| **Connected Anchor** | ugyanaz a pont a másik testen (vagy a világban) |
+| **Auto Configure Connected Anchor** | ha be van kapcsolva, a Unity a mostani helyzetből számolja ki |
+
+- **Miért `0.506`, és nem `0.5`?** Mert a pontosan nyolc unit hosszú lánc nyolc uniton kifeszül, mint egy deszka. A néhány századnyi többlet adja a belógást. Állítgasd: `0.51` már erősen lóg.
+- **A pallókon is ott a `Platform Effector 2D`:** a szurdokból a hídon át föl lehet ugrani.
+
+- **Mire jó a két Damping?** A csuklók láncában minden mozdulat végigfut, és sokáig nem hal el. Damping nélkül a híd egy perc után is remegett, velük teljesen megnyugszik.
+
+Állj rá, fuss át rajta, ugorj rajta. Nálunk üresen 0,55 unitot lóg be, a hőssel a közepén 0,63-at, és átfutni rajta ugyanannyi idő, mint a sima talajon.
+
+> **Miért lett a Max Rising Speed 3?** Elsőre fél unit/másodpercet írtunk be: aki áll, az nem emelkedik, gondoltuk. A híd megmutatta, hogy ez túl szigorú. A belógó híd második felén **futva** a hős fölfelé megy, és a pallók is mozognak alatta: a `0.5`-ös határral a lépések 40 százalékában „nem állt a talajon”, és egyetlen átfutás alatt négyszer szólt a földet érés hangja. A `3` elég nagy a hídhoz, és elég kicsi ahhoz, hogy a platformon átugró hőst kiszűrje: az ugrás 13,7-tel indul.
+
+<p class="figure"><img class="shot" src="img/ch25-game-bridge.jpg" alt="A játékban a hős a kötélhíd közepén áll, a híd alatta láthatóan belóg" width="747"></p>
+
+A hős súlya alatt a híd közepe 0,63 unittal van a két vége alatt.
+
+## 25.5 Lengő rönk: csukló motorral
+
+A rönk egyetlen test, a felső végénél a világhoz kötve: inga. Magától is leng, csak nem sokáig.
+
+1. Húzd a `SwingingLog` képet a jelenetbe, **Order in Layer** `1`.
+2. **Rigidbody 2D**, *Dynamic*, **Gravity Scale** `2`, **Interpolate:** *Interpolate*.
+3. **Box Collider 2D**, **Is Trigger** bepipálva, **Size** `2.5` × `0.9`, **Offset** `0`, `-3.97`: ez sebez. Mellé a tüske `DamageOnTouch` scriptje, a **Damage** `3`.
+4. **Hinge Joint 2D**, a **Connected Rigid Body** üres, az **Auto Configure Connected Anchor** **bepipálva** marad. Az **Anchor** `0`, `0`: a kép pivotja fönt van, a felakasztás pontjában.
+
+Indítsd el. A rönk nem leng: ha a Scene nézetben elforgatod, és úgy indítod el, ferdén marad. A képen egy nehéz fa lóg láncon, a fizika szerint viszont a test **súlypontja** a felakasztás pontjában van. A Unity a súlypontot a colliderekből számolja, és a triggereket kihagyja, mert a trigger érzékelő, nem anyag. Ez a test tehát egyetlen pont, amelynek nincs mire lengenie.
+
+5. Adj hozzá egy **második** Box Collider 2D componentet ugyanezzel a mérettel és eltolással, **Is Trigger** nélkül. Ez adja a súlyt. Hogy ne ütközzön senkinek, a **Layer Overrides** alatt az **Exclude Layers** legyen *Everything*.
+
+Forgasd el a rönköt a Scene nézetben 40 fokkal, és indítsd el. Leng, de egyre kisebbet: 26 lengés után már csak 25 fokig. Ilyen a valódi inga is, a játékban viszont nem lehet, hogy aki sokáig vár, az elől eltűnik a veszély.
+
+Az ingát a hinta mintájára tartjuk mozgásban: mindig arra lökjük, amerre éppen megy. A **Hinge Joint 2D** tud ilyet, ez a **motor**: megadsz egy sebességet és egy erőt, és a csukló addig tol, amíg el nem éri. Az irányt viszont nekünk kell megfordítani.
+
+6. A **Hinge Joint 2D** componenten **Use Motor** bepipálva, **Motor Speed** `300`, **Maximum Motor Force** `4`.
+7. **Use Limits** bepipálva, **Lower Angle** `-40`, **Upper Angle** `40`.
+8. A script, a neve `SwingingLog`; aztán csinálj a rönkből prefabot.
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Életben tartja a lengő rönk mozgását: a csukló motorja mindig arra tol, amerre a rönk éppen leng, ahogy a hintát lökik.
+/// A kilengés határát a Hinge Joint 2D Angle Limits beállítása adja, a tolás erejét a motor legnagyobb nyomatéka.
+/// </summary>
+[RequireComponent(typeof(HingeJoint2D))]
+public class SwingingLog : MonoBehaviour
+{
+    [Tooltip("A motor célsebessége fok/másodpercben. Nagyobb legyen, mint amilyen gyorsan a rönk magától leng.")]
+    [SerializeField] private float _motorSpeed = 300f;
+
+    [Tooltip("Ha be van pipálva, az első lökés a másik irányba megy: két egymás melletti rönk így nem egyszerre leng.")]
+    [SerializeField] private bool _startsReversed;
+
+    private HingeJoint2D _joint;
+    private float _direction = 1f;
+
+    private void Awake()
+    {
+        _joint = GetComponent<HingeJoint2D>();
+
+        if (_startsReversed)
+        {
+            _direction = -1f;
+        }
+    }
+
+    private void FixedUpdate()
+    {
+        // A holtponton a sebesség egy pillanatra nulla: ott az előző irány marad érvényben.
+        if (_joint.jointSpeed > 1f)
+        {
+            _direction = 1f;
+        }
+        else if (_joint.jointSpeed < -1f)
+        {
+            _direction = -1f;
+        }
+
+        // A motor struct: a másolatát módosítjuk, és az egészet visszaadjuk a jointnak.
+        JointMotor2D motor = _joint.motor;
+        motor.motorSpeed = _direction * _motorSpeed;
+        _joint.motor = motor;
+    }
+}
+```
+
+- **`jointSpeed`:** milyen gyorsan fordul most a csukló. Az előjele megmondja, merre leng.
+- **A motor `struct`,** mint a `Color` (15.6. pont). A `_joint.motor` egy **másolatot** ad vissza, ezért a `_joint.motor.motorSpeed = …` sort a fordító nem engedi. A minta most is ugyanaz: kiveszed, módosítod, visszateszed.
+- **Az Angle Limits** nélkül a lökések összeadódnának, és a rönk egyre magasabbra lengene, végül körbefordulna.
+- **A motor gyenge,** szándékosan. A rönk három-négy teljes lengés alatt éri el a 40 fokot, úgy, mint egy meglökött hinta. Erős motorral nem ingát látnál, hanem ablaktörlőt.
+
+A sebzéshez nem kell semmi új: a tüske `DamageOnTouch` scriptje a rönk trigger colliderén ugyanazt teszi, a **Damage** `3`.
+
+<p class="figure"><img class="shot" src="img/ch25-log.png" alt="Két Inspector-részlet: balra a két Box Collider 2D, az egyik trigger; jobbra a Hinge Joint 2D motorral és szöghatárral, alatta a Swinging Log script" width="747"></p>
+
+Balra a rönk két collidere: a fölső sebez, az alsó a súlyt adja. Jobbra a csukló és a script.
+
+<p class="figure"><img class="shot" src="img/ch25-game-logs.jpg" alt="A játékban a hős két lengő rönk között áll, a rönkök láncon lógnak egy-egy füves platformról, és ellentétes irányba lengenek" width="747"></p>
+
+A két rönk között van egy biztos hely. A másodiknál a **Starts Reversed** be van pipálva, ezért ellenkező irányba lengenek.
+
+## 25.6 Csapóajtó: a motor mint rugó
+
+A csapóajtó is zsanéron forog, de alapállásban zárva van, és csak a hős súlya nyitja ki. Mi tartja zárva? Egy motor, amely folyamatosan **becsukni** próbálja, de olyan gyengén, hogy a hős súlya legyőzi.
+
+1. Húzd a `Trapdoor` képet a jelenetbe, **Layer:** `Ground`.
+2. **Rigidbody 2D**, *Dynamic*, **Mass** `0.2`, **Interpolate:** *Interpolate*.
+3. **Box Collider 2D**, **Size** `2` × `0.35`, **Offset** `1`, `0`, **Used By Effector** bepipálva. Mellé **Platform Effector 2D**, **Surface Arc** `170`: a veremből így ki lehet ugrani a zárt ajtón át.
+4. **Hinge Joint 2D**, a világhoz kötve: a **Connected Rigid Body** üres, az **Auto Configure Connected Anchor** bepipálva, az **Anchor** `0`, `0`. A pivot a bal szélen van, ott a zsanér.
+5. **Use Limits** bepipálva, **Lower Angle** `0`, **Upper Angle** `85`: vízszintestől majdnem függőlegesig.
+6. **Use Motor** bepipálva, **Motor Speed** `-90`, **Maximum Motor Force** `10`.
+7. Csinálj belőle prefabot.
+
+> **Merre pozitív?** A csukló szöge nem úgy nő, mint a Transform forgatása: a csapóajtó **pozitív** szögnél nyílik lefelé, és negatív sebességgel csukódik. Ha nálad fölfelé nyílna, cseréld meg az előjeleket. A csuklóknál ezt gyorsabb kipróbálni, mint kiszámolni.
+
+<p class="figure"><img class="shot" src="img/ch25-trapdoor.png" alt="Az Inspector a Trapdoor prefabbal: Rigidbody 2D Mass 0.2, Hinge Joint 2D motorral, Motor Speed -90, Maximum Motor Force 10, Lower Angle 0, Upper Angle 85, alatta a Platform Effector 2D" width="560"></p>
+
+A `Trapdoor` prefab csuklója. A motor egész idő alatt visszafelé, a zárt állás felé tol.
+
+A **Maximum Motor Force** dönt el mindent: ha nagy, az ajtó megtartja a hőst, ha kicsi, sosem csukódik vissza. A beállításunkkal:
+
+| Hol áll a hős? | Mi történik? |
+|---|---|
+| a zsanér mellett (0,1 unit) | az ajtó megtartja |
+| 0,3 unitra a zsanértól | 1,3 másodperc múlva esik le |
+| fél unitra | 0,7 másodperc múlva |
+| az ajtó közepén | 0,4 másodperc múlva |
+
+Senki nem írta le ezt a táblázatot a programban. Az erőkar miatt van így: ugyanaz a súly a zsanértól távolabb jobban forgat, mint közel hozzá. A lendület nem segít: aki teljes sebességgel rászalad, az is leesik, tehát át kell ugrani. Utána az ajtó egy másodperc alatt becsukódik, kivéve, ha a hős még alatta áll: akkor nekitámaszkodik, és megvárja, amíg kijön.
+
+Kód itt sincs. Figyeld meg, hogy ugyanaz a component három különböző játékszer lett: kötés, inga, rugós ajtó. A különbség csak a beállítás.
+
+<p class="figure"><img class="shot" src="img/ch25-game-trapdoor.jpg" alt="A játékban a csapóajtó lefelé nyitva lóg a verem szélén, a hős éppen a verembe esik, az alján három érme" width="747"></p>
+
+A csapóajtó kinyílt. A verem alján nem tüske van, hanem három érme.
+
+## 25.7 Ugrasztó gomba: effektor vagy script?
+
+A gombának mindig **ugyanolyan magasra** kell dobnia, különben a pályatervező nem tudja, hová tegye a párkányt. A kézenfekvő eszköz az `Area Effector 2D`: egy trigger, amely minden benne lévő testet folyamatosan tol valamerre. Kipróbáltuk:
+
+| Milyen magasról esik a hős? | `Area Effector 2D` | a kész gomba |
+|---|---|---|
+| 1 unitról | 6,0 unit magasra dob | 5,7 |
+| 3 unitról | 2,6 | 5,8 |
+| 6 unitról | 19,4 | 5,6 |
+
+Az első sort mi hangoltuk be: addig állítgattuk az erőt, amíg egy unitról esve éppen hat unit lett. A másik két sorban ugyanaz az erő dolgozott.
+
+Az effektor **erőt** ad, és addig, amíg a test a területén van. Aki gyorsabban érkezik, mélyebbre jut, tovább tartózkodik benne, és közben a saját lendületével is küzd: a végeredmény attól függ, honnan jött. Szélnek kiváló, ugródeszkának nem. Ide a sebességet kell megmondani. A script, a neve `BounceMushroom`:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Ugrasztó gomba: aki fölülről ráesik, azt mindig ugyanolyan magasra dobja fel, akárhonnan érkezett.
+/// Minden mozgó testre hat, nem csak a hősre. A trigger collider a kalap tetején legyen.
+/// </summary>
+public class BounceMushroom : MonoBehaviour
+{
+    [Tooltip("Ilyen magasra dob, unitban (a GDD szerint 6).")]
+    [SerializeField] private float _height = 6f;
+
+    [Tooltip("Csak azt dobja fel, aki legalább ilyen gyorsan (unit/másodperc) esik: aki mellette elsétál, azt nem.")]
+    [SerializeField] private float _minFallSpeed = 1f;
+
+    [Header("Látvány és hang")]
+    [Tooltip("A gomba képét tartó gyerekobjektum: ezt lapítjuk össze egy pillanatra.")]
+    [SerializeField] private Transform _visual;
+
+    [Tooltip("Ekkorára lapul az érkezéskor (szélesség, magasság).")]
+    [SerializeField] private Vector2 _squash = new Vector2(1.25f, 0.6f);
+
+    [Tooltip("Ilyen gyorsan nyeri vissza az alakját.")]
+    [SerializeField] private float _recoverSpeed = 4f;
+
+    [Tooltip("A dobás hangja (ugyanezen az objektumon lévő AudioSource).")]
+    [SerializeField] private AudioSource _source;
+
+    private void Update()
+    {
+        _visual.localScale = Vector3.MoveTowards(_visual.localScale, Vector3.one, _recoverSpeed * Time.deltaTime);
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        Rigidbody2D body = other.attachedRigidbody;
+
+        if (body == null || body.linearVelocityY > -_minFallSpeed)
+        {
+            return;
+        }
+
+        // Mekkora kezdősebesség kell ekkora magassághoz? v² = 2 · g · h, ahol g a testre ható gravitáció.
+        float gravity = -Physics2D.gravity.y * body.gravityScale;
+        body.linearVelocityY = Mathf.Sqrt(2f * gravity * _height);
+
+        _visual.localScale = new Vector3(_squash.x, _squash.y, 1f);
+        _source.Play();
+    }
+}
+```
+
+- **Magasságot adunk meg, nem sebességet.** A pályatervező unitban gondolkodik. A képlet a fizikaóráról ismerős: a felfelé induló test ott áll meg, ahol a mozgási energiája elfogy, ebből `v² = 2 · g · h`. A `gravityScale` azért kell bele, mert a hősre háromszoros gravitáció hat, a ládára egyszeres; így mindkettő ugyanolyan magasra jut.
+- **Csak aki esik:** aki a gomba mellett elsétál, annak a függőleges sebessége nulla, nem repül fel.
+- **A lapulás** két sor: érkezéskor összenyomjuk a képet, az `Update` pedig visszaengedi. A kép külön gyerekobjektum, hogy a trigger ne lapuljon vele.
+
+1. Üres objektum, a neve `BounceMushroom`. **Box Collider 2D**, **Is Trigger** bepipálva, **Size** `1.5` × `0.25`, **Offset** `0`, `1`: egy vékony csík a kalap tetején.
+2. **Audio Source**, **Audio Generator:** a hős ugrásának hangja (`phaseJump2`), **Output:** `Sfx`, **Play On Awake** kikapcsolva, **Pitch** `0.7`: a mélyebb hangtól a gomba nagynak és ruganyosnak hallatszik.
+3. Gyereke a `Visual`, rajta a `BounceMushroom` kép.
+4. A script két mezője: **Visual** a gyerek, **Source** a saját Audio Source.
+5. Csinálj belőle prefabot.
+
+<p class="figure"><img class="shot" src="img/ch25-mushroom.png" alt="Az Inspector a BounceMushroom prefabbal: Box Collider 2D trigger, Offset 0 és 1, Size 1.5 és 0.25; Audio Source; a Bounce Mushroom script mezői: Height 6, Min Fall Speed 1, Visual, Squash 1.25 és 0.6, Recover Speed 4, Source" width="560"></p>
+
+A `BounceMushroom` gyökere. A képe a `Visual` gyereken van, a script azt lapítja.
+
+### Amikor a gomb elengedése is számít
+
+Ugorj a gombára, és a dobás közben **engedd el** az ugrás gombját. A hős 5,7 helyett csak 2,3 unitra jut.
+
+A 7. fejezet szerint aki felfelé menet elengedi az ugrás gombját, annak rövidebb lesz az ugrása. A vizsgálat ez volt: felfelé megy-e a hős. Csakhogy most már nemcsak a saját ugrása viheti felfelé. Azt kell tudni, hogy a **saját ugrása** viszi-e. Új mező:
+
+```csharp
+    // Igaz az elrugaszkodástól addig, amíg a hős felfelé tart. Csak ilyenkor lehet a gomb elengedésével rövidíteni az ugrást.
+    private bool _isJumping;
+```
+
+Igaz lesz az elrugaszkodáskor (a `FixedUpdate` ugró ágában, a `_jumpVelocity` beállítása után: `_isJumping = true;`), és hamis, amint a felfelé tartó szakasz véget ér. Ez utóbbi a `FixedUpdate` elejére kerül, a `CheckGround();` sor után:
+
+```csharp
+        // A felfelé tartó szakasz vége: innentől a hős esik, vagy talajon van.
+        if (_rigidbody.linearVelocityY <= 0f)
+        {
+            _isJumping = false;
+        }
+```
+
+Ugyanígy hamis lesz a `Knockback` végén (a lökés nem ugrás), és a vágás után, a `_jumpCutRequested = false;` sor mellett. Az `Update` feltétele pedig már ezt kérdezi:
+
+```csharp
+        // Változó magasságú ugrás: ha a gombot felfelé menet engedik el, az ugrás rövidebb lesz.
+        // Akit nem a saját ugrása visz felfelé (hanem például egy ugrasztó gomba), annál a gomb nem számít.
+        if (_jumpAction.WasReleasedThisFrame() && _isJumping)
+        {
+            _jumpCutRequested = true;
+        }
+```
+
+> **Három hiba, egy ok.** A dupla ugrás a platformban, a kicsúszó talaj és az elvágott dobás ugyanarról szól: a `PlayerMovement` a világ állapotából következtetett arra, mi történik a hőssel (*talajt ér*, *felfelé megy*), és a következtetés addig volt jó, amíg a világ egyszerű volt. Nem volt rossz a régi kód: arra készült, ami akkor volt. Ha új elemet teszel a játékba, mindig kérdezd meg, melyik régi feltételezés dől meg tőle.
+
+<p class="figure"><img class="shot" src="img/ch25-game-mushroom.jpg" alt="A játékban a hős az ugrasztó gomba fölött repül felfelé, fölötte a kötélhíd és négy érme" width="747"></p>
+
+A gomba alulról, a hídon át dobja föl a hőst.
+
+## 25.8 A játékszerek a pályákon
+
+### Az első pálya
+
+1. **Tile Palette**, radír (**D**): töröld a nyolc hídcsempét (106–113. mező, a -1. sor).
+2. A `RopeBridge` prefab a `Level` alá, **Position** `(110, 0)`. A két oszlopa pontosan a szurdok két szélére esik.
+3. A `BounceMushroom` a szurdok aljára, **Position** `(112, -5)`. Ha a 17. fejezetben díszt tettél ide, told arrébb.
+
+Eddig a szurdokból csak a lépcsőn lehetett kijönni. A gomba a hídon át dob föl, 1,8 unittal a pallók fölé: a hős a hídon landol. Ehhez kellett a pallókra az effektor.
+
+### A második pálya új fele
+
+Az eddigi próbapálya 64 mező hosszú volt, most negyvennel hosszabb lesz. A bal fele változatlan; a záró falat és a kijáratot viszed arrébb. A talajt a 17. fejezet módszerével fested.
+
+| Mezők (X) | A talaj teteje (Y) | Mi van ott? |
+|---|---|---|
+| 0–61 | változatlan | a régi pálya; a 62–63. mező falát töröld |
+| 62–69 | nincs talaj | szakadék a mozgó platformmal |
+| 70–83 | 3 | folyosó a két lengő rönkkel |
+| 84–85 | 0 | verem, fölötte a csapóajtó |
+| 86–93 | 3 | mászás a két egyirányú platformon |
+| 94–101 | 8 | fennsík, rajta a kijárat |
+| 102–103 | 14 | fal: jobbra nincs tovább |
+
+A rönköknek kell valami, amiről lógnak: a 8. sorba két rövid platform kerül a platformcsempékből (bal vég és jobb vég) a 73–74. és a 79–80. mezőre.
+
+| Objektum | **Position** | Beállítás |
+|---|---|---|
+| `MovingPlatform` | (63.6, 3) | **Travel** `4.8`, `0` |
+| `SwingingLog_A` | (74, 8.5) | |
+| `SwingingLog_B` | (80, 8.5) | **Starts Reversed** bepipálva |
+| `Trapdoor` | (84, 2.81) | |
+| `PlatformOneWay_A`, `PlatformOneWay_B` | (88.5, 4.5) és (91.5, 6.5) | |
+| három `CoinPickup` | X: 84.5, 85, 85.5; Y: 0.6 | a verem alján |
+| `Portal` | (98.5, 8) | ide költözik |
+| `CameraBounds` | (52, 2) | **Size** 104 × 22, aztán **Invalidate Bounding Shape Cache** |
+| `KillZone` | (52, -11) | **Size** 124 × 2 |
+
+A díszeket a 17.10. pont szerint tedd le, a játékszerek útjába semmit.
+
+**A folyosó a legnehezebb rész.** A rönkök alatt nem lehet egyszerűen átfutni: meg kell várni a jó pillanatot, és átugrani. Biztos hely három van: a folyosó elején a 71. mezőig, a két rönk között a 77. mező körül, és a 83. mezőtől. A találat el is lök: aki a folyosó elején, a perem mellett kap ütést, az visszaeshet a szakadékba. Ha nálad túl nehéz, told szét a két rönköt, és hosszabbítsd meg a folyosót: a pálya a tiéd.
+
+<p class="figure"><img class="shot" src="img/ch25-level02.png" alt="A második pálya új fele a Scene nézetben: szakadék a mozgó platformmal, két lengő rönk, csapóajtó a verem fölött, két egyirányú platform, fennsík a kapuval, a jobb szélen a záró fal" width="747"></p>
+
+A második pálya új fele, háttér nélkül: szakadék a mozgó platformmal, a két rönk, a verem a csapóajtóval, a két egyirányú platform és a fennsík a kijárattal.
+
+<p class="figure"><img class="shot" src="img/ch25-game-platform.jpg" alt="A játékban a hős a szakadék fölött, a mozgó platformon áll" width="747"></p>
+
+A platform viszi a hőst, és az álló mozdulat látszik.
+
+**A sorrend nem véletlen.** Az egyes játékszerek előbb egyedül, veszélytelen helyen jelennek meg, és csak aztán kell velük boldogulni. A mozgó platform mögött nincs ellenség, a csapóajtó alatt nem tüske van, hanem érme. A játékos így tanul: kipróbálja, nevet egyet, és a következőt már tudja.
+
+## 25.9 A teljes kép és a commit
+
+| Játékszer | Mi mozgatja? | Mi a script dolga? |
+|---|---|---|
+| egyirányú platform | semmi | nincs script; az effektor szűri, kit állít meg |
+| mozgó platform | a script által adott sebesség | odaér, vár, visszafordul |
+| kötélhíd | a súly és a csuklók | nincs script |
+| lengő rönk | a gravitáció, és a motor lökései | eldönti, merre lökjön a motor |
+| csapóajtó | a hős súlya, visszafelé a motor | nincs script |
+| ugrasztó gomba | a gomba által adott sebesség | kiszámolja a sebességet a magasságból |
+
+| Ki szól? | Mivel? | Kinek? | Mi történik? |
+|---|---|---|---|
+| a hős (`PlayerMovement`) | `OverlapBox`, aztán `attachedRigidbody` | a talaj | megtudja, áll-e rajta, és milyen gyors |
+| `MovingPlatform` | `linearVelocity` | a fizika | a platform halad, a hős leolvassa a sebességét |
+| `BounceMushroom` | `OnTriggerEnter2D` | a ráeső test | új függőleges sebességet kap |
+| a rönk (`DamageOnTouch`) | `TakeDamage` | `IDamageable` | sebzés és visszalökés, mint a tüskénél |
+
+**A prefabok.** Újak: `PlatformOneWay` (a `Platform` változata), `MovingPlatform`, `BridgePlank`, `BridgePost`, `RopeBridge`, `SwingingLog`, `Trapdoor`, `BounceMushroom`. **A CREDITS.md** új sorai: a hat rajz (`BridgePlank`, `BridgePost`, `Trapdoor`, `MovingPlatform`, `SwingingLog`, `BounceMushroom`) saját munka.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 25: physics toys (one-way and moving platforms, bridge, log, trapdoor, mushroom)"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.25` címkén. Újak: [`MovingPlatform.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.25/Assets/_Project/Scripts/MovingPlatform.cs), [`SwingingLog.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.25/Assets/_Project/Scripts/SwingingLog.cs) és [`BounceMushroom.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.25/Assets/_Project/Scripts/BounceMushroom.cs). Módosult: [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.25/Assets/_Project/Scripts/PlayerMovement.cs).
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Lift.** Állítsd a mozgó platform **Travel** mezőjét `(0, 4)` értékre. Mi történik a hőssel fölfelé, és mi lefelé menet, ha a **Speed** 2, 6 és 12? Magyarázd meg, mikor emelkedik el a hős a platformtól.
+2. **Négyszög.** Írd át a `MovingPlatform` scriptet úgy, hogy ne két, hanem tetszőleges számú pont között járjon (`Vector2[]`), és a végén visszatérjen az elsőhöz.
+3. **Hosszabb híd.** Tedd tizenkét pallósra a kötélhidat. Mennyivel lóg jobban? Mit kell állítani, hogy ugyanolyan feszes legyen?
+4. **Nehéz teher.** Tegyél két ládát a hídra. Mi változik, ha a pallók **Mass** értékét tízszeresére emeled? Miért viselkedik rosszul egy lánc, amelynek könnyű tagjai nehéz testet tartanak?
+5. **Leszakadó híd.** A **Hinge Joint 2D** **Break Force** mezője megmondja, mekkora erőnél szakad el a csukló. Érd el, hogy a híd egy embert elbírjon, kettőt (vagy egy ládát) már ne.
+6. **Átejtés.** Sok játékban a lefelé gomb és az ugrás együtt átejti a hőst az egyirányú platformon. Hogyan csinálnád? (Segítség: `Physics2D.IgnoreCollision`, és egy fél másodperc múlva vissza.)
+7. **Gomba a gombán.** Tegyél egy második ugrasztó gombát oda, ahová az első feldob. Meddig jut a hős, ha **Height** `6`? Add össze, és mérd meg.
+8. **Két rönk egy ütemben.** Vedd ki a **Starts Reversed** pipát a második rönkön. Könnyebb vagy nehezebb átjutni? Melyiket választanád a pálya elejére, és melyiket a végére?
+9. **Szélrúna.** Tegyél a pályára egy `Area Effector 2D` componentet, amely jobbra fúj. A ládát viszi, a hőst nem. Miért? Hogyan bővítenéd a `PlayerMovement` scriptet, hogy a hősre is hasson? (Segítség: a `_groundVelocity` mintájára.)
+10. **Nehezebb: rajtakapott rönk.** A rönk most minden érintésre sebez, akkor is, ha éppen megállt a holtponton. Érd el, hogy csak akkor sebezzen, ha gyorsabban mozog egy határnál. Melyik scriptbe kerüljön: a `DamageOnTouch`, a `SwingingLog` vagy egy új script dolga ez?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Az egyirányú platformon alulról átugrasz, fölül megállsz, és a földet érés hangja egyszer szól. |
+| ☐ | A mozgó platform viszi a hőst; álló hősnél az álló mozdulat látszik, nem a futás. |
+| ☐ | A mozgó platformról helyből felugorva a hős visszaérkezik rá. |
+| ☐ | A kötélhíd nyugalomban belóg, a hős súlya alatt még jobban, és a két végén nem szakad el. |
+| ☐ | A lengő rönk nem áll meg, nem fordul körbe, és 3 életet vesz el. |
+| ☐ | A csapóajtó a hős alatt kinyílik, utána visszacsukódik, és a veremből ki lehet jönni. |
+| ☐ | Az ugrasztó gomba mindig ugyanolyan magasra dob, akkor is, ha közben elengeded az ugrás gombját. |
+| ☐ | A sima talajon a futás és az ugrás semmiben nem változott. |
+| ☐ | Mindkét pálya végigjátszható, a mentés a második pályán is működik. |
+| ☐ | El tudod mondani, miért nem jó az `Area Effector 2D` ugródeszkának. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| Az egyirányú platform alulról is megállít | a collideren nincs bekapcsolva a **Used By Effector** (az effektoron ott a sárga figyelmeztetés: *This effector will not function until there is at least one enabled 2D collider with 'Used by Effector' checked on this GameObject*) | 25.2. pont, 3. lépés |
+| Az egyirányú platform **Size** mezője szürke | az **Auto Tiling** be van kapcsolva | 25.2. pont, 4. lépés |
+| A hős áll a pallón vagy a platformon, de nem tud ugrani | a **Layer** nem `Ground` | 25.3. és 25.4. pont |
+| A mozgó platform oldalra ingázik, de közben lassan süllyed is | a **Body Type** *Dynamic* maradt | *Kinematic* (25.3. pont) |
+| A mozgó platformon álló hős fut | az Animatornak a világhoz képesti sebesség megy | 25.3. pont, a második sor |
+| A híd elmozdítás után visszarándul a régi helyére | a két vége a világhoz van kötve | kösd az oszlopokhoz (25.4. pont, 10–11. lépés) |
+| A híd kettészakad, vagy az egyik fele lelóg | egy palló **Connected Rigid Body** mezője üres, vagy rossz szomszédra mutat | 25.4. pont, 9. lépés |
+| A híd hosszú percekig remeg | a pallók **Linear Damping** és **Angular Damping** értéke az alapértelmezett | `3` és `5` |
+| A híd átfutásakor többször szól a földet érés | a **Max Rising Speed** túl kicsi (a prefabon is nézd meg, nem csak a scriptben) | `3` |
+| A rönk nem leng, hanem megáll a kitérésben | nincs rajta nem trigger collider, így a súlypontja a felakasztásnál van | 25.5. pont, 5. lépés |
+| A rönk egyre magasabbra leng | a **Use Limits** nincs bepipálva (nálunk fél perc alatt 95 fokig jutott) | **Lower Angle** `-40`, **Upper Angle** `40` |
+| A rönk láthatatlan falként megállítja a hőst | a második collideren az **Exclude Layers** nem *Everything* | 25.5. pont, 5. lépés |
+| `CS1612` a `SwingingLog` scriptben | a `_joint.motor` egyik mezőjét közvetlenül írod | másold ki, módosítsd, tedd vissza |
+| A csapóajtó megtartja a hőst | a **Maximum Motor Force** túl nagy | `10` |
+| A gomba nem dob | a hős nem esik (oldalról sétál bele), vagy a collider nem trigger | 25.7. pont |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.25` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.25).
