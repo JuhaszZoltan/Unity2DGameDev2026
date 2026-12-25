@@ -4,6 +4,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.39] – 2026-12-25
+
+### Hozzáadva
+
+- 39. fejezet: guggolás. Alacsonyabb kapszula, a fejtér vizsgálata (`PlayerCrouch`), küszöb a bemeneten, két egymástól független sebességszorzó, szinkronizált Animator-rétegek, guggoló képkockák a meglévő lapokból átszabva; két hely a pályákon (kidőlt fa felirattal, rejtett járat); mérések. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
 ## [0.38] – 2026-12-25
 
 ### Hozzáadva
@@ -356,7 +362,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.38...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39...HEAD
+[0.39]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.38...v0.39
 [0.38]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.37...v0.38
 [0.37]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.36...v0.37
 [0.36]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.35...v0.36

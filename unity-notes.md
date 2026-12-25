@@ -94,7 +94,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 36 | Ráadás: a játék átvitele Androidra | gépen futtatva, képekkel |
 | V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | Git-próbák lefuttatva |
 | VI. Utómunka | 38 | Az íjász, a harmadik hős: felhúzott lövés, ívben repülő nyíl | gépen futtatva, képekkel |
-| | 39 | Guggolás: alacsony járat, szinkronizált Animator-rétegek | készül |
+| | 39 | Guggolás: alacsony járat, szinkronizált Animator-rétegek | gépen futtatva, képekkel |
 
 ---
 
@@ -25334,3 +25334,483 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | Induláskor `NullReferenceException` a `GameFlow` scriptben | a régi sor `GetComponent` hívása: az íjászon nincs `PlayerMelee` (38.10. pont) |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.38` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.38).
+
+---
+
+# 39. fejezet: Guggolás
+
+A 13. fejezetben volt egy ígéret: *később, amikor a hős guggolni is megtanul*. Ez a később. A guggolás elsőre apróságnak látszik (egy gomb, egy kép), pedig szinte mindent érint, amit a hősről eddig megírtunk: a collidert, a mozgást, az ugrást, mind a három hős minden támadását és minden mozdulatát. A fejezet tétje, hogy mennyi kóddal lehet mindezt egyszerre megoldani.
+
+**Új fogalmak:** a collider futás közbeni átméretezése, „van-e hely a fejem fölött” vizsgálat, bemenet küszöbértéke, több forrásból jövő szorzó, **szinkronizált réteg** (synced layer) az Animatorban, réteg súlya kódból (`SetLayerWeight`), kellék saját képkockákból, felirat a pályán (world-space text).
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.38` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.38). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.38 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 39.1 Mit kell tudnia?
+
+A szabályok előbb, a kód utána:
+
+| Kérdés | Szabály |
+|---|---|
+| Mikor guggol? | amíg a játékos **lefelé** nyom, és a hős a talajon áll |
+| Mekkora? | 1,7 unit helyett 1,3 magas; a **talpa nem mozdul** |
+| Milyen gyors? | a futás 40 százaléka |
+| Tud támadni? | igen, mindent; minden támadás 0,4 unittal lejjebbről indul |
+| Tud ugrani? | igen, de csak onnan, ahol **fel is tudna állni** |
+| Mikor áll fel? | ha elengedik a gombot, **és** van hely a feje fölött |
+
+Az utolsó két sor a fejezet nehezebb fele. Aki egy alacsony járatban engedi el a gombot, annak nem szabad felállnia, különben a feje a mennyezetbe kerül.
+
+> **Mire jó a játékban?** Új mechanikát csak akkor érdemes bevezetni, ha a pálya *használja*. A 39.6. pontban ezért két hely épül hozzá: egy, amelyik megtanítja, és egy, amelyik megjutalmazza azt, aki már tudja.
+
+## 39.2 Melyik gomb?
+
+A sablon akciókészletében van egy `Crouch` akció (C billentyű, a kontrolleren a B gomb). Kézenfekvő volna, mégsem ezt használjuk. A B gombon a `Cast` ül (18. fejezet), a C pedig messze van attól a kéztől, amelyik fut. Guggolni és menni egyszerre kell.
+
+A `Move` akció viszont már most is tudja, amire szükségünk van: a kétdimenziós irány `y` része lefelé `-1`. Az S, a lefelé nyíl, a kontroller bal karja és a telefon képernyőkarja mind ide van kötve. Új kötés nem kell, csak egy **küszöb**: mennyire kell lefelé nyomni?
+
+| Bemenet | `y` | Guggoljon? |
+|---|---|---|
+| S | -1 | igen |
+| S és D együtt | -0,71 | igen (guggolva megy) |
+| a kar 45 fokban lefelé | -0,71 | igen |
+| a kar futás közben kicsit lefelé hajlik (20 fok) | -0,34 | **nem** |
+
+A `-0,71` és a `-0,34` között bármi megteszi; mi `0.6`-ot választottunk. Ha a küszöb `0.9` lenne, a billentyűzettel guggolva nem lehetne menni, mert átlósan sosem telik ki a `-1` (6. fejezet).
+
+## 39.3 A script
+
+```csharp
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Guggolás: amíg a játékos lefelé nyomja az irányt, a talajon álló hős összehúzza magát. Az alacsonyabb kapszulával
+/// befér az alacsony járatokba, lassabban megy, és minden támadása lejjebbről indul. Csak ott áll fel, ahol elfér.
+/// A PlayerMovement szól neki a fizika minden lépésében (Refresh), és tőle kérdezi, mennyivel megy lassabban.
+/// A képet az Animator két szinkronizált rétege adja: guggolva ezek takarják el az álló mozdulatokat.
+/// A hős GameObjectjére való.
+/// </summary>
+[RequireComponent(typeof(CapsuleCollider2D))]
+[RequireComponent(typeof(Animator))]
+public class PlayerCrouch : MonoBehaviour
+{
+    // Az Animator két guggoló rétegének sorszáma (0: Base Layer, 1: Actions).
+    private const int CrouchLayer = 2;
+    private const int CrouchActionsLayer = 3;
+
+    [Tooltip("A kapszula magassága guggolva (unit). Állva annyi, amennyi a Capsule Collider 2D-n be van állítva.")]
+    [SerializeField] private float _height = 1.3f;
+
+    [Tooltip("Guggolva a futás sebessége ennyiszeres (0.4 = a 40 százaléka).")]
+    [Range(0.1f, 1f)]
+    [SerializeField] private float _crouchSpeed = 0.4f;
+
+    [Tooltip("Ennyire kell lefelé nyomni az irányt (0 és 1 között). Oldalt futás közben a kar kicsit mindig elhajlik: attól még ne guggoljon.")]
+    [Range(0.1f, 1f)]
+    [SerializeField] private float _minDownInput = 0.6f;
+
+    [Tooltip("Mely layerek állják útját a felállásnak: ugyanazok, amelyek talajnak számítanak (Default és Ground).")]
+    [SerializeField] private LayerMask _ceilingLayer;
+
+    private CapsuleCollider2D _collider;
+    private Animator _animator;
+    private InputAction _moveAction;
+
+    // Az álló kapszula: innen tudjuk, mihez kell visszatérni.
+    private Vector2 _standingSize;
+    private Vector2 _standingOffset;
+
+    private ContactFilter2D _ceilingFilter;
+
+    // Ide kerülnek a fej fölött talált colliderek. Egyetlen lista van, a keresés minden lépésben újratölti.
+    private readonly List<Collider2D> _ceilingHits = new List<Collider2D>();
+
+    /// <summary>Igaz, amíg a hős guggol.</summary>
+    public bool IsCrouching { get; private set; }
+
+    /// <summary>A futás sebességének szorzója: állva 1.</summary>
+    public float SpeedFactor
+    {
+        get
+        {
+            if (IsCrouching)
+            {
+                return _crouchSpeed;
+            }
+
+            return 1f;
+        }
+    }
+
+    /// <summary>Ennyivel alacsonyabb most a hős (unit): állva 0. Ennyivel lejjebbről indulnak a támadások.</summary>
+    public float HeightLoss
+    {
+        get
+        {
+            if (IsCrouching)
+            {
+                return _standingSize.y - _height;
+            }
+
+            return 0f;
+        }
+    }
+
+    private void Awake()
+    {
+        _collider = GetComponent<CapsuleCollider2D>();
+        _animator = GetComponent<Animator>();
+        _moveAction = InputSystem.actions.FindAction("Move");
+
+        _standingSize = _collider.size;
+        _standingOffset = _collider.offset;
+
+        _ceilingFilter.SetLayerMask(_ceilingLayer);
+        _ceilingFilter.useTriggers = false;
+    }
+
+    /// <summary>
+    /// Eldönti, guggol-e a hős. A PlayerMovement hívja a fizika minden lépésében, miután megnézte a talajt.
+    /// </summary>
+    /// <param name="isGrounded">Talajon áll-e a hős. A levegőben nem lehet leguggolni.</param>
+    public void Refresh(bool isGrounded)
+    {
+        // Állapotot olvasunk, nem egy pillanatot: ezért itt, a FixedUpdate ütemében sem maradhat ki semmi.
+        bool isDownHeld = _moveAction.ReadValue<Vector2>().y < -_minDownInput;
+
+        if (isGrounded && isDownHeld)
+        {
+            SetCrouching(true);
+        }
+        else if (CanStand())
+        {
+            SetCrouching(false);
+        }
+    }
+
+    /// <summary>Van-e elég hely a hős feje fölött ahhoz, hogy álljon. Aki már áll, annak mindig van.</summary>
+    public bool CanStand()
+    {
+        if (!IsCrouching)
+        {
+            return true;
+        }
+
+        // Azt a téglalapot nézzük, amelyet a hős csak állva foglal el: a guggoló kapszula tetejétől az álló kapszula tetejéig.
+        float bottom = _collider.offset.y + _height / 2f;
+        Vector2 center = transform.position;
+        center.y += bottom + HeightLoss / 2f;
+        Vector2 size = new Vector2(_standingSize.x, HeightLoss);
+
+        Physics2D.OverlapBox(center, size, 0f, _ceilingFilter, _ceilingHits);
+
+        foreach (Collider2D ceiling in _ceilingHits)
+        {
+            // Az egyirányú platformon alulról át lehet jutni, ezért az nem mennyezet.
+            if (!ceiling.usedByEffector)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void SetCrouching(bool isCrouching)
+    {
+        if (isCrouching == IsCrouching)
+        {
+            return;
+        }
+
+        IsCrouching = isCrouching;
+
+        // Az alja a helyén marad: amennyivel alacsonyabb a kapszula, a közepe annak a felével kerül lejjebb.
+        _collider.size = new Vector2(_standingSize.x, _standingSize.y - HeightLoss);
+        _collider.offset = new Vector2(_standingOffset.x, _standingOffset.y - HeightLoss / 2f);
+
+        float weight = 0f;
+
+        if (isCrouching)
+        {
+            weight = 1f;
+        }
+
+        _animator.SetLayerWeight(CrouchLayer, weight);
+        _animator.SetLayerWeight(CrouchActionsLayer, weight);
+    }
+}
+```
+
+**Miért nem az `Update` olvassa a gombot?** A 7. fejezet óta szabály, hogy a bemenetet az `Update` olvassa, mert a `FixedUpdate` elszalaszthat egy képkockáig tartó gombnyomást. Itt viszont nem *pillanatot* keresünk (`WasPressedThisFrame`), hanem *állapotot*: le van-e nyomva most. Az állapotot nem lehet elszalasztani. Ugyanaz a különbség, mint az íjnál (38.6. pont).
+
+**Az átméretezés.** Ha a kapszula 0,4 unittal alacsonyabb, a közepét **0,2-vel** lejjebb kell tenni, hogy az alja a helyén maradjon:
+
+| | Magasság | Offset Y | Alja | Teteje |
+|---|---|---|---|---|
+| Áll | 1,7 | 0,9125 | 0,0625 | 1,7625 |
+| Guggol | 1,3 | 0,7125 | 0,0625 | 1,3625 |
+
+Aki csak a magasságot írja át, annál a kapszula a közepe felé húzódik össze: a hős guggoláskor 0,2 unitot zuhan, felálláskor pedig a talajba lóg.
+
+**Van hely a fejem fölött?** A `CanStand` azt a téglalapot vizsgálja, amelyet a hős *csak állva* foglal el.
+
+<p class="figure"><img src="img/ch39-can-stand.png" alt="Oldalnézet egy fatörzs alatt: a guggoló kapszula kitöltve, az álló kapszula szaggatott vonallal, a kettő közötti téglalap piros, mert belelóg a törzsbe" width="620"></p>
+
+- **A `HeightLoss` a kulcs.** Ennyit veszít a kapszula, ilyen magas a vizsgált téglalap, és ennyivel kerülnek lejjebb a támadások. Egy szám, három helyen.
+- **Az egyirányú platform nem mennyezet.** Alulról át lehet rajta ugrani, tehát fel is lehet állni alatta. Az ilyen collideren be van pipálva a **Used By Effector**, ezt nézi a script.
+- **Aki áll, annak mindig van helye.** A metódus eleje ezzel tér vissza, így az ugrás előtt a `PlayerMovement` is nyugodtan megkérdezheti.
+
+**Mi történne nélküle?** Kipróbáltuk: a `CanStand` mindig `true` értéket adott. A kidőlt fa alatt a gombot elengedve a hős feláll, a feje eltűnik a rönkben, a lába pedig 0,04 unittal a talajba süllyed. A fizika *nem* löki ki: két fal közé szorítva nincs hová tolnia. Ez a rosszabbik fajta hiba, mert nem látványos, csak rossz.
+
+### A prefabon
+
+A **Player Crouch** a `Player` prefabra kerül, így mindhárom hős megkapja:
+
+| Mező | Érték |
+|---|---|
+| **Height** | `1.3` |
+| **Crouch Speed** | `0.4` |
+| **Min Down Input** | `0.6` |
+| **Ceiling Layer** | `Default`, `Ground` (ugyanaz, mint a **Player Movement** talajánál) |
+
+A következő pontban a `PlayerMovement` kap egy `RequireComponent` sort is. Ha azt előbb mented el, a Unity magától pótolja a hiányzó componentet, és szól is róla a Console-on: *Creating missing PlayerCrouch component*. Ez nem hiba, de a **Ceiling Layer** ilyenkor üres marad: töltsd ki.
+
+## 39.4 A mozgás és a támadások
+
+A `PlayerCrouch` nem tudja, hogy a hős talajon áll-e: ezt a `PlayerMovement` számolja ki. Ezért ő szól neki, a talaj vizsgálata után:
+
+```csharp
+        CheckGround();
+        _crouch.Refresh(_isGrounded);
+```
+
+Az ugrás feltétele kap egy harmadik tagot, a sebesség pedig még egy szorzót:
+
+```csharp
+        if (_isGrounded)
+        {
+            // Két lassító van, és egyik sem tud a másikról: az íj és a guggolás. A szorzatukban mindkettő benne van.
+            speed *= GroundSpeedFactor * _crouch.SpeedFactor;
+        }
+```
+
+> **Miért nem írja a guggolás is a `GroundSpeedFactor` értékét?** Kényelmes lenne: a mező már megvan. Csakhogy az íj a lövés után `1`-re állítja vissza, és a guggoló íjász onnantól teljes sebességgel futna a gerenda alatt. Egy értéknek **egy gazdája** legyen. Ha ketten akarnak beleszólni, mindkettő kapjon sajátot, és a végén szorozd össze.
+
+**A támadásokhoz egyetlen helyen kell nyúlni.** A 38.4. pontban az ütés, a tűzgolyó és a nyíl helye közös metódusba került. Most ez a metódus kérdezi meg, mennyit veszített a hős a magasságából:
+
+```csharp
+    // Egy pont a hős előtt, világkoordinátában: az eltolás a talpához képest értendő, és arra tükröződik, amerre néz.
+    // Guggolva annyival van lejjebb, amennyivel a hős alacsonyabb: így minden támadás lejjebbről indul.
+    protected Vector2 GetFrontPoint(Vector2 offset)
+    {
+        Vector2 point = transform.position;
+        point.x += Direction * offset.x;
+        point.y += offset.y;
+
+        // A szerkesztőben (Play mód nélkül) az Awake még nem futott le, ott a hős áll.
+        if (_crouch != null)
+        {
+            point.y -= _crouch.HeightLoss;
+        }
+
+        return point;
+    }
+```
+
+Öt támadás került lejjebb (két ütés, a tűzgolyó, a nyíl és a nyílzápor), és egyik scriptjük sem változott. Az előző fejezetben három sort spóroltunk a kiemeléssel; a haszna most jött meg.
+
+Mérve, a talajtól számítva:
+
+| Honnan indul? | Állva | Guggolva |
+|---|---|---|
+| tűzgolyó | 1,10 | 0,70 |
+| nyíl | 1,05 | 0,65 |
+| a nyílzápor legfelső nyila | 1,24 | 0,84 |
+
+## 39.5 A kép: két réteg, amely eltakar kettőt
+
+### A képkockák
+
+Egyik csomagban sincs guggoló mozdulat. Mindhárom hősnél van viszont olyan kocka, amelyen **már majdnem guggol**: a varázsló és az íjász a halálakor térdre esik, a harcos a harmadik ütésnél mélyen előredől. Ezekből szabtuk össze a guggoló lapokat: a térdelő láb alulról, a támadó felsőtest felülről, a földön heverő bot vissza a kézbe.
+
+<p class="figure"><img src="img/ch39-sprites.png" alt="A három hős guggoló képkockái: guggol, lép, támad" width="747"></p>
+
+| Lap | Rács | PPU, pivot | Kockák |
+|---|---|---|---|
+| `WizardCrouch` | 231 × 190 | 48; (106; 49) | 0–1 guggol, 2 sérül, 3–6 lép, 7–13 üt, 14–18 varázsol |
+| `WarriorCrouch` | 162 × 162 | 25; (79; 61) | 0–1 guggol, 2 sérül, 3–6 lép, 7–10 üt |
+| `HuntressCrouch` | 100 × 100 | 22; (50; 33) | 0–1 guggol, 2 sérül, 3–6 lép, 7–12 húz, 13–14 elenged |
+
+A rács, a PPU és a pivot **pontosan az eredeti lapé**. Ezért nem ugrik meg a kép, amikor a hős leguggol: a talpa minden lapon ugyanott van. Mindhárom csomag CC0, tehát szabad átszabni; a `CREDITS.md` a változtatást is jelzi.
+
+### Tizenhárom állapot kétszer?
+
+A közös Controllerben mostanra két réteg, tizenhárom állapot és egy marék nyíl van. Guggolva mindegyikből kellene még egy. Lemásolva ez két gép: minden új nyilat kétszer kellene behúzni, és amelyiket elfelejted, ott a hős guggolva másképp viselkedik.
+
+Az Animator erre a **szinkronizált réteget** adja. Az ilyen rétegnek nincs saját állapotgépe: egy másik rétegét követi lépésről lépésre, csak **más clipeket játszik hozzá**. A 28. fejezet Override Controllere ugyanez az ötlet, de az hősönként cserél, ez pedig menet közben kapcsolható.
+
+1. Az **Animator** ablak **Layers** fülén **+**: a neve `Crouch`. A sora végén a fogaskerék: **Weight** `0`, **Blending** `Override`, pipa a **Sync** mezőbe, **Source Layer**: `Base Layer`.
+   <p class="figure"><img class="shot" src="img/ch39-layer-settings.png" alt="A Crouch réteg beállításai: Weight 0, Blending Override, Sync bepipálva, Source Layer: Base Layer" width="300"></p>
+
+2. A réteg ugyanazokat az állapotokat mutatja, üresen. Töltsd ki: `Player_Idle` → `Player_Crouch`, `Player_Run` → `Player_CrouchWalk`. Az ugrás és az esés maradjon üresen: a levegőben nem guggol senki.
+3. Még egy réteg: `Crouch Actions`, a **Source Layer** `Actions`. A három ütés mind a `Player_CrouchAttack` clipet kapja, a varázslás, a sérülés, a húzás és az elengedés a sajátját.
+4. A `Player_Death` állapotba itt is az **eredeti** `Player_Death` clip kerül. Üresen hagyva a halott hős guggolva maradna: a felső réteg eltakarja az alatta lévőt.
+
+<p class="figure"><img class="shot" src="img/ch39-crouch-layers.png" alt="Az Animator ablak négy réteggel; a Crouch és a Crouch Actions sorában S betű jelzi a szinkront" width="620"></p>
+
+A szinkronizált réteg sorában egy **S** betű áll. A sorrend számít: a két guggoló réteg a lista **végén** áll, sorszámuk 2 és 3 (0-tól számolunk). A script ezt a két számot ismeri.
+
+<p class="figure"><img src="img/ch39-layers.png" alt="Négy réteg egymás fölött. Állva a két alsó látszik, guggolva a két felső eltakarja őket, de az alsók is tovább futnak" width="700"></p>
+
+**Az események az álló clipeken maradnak.** A `Strike` és a `ReleaseFirebolt` a `Player_Attack` és a `Player_Cast` clipen van. Guggolva ezek a clipek is futnak, csak nem látszanak, és az eseményük ugyanúgy elsül. A guggoló clipekre ezért **ne** tegyél eseményt, különben minden ütés kétszer sebezne. Mi mind a hét eseményt megszámoltuk állva is, guggolva is: mindegyik egyszer fut le.
+
+Két dolgod van a clipek készítésekor: a guggoló változat ugyanolyan hosszú legyen, mint az álló, és a csapás kockája ott legyen, ahol az álló clip eseménye. A harcos és az íjász Override Controllerében is megjelentek az új sorok: töltsd ki mindet.
+
+## 39.6 Két hely a pályán
+
+**Az első megtanítja.** A `Level01` végén, ahol már nincs ellenség, egy kidőlt fa fekszik két tönkön. Az alja 1,5 unit magasan van: állva nem fér alá senki, guggolva igen. A mana ital alatta van.
+
+<p class="figure"><img class="shot" src="img/ch39-crouch-trunk.png" alt="A hős guggolva halad a kidőlt fa alatt; fölötte a Hold DOWN to crouch felirat" width="700"></p>
+
+- **Átugorni is lehet.** A teteje 2,3 uniton van, mindhárom hős több mint hármat ugrik. Aki nem jön rá a guggolásra, az sem akad el, csak az italtól esik el. Új mozdulatot először mindig ott kérj, ahol nem büntet.
+- **A felirat megmondja, mit kell nyomni.** Enélkül a játékos nem találja ki: a billentyűzeten több mint száz gomb van. A `HintZone` script kétsoros: belépéskor megmutatja a feliratot, kilépéskor elrejti.
+
+```csharp
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.TryGetComponent(out PlayerMovement _))
+        {
+            _label.SetActive(true);
+        }
+    }
+
+    private void OnTriggerExit2D(Collider2D other)
+    {
+        if (other.TryGetComponent(out PlayerMovement _))
+        {
+            _label.SetActive(false);
+        }
+    }
+```
+
+A felirat nem a HUD része, hanem a pályáé: **3D Object > Text - TextMeshPro**, a `HintZone` objektum gyereke. A szövege `Hold DOWN to crouch`. Szándékosan nem a billentyű nevét írja ki: a *lefelé* a billentyűzeten, a kontrolleren és a telefonon is ugyanaz.
+
+**A második megjutalmaz.** A `Level02` csapóajtajának gödre eddig zsákutca volt három érmével. Most az aljából alacsony járat nyílik jobbra.
+
+<p class="figure"><img class="shot" src="img/ch39-crouch-tunnel.png" alt="Rejtett járat a gödör aljából: gerenda a mennyezeten, mögötte láda, a végén kamra gyógyitallal és érmékkel" width="700"></p>
+
+A járat két csempe magas, ebben állni is lehetne. Az elején ezért egy fél unit vastag **gerenda** lóg a mennyezeten (`LowBeam`, a `Ground` layeren): alatta marad 1,5. Mögötte egy láda zárja el az utat, és alatta állva nem férsz el, tehát **guggolva kell ütnöd**. Ez az a pályarész, amelyet a 13. fejezet megígért.
+
+### Amit lerakunk
+
+| Pálya | Objektum | Hely | Beállítás |
+|---|---|---|---|
+| 1. pálya | `FallenTrunk` (prefab, saját kép) | (123, 0) | layer `Ground`, **Box Collider 2D** 4,4 × 0,8, **Offset** `(0; 1.9)`: csak a törzs, a két tönk dísz |
+| | `HintZone` (prefab) | (121.5, 0) | layer `Pickup`, **Box Collider 2D** 8 × 4, **Is Trigger**; a felirat a gyereke |
+| | `ManaPotion_B` | (123, 0.6) | a 120,5-ről jön át, a törzs alá |
+| 2. pálya | a `Ground` csempéi | X 90–96, Y 0–1 | kiradírozva |
+| | `LowBeam` (prefab, saját kép) | (91.5, 1.75) | layer `Ground`, **Box Collider 2D** 3 × 0,5 |
+| | `Crate`, három érme, `HealthPotionPickup`, `Brazier` | 92,6; 93,8, 94,3 és 95,7; 95; 96,4 | a parázstartó világítja meg a kamrát |
+
+**És a pálya többi része?** Egy új mozdulat olyan helyeken is használható, ahol nem gondoltál rá. A három pályán háromunitonként, összesen 90 helyen guggoltattuk le és állítottuk fel a hőst: sehol nem akadt be, és sehol nem csúszott a falba.
+
+Egyvalamit viszont át kellett rendezni: a `Level01` végén egy előtérben álló fa a rönk felét eltakarta. Arrébb tettük. Ami tanít, elé ne lógjon semmi.
+
+## 39.7 Mérjük le
+
+| Kérdés | Mit mértünk? |
+|---|---|
+| Mozdul a talpa, ha hatszor le- és feláll? | 0,000 unit |
+| Milyen gyors guggolva? | varázsló 2,8, harcos 2,6, íjász 3,0 unit/s |
+| Melyik kartartásnál guggol? | 40, 45 és 60 foknál igen; 20, 30 és 36 foknál fut tovább |
+| Alacsony helyen ugrik? | nem, 0,000 unitot emelkedik |
+| Vetődés és hátraugrás a gerenda alatt? | végig guggolva marad, csak túloldalt áll fel |
+| Húzás közben leguggol az íjász? | igen, és a húzás nem szakad meg; lövés után a sebesség a helyén van |
+| Villog a mozgó platformon, a lengő rönkön, a kötélhídon? | 30 másodperc alatt egyszer sem váltott magától |
+
+**Kibúvó a főellenség elől?** Egy új védekező mozdulatnál ez a legfontosabb kérdés. Ötven másodpercig álltunk egy helyben a főellenség előtt: állva 12, guggolva 13 lövedék talált. A varázsló a kapszula *közepére* céloz, és az guggoláskor lejjebb megy. Ha a guggolás megvédene, az egész csatát le lehetne térdelni.
+
+**És egy hiba, amely már nincs itt.** A 38.13. pontban átjárhatóvá tettük a platformokat a varázsló lövedékeinek. Kipróbáltuk, mi lett volna enélkül: a guggoló íjász nyila 0,4 unittal lejjebbről indul, ezért a felső platform *közepéről* is talál. Egy teljes csatát így nyert meg, 221 másodperc alatt, egyetlen találat nélkül. A javítás után ugyanez a taktika 23 másodpercig tart.
+
+<p class="figure"><img class="shot" src="img/ch39-three-heroes.png" alt="A három hős állva és guggolva, mindegyik köré rajzolva a kapszulája; guggolva a kapszula alacsonyabb, az alja ugyanott van" width="700"></p>
+
+A fehér keret az álló, a sárga a guggoló kapszula. Az aljuk egy vonalban van.
+
+## 39.8 A teljes kép és a commit
+
+| Mi kellett hozzá? | Mennyi? |
+|---|---|
+| új script | kettő: `PlayerCrouch`, `HintZone` |
+| átírt script | kettő: `HeroAction` (néhány sor), `PlayerMovement` (négy hely) |
+| új réteg | kettő, új nyíl nélkül |
+| hősönként | egy lap kép és a clipek |
+| támadásonként | semmi |
+
+A guggolás azért fért bele ennyibe, mert a hősről minden döntésnek **egy helye** van: egy script tudja, talajon áll-e, egy metódus számolja, honnan indul a támadás, egy gép dönti el, melyik mozdulat jön. Ahol egy döntés három helyen él, ott az ilyen bővítés három hét.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 39: crouch (resized collider, headroom check, synced animator layers)"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.39` címkén.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Süllyedő hős.** A `SetCrouching` metódusban hagyd ki az `offset` sorát. Mit látsz leguggoláskor, és mit felálláskor?
+2. **Bátor felállás.** A `CanStand` adjon mindig `true` értéket. Guggolj a kidőlt fa alá, és engedd el a gombot. Hol lesz a hős feje, és hogyan szabadul ki?
+3. **Küszöb.** Állítsd a **Min Down Input** értékét `0.9`-re, és próbálj guggolva menni billentyűzettel. Aztán `0.2`-re, és fuss kontrollerrel vagy a telefon karjával.
+4. **Osztott érték.** Írd át a `PlayerCrouch` scriptet, hogy a `GroundSpeedFactor` mezőt állítsa. Húzd meg az íjat guggolva, lőj, és mérd meg a sebességet. Melyik lépésben romlik el?
+5. **Kapcsoló.** Sok játékban a guggolás kapcsoló: egy nyomás le, egy nyomás fel. Írd meg így. Melyik a kényelmesebb telefonon, és hol lehetne a játékosra bízni?
+6. **Le a platformról.** Ha a hős egyirányú platformon áll, a *lefelé* és az ugrás együtt vigye át rajta. Mit kell egy pillanatra kikapcsolni, és honnan tudod, mikor kapcsolhatod vissza?
+7. **Csendesebb lépés.** Guggolva a lépés hangja legyen halkabb. A hangot az álló clip eseménye indítja: hol van az a hely, ahol még megkérdezheted, hogy a hős guggol-e?
+8. **Saját mozdulat.** Tervezz egy másik mozdulatot (kapaszkodás, csúszás, dupla ugrás). Írd fel a 39.1. ponthoz hasonló szabálytáblázatát, és azt, melyik két helyen fogja használni a pálya.
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Mindhárom hős guggol, guggolva megy, és minden képességét használja. |
+| ☐ | Leguggoláskor és felálláskor a talpa nem mozdul. |
+| ☐ | A kidőlt fa alatt a gombot elengedve guggolva marad, kiérve magától feláll. |
+| ☐ | Alacsony helyen az ugrás gombja nem csinál semmit. |
+| ☐ | Egy ütés egyszer sebez, guggolva is. |
+| ☐ | A gerenda alatt guggolva leadott ütés, pár lépésről a lövés is, eltalálja a ládát. |
+| ☐ | Húzott íjjal leguggolva, majd lövés után a sebesség a helyén van. |
+| ☐ | Guggolva szerzett halálos sérülésnél a halál mozdulata látszik. |
+| ☐ | A felirat megjelenik, ha a hős a fához ér, és eltűnik, ha elmegy. |
+| ☐ | Futás közben a kontroller karja nem guggoltatja le véletlenül a hőst. |
+| ☐ | El tudod mondani, miben más a szinkronizált réteg, mint az Override Controller. |
+| ☐ | El tudod mondani, miért olvashatja itt a `FixedUpdate` a bemenetet. |
+| ☐ | A GDD új mozdulata és a két új hely bekerült a tervbe, a verziószám nőtt. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok és megoldás |
+|---|---|
+| A hős guggol, de a képe áll | a két réteg sorszáma nem 2 és 3, vagy a clipek helye üres a szinkronizált rétegen |
+| A hős állva is guggolónak látszik | a két guggoló réteg **Weight** értéke `1`; a szerkesztőben `0` legyen |
+| Guggolva a varázsló villan fel a másik két hősnél | az Override Controller új sorai üresek |
+| Minden ütés kétszer sebez guggolva | a guggoló clipre is került esemény |
+| Leguggoláskor zuhan egy kicsit | az `offset` nem változik a mérettel együtt |
+| Sosem áll fel | a **Ceiling Layer** mezőben a hős saját layere is be van pipálva |
+| A mennyezet alatt is feláll | a **Ceiling Layer** üres, vagy a gerenda nem a `Ground` layeren van |
+| Az első ütésnél `NullReferenceException` | a `Player` prefabon nincs **Player Crouch** |
+| Halálkor guggolva marad | a `Crouch Actions` réteg `Player_Death` állapota üres |
+| A felirat végig látszik | a `HintZone` **Label** mezője nem a gyerekre mutat, vagy a collider nem trigger |
+| A telefon karjával nem guggol | a kar nem ér le a küszöbig: a **Movement Range** kicsi (36.3. pont) |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.39` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.39).
