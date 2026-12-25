@@ -10,6 +10,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 - B függelék: a sárga `UAL0013` (nem az `UAL0012`), a `TakeDamage` teljes aláírása, a példa útvonala.
 - D.10. pont: a `Launch` hívása a mintaprojekt metódusához igazítva.
 - 39.3. pont: miért nem fogták meg a méréseink a falnál elakadó hőst.
+- 35.9. pont: a mintaprojekt cégneve a kiadás után.
+- K.5. pont: a GitHub Pages lépései kipróbálva; a mintajáték a böngészőben: <https://juhaszzoltan.github.io/cinderwood/>.
 
 ## [0.39] – 2026-12-25
 

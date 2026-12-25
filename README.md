@@ -2,7 +2,7 @@
 
 Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépítése az első sprite-tól a kész játékig. Azoknak szól, akik programozni már tudnak, de játékmotorral még nem dolgoztak. A fejezetek lépésről lépésre építenek fel egy mintajátékot, a végén pedig a saját projekt következik.
 
-**A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit és címke (`v0.N` az N. fejezet vége), így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
+**A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit és címke (`v0.N` az N. fejezet vége), így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van. A kész játék a böngészőben is játszható: [juhaszzoltan.github.io/cinderwood](https://juhaszzoltan.github.io/cinderwood/).
 
 **Verzió:** [0.39](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.39) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 

@@ -23826,7 +23826,7 @@ projekt  →  Scene List  →  build profil  →  mappa  →  zip  →  kiadás
 
 **Változott:** a **Player Settings** (név, cég, verzió, ikon, web sablon), két build profil (`Assets/Settings/Build Profiles`), a `WebGLTemplates` mappa, a `Pause` akció második billentyűje és a **Credits** képernyő szövege. **Nem került a repóba:** a `Builds` mappa.
 
-A mintaprojektben a cégnév `DefaultCompany`, a verzió `1.0`, a csomagok és a **Managed Stripping Level** pedig az alapértéken maradtak: ezek a te döntéseid.
+A mintaprojektben ennél a címkénél a cégnév `DefaultCompany`, a verzió `1.0`, a csomagok és a **Managed Stripping Level** pedig az alapértéken maradtak: ezek a te döntéseid. A miénket a 39. fejezet után hoztuk meg, a játék első nyilvános buildje előtt: a **Company Name** azóta `Juhasz Zoltan`, ékezet nélkül, mert mappanév lesz belőle.
 
 Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a projektet (**File > Save Project**), és commitolj:
 
@@ -23848,7 +23848,7 @@ git push
 8. **Gyenge gép.** Kapcsold be a Game nézet **Stats** ablakát, vagy a fejlesztői buildhez csatlakoztasd a Profilert. Melyik képernyőn a leglassabb a játék, és mi van azon a képernyőn?
 9. **README.** Írd meg a saját játékod README fájlját a 35.8. pont öt pontja szerint. Add oda valakinek, aki még nem látta a játékot: el tudja indítani segítség nélkül?
 10. **Nehezebb: két profil.** Készíts a **Build Profiles** ablakban két Windows-profilt: egy fejlesztőit és egy kiadásit. Az elsőnek legyen saját Scene Listje, benne a `Sandbox` jelenettel. Mikor hasznos ez?
-11. **Nehezebb: állandó cím.** Tedd ki a Web buildet **GitHub Pages** oldalra. Ott a cím nem változik, tehát a mentések frissítés után is megmaradnak. Két dologra figyelj: a tömörített fájlokhoz valószínűleg **Decompression Fallback** kell, és a build ilyenkor mégis egy repóba kerül. Melyikbe, és miért nem abba, amelyikben a projekt van?
+11. **Nehezebb: állandó cím.** Tedd ki a Web buildet **GitHub Pages** oldalra. Ott a cím nem változik, tehát a mentések frissítés után is megmaradnak. Két dologra figyelj: a tömörített fájlokhoz **Decompression Fallback** kell, és a build ilyenkor mégis egy repóba kerül. Melyikbe, és miért nem abba, amelyikben a projekt van? (A mi megoldásunk a K.5. pontban van.)
 
 ## Ellenőrizd
 
@@ -26902,7 +26902,7 @@ Amit magától nem tud, azt a figyelmeztetés szövege mondja meg. A `CS0618` ü
 
 A 35. fejezetben a játék eljutott a böngészőig. Ha van saját oldalad (bemutatkozó oldal, a vizsgamunkád webes része), a játékot oda is beteheted, úgy, hogy a látogató ott helyben játszhat vele.
 
-A lépéseket a mintaprojekt Web buildjével próbáltuk végig, Chromium böngészőben, ASP.NET Core 10 és Apache kiszolgálóval. Ahol nem, azt odaírjuk.
+A lépéseket a mintaprojekt Web buildjével próbáltuk végig, Chromium böngészőben, ASP.NET Core 10 és Apache kiszolgálóval, és GitHub Pagesen. Ahol nem, azt odaírjuk.
 
 **Amire szükséged van:** egy kész Web build (35.7. pont) és a HTML, a CSS meg a JavaScript alapjai.
 
@@ -27078,7 +27078,14 @@ AddEncoding br .br
 
 Az első sor azért kell, mert az Apache a `.br` végződést eredetileg **nyelvnek** nézi: a breton nyelv kódja. Enélkül a fájl `Content-Language: br` fejléccel megy ki, és a böngésző nem csomagolja ki. Gzip buildnél egyetlen sor elég: `AddEncoding gzip .gz`. A tárhelynek engedélyeznie kell a `.htaccess` használatát; ha nem teszi, marad a **Decompression Fallback** (35.7. pont). Más kiszolgálókhoz a Unity leírásában van kész beállítás: [Server configuration code samples](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/webgl/building-distribution/server-configuration-code-samples).
 
-**GitHub Pages.** Fejléceket nem lehet beállítani, ezért itt **Disabled**, vagy **Gzip** és **Decompression Fallback** a járható út. A [korlátai](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits): a kész oldal legfeljebb 1 GB, a forgalom havi 100 GB. Egy 70 MB-os játéknál az utóbbi bő 1400 letöltés. Ezt az utat nem próbáltuk ki.
+**GitHub Pages.** Fejléceket nem lehet beállítani, ezért a **Player Settings** lapján **Gzip** és bekapcsolt **Decompression Fallback** kell: ilyenkor a fájlok vége `.unityweb`, és az oldal maga csomagolja ki őket. A mintajáték is így van kint: [juhaszzoltan.github.io/cinderwood](https://juhaszzoltan.github.io/cinderwood/), és a [hozzá tartozó repóban](https://github.com/JuhaszZoltan/cinderwood) megnézheted az egész oldalt. Négy lépés:
+
+1. Új, publikus repó, külön a projekttől. Egy build húsz-harminc megabájt, és minden új változat ennyivel nő a repó: ezt ne a projekttel együtt kelljen klónozni.
+2. A gyökerébe a K.2 oldala, mellé a build a saját mappájában.
+3. A repó **Settings > Pages** lapján a **Source** értéke **Deploy from a branch**, az ág `main`, a mappa `/ (root)`.
+4. Pár perc múlva él a cím: `https://felhasznalonev.github.io/repo-neve/`.
+
+A címet jól válaszd meg: a böngésző a mentéseket is ehhez köti, költözés után elvesznek. A [korlátok](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits): a kész oldal legfeljebb 1 GB, a forgalom havi 100 GB. Egy 28 MB-os játéknál ez bő 3500 letöltés.
 
 **itch.io, a te oldaladba ágyazva.** Ha a játék már fent van az itch.io oldalon (35.8. pont), a szerkesztőfelület **Distribute** lapján az **Embed game** ad egy kész `iframe` sort, amelyet csak be kell másolnod. Tárhely és fejléc az ő dolguk. Ezt sem próbáltuk ki.
 
