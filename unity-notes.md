@@ -15539,7 +15539,7 @@ Balra az adatlap az új **Id** mezővel, jobbra a katalógus a négy tárggyal.
 
 ## 24.4 A dokumentumok tára
 
-Hová írjunk? A játék mappájába nem lehet: telepített programnál az gyakran írásvédett. A Unity minden platformon ad egy mappát, amely a miénk, és frissítéskor is megmarad: `Application.persistentDataPath`. Windowson a felhasználó `AppData\LocalLow` mappájában van, a cég és a játék nevével.
+Hová írjunk? A játék mappájába nem lehet: telepített programnál az gyakran írásvédett. A Unity minden platformon ad egy mappát, amely a miénk, és frissítéskor is megmarad: `Application.persistentDataPath`. Windowson a felhasználó `AppData\LocalLow` mappájában van, a cég és a játék nevével. (A böngészőben futó változatnál a „mappa” a böngésző saját tárolója, és az oldal beállításán múlik, hogy a mentés egy újratöltést túlél-e. A 28. fejezet, a build visszatér rá.)
 
 Új script, a neve `SaveStore`:
 
@@ -15599,7 +15599,7 @@ public static class SaveStore
 
 - **`JsonUtility.ToJson(data, true)`:** az objektumból szöveg. A `true` olvasható, behúzott formát kér; a gépnek mindegy, nekünk hibakereséskor nem. Visszafelé a `FromJson<SaveData>`.
 - **`Path.Combine`:** útvonalat rak össze, és tudja, melyik rendszeren melyik elválasztójel kell. Szöveget `+` jellel összefűzni útvonallá: ez az a hiba, amely csak a másik gépen jön elő.
-- **Miért előbb ideiglenes fájlba?** Ha közvetlenül a mentés fájljába írnánk, és írás közben elmenne az áram, a játékosnak egy fél fájlja maradna, és a régi mentése sem lenne meg. Így mindig van egy ép fájl: vagy a régi, vagy az új. A csere (`File.Replace`) már csak egy pillanat.
+- **Miért előbb ideiglenes fájlba?** Ha közvetlenül a mentés fájljába írnánk, és írás közben leállna a játék, a játékosnak egy fél fájlja maradna, és a régi mentése sem lenne meg. Így mindig van egy ép fájl: vagy a régi, vagy az új. A csere (`File.Replace`) már csak egy pillanat. (Áramszünet ellen ez sem teljes védelem: az adat ilyenkor még a rendszer átmeneti tárában lehet, úton a lemez felé. Ahol ez is számít, ott a `FileStream` `Flush(true)` hívása kéri ki, hogy tényleg a lemezre kerüljön.)
 
 ### Visszaolvasás
 
@@ -15980,11 +15980,12 @@ A mentések panelje: az első sor a második pályán tart, a második az első 
 
 ## 24.7 Ami elromolhat
 
-Egy mentés évekig él. Közben a játék változik, a fájl pedig a játékos gépén van, ahol bármi történhet vele. Négy eset, amelyre készülni kell:
+Egy mentés évekig él. Közben a játék változik, a fájl pedig a játékos gépén van, ahol bármi történhet vele. Öt eset, amelyre készülni kell:
 
 | Mi történik? | Mi védi ki? |
 |---|---|
 | a játék írás közben leáll | az ideiglenes fájl és a csere (24.4. pont) |
+| nem lehet írni: megtelt a lemez, vagy más program fogja a fájlt | semmi: a `Save` kivételt dob, a Console szól, a játék megy tovább, de a játékos **nem tudja meg** (8. feladat) |
 | valaki átírta vagy elrontotta a fájlt | a `try` és `catch`; a menü *Unreadable save* feliratot mutat |
 | egy tárgy kikerült a játékból | a katalógus nem találja, a rekesz üres lesz, a többi megmarad (és a következő pálya elején már így mentődik) |
 | a formátum megváltozott | a `Version` mező |
@@ -16095,7 +16096,7 @@ Lemértük egy konzolos .NET programban, a mieinkhez hasonló, nyolcrekeszes dok
 | `PlayerSession` (a hősön) | olvas | `GameSession` | a hős megkapja az érméit, a tölteteit és a táskáját |
 | `Autosave` (a pályán) | `ToSaveData`, aztán `Save` | `GameSession`, `SaveStore` | elkészül a fájl |
 
-Négy réteg van egymás alatt: a menü, a munkamenet, a dokumentum és a fájl. Mindegyik csak a szomszédját ismeri. A menü nem tudja, hogy JSON készül, a tár nem tudja, mi az az érme, és a hős nem tudja, hogy a játékot egyszer már bezárták.
+Négy réteg van egymás alatt: a menü, a munkamenet, a dokumentum és a fájl. Mindegyiknek megvan, amiről nem kell tudnia: a menü olvassa a dokumentumot, de azt nem tudja, hogy JSON lesz belőle; a tár nem tudja, mi az az érme; a hős és a HUD pedig azt sem, hogy van egyáltalán fájl.
 
 **A prefabok.** Új a `SaveRow`. **Az assetek.** Új az `Items/ItemCatalog`; a négy adatlap **Id** mezőt kapott.
 
@@ -16120,9 +16121,9 @@ Minden feladat végén állítsd vissza az eredeti állapotot, és töröld a pr
 3. **Az igazi idő.** A `PlayTime` értéke az érkezéskor mentődik, tehát az elhagyott pályán töltött idő nem számít bele. Mentsd a játékidőt akkor is, amikor a játékos a szünetből a menübe lép. Mi történik, ha közben az érméket is elmented?
 4. **A kifelejtett tárgy.** Vedd ki az `IronKey` adatlapot a katalógusból, és tölts be egy mentést, amelyben van kulcs. Mi látszik a táskában? Írj a `GameSession.Load` metódusba figyelmeztetést, amely megnevezi az ismeretlen azonosítót.
 5. **Ellenőrző katalógus.** Az `ItemCatalog` `OnValidate` metódusa szóljon, ha két tárgynak ugyanaz az azonosítója, vagy valamelyiknek üres. Miért jobb ezt a szerkesztőben megtudni, mint betöltéskor?
-6. **Második formátum.** Vegyél fel a `SaveData` osztályba egy `Deaths` mezőt (hányszor halt meg a hős), emeld a verziót `2`-re, és oldd meg, hogy a régi mentés is betöltődjön. Mi legyen a régi mentésben a halálok száma: 0 vagy valami, ami azt jelenti, hogy nem tudjuk?
+6. **Második formátum.** Vegyél fel a `SaveData` osztályba egy `Deaths` mezőt (hányszor halt meg a hős), emeld a verziót `2`-re, és oldd meg, hogy a régi mentés is betöltődjön. Mi legyen a régi mentésben a halálok száma: 0 vagy valami, ami azt jelenti, hogy nem tudjuk? A fordított eset: egy **újabb** játék ép mentésére most *Unreadable save* a felirat, és a kijelölés a törlésre ugrik. Írjon ki a sor mást, és ne ajánlja fel a törlést.
 7. **Mikor készült?** Mutasd meg a sorban a mentés dátumát. Mentsd a dokumentumba (`DateTime.UtcNow`), vagy elég a fájl módosításának ideje? Mi történik a kettővel, ha a játékos átmásolja a fájlt egy másik gépre?
-8. **Mentésjelző.** Automatikus mentéskor jelenjen meg a HUD sarkában egy pillanatra a *Saved* felirat. Melyik jelenetben él a felirat, melyikben az `Autosave`, és hogyan szólhatnak egymásnak? (Segítség: a 22. fejezet két kérdése.)
+8. **Mentésjelző.** Automatikus mentéskor jelenjen meg a HUD sarkában egy pillanatra a *Saved* felirat. Melyik jelenetben él a felirat, melyikben az `Autosave`, és hogyan szólhatnak egymásnak? (Segítség: a 22. fejezet két kérdése.) És mit írjon ki, ha a mentés nem sikerült?
 9. **Ellenőrzőpont.** A terv az első pálya közepére ellenőrzőpontot kér. Írd le, mivel bővülne a dokumentum, és mi történjen a már legyőzött goblinokkal, ha a játékos onnan folytatja.
 10. **Nehezebb: lecserélt tár.** Írd át a `SaveStore` osztályt úgy, hogy a három mentés egyetlen fájlban legyen (egy `SaveFile` osztály, benne `SaveData[]`). A többi scripthez ne nyúlj. Mit nyertél, mit vesztettél, ha a fájl megsérül?
 
