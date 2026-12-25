@@ -81,7 +81,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 23 | Beállítások: hangerő, teljes képernyő, gombkiosztás | gépen futtatva, képekkel |
 | | 24 | Mentés és betöltés: mentési helyek, JSON, állandó azonosító | gépen futtatva, képekkel |
 | IV. Világ | 25 | Fizikai játékszerek: egyirányú és mozgó platform, kötélhíd, lengő rönk, csapóajtó, ugrasztó gomba | gépen futtatva, képekkel |
-| | 26–28 | Fények, karakterválasztó, build és közzététel (Windows, Web) | készül |
+| | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka | gépen futtatva, képekkel |
+| | 27–28 | Karakterválasztó, build és közzététel (Windows, Web) | készül |
 | | 29 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
 
@@ -16856,3 +16857,470 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | A gomba nem dob | a hős nem esik (oldalról sétál bele), vagy a collider nem trigger | 25.7. pont |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.25` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.25).
+
+---
+
+# 26. fejezet: Fények és hangulat
+
+A játék eddig egyenletes, éles nappali fényben állt: minden képpont pontosan olyan, amilyennek megrajzolták. Ebben a fejezetben beesteledik. A háttér hátrahúzódik a szürkületbe, a parázstartók meleg foltokat vetnek az ösvényre, a tűzgolyó végigvilágítja a barlangot, amelyen átrepül. Egyetlen új kép kell hozzá.
+
+A fény nem dísz a végén. A játékos szeme a világos felé megy, a meleg szín felé és a mozgó felé, és ezt a pálya tervezője ki tudja használni: **a fény megmutatja, merre kell menni**, mielőtt a játékos megkérdezné.
+
+**Új fogalmak:** megvilágított és önfényű anyag (lit, unlit), **Light 2D** típusai (Global, Spot, Freeform, Sprite), **Intensity**, **Falloff**, **Target Sorting Layers**, zaj (noise) és `Mathf.PerlinNoise`, `[Range]`, utómunka (post-processing), **Volume**, profil és felülírás (override), **Bloom**, **Vignette**, HDR, küszöb (threshold), fénykötegek (light batching).
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.25` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.25). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.25 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 26.1 Mit kér a terv?
+
+A terv (GDD) két helyen beszél a fényről. A 10.1. pont a hangulatról: *dusk in an old forest*, szürkület egy öreg erdőben; a környezet hűvös és csendes, minden, amit a játékosnak észre kell vennie, **meleg**. A 10.6. pont az olvashatóságról:
+
+- *the hero and the enemies are always brighter than the background*: a hős és az ellenségek mindig világosabbak a háttérnél;
+- *interactable objects glow or animate*: amihez hozzá lehet nyúlni, az világít vagy mozog;
+- *a dim global light with point lights on the hero's staff, braziers, firebolts and the portal*: halvány általános fény, és lámpák a boton, a parázstartókon, a tűzgolyón meg a kapun.
+
+Az első mondat a legfontosabb. A sötét könnyen szép lesz, és ugyanolyan könnyen játszhatatlan. Az alábbi sorrend ezért nem véletlen: előbb a kép egésze, aztán a lámpák, és csak a végén a díszítés.
+
+| Lépés | Mi készül? | Új kód? |
+|---|---|---|
+| 26.2 | hogyan világít egy 2D fény? | nincs |
+| 26.3 | két általános fény: egy a játéktéré, egy a háttéré | nincs |
+| 26.4 | parázstartó, amely lobog | egy rövid script |
+| 26.5 | fény a hősnél, a varázslatoknál és a kapunál | egy rövid script |
+| 26.6 | ami mindig világít | nincs |
+| 26.7 | a lámpák helye a pályán | nincs |
+| 26.8 | utómunka: ragyogás, sötétedő szélek | nincs |
+| 26.9 | mennyibe kerül? | nincs |
+
+## 26.2 Hogyan világít egy 2D fény?
+
+Az 1. fejezetben azt kértük, a `GlobalLight2D` objektumhoz ne nyúlj. A 20.-ban már rózsaszínre állítottad, és az egész pálya alkonyi lett. Most nézzük meg, mi történt ott.
+
+A Sprite Renderer nem egyszerűen kirajzolja a képet. Az **anyaga** (material) mondja meg, hogyan, és az alapanyag neve `Sprite-Lit-Default`: megvilágított. Az ilyen kép minden képpontját a Unity **megszorozza** az ott lévő fény színével és erejével.
+
+```
+a kép színe     (0.8, 0.6, 0.4)
+×  a fény        (0.7, 0.8, 0.9)
+=  amit látsz    (0.56, 0.48, 0.36)
+```
+
+Ebből minden más következik:
+
+- **Fehér fény, 1-es erősség:** a szorzás nem változtat. Ezért nem látszott eddig, hogy van fény a jelenetben.
+- **Fény nélkül minden fekete.** Bármi szorozva nullával nulla.
+- **1 fölötti erősség világosít,** de fehérnél fehérebb nincs a képernyőn; a fölösleges rész a 26.8. pontban nyer értelmet.
+- **A fekete fekete marad.** A fény nem tud olyat megmutatni, ami nincs a képen.
+
+A másik anyag a `Sprite-Unlit-Default`: az nem törődik a fénnyel, mindig úgy látszik, ahogy megrajzolták.
+
+<p class="figure"><img class="shot" src="img/ch26-lit-unlit.jpg" alt="A játék szinte teljesen fekete képe: csak a parázstartó körül látszik a fa, a hős és a láda, az érmék viszont a sötétben is teljes fényerővel" width="747"></p>
+
+Kísérlet a fejezet végéről: az általános fény ereje nulla, egyetlen parázstartó ég. A hős, a fa és a láda megvilágított anyagú, csak a tűz mellett látszik. Az érmék önfényűek. A fák közti kékes folt a kamera háttérszíne, azt semmilyen fény nem éri.
+
+A lámpa a **Light 2D** component. Négyféle van:
+
+| Típus | Mit világít? | Mire jó? |
+|---|---|---|
+| **Global** | mindent, egyenletesen | az általános fény; nincs helye, mindegy, hová teszed |
+| **Spot** | egy kört vagy körcikket | lámpa, tűz, lövedék, zseblámpa |
+| **Freeform** | egy általad rajzolt sokszöget | ablakon beeső fény, tisztás |
+| **Sprite** | egy kép alakját | ablakrács árnyéka, különleges foltok |
+
+## 26.3 Két általános fény
+
+Ha a `GlobalLight2D` erejét 0,5-re veszed, a kép szürkületi lesz. És rögtön elromlik a terv első mondata: a hős ugyanannyival lett sötétebb, mint a háttér, az arányuk maradt. Azt szeretnénk, ha a háttér **jobban** elsötétülne, mint a játéktér.
+
+A megoldás a **Target Sorting Layers** mező. Minden fény megmondja, mely rendezési rétegeket (sorting layer, 2. fejezet) világítja meg. Ebből lehet kettő:
+
+1. Jelöld ki a `GlobalLight2D` objektumot a `Level01` jelenetben. A **Light 2D** component **Filtering** csoportjában a **Target Sorting Layers** listájában négy réteg maradjon kiválasztva: `Default`, `World`, `Characters`, `Effects`. A `Background`, a `Midground` és a `Foreground` elől vedd ki a pipát.
+2. **GameObject > Light > Global Light 2D**, a neve `BackgroundLight2D`. A **Target Sorting Layers**: `Background`, `Midground`, `Foreground`.
+3. Állítsd be a színüket és az erejüket. Utána ugyanez a `Level02` jelenetben, más számokkal:
+
+| Fény | `Level01` | `Level02` |
+|---|---|---|
+| `GlobalLight2D` (játéktér) | `B9CDE6`, **Intensity** `0.9` | `E2A6C8`, **Intensity** `0.8` |
+| `BackgroundLight2D` (háttér) | `8FB4D0`, **Intensity** `0.65` | `B57BB5`, **Intensity** `0.6` |
+
+4. A fák közötti „ég” nem kép, hanem a kamera **háttérszíne**: arra egyik fény sem hat, és így most világosabb a hősnél. `MainCamera`, **Environment > Background**: a `Level01` jelenetben `3F8A90`, a `Level02` jelenetben `6A5F96`.
+
+<p class="figure"><img class="shot" src="img/ch26-global.png" alt="Az Inspector a GlobalLight2D objektummal: Light Type Global, Color világoskék, Intensity 0.9, Filtering, Target Sorting Layers: Mixed" width="560"></p>
+
+A játéktér fénye. A **Target Sorting Layers** a **Filtering** csoportban van; *Mixed*, ha több réteg ki van választva. A csoportok alapból csukva vannak.
+
+- **Egy rétegre egy általános fény.** Ha kettő is ugyanarra a rétegre mutat, a szerkesztő hibát ír: *More than one global light on layer World for light blend style index 0*, rétegenként egyet.
+- **Az új rétegek kimaradhatnak.** Ha később új rendezési réteget veszel fel, egyik fény sem mutat rá, és ami azon van, fekete lesz. Ha valami „eltűnik”, először ide nézz.
+- **A szín is számít.** A kékes fényben a meleg színek tompulnak, a hidegek megmaradnak: a fű szürkébb, a távoli erdő kékebb. A lámpák ezért fognak ennyire élni.
+- **A felület nem változott:** a Canvas képei nem a megvilágított anyagot használják.
+
+### Megmértük
+
+Szemre minden kép „jónak tűnik”, főleg annak, aki már órák óta nézi. A terv mondatát ezért képpontokból ellenőriztük: mennyi a hős átlagos fényessége, és mennyi a közvetlen környezetéé (0 a fekete, 255 a fehér), a fejezet előtt és a kész állapotban.
+
+| Hely | A hős: előtte, utána | A környezete: előtte, utána |
+|---|---|---|
+| az indulásnál | 66, 71 | 78, **61** |
+| a goblintáborban | 80, 80 | 88, **68** |
+
+A fejezet előtt a hős mindkét helyen **sötétebb** volt a környezeténél. A terv első mondata tehát eddig sem teljesült, csak nem vettük észre. Most mindkét helyen világosabb, pedig a hős fényessége alig változott: a környezete lett sötétebb.
+
+## 26.4 Parázstartó
+
+### A lámpa
+
+A `Brazier` kép vaskosárban izzó parázs: saját rajz, a mintaprojekt [`Assets/_Project/Sprites`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.26/Assets/_Project/Sprites) mappájából töltheted le. A beállítása: **Pixels Per Unit** `16`, **Point**, **None**, **Pivot** *Bottom*.
+
+1. Húzd a `Brazier` képet a jelenetbe, **Sorting Layer** `World`, **Order in Layer** `1`. Collider nem kell rá: díszlet.
+2. Jelöld ki, majd **GameObject > Light > Spot Light 2D**. Az új lámpa a gyereke legyen, a neve `Light`, **Position** `(0, 1.2)`: a parázs magasságában.
+3. **Color** `FFB066`, **Intensity** `1.2`, **Radius** **Inner** `0.5`, **Outer** `5`, **Falloff Strength** `0.6`. A **Shadows** pipa maradjon üres.
+4. **Target Sorting Layers:** minden, csak a `Background` nem. A tűz a mögötte álló fákat és bokrokat is megvilágítja, a távoli erdőt nem.
+
+<p class="figure"><img class="shot" src="img/ch26-brazier.png" alt="Az Inspector a parázstartó Light gyerekével: Light Type Spot, narancssárga szín, Intensity 1.2, Radius Inner 0.5, Outer 5, Falloff Strength 0.6; alatta a Light Flicker script, Amount 0.15, Speed 4" width="560"></p>
+
+A parázstartó lámpája, alatta a script, amelyet mindjárt megírunk. A *Rendering Layers* üzenettel nem kell foglalkozni: azt a szűrőt nem használjuk.
+
+<p class="figure"><img class="shot" src="img/ch26-brazier-scene.png" alt="A Scene nézetben a kijelölt parázstartó körül egy kis és egy nagy sárga kör" width="560"></p>
+
+A kijelölt lámpa a Scene nézetben: a nagy sárga kör a **Radius Outer**, a tűz körüli kicsi a **Radius Inner**.
+
+| Mező | Mit állít? |
+|---|---|
+| **Color**, **Intensity** | a fény színe és ereje |
+| **Radius Inner** | eddig a távolságig teljes erejű |
+| **Radius Outer** | itt fogy el teljesen; a kettő között fokozatosan gyengül |
+| **Falloff Strength** | milyen gyorsan gyengül a két kör között |
+| **Target Sorting Layers** | mely rétegeket éri |
+
+### A lobogás
+
+A tűz fénye él. Az első ötlet: minden képkockában egy véletlen szám.
+
+```csharp
+        _light.intensity = Random.Range(0.8f, 1.2f);
+```
+
+Próbáld ki: elromlott neoncső. A `Random` egymás utáni számai között nincs kapcsolat, a fény másodpercenként hatvanszor ugrál. A tűz viszont **hullámzik**: ha most világos, egy pillanat múlva is majdnem ugyanolyan világos.
+
+Az ilyen „sima véletlen” neve **zaj** (noise), a legismertebb fajtája Ken Perliné. Képzelj el egy végtelen, dombos tájat: a `Mathf.PerlinNoise(x, y)` megmondja, milyen magas a domb az adott ponton, nagyjából 0 és 1 között. Ha egyenletesen sétálsz rajta, a magasság mindig változik, de sosem ugrik. Ugyanezzel készül a játékok felhőzete, terepe és a kamera kézremegése is.
+
+Új script, a neve `LightFlicker`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+/// <summary>
+/// Tűz fénye: a lámpa erőssége és sugara folyamatosan, simán hullámzik az eredeti érték körül.
+/// Bármelyik Spot Light 2D mellé tehető (parázstartó, a hős botja, lövedék).
+/// </summary>
+[RequireComponent(typeof(Light2D))]
+public class LightFlicker : MonoBehaviour
+{
+    [Tooltip("A hullámzás mértéke az eredeti értékhez képest (0.2 = legfeljebb 20% fel vagy le).")]
+    [Range(0f, 1f)]
+    [SerializeField] private float _amount = 0.2f;
+
+    [Tooltip("A hullámzás gyorsasága. A tűz kb. 3-5, a nyugodt parázs 1.")]
+    [SerializeField] private float _speed = 4f;
+
+    private Light2D _light;
+    private float _baseIntensity;
+    private float _baseRadius;
+
+    // Mindegyik lámpa máshol olvassa a zajt, különben az összes egyszerre lobbanna.
+    private float _offset;
+
+    private void Awake()
+    {
+        _light = GetComponent<Light2D>();
+        _baseIntensity = _light.intensity;
+        _baseRadius = _light.pointLightOuterRadius;
+        _offset = Random.Range(0f, 100f);
+    }
+
+    private void Update()
+    {
+        // A PerlinNoise kb. 0 és 1 közötti, simán változó számot ad: ebből lesz a -1 és 1 közötti hullám.
+        float wave = Mathf.PerlinNoise(_offset, Time.time * _speed) * 2f - 1f;
+
+        _light.intensity = _baseIntensity * (1f + wave * _amount);
+        _light.pointLightOuterRadius = _baseRadius * (1f + wave * _amount * 0.5f);
+    }
+}
+```
+
+- **`using UnityEngine.Rendering.Universal;`:** a `Light2D` osztály a renderelő csomagé, nem a Unity magjáé.
+- **Az idő a séta.** Az egyik koordináta a lámpa saját sávja (`_offset`), a másik az idő. Enélkül az összes parázstartó egyszerre lobbanna, mintha egy kapcsolón lógnának.
+- **`* 2f - 1f`:** a 0 és 1 közötti számból -1 és 1 közötti lesz, hogy a fény az eredeti érték **körül** hullámozzon, és ne csak fölötte.
+- **`[Range(0f, 1f)]`:** az Inspectorban csúszka lesz a mezőből. Csak a szerkesztőben korlátoz, a kódot nem érinti.
+- **Megjegyezzük a kiinduló értéket.** Ha minden képkockában az előző eredményt szoroznánk tovább, a fény elvándorolna.
+
+### A láng
+
+A parázs fölött néhány szikra száll: egy apró részecskerendszer, a tűzgolyó csóvájának mintájára (8.6. pont).
+
+1. A `Brazier` alá **GameObject > Visual Effects > Particle System**, a neve `Flame`, **Position** `(0, 1.15, 0)`. Az új rendszer X tengely körül -90 fokkal elforgatva jön létre: most éppen ez kell, így száll fölfelé.
+
+| Modul | Beállítás | Érték |
+|---|---|---|
+| fő modul | Prewarm | bepipálva: a tűz már ég, amikor a pálya elindul |
+| | Start Lifetime | `0.4` és `0.8` között |
+| | Start Speed | `0.6` és `1.2` között |
+| | Start Size | `0.12` és `0.2` között |
+| | Simulation Space | *Local* (a parázstartó áll, nincs csóva) |
+| Emission | Rate over Time | `15` |
+| Shape | Shape, Scale | *Box*, `(0.5, 0.01, 0.01)`: a kosár szélessége |
+| Color over Lifetime | (pipáld be) | `FFF4D6`, `FFC857`, `E8590C`, a végén átlátszó: a forró közepétől a kihunyó szikráig |
+| Size over Lifetime | (pipáld be) | egyenesen lejt, `1`-ről `0.5`-re |
+| Renderer | Sorting Layer ID, Order in Layer | `World`, `2` |
+
+A „között” értékhez a mező jobb szélén lévő kis nyílnál válaszd a **Random Between Two Constants** módot: így nem egyforma minden szikra.
+
+2. A `LightFlicker` a `Light` gyerekre kerül, **Amount** `0.15`, **Speed** `4`.
+3. Húzd a `Brazier` objektumot a `Prefabs` mappába.
+
+Két egymás melletti parázstartót figyelve ugyanabban a pillanatban nálunk `1.230` és `1.246` volt az erősség; tíz másodperc alatt mindkettő 1,0 és 1,35 között hullámzott.
+
+## 26.5 Fény a hősnél, a varázslatoknál és a kapunál
+
+A lámpa is csak gyerekobjektum, tehát bármire rátehető, és vele mozog.
+
+| Prefab | **Color** | **Intensity** | **Radius Outer** | Script és mezői |
+|---|---|---|---|---|
+| `Player` | `FFD9A0` | `0.6` | `4` | `LightFlicker`: **Amount** `0.05`, **Speed** `1.5` |
+| `Firebolt` | `FF8C32` | `1.5` | `2.5` | – |
+| `FireboltExplosion` | `FF8C32` | `2.5` | `3` | `LightFade`: **Duration** `0.3` |
+| `EmberBurstEffect` | `FFC857` | `3` | `6` | `LightFade`: **Duration** `0.5` |
+| `Portal` | `FFA94D` | `1.5` | `5` | `LightFlicker`: **Amount** `0.1`, **Speed** `1` |
+| `RuneShardPickup` | `FFA94D` | `0.8` | `2` | – |
+| `Spore` | `FF6A4D` | `1.2` | `1.6` | – |
+
+A lámpa neve `Light`, a helye `(0, 0)`, két kivétellel: a hősé `StaffLight`, `(0, 1.1)`; a kapué a `Glow` gyereke, `(0, 1.4)`. A **Radius Inner** a hősnél és a kapunál `0.5`, a többinél `0`; a **Falloff Strength** mindenhol `0.6`; a **Target Sorting Layers** ugyanaz, mint a parázstartónál. Hogy miért fontos az egyformaság, az a 26.9. pontban derül ki.
+
+- **A hős fénye középen van,** nem a bot végén. A bot helye képkockánként más, és a hős megfordulásakor (`flipX`) a gyerekobjektumok nem fordulnak vele. Egy négy unit sugarú, halvány fénynél fél unit eltérést senki nem lát: amit nem látni, arra ne írj scriptet.
+- **A kapu lámpája a `Glow` alatt van.** A 20. fejezet óta az `ExitPortal` kapcsolja be a `Glow` objektumot, ha megvan a három szilánk. A lámpa vele együtt gyullad ki, új sor nélkül.
+- **A spóra is kapott egyet.** A sötétvörös lövedék a szürkületben alig látszott. Amit ki kell kerülni, azt látni kell: a sötét attól izgalmas, amit sejtesz benne, nem attól, amit nem láthattál.
+
+A robbanásé más: annak **fel kell villannia**, és kialudnia. Új script, a neve `LightFade`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+
+/// <summary>
+/// Felvillanás: a lámpa teljes erővel gyullad ki, és a megadott idő alatt kialszik.
+/// Rövid életű effektprefabok (robbanás, lobbanás) lámpájára való; az objektumot nem ő tünteti el.
+/// </summary>
+[RequireComponent(typeof(Light2D))]
+public class LightFade : MonoBehaviour
+{
+    [Tooltip("Ennyi másodperc alatt alszik ki.")]
+    [SerializeField] private float _duration = 0.3f;
+
+    private Light2D _light;
+    private float _startIntensity;
+    private float _age;
+
+    private void Awake()
+    {
+        _light = GetComponent<Light2D>();
+        _startIntensity = _light.intensity;
+    }
+
+    private void Update()
+    {
+        _age += Time.deltaTime;
+
+        // 1-ről indul, és 0-ig fogy; a Clamp01 miatt a végén nem lesz negatív.
+        float remaining = Mathf.Clamp01(1f - _age / _duration);
+        _light.intensity = _startIntensity * remaining;
+    }
+}
+```
+
+A `Clamp01` 0 és 1 közé szorítja a számot. Az effekt objektumát továbbra is a részecskerendszer tünteti el (8.7. pont); a lámpa addigra elsötétült.
+
+<p class="figure"><img class="shot" src="img/ch26-firebolt.jpg" alt="Két képkivágás: balra a tűzgolyó becsapódása megvilágítja a ládát, a növényt és a füvet; jobbra a parázsrobbanás a hős körül, a bokor és a fű sárgán világít, a goblin a sötétben áll" width="747"></p>
+
+Balra a becsapódás, jobbra a parázsrobbanás pillanata. A képek ugyanazok a sprite-ok, mint eddig: a különbség csak a fény.
+
+## 26.6 Ami mindig világít
+
+A terv szerint amihez hozzá lehet nyúlni, az világít vagy mozog. Az érme forog, de a szürkületben ő is elsötétült. Minden érmére lámpát tenni pazarlás. Itt a **megvilágítatlan anyag** a jó eszköz: az érme nem világít meg semmit maga körül, de rajta sem fog a sötét.
+
+1. **Assets > Create > Material**, a neve `PickupUnlit`, a helye egy új mappa, `Assets/_Project/Materials`. A **Shader** mező legyen **Universal Render Pipeline > 2D > Sprite-Unlit-Default**: az új anyag más shaderrel születik, ezt kézzel kell átállítani.
+2. Az öt felvehető tárgy prefabján (`CoinPickup`, `HealthPotionPickup`, `ManaPotionPickup`, `IronKeyPickup`, `RuneShardPickup`) húzd ezt az anyagot a **Sprite Renderer** **Material** mezőjébe.
+
+> **Miért nem kap mindent unlit anyag?** Akkor visszatérnénk a fejezet elejére. A szem a **különbséget** veszi észre: az érme azért világít, mert körülötte minden más sötétebb. Ha mindent kiemelsz, semmi nincs kiemelve.
+
+## 26.7 A fény mint pályatervező
+
+Hová kerüljön egy lámpa? Nem oda, ahol szép, hanem oda, ahol **mond valamit**:
+
+| Hely | Mit mond a játékosnak? |
+|---|---|
+| az indulásnál és a kijáratnál | itt kezdődik, itt a vége |
+| a szakadék túlsó partján | át lehet jutni, oda ugorj |
+| a csapóajtó előtt | nézz a lábad elé |
+| a goblintáborban | itt laknak: tűz mellett ül, aki él |
+| két veszély között | itt megállhatsz egy pillanatra |
+
+És hová **ne**? Zsákutcába, hacsak nincs ott jutalom; és oda se, ahol a fény elveszi a feszültséget. A szakadék fölötti sötét nem hiba, hanem eszköz.
+
+Húzz parázstartókat a pályákra, a `Level` alá. A mi választásunk, zárójelben az X és az Y:
+
+- **Level01:** az indulásnál (6.9, 0); a zárt kapu előtt (31.4, 0); a goblintáborban kettő (36, 1) és (42.4, 1); a fennsík után (93.2, 0); a híd előtt és után (104.7, 0) és (118.6, 0); a kijáratnál (130.7, 2).
+- **Level02:** az indulásnál (6.9, 0); a mozgó platform két partján (59.7, 3) és (70.5, 3); a két rönk között (80.9, 3); a csapóajtó előtt (87.2, 3); a fennsík szélén (98.8, 8).
+
+> **A tervben a parázstartó több is lesz ennél.** A GDD szerint ez az **ellenőrzőpont** (checkpoint): sötét, amíg a hős oda nem ér, akkor kigyullad, gyógyít, és halál után ide kerülsz vissza. Ellenőrzőpont még nincs a játékban, ezért egyelőre minden tűz ég. A 8. feladatban elindulhatsz felé.
+
+<p class="figure"><img class="shot" src="img/ch26-before-after.jpg" alt="A goblintábor kétszer egymás alatt: fölül egyenletes fényben, alul sötétebb háttérrel, két égő parázstartóval" width="620"></p>
+
+A goblintábor a fejezet előtt és után. Ugyanaz a pálya, ugyanaz a kamerahelyzet.
+
+## 26.8 Utómunka
+
+A kész képen még lehet egyet igazítani, mielőtt a képernyőre kerül: ez az **utómunka** (post-processing), a fotós filtereinek rokona. A Unity ehhez a **Volume** componentet használja: egy profil (asset) felsorolja, mely effektek mennyire legyenek bekapcsolva.
+
+1. **GameObject > Volume > Global Volume**, a neve `MoodVolume`. A **Profile** mező mellett **New**: létrejön egy profil asset. Nevezd át `MoodForest` névre, és tedd az `Assets/_Project/Rendering` mappába.
+2. **Add Override > Post-processing > Bloom**. Minden sor előtt pipa van: csak a bepipált sor ír felül valamit. **Threshold** `1`, **Intensity** `0.6`, **Scatter** `0.6`.
+3. **Add Override > Post-processing > Vignette**: **Intensity** `0.25`, **Smoothness** `0.4`.
+4. **Add Override > Post-processing > Color Adjustments**: **Contrast** `8`, **Saturation** `5`.
+5. Még nem történik semmi. Jelöld ki a `MainCamera` objektumot, és a **Camera** componentben pipáld be a **Rendering > Post Processing** négyzetet: a kamera alapból nem futtatja az utómunkát.
+6. Ugyanez a `Level02` jelenetben, `MoodTower` profillal.
+
+<p class="figure"><img class="shot" src="img/ch26-volume.png" alt="Az Inspector a MoodVolume objektummal: Mode Global, a MoodForest profil, alatta a Bloom (Threshold 1, Intensity 0.6, Scatter 0.6), a Vignette (Intensity 0.25, Smoothness 0.4) és a Color Adjustments (Contrast 8, Saturation 5) felülírás" width="400"></p>
+
+A `MoodForest` profil három felülírása. Csak a bepipált sorok számítanak.
+
+| Effekt | Mit csinál? | Mire figyelj? |
+|---|---|---|
+| **Bloom** | a nagyon világos részek körül ragyogás | a **Threshold** (küszöb) dönti el, mi a „nagyon világos” |
+| **Vignette** | a kép szélei sötétednek | a szem középre húz; ha feltűnik, már sok |
+| **Color Adjustments** | kontraszt, telítettség, expozíció | az egész kép hangulata egy helyen |
+
+**Miért 1 a Bloom küszöbe?** Itt nyer értelmet, ami a 26.2. pontban fölösleges volt. A kamera a képet **HDR** formában számolja: egy képpont értéke 1-nél nagyobb is lehet, csak a képernyő nem tudja megmutatni. Rajzolt képpont magától nem megy 1 fölé; amit viszont egy erős lámpa megszoroz, az igen. A küszöb tehát kettéválasztja a világot: **csak az ragyog, amit lámpa világít**.
+
+Próbáld ki `0.6`-os küszöbbel: az érmék is ragyogni kezdenek, a hős szakálla is, és vele a jelzés értéke elvész.
+
+<p class="figure"><img class="shot" src="img/ch26-bloom.png" alt="Két képkivágás: balra 1-es küszöbbel csak a tűz ragyog, jobbra 0.6-os küszöbbel az érmék és a hős szakálla körül is derengés van" width="747"></p>
+
+Balra `1`-es, jobbra `0.6`-os küszöb. Jobbra az érmék is ragyognak, pedig nem éri őket lámpa.
+
+**A felület kimarad.** A HUD vászna *Screen Space - Overlay*: a kész, utómunkán átesett kép **fölé** rajzolódik. Az életcsík nem ragyog, és a sarkai nem sötétednek. Az ellenségek életcsíkja viszont *World Space* vászon: a pálya része, ezért az utómunka rá is hat. Megmértük: a csík pirosa egy árnyalattal telítettebb lett, szemre alig látszik.
+
+**Pályánként más hangulat.** A két pálya két profilt kap. A profil asset, akárcsak a tárgyak adatlapja: a pálya csak hivatkozik rá, és Play közben is állítható úgy, hogy a változás megmarad.
+
+<p class="figure"><img class="shot" src="img/ch26-tower.jpg" alt="A második pálya: lilás háttér, a szakadék partján és a rönkök között parázstartó ég" width="747"></p>
+
+A `Level02` alkonya: más színű általános fény, ugyanazok a parázstartók.
+
+## 26.9 Mennyibe kerül?
+
+A fényt a Unity nem objektumonként számolja, hanem **rétegenként**: rajzol egy láthatatlan képet arról, hol mennyi fény éri a réteget, aztán azzal szorozza meg a réteg képeit. Ha két szomszédos rétegre **pontosan ugyanazok** a lámpák hatnak, egy ilyen kép elég a kettőnek: ez a **köteg** (batch).
+
+A Unity meg is mutatja a kötegeket: nyisd meg a Game nézetet, aztán **Window > 2D > Light Batching Debugger**. A mi pályánkon **öt** köteg van a hét rétegre:
+
+<p class="figure"><img class="shot" src="img/ch26-batching.png" alt="A Light Batching Debugger ablaka: balra az öt köteg, a 3-as sorszámúban World, Characters és Effects; jobbra a kötegben lévő fények: GlobalLight2D, Light, StaffLight" width="747"></p>
+
+A `World`, a `Characters` és az `Effects` réteg egyetlen köteg, mert pontosan ugyanazok a lámpák érik őket.
+
+Próbáld ki: vedd ki egyetlen lámpán az `Effects` pipáját. Az `Effects` réteget ettől kezdve más lámpák érik, mint a `World` réteget, tehát külön kép kell neki: öt köteg helyett hat lesz, egyetlen elfelejtett pipa miatt.
+
+Mennyivel lassabb a játék? A szerkesztőben, ugyanabból a kamerahelyzetből mértük:
+
+| | Fények nélkül | Kész állapot | 40 parázstartóval |
+|---|---|---|---|
+| FPS az indulásnál | 608 | 471 | 331 |
+| rajzolási hívás (draw call) | 40 | 67 | 298 |
+
+A 40 parázstartó külön mérés volt, akkor a kész állapot 386 FPS-t adott. A számokat ezért ne vedd pontosnak: a szerkesztő maga is dolgozik közben, a játék önállóan gyorsabb. Az arány számít: a fényeknek ára van, de hatvan kép másodpercenként mindhárom esetben bőven megvan.
+
+Három szabály, amelyet érdemes megjegyezni:
+
+1. A lámpák **Target Sorting Layers** mezője legyen egyforma, hacsak nincs okod másra.
+2. Sok kis lámpa olcsóbb, mint néhány óriási: a költség a megvilágított **terület**.
+3. Ne optimalizálj mérés nélkül. A mi pályáinkon a fény nem szűk keresztmetszet; telefonon az lehet.
+
+> **És az árnyékok?** A **Light 2D** tud árnyékot vetni, ha a tárgyakon **Shadow Caster 2D** component van. Nem használjuk: oldalnézetben a fény valahol a hős és a háttér között lebeg, és a platformok hosszú, éles árnyéka inkább zavar, mint segít. Felülnézetes játékban viszont ettől lesz egy barlang igazi. A 10. feladatban kipróbálhatod.
+
+## 26.10 A teljes kép és a commit
+
+| Hol? | Milyen fény? | Mi vezérli? |
+|---|---|---|
+| a játéktér és a háttér | két **Global** fény, külön rétegekre | semmi, pályánként más szín |
+| parázstartó | **Spot**, meleg | `LightFlicker` |
+| a hős | **Spot**, halvány, középen | `LightFlicker`, alig észrevehetően |
+| tűzgolyó | **Spot**, a lövedék gyereke | a lövedék viszi magával |
+| robbanás, parázsrobbanás | **Spot**, erős | `LightFade`: kialszik |
+| kapu | **Spot**, a `Glow` gyereke | az `ExitPortal` kapcsolja a `Glow` objektummal együtt |
+| rúnaszilánk, spóra | **Spot**, kicsi | semmi |
+| érme, bájital, kulcs | nincs lámpa | önfényű (unlit) anyag |
+
+A játék egyetlen régi scriptje sem változott. A fény külön réteg a játék fölött: a tűzgolyó nem tudja, hogy világít.
+
+**A prefabok.** Új: `Brazier`. Változott: `Player`, `Firebolt`, `FireboltExplosion`, `EmberBurstEffect`, `Spore`, `Portal` és a felvehető tárgyak. **Új assetek:** `MoodForest` és `MoodTower` (Volume Profile), `PickupUnlit` (anyag). **A CREDITS.md** új sora: a parázstartó képe, saját munka.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 26: lights and mood (2D lights, braziers, post-processing)"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.26` címkén: [`LightFlicker.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFlicker.cs) és [`LightFade.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFade.cs).
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Éjfél.** Vedd a `GlobalLight2D` erejét `0.1`-re, a háttérét `0.05`-re. Végigjátszható így a pálya? Hol akadsz el, és hány lámpa kellene, hogy ne akadj el?
+2. **Neoncső.** Cseréld ki a `LightFlicker` scriptben a `Mathf.PerlinNoise` hívást `Random.value` értékre. Írd le egy mondatban a különbséget úgy, hogy egy nem programozó is értse.
+3. **Egyszerre lobbanó tüzek.** Vedd ki az `_offset` véletlenjét. Miért természetellenes, amit látsz? Mikor lenne éppen ez a jó?
+4. **Színterv.** Állíts be a `Level02` pályára téli hajnalt: hideg, világos háttér, halvány, sárgás napfény. Hány értéket kellett ehhez átírni? Hányat kellett volna, ha a képeket színezed?
+5. **Fogyó mana.** Legyen a hős fénye annál halványabb, minél kevesebb a manája. A `Mana` melyik eseményére iratkozol fel? Hogyan fér meg ez a `LightFlicker` scripttel, ha mindkettő az `intensity` értékét írja?
+6. **Freeform.** Rajzolj egy **Freeform** fénnyel holdfényes tisztást a szakadék fölé. Mennyi legyen a **Falloff**, hogy ne látsszon a széle?
+7. **Ragyogó hó.** Vedd a Bloom küszöbét `0.6`-ra, és nézd meg a világos részeket. Mit rontottál el a terv szerint?
+8. **Kigyulladó tűz.** A tervben a parázstartó ellenőrzőpont: sötét, és akkor gyullad ki, amikor a hős odaér. Tedd a lángot és a lámpát egy közös, kikapcsolt gyerekobjektum alá, és írj egy scriptet, amely az első érintésre bekapcsolja. Melyik régi scriptedből indulnál ki? Mi hiányzik még ahhoz, hogy igazi ellenőrzőpont legyen?
+9. **Mérd meg.** Tegyél ki ötven parázstartót a `Sandbox` jelenetbe, és figyeld a Game nézet **Stats** ablakát. Mi nő, és mi nem? Mi történik, ha mindegyik **Radius Outer** értéke `20`?
+10. **Nehezebb: árnyék.** Kapcsold be egy parázstartó fényén a **Shadows** pipát, és tegyél a ládára **Shadow Caster 2D** componentet. Told el a ládát a lámpa előtt. Mikor szép, és mikor zavaró? Miért nem elég ennyi a talajhoz?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Mindkét pályán két általános fény van, és egyik rendezési rétegre sem mutat kettő. |
+| ☐ | A hős és az ellenségek mindenhol világosabbak a mögöttük lévő háttérnél. |
+| ☐ | A parázstartók fénye simán hullámzik, és nem egyszerre. |
+| ☐ | A tűzgolyó világít repülés közben, a robbanás felvillan és kialszik. |
+| ☐ | A kapu fénye csak a harmadik szilánk után gyullad ki. |
+| ☐ | Az érmék és a bájitalok a sötétben is jól látszanak. |
+| ☐ | A `MainCamera` **Post Processing** pipája be van kapcsolva, és a **Global Volume** kapott profilt. |
+| ☐ | Ragyogás csak ott van, ahol lámpa világít; a HUD-on nincs. |
+| ☐ | El tudod mondani, miért lesz fekete, ami egyik fény rétegei között sem szerepel. |
+| ☐ | El tudod mondani, miért nem jó a `Random` a tűz lobogásához. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| *More than one global light on layer World…* | két általános fény mutat ugyanarra a rétegre | 26.3. pont: a négy előtéri és a három háttérréteg külön |
+| Egy tárgy teljesen fekete | a rendezési rétege egyik általános fénynél sincs kiválasztva | vedd fel a `GlobalLight2D` **Target Sorting Layers** listájába |
+| A lámpa nem világít meg semmit, hibaüzenet sincs | a **Target Sorting Layers** üres | 26.4. pont, 4. lépés |
+| Az új lámpa helyett minden egyenletesen világosabb lett | **Global** típusú fényt tettél le **Spot** helyett | **Light Type:** *Spot* |
+| A **Global Volume** beállításai nem látszanak a játékban | a kamerán nincs bekapcsolva a **Post Processing** (erről sincs üzenet) | 26.8. pont, 5. lépés |
+| Az egyik effekt nem hat, pedig átírtad az értékét | a sor előtti pipa üres | pipáld be |
+| Minden ragyog, elmosódik a kép | a Bloom **Threshold** értéke túl kicsi | `1` |
+| A tűz úgy villog, mint egy rossz neoncső | `Random` van a zaj helyén | `Mathf.PerlinNoise` |
+| Minden parázstartó egyszerre lobban | az `_offset` mindegyiknél ugyanaz | `Random.Range` az `Awake` metódusban |
+| A fény idővel egyre erősebb vagy gyengébb | az előző képkocka értékét szorzod tovább | a `_baseIntensity` értékből számolj |
+| A robbanás lámpája égve marad | a `LightFade` hiányzik a lámpáról | 26.5. pont |
+| A fák közti égbolt világosabb a hősnél | a kamera háttérszíne a régi | 26.3. pont, 4. lépés |
+| A `Light2D` típust nem ismeri a script | hiányzik a `using UnityEngine.Rendering.Universal;` | a script elejére |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.26` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.26).

@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.26] – 2026-12-25
+
+### Hozzáadva
+
+- 26. fejezet: fények és hangulat. Megvilágított és önfényű anyag, a Light 2D típusai; két általános fény (a háttér és a játéktér külön, **Target Sorting Layers**); parázstartó lobogó fénnyel (`LightFlicker`, Perlin-zaj); fény a hősnél, a tűzgolyónál, a robbanásnál (`LightFade`), a szilánknál és a kapunál; önfényű anyag a felvehető tárgyakon; a fény mint útmutató; utómunka (Bloom, Vignette); a fények költsége (Light Batching Debugger). Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 26. sora.
+
 ## [0.25] – 2026-12-25
 
 ### Hozzáadva
