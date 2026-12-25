@@ -23770,7 +23770,7 @@ A mintajátékkal a saját lapot is végigpróbáltuk: a **Play** a tábortűzh�
 
 A `File.Replace` (24. fejezet) weben is működik: a második mentés hiba nélkül felülírta az elsőt.
 
-> **Mérd meg, ne reméld.** A Web build az a platform, ahol a „nálam működik” a legkevesebbet ér. A mintajáték egy laptop Firefoxában 1280 × 720-ban 107 képet rajzolt másodpercenként, 2560 × 1440-ben már csak 29-et. A gépben volt erős videokártya, de a böngésző a processzorba épített, gyenge grafikát használta. Próbáld ki legalább két böngészőben, teljes méretű ablakban, és egy gyengébb gépen is. Ha akadozik, előbb a képpontok számát csökkentsd, utána nézd a fényeket (26. fejezet) és a részecskéket.
+> **Mérd meg, ne reméld.** A Web build az a platform, ahol a „nálam működik” a legkevesebbet ér. A mintajáték első pályája egy laptop Firefoxában, két mérésben 1280 × 720-ban 58 és 107, 2560 × 1440-ben már csak 23 és 29 képet rajzolt másodpercenként. A gépben volt erős videokártya, de a böngésző a processzorba épített, gyenge grafikát használta. Próbáld ki legalább két böngészőben, teljes méretű ablakban, és egy gyengébb gépen is. Ha akadozik, előbb a képpontok számát csökkentsd, utána nézd a fényeket (26. fejezet) és a részecskéket.
 
 ## 35.8 A közzététel
 
@@ -26317,7 +26317,7 @@ Ha csak egy mező értékére vagy kíváncsi, töréspont sem kell. Az Inspecto
 |---|---|
 | Nem látszik valami, vagy rossz sorrendben takar | 2, 4, 8, 17 |
 | Elmosódott, túl nagy vagy túl kicsi kép | 2, 4 |
-| A hős vagy egy ellenség átesik a talajon, lebeg, fennakad | 3, 4, 6, 7, 17, 39 |
+| A hős vagy egy ellenség átesik a talajon, lebeg, fennakad | 3, 4, 6, 7, 17, 39; ha csak a kész játékban: 35 |
 | Az ugrás megbízhatatlan | 7, 25 |
 | A mozdulat nem indul, beragad vagy késik | 5, 7, 12, 28, 38 |
 | A lövedék nem talál, vagy a saját gazdáját találja el | 8, 14, 31, 38 |
