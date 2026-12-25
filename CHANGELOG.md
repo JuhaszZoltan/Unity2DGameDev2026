@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.37] – 2026-12-25
+
+### Hozzáadva
+
+- 37. fejezet: saját projekt csapatban. Mielőtt bárki megnyitja a Unityt (terjedelem, felelősök, függőleges szelet); közös repó, `.meta` fájlok; mit lehet egyszerre szerkeszteni, a mintaprojekt jelenetén kipróbálva; napi menet ágakkal és pull requesttel; ütközés feloldása; játékteszt jegyzőkönyvvel; leadandó és bemutató. Feladatok, ellenőrzőlista és hibatábla.
+
+### Javítva
+
+- 17. fejezet: a CC BY sorában mi kötelező, és mi nem. 35. fejezet: a `v0.35` címke mindkét eltérése a szövegtől.
+
 ## [0.36] – 2026-12-25
 
 ### Hozzáadva
@@ -331,7 +341,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.36...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.37...HEAD
+[0.37]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.36...v0.37
 [0.36]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.35...v0.36
 [0.35]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.34...v0.35
 [0.34]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.33...v0.34

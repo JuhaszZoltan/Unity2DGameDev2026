@@ -92,7 +92,9 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | gépen futtatva, képekkel |
 | | 35 | Build és közzététel (Windows, Web) | gépen futtatva, képekkel |
 | | 36 | Ráadás: a játék átvitele Androidra | gépen futtatva, képekkel |
-| V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | készül |
+| V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | Git-próbák lefuttatva |
+| VI. Utómunka | 38 | Az íjász, a harmadik hős: felhúzott lövés, ívben repülő nyíl | készül |
+| | 39 | Guggolás: alacsony járat, szinkronizált Animator-rétegek | készül |
 
 ---
 
@@ -8564,7 +8566,7 @@ A fák csomagjában `README.txt` áll: a szerző ebben írja le, mit enged. Ez a
 | Teleport stone, goblin hut | own work | – | – |
 ```
 
-A CC BY sorában ott áll, hogy a képet nem módosítottuk (*unmodified*), és ott a licenc címe is: a CC BY mindkettőt kéri. Ha átszínezted vagy átrajzoltad volna, azt kellene odaírnod. A saját rajzot is felírjuk: így a listából az is kiderül, amihez nem kellett engedély.
+A CC BY sorában ott a licenc címe is, mert azt a CC BY kéri. Az *unmodified* (módosítatlan) nem kötelező, de így egyértelmű; ha átszínezted vagy átrajzoltad volna, azt már kötelező jelezni. A saját rajzot is felírjuk: így a listából az is kiderül, amihez nem kellett engedély.
 
 ## 17.10 Díszítés
 
@@ -23876,7 +23878,7 @@ git push
 | Az itch.io nem találja a játékot | az `index.html` almappában van a zipen belül |
 | A `git push` óriási | a `Builds` mappa bekerült a repóba: vedd fel a `.gitignore` fájlba |
 
-**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.35` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.35). Egyetlen eltérés: a Credits képernyőn a licenc címe a `v0.36` címkén jelenik meg először.
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.35` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.35). Két eltérés van: a Credits képernyőn a licenc címe és az `index.html` három `JSON.stringify` sora a `v0.36` címkén jelenik meg először.
 
 ---
 
@@ -24313,3 +24315,272 @@ git push
 | *App not installed* a telefonon | már fent van ugyanez a csomagnév más aláírással (például a csapattársad gépéről): előbb töröld a régit (a mentés elvész) |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.36` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.36).
+
+---
+
+# 37. fejezet: Saját projekt csapatban
+
+Eddig egyedül dolgoztál, és volt kit követned: a jegyzet megmondta, mi a következő lépés. A saját játékodnál egyik sem lesz így. Ketten vagy hárman vagytok, egy projekten, és ti döntitek el, mi a következő lépés.
+
+Ez a fejezet nem új Unity-tudásról szól, hanem arról, ami a csapatok játékait valójában megakasztja: két ember ugyanazt a jelenetet szerkeszti, a „már majdnem kész” hetekig tart, és a barátaitok udvariasan azt mondják, tetszik. Mindháromra van bevált megoldás, és egyik sem bonyolult.
+
+**Új fogalmak:** közreműködő (collaborator), ág (branch), beolvasztás (merge), ütközés (merge conflict), pull request, átnézés (review), jelenetgazda, függőleges szelet (vertical slice), terjedelem (scope), játékteszt (playtest), megfigyelési jegyzőkönyv, leadandó (deliverable).
+
+**Kiindulóállapot:** a saját projekted, legalább egy játszható pályával (17.15. pont), és egy vagy két csapattárs. A Git alapjait (commit, push, pull, ág) ismertnek vesszük; ha nem ülnek, a [GitHub-útmutató](https://github.com/JuhaszZoltan/GitHubGuide2026) végigvezet rajtuk.
+
+## 37.1 Mielőtt bárki megnyitja a Unityt
+
+Egy óra papírral és három döntés. Ha ez kimarad, minden döntést munka közben hoztok meg, külön-külön.
+
+**1. Mi a játék egy mondatban?** Írjátok le mindannyian egymástól függetlenül, aztán olvassátok fel. Ha a három mondat nem ugyanarról a játékról szól, jó, hogy most derült ki.
+
+**2. Mi kerül bele biztosan, és mi az, ami csak akkor, ha marad idő?** A Cinderwood tervének 13.1. pontja négy szintet használ:
+
+| Szint | Mit jelent? | Szabály |
+|---|---|---|
+| **Minimum** | e nélkül nem játék | ez készül el először, dísz nélkül |
+| **Cél** | ilyennek képzeltük | csak a minimum után |
+| **Ráadás** | jó lenne | csak ha a cél játszható |
+| **Nem** | jó ötlet, de nem ebben a játékban | ide kerül minden új ötlet, amíg meg nem beszéltétek |
+
+A negyedik sor a legfontosabb. Az új ötletek mindig jobbnak látszanak annál, amin éppen dolgoztok, mert még nem kellett megcsinálni őket.
+
+**3. Ki miért felel?** Nem az a kérdés, ki mit *csinálhat*, hanem hogy ki az, akit meg kell kérdezni.
+
+| Terület | Mit jelent? |
+|---|---|
+| **Kód** | scriptek, a hibák utolsó szava |
+| **Pálya** | jelenetek, tempó, nehézség |
+| **Kép és hang** | egységes stílus, források, licencek, `CREDITS.md` |
+
+Két embernél az egyik kettőt visz. A felelős nem egyedül dolgozik a területén; ő az, aki eldönti, ha nem értetek egyet.
+
+> **Függőleges szelet.** Ne úgy osszátok fel a munkát, hogy egyikőtök megrajzol mindent, a másik megír mindent, és a végén összerakjátok. Előbb készüljön el a játék **egy perce**, de az teljesen: mozgás, egy ellenség, hang, felület, egy kis pálya a végső képekkel. Ebből derül ki, mennyi munka egy perc, és hogy jó-e a játék. A többi perc utána már ismétlés.
+
+## 37.2 A közös projekt
+
+1. **Egyvalaki** hozza létre a projektet és a repót, pontosan úgy, ahogy a 0. és az 1. fejezet leírta, a Unity `.gitignore` fájljával. Az első commit üres projekt legyen.
+2. A repó oldalán **Settings > Collaborators > Add people**: meghívja a többieket.
+3. A többiek leklónozzák, és a Unity Hub **Add** gombjával nyitják meg. **Nem** hoznak létre saját projektet, amelybe aztán bemásolják a fájlokat.
+4. Mindenki **ugyanazt a Unity-verziót** használja, az utolsó számjegyig (`ProjectSettings/ProjectVersion.txt`). Ha valaki újabbal nyitja meg, a Unity átalakítja a projektet, és a többiek a következő pull után a verzióváltásról szóló figyelmeztetést látják.
+5. Próba: mindenki elindítja a játékot a saját gépén, mielőtt bárki bármit változtatna.
+
+**A `.meta` fájl a fájl személyi száma.** Minden asset mellett van egy `.meta`, benne egy azonosítóval (GUID). A jelenetek és a prefabok ezzel az azonosítóval hivatkoznak a képre vagy a scriptre, nem a nevével. Ebből következik a csapatmunka három leggyakoribb hibája:
+
+| Mi történt? | Mit lát a másik? |
+|---|---|
+| a `.meta` kimaradt a commitból | a Unity újat gyárt neki, más azonosítóval: *Missing Script*, rózsaszín vagy üres képek |
+| a fájlt az Intézőben nevezted át, nem a Unityben | a `.meta` a régi névnél marad, a hivatkozás elvész |
+| ugyanazt a csomagot ketten külön importáltátok | kétféle azonosító ugyanahhoz a képhez |
+
+A szabály tehát: átnevezni és mozgatni **csak a Unityben**, és a `git status` listájában a fájl és a `.meta` párban járjon. Új csomagot egy ember importál, és rögtön fel is tölti.
+
+## 37.3 Mit lehet egyszerre szerkeszteni?
+
+A Git soronként fésüli össze a szövegfájlokat. A Unity jelenetei és prefabjai is szövegfájlok, tehát ez néha sikerül, néha nem. Kipróbáltuk a mintaprojekt `Level02` jelenetén (közel tizennégyezer sor), két ágon, két ember munkáját utánozva:
+
+| Egyikőtök | Másikótok | Mi lett? |
+|---|---|---|
+| arrébb tesz egy érmét | arrébb tesz egy **másik** érmét | a Git összefésülte |
+| átír egy számot a goblin **prefabban** | arrébb tesz valamit a **jelenetben** | a Git összefésülte |
+| arrébb teszi az érmét | **ugyanazt** az érmét máshová teszi | ütközés, olvasható: két szám közül kell választani |
+| ugyanazt az érmét **oldalra** tolja | ugyanazt az érmét **följebb** tolja | a Git összefésülte: az érme ferdén odébb áll, ahová egyikőtök sem tette |
+| új objektumot tesz a jelenetbe | ő is tesz egy újat | ütközés, pedig a két objektumnak semmi köze egymáshoz |
+
+A negyedik sor a legcsendesebb hiba: a vízszintes és a függőleges hely két külön sor a fájlban, a Git tehát nem lát ütközést, és nem is szól. Beolvasztás után ezért nézz körül a jelenetben akkor is, ha minden simán ment.
+
+Az utolsó sor meglepő. Az ok a fájl végén van: ott áll a jelenet legfelső szintű objektumainak listája, és mindketten ugyanoda, a végére írtatok egy-egy új sort:
+
+```
+SceneRoots:
+  m_Roots:
+  - {fileID: 690003613}
+  - {fileID: 1454256001}
+<<<<<<< HEAD
+  - {fileID: 1322356005}
+=======
+  - {fileID: 1923332324}
+>>>>>>> gomba-szoba
+```
+
+Itt a jó megoldás az, hogy **mindkét sor marad**, csak a három jelölősort törlöd. De ezt tudni kell, és a jelenetfájl ritkán ennyire barátságos. A csempés pálya egyáltalán nem az: a Tilemap a csempéket sorszámmal írja ki egy közös táblázathoz képest, és azt a táblázatot mindketten átírjátok. Két festő munkáját kézzel összefésülni reménytelen.
+
+Ebből három szabály lesz:
+
+1. **Egy jelenetnek egy gazdája van.** Aki szerkeszteni akarja, szól: *enyém a Level01*. Amikor feltöltötte, elengedi: *szabad a Level01*. Egy üzenet a csapat csevegőjében elég hozzá.
+2. **Ami lehet, az prefab.** A goblin sebessége, a kapu animációja, a HUD elrendezése külön fájl, tehát külön ember dolgozhat rajta, miközben a pálya másnál van. Ezért volt érdemes a jegyzetben mindent prefabbá tenni.
+3. **Mindenkinek saját próbajelenete van.** A `Sandbox` mintájára: `Sandbox_A`, `Sandbox_B`, vagy becenévvel. (Teljes név ne legyen benne: a repó nyilvános lehet.) Itt készül az új dolog, prefabként kerül a pályára, és a próbajelenet soha nem ütközik senkiével.
+
+### Van rá eszköz. Mégsem ajánljuk.
+
+A Unityhez jár egy összefésülő program, a `UnityYAMLMerge` (a kézikönyvben **Smart Merge**). Érti a jelenetek és a prefabok szerkezetét, és a Git beállítható úgy, hogy ütközéskor ezt hívja. Kipróbáltuk ugyanezen a jeleneten:
+
+| Mi ütközött? | A Git magában | A `UnityYAMLMerge` |
+|---|---|---|
+| két új objektum a jelenetben | ütközést jelez | **jól megoldja** |
+| egy prefab két szomszédos mezője | ütközést jelez | **jól megoldja** |
+| ugyanaz az érme, két helyre téve | ütközést jelez | „kész”: az egyik változtatás **nyomtalanul elveszett** |
+| két új csempe, két távoli helyen | ütközést jelez | „kész”: az egyik festő csempéi **a másikéivá váltak** |
+
+Az alsó két sor miatt nem ajánljuk. Az ütközés kellemetlen, de őszinte: a Git megáll, és azt mondja, nem tudja. Az eszköz ilyenkor azt mondja, minden rendben, és a hiba napokkal később derül ki, a játékban. Két ember jelenetén pont ez a két eset a leggyakoribb.
+
+> **Ami elhallgatja a hibát, az rosszabb annál, mint ami megáll.** Ez nem csak az összefésülésre igaz: ugyanezért nem írtunk sehol üres `catch` ágat sem.
+
+Ha egyszer mégis beállítod, két dolgot tudj. Ha nem boldogul, egy *UnityYAMLMerge Error* feliratú ablakot nyit, és külső programot keres: a `-h` és a `--fallback none` kapcsoló ezt kikapcsolja. A Git `trustExitCode` beállítása pedig legyen `true`, különben a Git a sikertelen összefésülést is késznek veszi.
+
+## 37.4 A napi menet
+
+A `main` ág mindig **játszható**. Ez az egyetlen szigorú szabály; a többi ebből következik.
+
+```
+1. git switch main
+   git pull                          ← a többiek munkája
+2. git switch -c goblin-hang         ← saját ág, egy feladatnak
+3. ... munka, Play, Console üres ...
+4. git add .
+   git commit -m "Goblin attack sound"
+5. git push -u origin goblin-hang    ← és pull request a GitHubon
+6. a másik megnézi, kipróbálja, beolvasztja
+```
+
+- **Egy ág egy feladat,** és legfeljebb két-három napig él. Minél tovább él egy ág, annál többet változik közben alatta a `main`.
+- **Pull előtt commit.** A Unity a pull után újraolvassa a megváltozott fájlokat. Ha a jeleneted nincs elmentve, a Unity megkérdezi, melyiket tartsd meg, és rossz válasz esetén a munkád elvész. Sorrend: jelenet mentése, commit, pull.
+- **A pull request nem formalitás.** Aki megnézi, elindítja a játékot azon az ágon, és kipróbálja, amit a leírás ígér. Két perc, és kétszer annyian értik a kódot.
+- **A leírás egy mondat arról, mit kell látni:** *A goblin támadáskor morog; próbáld a Level01 táborában.*
+
+**Ha mégis ütközik,** azt a pull request oldala jelzi: a GitHub nem engedi beolvasztani. Az ütközést a **saját** ágadon oldod meg, nem a `main` ágon. Előbb behozod a többiek munkáját:
+
+```
+git switch main
+git pull
+git switch goblin-hang
+git merge main
+```
+
+Az utolsó parancs írja ki, hogy *CONFLICT*. Innen:
+
+1. `git status` megmondja, melyik fájl.
+2. **Script:** nyisd meg Visual Studióban, válaszd ki a jó sorokat, fordítsd le, próbáld ki.
+3. **Prefab vagy jelenet:** ha két-három olvasható sorról van szó, javítsd kézzel. Ha több, **ne** kezdj bele: döntsétek el, kié a több munka, tartsátok meg az ő fájlját, és a másik a saját változtatását újra elvégzi a Unityben.
+
+```
+git checkout --theirs Assets/_Project/Scenes/Level01.unity
+git add Assets/_Project/Scenes/Level01.unity
+git commit
+```
+
+Beolvasztás közben az `--ours` az az ág, amelyiken állsz (itt a `goblin-hang`), a `--theirs` az, amelyiket beolvasztod (itt a `main`, vagyis a többiek változata). A végén `git push`, és a pull request magától zöldre vált. Utána nyisd meg a jelenetet, és nézz körül, mielőtt feltöltöd.
+
+4. Ha eltévedtél: `git merge --abort`, és minden ott van, ahol a beolvasztás előtt volt.
+
+### Feladatlista
+
+A GitHub **Issues** oldala elég: egy feladat egy jegy, egy felelőssel. A jó feladat **ellenőrizhető**, és egy-két alkalom alatt elkészül:
+
+| Rossz | Jó |
+|---|---|
+| ellenségek | a goblin elfordul a szakadék szélén |
+| hangok | az ugrásnak, a leérkezésnek és a sebződésnek van hangja |
+| pálya csinosítása | az első ütem háttere kész, a kijáratig látszik az út |
+
+Hetente egyszer, tíz percben: ki mivel lett kész (**megmutatja**, nem elmondja), mi akadt el, ki mit visz tovább. Ha valami két hete „majdnem kész”, vágjátok kisebbre.
+
+## 37.5 Játékteszt
+
+Te már nem tudod, milyen először játszani a játékoddal: tudod, hol van a kulcs. Ezért kell valaki, aki nem. A Cinderwoodnál ezt a 26.10. pontban láttad: egyetlen végigjátszásból hét javítanivaló lett, és kettőnél a játék hibátlanul működött, csak a játékos nem értette, mit csinál.
+
+A legnehezebb szabály: **ne segíts.** Nem mondod meg, melyik gomb az ugrás, nem mutatsz a kapura, nem magyarázod, hogy „az még nincs kész”. A játék mellé nem fogsz odaülni minden vevőhöz. Ha a játékos elakad, az nem az ő hibája, hanem a legértékesebb perc, amit aznap kaptál.
+
+### A menete (20 perc)
+
+1. **Két mondat:** „Ez egy készülő játék, a játékot teszteljük, nem téged. Mondd ki hangosan, amit gondolsz.” Semmi más.
+2. **10 perc játék.** Te írsz, és nem szólsz bele. Ha három perce ugyanott áll, akkor segíthetsz, és ezt is felírod.
+3. **5 perc kérdés,** csak a végén, nyitott kérdésekkel.
+4. **5 perc a csapatnak,** a játékos nélkül: mi volt meglepő?
+
+| Rossz kérdés | Miért? | Helyette |
+|---|---|---|
+| Tetszett? | udvariasságból igen | Mikor unatkoztál? |
+| Nehéz volt a goblin? | a kérdésben benne a válasz | Mi történt a goblinnál? Miért haltál meg? |
+| Láttad a szilánkokat? | igen, mert most mondtad | Szerinted mi kell a kapu kinyitásához? |
+
+### A jegyzőkönyv
+
+A tesztelő neve ne szerepeljen rajta: elég, hogy *1. játékos*, és hogy mennyit szokott játszani.
+
+| Idő | Hol? | Mi történt? | Mit mondott? |
+|---|---|---|---|
+| 0:40 | első szakadék | háromszor beleesett | „azt hittem, átérem” |
+| 2:10 | zárt kapu | visszafordult, nem kereste a kulcsot | „ez valami háttér?” |
+| 4:30 | mérgező gomba | nem használta a tűzgolyót | – |
+
+A következtetés nem az, amit a játékos **javasol** („legyen dupla ugrás”), hanem amit a viselkedése **mutat** (a szakadék szélesebbnek látszik, mint amekkora). Hárman-négyen már kirajzolják a mintát: ami egyvalakivel történt meg, az vélemény, ami hárommal, az hiba a pályában.
+
+A Cinderwood tervének 13.4. pontja négy kérdést sorol fel; a saját tervetekbe is írjatok ennyit, **mielőtt** az első teszt elkezdődik.
+
+## 37.6 A leadandó
+
+Akár órára, versenyre vagy a portfóliódba készül, ugyanaz a négy dolog kell hozzá:
+
+| Mi? | Mire figyelj? |
+|---|---|
+| **a játék** | kész csomag, amely idegen gépen is elindul (35. és 36. fejezet); mindig ugyanazon a gépen készüljön, mert Androidon a próbakulcs gépenként más (36.7. pont) |
+| **a forrás** | a repó egy címkéje, amelyből a csomag készült; `Library` és `Builds` nélkül |
+| **README** | mi ez, hogyan indul, irányítás, ismert hibák, készítők (35.8. pont) |
+| **CREDITS** | minden idegen kép, hang és betűkészlet, szerzővel és licenccel |
+
+Az utolsó héten **új dolog már nem kerül bele**. A csapatok többsége az utolsó éjszakán rontja el azt, ami egy nappal korábban működött. A befagyasztás (feature freeze) után csak javítás van, és minden javítás után füstpróba.
+
+> **Mi az, amit ti írtatok?** Ha a játékban a jegyzet valamelyik scriptje dolgozik, írjátok oda a README fájlba: *a mozgás a Cinderwood jegyzet scriptjén alapul*. Nem szégyen, ugyanúgy, ahogy a letöltött képcsomag sem az. A szakmában is így megy; elhallgatni viszont nem lehet.
+
+## 37.7 A bemutató
+
+Öt percetek van. A közönség azt jegyzi meg, amit **lát**, ezért játékkal kezdjetek, ne diával.
+
+| Idő | Mi? |
+|---|---|
+| 0:00–0:20 | egy mondat: mi ez a játék, és kinek szól |
+| 0:20–2:30 | élő játék, egy **begyakorolt** útvonalon |
+| 2:30–3:30 | egy dolog, amire büszkék vagytok, és hogyan működik |
+| 3:30–4:30 | egy dolog, ami nem sikerült, és mit tanultatok belőle |
+| 4:30–5:00 | ki mit csinált, kérdések |
+
+- **Egy játszik, egy beszél.** A kettő egyszerre senkinek nem megy.
+- **Legyen B terv:** egy kétperces videó a játékról a gépen. Az élő játék pont akkor romlik el.
+- **A kész csomagot mutassátok,** ne a szerkesztőt.
+- **A hiba nem vallomás.** „Itt azt hittük, elég egy jelenet, aztán két hétig fésültük össze”: ettől hiszik el, hogy ti csináltátok.
+
+## Próbáld ki
+
+1. **Kényszerített ütközés.** Ketten, ugyanabban a jelenetben (egy próbaprojektben) tegyetek fel egy-egy új objektumot, külön ágon. Olvasszátok be mindkettőt, és oldjátok meg az ütközést. Jobb itt először látni, mint a leadás előtti este.
+2. **Elveszett `.meta`.** Töröld egy próbaprojektben egy script `.meta` fájlját, miközben a Unity be van zárva, aztán nyisd meg. Mit látsz a jelenetben? Hogyan kapod vissza a Gitből?
+3. **Három mondat.** A 37.1. pont első feladata: mindenki írja le egy mondatban a játékot. Írjátok meg belőle együtt a negyediket.
+4. **Nem-lista.** Írjatok össze tíz ötletet a játékotokhoz, és tegyetek közülük hetet a „Nem” sorba. Melyiknél vitatkoztatok a legtöbbet?
+5. **Másik csapat játéka.** Teszteljetek egy másik csapat játékán a 37.5. pont menete szerint, jegyzőkönyvvel. A tesztelőnek és a megfigyelőnek is nehéz: írjátok le, melyiküknek mi volt az.
+6. **Saját README.** Adjátok oda a repó címét valakinek, aki nem ismeri a játékot, minden magyarázat nélkül. Meddig jut el tíz perc alatt?
+7. **Egy percre vágva.** Tartsátok meg a bemutatót egy perc alatt. Mi maradt benne? Az a játékotok lényege.
+8. **Visszatekintés.** A leadás után mindenki írjon három mondatot: mi ment jól, mit csinálna másképp, mit tanult a másiktól. Olvassátok fel egymásnak.
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Mindenki ugyanazt a Unity-verziót használja, és mindenkinél elindul a játék. |
+| ☐ | A tervben ott a négy szint (minimum, cél, ráadás, nem), és a minimum játszható. |
+| ☐ | Minden jelenetnek van gazdája, és mindenkinek saját próbajelenete. |
+| ☐ | A `main` ág bármelyik nap elindítható és végigjátszható. |
+| ☐ | A `git status` listájában a fájlok a `.meta` párjukkal együtt szerepelnek. |
+| ☐ | Volt legalább három játékteszt jegyzőkönyvvel, és legalább egy dolog megváltozott miattuk. |
+| ☐ | A csomag, a címke, a README és a CREDITS összetartozik. |
+| ☐ | A bemutatót legalább kétszer elpróbáltátok, órával. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| Pull után *Missing (Mono Script)* az objektumokon | a script `.meta` fájlja nem került fel, vagy új azonosítót kapott | a készítő gépéről töltsétek fel az eredeti `.meta` fájlt |
+| A jelenet nem nyílik meg, vagy üres | ütközésjelölők (`<<<<<<<`) maradtak a `.unity` fájlban | keress rájuk szövegszerkesztőben; ha sok van, az egyik teljes változatot tartsd meg (37.4. pont) |
+| A `git status` száz változott fájlt mutat, pedig egyhez nyúltál | más Unity-verzióval nyitottad meg, vagy hiányzik a `.gitignore` | ne commitolj; ellenőrizd a verziót, és vond vissza a változásokat |
+| A feltöltést a GitHub visszautasítja egy túl nagy fájl miatt | 100 MB-nál nagyobb fájl került a commitba (sokszor egy build vagy egy videó) | ha az utolsó commitban van: `git rm --cached <fájl>`, majd `git commit --amend`, és a fájl kerüljön a `.gitignore` listájára; ha régebbiben, a GitHub-útmutató segít |
+| „Nálam működik” | nem töltöttél fel mindent | klónozd le a repót egy üres mappába, és indítsd el onnan |
+| Beolvasztás után duplán van egy objektum | mindketten feltettétek ugyanazt | töröljétek az egyiket, és beszéljétek meg, ki a jelenet gazdája |

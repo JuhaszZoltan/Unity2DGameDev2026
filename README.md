@@ -4,7 +4,7 @@ Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépít�
 
 **A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit és címke (`v0.N` az N. fejezet vége), így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.36](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.36) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** 0.37, kiadás előtt (lásd [CHANGELOG.md](CHANGELOG.md)); az utolsó kiadott: [0.36](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.36) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -51,7 +51,9 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | gépen futtatva, képekkel |
 | | 35 | Build és közzététel (Windows, Web) | gépen futtatva, képekkel |
 | | 36 | Ráadás: a játék átvitele Androidra | gépen futtatva, képekkel |
-| V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | készül |
+| V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | Git-próbák lefuttatva |
+| VI. Utómunka | 38 | Az íjász, a harmadik hős: felhúzott lövés, ívben repülő nyíl | készül |
+| | 39 | Guggolás: alacsony járat, szinkronizált Animator-rétegek | készül |
 
 A jegyzet Unity 6.7 LTS-re (6000.7) készül, a Universal 2D sablonra. A képernyőképek a 6000.7.0f1 változatról valók.
 
