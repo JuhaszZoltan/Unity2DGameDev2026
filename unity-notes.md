@@ -13896,6 +13896,8 @@ public class InventorySlotButton : MonoBehaviour, ISelectHandler
 
 - **`ISelectHandler` és `OnSelect`:** a felület saját interface-e. Az EventSystem megnézi a frissen kijelölt objektumot, és ha azon van `ISelectHandler`, meghívja az `OnSelect` metódusát. Mindegy, hogy a kijelölés nyíllal, kontrollerrel vagy kattintással jött.
 
+A script az `InventoryPanel` típusra hivatkozik, amely még nem létezik, ezért a Console egyelőre hibát jelez (*The type or namespace name 'InventoryPanel' could not be found*). A rekesz a panelt hívja, a panel a rekeszeket: a kettő csak együtt fordul le. Amíg hiba van, új script nem tehető objektumra, ezért a következő két lépést akkor végezd el, amikor a panel scriptje is elkészült.
+
 4. Tedd rá a scriptet az `InventorySlot` gyökerére, és kösd be: **Button** és **View** saját maga, **Number Label** a `Key`, **Lifted Mark** a `LiftedMark`.
 5. A gomb **On Click ()** listájába egy sor: húzd be **magát** az `InventorySlot` objektumot, a függvény **InventorySlotButton > Click ()**. A prefabon belüli kötés a prefabban marad, minden példány megkapja.
 
@@ -14149,7 +14151,9 @@ A script hosszú, de négy külön dolog van benne:
 
 **A használat.** A `Use` a felemelt vagy a kijelölt rekeszből fogyaszt, és ha nem sikerült (teli élet), a menü elutasító hangja szól. A végén álló `if` egy kellemetlen apróságot javít. Ha az **utolsó** darab fogyott el, a rekesz üres lett, a *Use* gomb kikapcsolt, és egy kikapcsolt gomb elveszíti a kijelölést. Innen nyíllal és kontrollerrel nem lehetne továbblépni (21.9. pont), ezért visszaadjuk a kijelölést a rekesznek.
 
-10. Tedd rá a scriptet, és kösd be: **Slot Parent** a `Slots`, **Slot Prefab** az `InventorySlot` prefab, **Name Label** az `ItemName`, **Description Label** a `Description`, **Use Button** a `UseButton`, **Ui Source** a `HUD`, **Move Sound** `select_001`, **Denied Sound** `error_004`.
+A két script most már együtt lefordul: végezd el a 4. és az 5. lépést is.
+
+10. Tedd rá a scriptet a panelre, és kösd be: **Slot Parent** a `Slots`, **Slot Prefab** az `InventorySlot` prefab, **Name Label** az `ItemName`, **Description Label** a `Description`, **Use Button** a `UseButton`, **Ui Source** a `HUD`, **Move Sound** `select_001`, **Denied Sound** `error_004`.
 11. A `UseButton` **On Click ()** listájának első sorába húzd be az `InventoryPanel` objektumot, a függvény **InventoryPanel > Use ()**. (A második sor, a kattanás itt elmarad: a használatnak és a bezárásnak már van saját hangja.)
 <p class="figure"><img class="shot" src="img/ch22-panel-inspector.png" alt="Az InventoryPanel Inspectora: Slot Parent: Slots, Slot Prefab: InventorySlot, Name Label: ItemName, Description Label: Description, Use Button: UseButton, Ui Source: HUD, Move Sound: select_001, Denied Sound: error_004" width="560"></p>
 
@@ -14519,10 +14523,10 @@ using UnityEngine.InputSystem;
 /// </summary>
 public static class GameSettings
 {
-    /// <summary>A keverő (MainMixer) felkínált paramétere, és egyben a mentés kulcsa.</summary>
+    /// <summary>A keverő (MainMixer) kitett paramétere, és egyben a mentés kulcsa.</summary>
     public const string MusicVolume = "MusicVolume";
 
-    /// <summary>A keverő (MainMixer) felkínált paramétere, és egyben a mentés kulcsa.</summary>
+    /// <summary>A keverő (MainMixer) kitett paramétere, és egyben a mentés kulcsa.</summary>
     public const string SoundVolume = "SoundVolume";
 
     private const string BindingsKey = "Bindings";
@@ -14702,7 +14706,7 @@ public class VolumeSlider : MonoBehaviour
     [Tooltip("A játék hangkeverője (MainMixer).")]
     [SerializeField] private AudioMixer _mixer;
 
-    [Tooltip("A keverő felkínált paraméterének neve: MusicVolume vagy SoundVolume.")]
+    [Tooltip("A keverő kitett paraméterének neve: MusicVolume vagy SoundVolume.")]
     [SerializeField] private string _parameter = GameSettings.MusicVolume;
 
     [Tooltip("A sor csúszkája (0 és 1 között).")]
@@ -14773,7 +14777,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// A beállítások panelje. A sorok (hangerők, billentyűk) magukról gondoskodnak; a panel azt tudja, ami közös:
-/// kié az első kijelölés, vár-e valamelyik sor billentyűre, és mikor kell a mentést a gépre kiírni.
+/// kié az első kijelölés, és mikor kell a mentést a gépre kiírni.
 /// Az OptionsPanel prefab gyökerére való; a főmenü és a szünet is ezt a prefabot mutatja.
 /// </summary>
 public class OptionsPanel : MonoBehaviour
@@ -14786,14 +14790,6 @@ public class OptionsPanel : MonoBehaviour
 
     [Tooltip("Üzenet a játékosnak: billentyűre várunk, vagy a billentyű már foglalt.")]
     [SerializeField] private TMP_Text _messageLabel;
-
-    [Tooltip("A billentyűsorok; visszaállítás után mindegyik újra kiírja a billentyűjét.")]
-    [SerializeField] private RebindButton[] _rebindButtons;
-
-    private bool _isListening;
-
-    /// <summary>Vár-e éppen billentyűre valamelyik sor.</summary>
-    public bool IsListening => _isListening;
 
     // A PlayerPrefs a memóriában gyűjti a változásokat; a panel bezárásakor írjuk ki őket a gépre.
     private void OnDisable()
@@ -14814,49 +14810,16 @@ public class OptionsPanel : MonoBehaviour
     {
         Screen.fullScreen = isFullscreen;
     }
-
-    /// <summary>A Reset Keys gomb hívja.</summary>
-    public void ResetKeys()
-    {
-        if (_isListening)
-        {
-            return;
-        }
-
-        GameSettings.ResetBindings();
-
-        foreach (RebindButton button in _rebindButtons)
-        {
-            button.ShowKey();
-        }
-
-        _messageLabel.text = "The keys are back to the original.";
-    }
-
-    /// <summary>A billentyűsorok hívják, amikor várni kezdenek.</summary>
-    public void BeginListening()
-    {
-        _isListening = true;
-        _messageLabel.text = "Press a key, or Esc to cancel.";
-    }
-
-    /// <summary>A billentyűsorok hívják, amikor a várakozás véget ért; az üzenet lehet üres is.</summary>
-    public void EndListening(string message)
-    {
-        _isListening = false;
-        _messageLabel.text = message;
-    }
 }
 ```
 
 - **A sorok magukról gondoskodnak.** A panel nem tud a hangerőkről: azt a `VolumeSlider` elintézi. Itt csak az van, ami az egész panelre tartozik.
 - **`Screen.fullScreen`:** egyetlen értékadás. Ezt a beállítást a Unity magától megjegyzi a gépen, nekünk nem kell menteni: a kész játékban kipróbálva újraindítás után is megmaradt. A szerkesztőben nem látsz belőle semmit, mert a Game nézet nem ablak: az értéke mindig hamis, és a panel újranyitásakor a pipa eltűnik.
 - **`PlayerPrefs.Save()`:** a `SetFloat` és a `SetString` csak a memóriába ír, a Unity kilépéskor menti ki a gépre. Ha a játék összeomlik, a változás elveszne; ezért a panel bezárásakor kimentjük. Csúszkahúzás közben másodpercenként hatvanszor menteni pazarlás volna.
-- Az `IsListening`, a `BeginListening` és az `EndListening` a következő pontban nyer értelmet.
+- A `_messageLabel` egyelőre csak kiürül: a következő pontban a billentyűsorok írnak rá.
 
-3. Tedd a scriptet az `OptionsPanel` objektumra, és kösd be: **First Selected** a `MusicRow/Slider`, **Fullscreen Toggle**, **Message Label**. A **Rebind Buttons** lista a 23.6. pontban telik meg.
+3. Tedd a scriptet az `OptionsPanel` objektumra, és kösd be: **First Selected** a `MusicRow/Slider`, **Fullscreen Toggle**, **Message Label**.
 4. A `Toggle` **On Value Changed (Boolean)** listájába az `OptionsPanel` objektum, a függvény a **Dynamic bool** alatti **ChangeFullscreen**.
-5. A `ResetButton` **On Click ()** listájába az `OptionsPanel`, **OptionsPanel > ResetKeys ()**.
 
 ## 23.6 Billentyűk átkötése
 
@@ -14878,7 +14841,30 @@ A sablonból maradt köztük az `Enter [Keyboard]`. A terv szerint az ütés a b
 
 ### Egy billentyűsor
 
-1. Új script, a neve `RebindButton`:
+1. Amíg egy sor billentyűre vár, a panelnek tudnia kell róla: ő írja ki az üzenetet, és ő mondja meg a többi sornak, hogy most nem lehet. Az `OptionsPanel` scriptbe:
+
+```csharp
+    private bool _isListening;
+
+    /// <summary>Vár-e éppen billentyűre valamelyik sor.</summary>
+    public bool IsListening => _isListening;
+
+    /// <summary>A billentyűsorok hívják, amikor várni kezdenek.</summary>
+    public void BeginListening()
+    {
+        _isListening = true;
+        _messageLabel.text = "Press a key, or Esc to cancel.";
+    }
+
+    /// <summary>A billentyűsorok hívják, amikor a várakozás véget ért; az üzenet lehet üres is.</summary>
+    public void EndListening(string message)
+    {
+        _isListening = false;
+        _messageLabel.text = message;
+    }
+```
+
+2. Új script, a neve `RebindButton`:
 
 ```csharp
 using TMPro;
@@ -15081,9 +15067,9 @@ Ha az ugrást a **P** billentyűre kötöd, ez kerül a `PlayerPrefs` tárba:
 
 Egyetlen kötés van benne, mert csak a **felülírások** mentődnek; amihez nem nyúltál, az az akciókészlet szerint működik. Az `id` a kötés azonosítója az akciókészletben.
 
-2. A `Keys` alá **Create Empty**, a neve `RebindRow`, 700 × 56. A gyerekei: egy `Label` szöveg (balra, 28) és egy `MenuButton` prefabpéldány `KeyButton` néven, jobbra igazítva, 260 × 50, a felirata 26-os.
-3. Tedd rá a `RebindButton` scriptet; a **Key Label** a gomb felirata. A gomb **On Click ()** sora: a `RebindRow` objektum, **RebindButton > StartListening ()**.
-4. Húzd a `RebindRow` objektumot az `Assets/_Project/Prefabs` mappába. Öt sor kell belőle, tehát másold le négyszer:
+3. A `Keys` alá **Create Empty**, a neve `RebindRow`, 700 × 56. A gyerekei: egy `Label` szöveg (balra, 28) és egy `MenuButton` prefabpéldány `KeyButton` néven, jobbra igazítva, 260 × 50, a felirata 26-os.
+4. Tedd rá a `RebindButton` scriptet; a **Key Label** a gomb felirata. A gomb **On Click ()** sora: a `RebindRow` objektum, **RebindButton > StartListening ()**.
+5. Húzd a `RebindRow` objektumot az `Assets/_Project/Prefabs` mappába. Öt sor kell belőle, tehát másold le négyszer:
 
 | Objektum | `Label` | **Action Name** |
 |---|---|---|
@@ -15095,9 +15081,35 @@ Egyetlen kötés van benne, mert csak a **felülírások** mentődnek; amihez ne
 
 Mindegyik **Panel** mezőjébe az `OptionsPanel` kerül. A mozgás kimaradt: az nem egy billentyű, hanem négy irány, két-két változatban (8. feladat).
 
-5. A `Keys` objektumra: **Add Component > Layout > Vertical Layout Group**. **Spacing** `8`, **Child Alignment** *Upper Center*, a **Control Child Size** és a **Child Force Expand** pipái ki. Az előző fejezet rácsának egyszerűbb testvére: egymás alá rakja a gyerekeit, neked csak a sorrendjükre van gondod.
-6. Az `OptionsPanel` **Rebind Buttons** listájába húzd be az öt sort.
-7. **A lépkedés sorrendje.** A felület magától keresi ki, merre visz a le és a fel nyíl (**Navigation:** *Automatic*), és a kis négyzetet szélesebb szomszédai között átugorja: a *Sound* csúszkáról a *Jump* gombra lép, a *Fullscreen* kimarad. Négy vezérlőn ezért **Navigation:** *Explicit*, és kézzel add meg a szomszédokat:
+6. A `Keys` objektumra: **Add Component > Layout > Vertical Layout Group**. **Spacing** `8`, **Child Alignment** *Upper Center*, a **Control Child Size** és a **Child Force Expand** pipái ki. Az előző fejezet rácsának egyszerűbb testvére: egymás alá rakja a gyerekeit, neked csak a sorrendjükre van gondod.
+7. Már van `RebindButton` típus, a panel tehát kaphat belőlük egy listát, és hozzá a metódust, amely minden billentyűt visszaállít. Az `OptionsPanel` scriptbe:
+
+```csharp
+    [Tooltip("A billentyűsorok; visszaállítás után mindegyik újra kiírja a billentyűjét.")]
+    [SerializeField] private RebindButton[] _rebindButtons;
+
+    /// <summary>A Reset Keys gomb hívja.</summary>
+    public void ResetKeys()
+    {
+        if (_isListening)
+        {
+            return;
+        }
+
+        GameSettings.ResetBindings();
+
+        foreach (RebindButton button in _rebindButtons)
+        {
+            button.ShowKey();
+        }
+
+        _messageLabel.text = "The keys are back to the original.";
+    }
+```
+
+8. A panel **Rebind Buttons** listájába húzd be az öt sort.
+9. A `ResetButton` **On Click ()** listájába az `OptionsPanel`, **OptionsPanel > ResetKeys ()**.
+10. **A lépkedés sorrendje.** A felület magától keresi ki, merre visz a le és a fel nyíl (**Navigation:** *Automatic*), és a kis négyzetet szélesebb szomszédai között átugorja: a *Sound* csúszkáról a *Jump* gombra lép, a *Fullscreen* kimarad. Négy vezérlőn ezért **Navigation:** *Explicit*, és kézzel add meg a szomszédokat:
 
 | Vezérlő | **Select On Up** | **Select On Down** | **Select On Right** |
 |---|---|---|---|
@@ -15110,7 +15122,7 @@ Mindegyik **Panel** mezőjébe az `OptionsPanel` kerül. A mozgás kimaradt: az 
 
 Balra az `OptionsPanel` kitöltött mezői, jobbra a `Keys` objektum **Vertical Layout Group** componente.
 
-8. Húzd az `OptionsPanel` objektumot az `Assets/_Project/Prefabs` mappába. A `HUD` prefabban mostantól beágyazott prefab áll, és ugyanez kell majd a főmenübe is.
+11. Húzd az `OptionsPanel` objektumot az `Assets/_Project/Prefabs` mappába. A `HUD` prefabban mostantól beágyazott prefab áll, és ugyanez kell majd a főmenübe is.
 
 ## 23.7 A panel két gazdája
 
@@ -15162,7 +15174,22 @@ a végén pedig, az utolsó ágként:
     }
 ```
 
-4. Az `Update` metódusban a `Pause` akció kap egy új ágat, a `Playing` ága után:
+4. A beállításokból visszalépve a `SetState(GameState.Paused)` újra lefut, és megszólalna a szünet hangja, pedig a játék már eddig is állt. A `SetState` jegyezze meg, honnan jövünk. Az első sora ez legyen: `GameState previous = _state;`, a `Paused` ága pedig:
+
+```csharp
+        if (_state == GameState.Paused)
+        {
+            _firstButton.Select();
+
+            // A beállításokból visszalépve ne szóljon újra: a játék már eddig is állt.
+            if (previous == GameState.Playing)
+            {
+                PlaySound(_pauseSound);
+            }
+        }
+```
+
+5. Az `Update` metódusban a `Pause` akció kap egy új ágat, a `Playing` ága után:
 
 ```csharp
             else if (_state == GameState.Options)
@@ -15181,14 +15208,14 @@ A kérdést akkor is érdemes megjegyezni, ha itt a bemeneti rendszer megoldotta
 
 ### A főmenüből
 
-5. A `MainMenu` script új mezője a *Credits* panelé elé:
+6. A `MainMenu` script új mezője a *Credits* panelé elé:
 
 ```csharp
     [Tooltip("A beállítások panelje (az OptionsPanel objektum OptionsPanel componente).")]
     [SerializeField] private OptionsPanel _optionsPanel;
 ```
 
-6. Új metódus a gombnak, és egy új első sor a `ShowMain` metódusba:
+7. Új metódus a gombnak, és egy új első sor a `ShowMain` metódusba:
 
 ```csharp
     /// <summary>Az Options gomb hívja.</summary>
@@ -15204,7 +15231,7 @@ A kérdést akkor is érdemes megjegyezni, ha itt a bemeneti rendszer megoldotta
         _optionsPanel.gameObject.SetActive(false);
 ```
 
-7. Az `Update` új változata:
+8. Az `Update` új változata:
 
 ```csharp
     private void Update()
@@ -15224,10 +15251,10 @@ A kérdést akkor is érdemes megjegyezni, ha itt a bemeneti rendszer megoldotta
 
 ### Bekötés
 
-8. **HUD prefab:** a `PausePanel` alatt másold le a `RestartButton` gombot, a neve `OptionsButton`, a felirata `Options`, a **Pos Y** `-160`; a `MainMenuButton` lejjebb kerül, `-250`-re.
-9. **`UI` jelenet:** a `GameManager` **Options Panel** mezője; a `PausePanel/OptionsButton` első sora **GameFlow > ShowOptions ()**, az `OptionsPanel` *Back* gombjáé **GameFlow > CloseOptions ()**.
-10. **`MainMenu` jelenet:** húzd az `OptionsPanel` prefabot a `MenuCanvas` alá, a `CreditsPanel` után. A `MainPanel` kap egy `OptionsButton` gombot (a `MenuButton` prefabból) a *Play* és a *Credits* között; a négy gomb **Pos Y** értéke fentről lefelé `40`, `-50`, `-140`, `-230`. A `MainMenu` component **Options Panel** mezője; az `OptionsButton` első sora **MainMenu > ShowOptions ()**, a panel *Back* gombjáé **MainMenu > ShowMain ()**.
-11. A gombok kattanása a szokott módon a második sor.
+9. **HUD prefab:** a `PausePanel` alatt másold le a `RestartButton` gombot, a neve `OptionsButton`, a felirata `Options`, a **Pos Y** `-160`; a `MainMenuButton` lejjebb kerül, `-250`-re.
+10. **`UI` jelenet:** a `GameManager` **Options Panel** mezője; a `PausePanel/OptionsButton` első sora **GameFlow > ShowOptions ()**, az `OptionsPanel` *Back* gombjáé **GameFlow > CloseOptions ()**.
+11. **`MainMenu` jelenet:** húzd az `OptionsPanel` prefabot a `MenuCanvas` alá, a `CreditsPanel` után. A `MainPanel` kap egy `OptionsButton` gombot (a `MenuButton` prefabból) a *Play* és a *Credits* között; a négy gomb **Pos Y** értéke fentről lefelé `40`, `-50`, `-140`, `-230`. A `MainMenu` component **Options Panel** mezője; az `OptionsButton` első sora **MainMenu > ShowOptions ()**, a panel *Back* gombjáé **MainMenu > ShowMain ()**.
+12. A gombok kattanása a szokott módon a második sor.
 
 <p class="figure"><img class="shot" src="img/ch23-menus.jpg" alt="Két képrészlet: a főmenü Play, Options, Credits és Quit gombbal, és a szünetpanel Resume, Restart, Options és Main Menu gombbal" width="747"></p>
 
@@ -15335,7 +15362,7 @@ Minden feladat végén állítsd vissza az eredeti állapotot, és a beállítá
 | `ArgumentException: Binding path cannot be null`, és a sor `...` marad | foglalt billentyű után a `null` felülírást próbálod visszatenni | `RestorePreviousKey` |
 | *LMB is already used by Attack.* | az egérkattintás is „új billentyűnek” számít | `WithControlsExcluding("<Mouse>")` |
 | Átkötés után a régi billentyű is működik | az akciónak két billentyűje van | a táskánál ez rendben van; máshol töröld a fölöslegeset az akciókészletből |
-| A *Fullscreen* kapcsolót billentyűzettel nem lehet elérni | a lépkedés sorrendje *Automatic* | 23.6. pont, 7. lépés |
+| A *Fullscreen* kapcsolót billentyűzettel nem lehet elérni | a lépkedés sorrendje *Automatic* | 23.6. pont, 10. lépés |
 | A *Fullscreen* pipa a szerkesztőben mindig eltűnik | a Game nézet nem ablak | nem hiba; a kész játékban próbáld |
 | A *Back* gomb nem csinál semmit | az **On Click ()** első sora üres: a prefab nem tudja, ki a gazdája | a `UI` jelenetben **GameFlow > CloseOptions ()**, a menüben **MainMenu > ShowMain ()** |
 | Másnap néma a játék | a saját beállításod mentődött | **Edit > Clear All PlayerPrefs** |

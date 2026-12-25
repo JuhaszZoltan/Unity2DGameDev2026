@@ -14,6 +14,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 - Előszó: a fejezettábla 23. sora.
 
+### Javítva
+
+- 22.7. pont: a rekesz és a panel scriptje egymásra hivatkozik, ezért a rekesz bekötése csak a panel scriptje után végezhető el; a szöveg most kimondja.
+
 ## [0.22] – 2026-12-25
 
 ### Hozzáadva
