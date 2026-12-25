@@ -8,11 +8,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ### Hozzáadva
 
-- 25. fejezet: fizikai játékszerek. Egyirányú platform (`Platform Effector 2D`), mozgó platform (kinematikus test, `MovingPlatform`), kötélhíd csuklók láncából, lengő rönk motorral és szöghatárral (`SwingingLog`), csapóajtó, ugrasztó gomba (`BounceMushroom`; miért nem effektor); a `PlayerMovement` három régi feltételezése, amely megdől (talajérzékelés egyirányú platformban, futás mozgó talajon, a gomb elengedése dobás közben). A második próbapálya 40 mezővel hosszabb. Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
+- 25. fejezet: fizikai játékszerek. Egyirányú platform (`Platform Effector 2D`), mozgó platform (kinematikus test, `MovingPlatform`), kötélhíd csuklók láncából, lengő rönk motorral és szöghatárral (`SwingingLog`), csapóajtó, ugrasztó gomba (`BounceMushroom`; miért nem effektor); a `PlayerMovement` három régi feltételezése, amely megdől (talajérzékelés egyirányú platformban, futás mozgó talajon, a gomb elengedése dobás közben). A második próbapálya 44 mezővel hosszabb. Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
 
 ### Változott
 
 - A fizikai játékszerek a fények és a karakterválasztó elé kerültek (25., 26. és 27. fejezet); az előszó fejezettáblája és az 1., 20. fejezet előreutalásai ehhez igazodnak.
+
+### Javítva
+
+- 23.4., 23.5., 23.6. és 24.6. pont: a beállítások és a mentések soraiban az elemek horgonya, mérete és helye pontosan szerepel.
+- PDF: a számozott lépés nem marad az oldal alján a hozzá tartozó kód nélkül.
 
 ## [0.24] – 2026-12-25
 

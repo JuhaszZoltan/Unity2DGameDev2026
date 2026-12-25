@@ -11,6 +11,10 @@ blockquote, pre, div.sourceCode { break-inside: avoid; }
 p { orphans: 3; widows: 3; }
 p:has(+ pre), p:has(+ div.sourceCode), p:has(+ blockquote) { break-after: avoid; }
 
+/* A kód előtti lépés (számozott lista utolsó eleme) nem maradhat az oldal alján a kódja nélkül. */
+:is(ol, ul):has(+ div.sourceCode), :is(ol, ul):has(+ pre),
+:is(ol, ul):has(+ div.sourceCode) > li:last-child, :is(ol, ul):has(+ pre) > li:last-child { break-after: avoid; }
+
 /* A fejezetzáró doboz ne kerüljön egyedül új oldalra: a gyakorló feladatok
    két utolsó eleme vele megy. */
 .keep:has(> ol:last-child):has(+ .keep > blockquote:first-child),

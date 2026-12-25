@@ -14684,9 +14684,11 @@ A panelen több sor lesz, egymás alatt. Kezdjük eggyel. Az *Options* panelt a 
 
 | Objektum | Mi? | Beállítás |
 |---|---|---|
-| `Label` | szöveg | balra igazítva, 28, `Music` |
-| `Slider` | **UI (Canvas) > Slider** | 360 × 24; **Min Value** `0`, **Max Value** `1`; a **Fill Area/Fill** színe `FFC857`, a **Selected Color** narancssárga |
-| `Value` | szöveg | jobbra igazítva, 28, `100%` |
+| `Label` | szöveg | *middle / left* horgony, 200 × 56; balra igazítva, 28, `Music` |
+| `Slider` | **UI (Canvas) > Slider** | középen, **Pos X** `50`, 360 × 24; **Min Value** `0`, **Max Value** `1`; a **Fill Area/Fill** színe `FFC857`, a **Selected Color** narancssárga |
+| `Value` | szöveg | *middle / right* horgony, 100 × 56; jobbra igazítva, 28, `100%` |
+
+A horgonyt mindig **Shift** és **Alt** lenyomva állítsd (15.3. pont): így a pivot és a hely is átáll, a felirat pontosan a sor szélére kerül.
 
 A **Slider** három részből áll: a háttér, a kitöltés (**Fill**) és a fogantyú (**Handle**). A **Value** mezőjét húzza a játékos; amikor változik, az **On Value Changed** esemény szól.
 
@@ -14758,7 +14760,7 @@ Balra a `Slider`: **Min Value** 0, **Max Value** 1, alul az **On Value Changed (
 
 A harmadik sor a teljes képernyő kapcsolója.
 
-1. A `Box` alá **Create Empty**, a neve `FullscreenRow`, **Pos Y** `170`, 700 × 56. Bele egy `Label` szöveg (`Fullscreen`) és egy **UI (Canvas) > Toggle**. A Toggle saját `Label` gyerekét töröld, a négyzete 40 × 40, egy vonalban a csúszkák elejével.
+1. A `Box` alá **Create Empty**, a neve `FullscreenRow`, **Pos Y** `170`, 700 × 56. Bele egy `Label` szöveg (`Fullscreen`) és egy **UI (Canvas) > Toggle**. A Toggle saját `Label` gyerekét töröld, a négyzete 40 × 40, a horgonya *middle / left*, **Pos X** `220`: így egy vonalban van a csúszkák elejével.
 2. A panel alsó részének objektumai:
 
 | Objektum | Pos X, Pos Y | Mi? |
@@ -15068,7 +15070,7 @@ Ha az ugrást a **P** billentyűre kötöd, ez kerül a `PlayerPrefs` tárba:
 
 Egyetlen kötés van benne, mert csak a **felülírások** mentődnek; amihez nem nyúltál, az az akciókészlet szerint működik. Az `id` a kötés azonosítója az akciókészletben.
 
-3. A `Keys` alá **Create Empty**, a neve `RebindRow`, 700 × 56. A gyerekei: egy `Label` szöveg (balra, 28) és egy `MenuButton` prefabpéldány `KeyButton` néven, jobbra igazítva, 260 × 50, a felirata 26-os.
+3. A `Keys` alá **Create Empty**, a neve `RebindRow`, 700 × 56. A gyerekei: egy `Label` szöveg (*middle / left* horgony, 380 × 56, 28) és egy `MenuButton` prefabpéldány `KeyButton` néven, *middle / right* horgonnyal, 260 × 50, a felirata 26-os.
 4. Tedd rá a `RebindButton` scriptet; a **Key Label** a gomb felirata. A gomb **On Click ()** sora: a `RebindRow` objektum, **RebindButton > StartListening ()**.
 5. Húzd a `RebindRow` objektumot az `Assets/_Project/Prefabs` mappába. Öt sor kell belőle, tehát másold le négyszer:
 
@@ -15948,9 +15950,9 @@ A `StartGame` két ága a fejezet lényege egy metódusban: ha van olvasható me
 ### Összerakás
 
 1. A `MainMenu` jelenetben másold le a `CreditsPanel` objektumot, a neve `SavesPanel`; a címe `Saves`, a szövegét töröld, a *Back* gombja maradjon.
-2. A panelre **Create Empty**, a neve `SaveRow1`, 900 × 80. A gyerekei két `MenuButton`: `PlayButton` (balra, 690 × 80, a felirata 30-as) és `DeleteButton` (jobbra, 190 × 80, `Delete`).
+2. A panelre **Create Empty**, a neve `SaveRow1`, 900 × 80. A gyerekei két `MenuButton`: `PlayButton` (*middle / left* horgony, 690 × 80, a felirata 30-as) és `DeleteButton` (*middle / right* horgony, 190 × 80, `Delete`).
 3. Tedd rá a `SaveSlotRow` scriptet: **Slot** `1`, a gombok és a feliratok a helyükre, **Panel** a `SavesPanel`. A `PlayButton` eseménye **SaveSlotRow > Choose ()**, a `DeleteButton` eseménye **SaveSlotRow > Delete ()**; mindkettő kap egy második sort is a kattanás hangjával, mint a menü többi gombja (21. fejezet).
-4. Húzd a `Prefabs` mappába (a prefab neve `SaveRow`), és készíts belőle még kettőt: `SaveRow2` (**Slot** `2`), `SaveRow3` (**Slot** `3`), egymás alatt, 100 képpontonként. A **Panel** mezőt mindhárom sornál a jelenetben töltsd ki.
+4. Húzd a `Prefabs` mappába (a prefab neve `SaveRow`), és készíts belőle még kettőt: `SaveRow2` (**Slot** `2`), `SaveRow3` (**Slot** `3`), egymás alatt: a három sor **Pos Y** értéke `100`, `0` és `-100`. A **Panel** mezőt mindhárom sornál a jelenetben töltsd ki.
 
 <p class="figure"><img class="shot" src="img/ch24-row.png" alt="A SaveRow prefab hierarchiája és a Save Slot Row component" width="747"></p>
 
@@ -16403,7 +16405,7 @@ A `MovingPlatform` prefab. A **Travel** a kiinduló helyhez képest értendő, e
 
 ### Miért csúszik ki a hős alól?
 
-A platform elindul, a hős pedig ott marad, ahol volt. Másodpercenként 2 unitot csúszik ki alóla a platform, és két másodperc múlva a hős lepottyan.
+A platform elindul, a hős pedig ott marad, ahol volt. A platform másodpercenként 2 unitot csúszik ki alóla, és egy-két másodperc múlva (attól függ, hol állt rajta) a hős lepottyan.
 
 A hős nem súrlódással áll a talajon: a `NoFriction` anyagot éppen azért kapta, hogy a falra ne tapadjon (6.6. pont). És ha lenne súrlódása, akkor sem segítene, mert a `FixedUpdate` minden lépésben **felülírja** a vízszintes sebességét: `_moveInput * _moveSpeed`, vagyis álló hősnél nulla. Nulla **a világhoz képest**. A platformon állónak viszont a platformhoz képest kellene nullának lennie.
 
@@ -16469,7 +16471,6 @@ A `RopeBridge` prefab részei, és a híd a helyén. A szerkesztőben a pallók 
 
 - **Miért `0.506`, és nem `0.5`?** Mert a pontosan nyolc unit hosszú lánc nyolc uniton kifeszül, mint egy deszka. A néhány századnyi többlet adja a belógást. Állítgasd: `0.51` már erősen lóg.
 - **A pallókon is ott a `Platform Effector 2D`:** a szurdokból a hídon át föl lehet ugrani.
-
 - **Mire jó a két Damping?** A csuklók láncában minden mozdulat végigfut, és sokáig nem hal el. Damping nélkül a híd egy perc után is remegett, velük teljesen megnyugszik.
 
 Állj rá, fuss át rajta, ugorj rajta. Nálunk üresen 0,55 unitot lóg be, a hőssel a közepén 0,63-at, és átfutni rajta ugyanannyi idő, mint a sima talajon.
@@ -16676,6 +16677,8 @@ public class BounceMushroom : MonoBehaviour
 4. A script két mezője: **Visual** a gyerek, **Source** a saját Audio Source.
 5. Csinálj belőle prefabot.
 
+> **Miért nem pontosan 6?** A **Height** `6`, a fenti táblázatban mégis 5,6 és 5,8 közötti számok állnak. A képlet folyamatos mozgásra igaz, a fizikai motor viszont 0,02 másodperces lépésekben számol, és minden lépésben egy hajszállal kevesebbet ad: ebből lesz 0,2 unit. A többi abból jön, hogy a gyorsan eső hős talpa az utolsó lépésben már a csík alatt jár. Az ugrásnál ugyanez történik: a képlet szerint 3,19 unit lenne, a mért érték 3,05. A pályát ezért mindig kipróbált, és nem kiszámolt magassághoz tervezd.
+
 <p class="figure"><img class="shot" src="img/ch25-mushroom.png" alt="Az Inspector a BounceMushroom prefabbal: Box Collider 2D trigger, Offset 0 és 1, Size 1.5 és 0.25; Audio Source; a Bounce Mushroom script mezői: Height 6, Min Fall Speed 1, Visual, Squash 1.25 és 0.6, Recover Speed 4, Source" width="560"></p>
 
 A `BounceMushroom` gyökere. A képe a `Visual` gyereken van, a script azt lapítja.
@@ -16730,35 +16733,35 @@ Eddig a szurdokból csak a lépcsőn lehetett kijönni. A gomba a hídon át dob
 
 ### A második pálya új fele
 
-Az eddigi próbapálya 64 mező hosszú volt, most negyvennel hosszabb lesz. A bal fele változatlan; a záró falat és a kijáratot viszed arrébb. A talajt a 17. fejezet módszerével fested.
+Az eddigi próbapálya 64 mező hosszú volt, most negyvennéggyel hosszabb lesz. A bal fele változatlan; a záró falat és a kijáratot viszed arrébb. A talajt a 17. fejezet módszerével fested.
 
 | Mezők (X) | A talaj teteje (Y) | Mi van ott? |
 |---|---|---|
 | 0–61 | változatlan | a régi pálya; a 62–63. mező falát töröld |
 | 62–69 | nincs talaj | szakadék a mozgó platformmal |
-| 70–83 | 3 | folyosó a két lengő rönkkel |
-| 84–85 | 0 | verem, fölötte a csapóajtó |
-| 86–93 | 3 | mászás a két egyirányú platformon |
-| 94–101 | 8 | fennsík, rajta a kijárat |
-| 102–103 | 14 | fal: jobbra nincs tovább |
+| 70–87 | 3 | folyosó a két lengő rönkkel |
+| 88–89 | 0 | verem, fölötte a csapóajtó |
+| 90–97 | 3 | mászás a két egyirányú platformon |
+| 98–105 | 8 | fennsík, rajta a kijárat |
+| 106–107 | 14 | fal: jobbra nincs tovább |
 
-A rönköknek kell valami, amiről lógnak: a 8. sorba két rövid platform kerül a platformcsempékből (bal vég és jobb vég) a 73–74. és a 79–80. mezőre.
+A rönköknek kell valami, amiről lógnak: a 8. sorba két rövid platform kerül a platformcsempékből (bal vég és jobb vég) a 77–78. és a 83–84. mezőre.
 
 | Objektum | **Position** | Beállítás |
 |---|---|---|
 | `MovingPlatform` | (63.6, 3) | **Travel** `4.8`, `0` |
-| `SwingingLog_A` | (74, 8.5) | |
-| `SwingingLog_B` | (80, 8.5) | **Starts Reversed** bepipálva |
-| `Trapdoor` | (84, 2.81) | |
-| `PlatformOneWay_A`, `PlatformOneWay_B` | (88.5, 4.5) és (91.5, 6.5) | |
-| három `CoinPickup` | X: 84.5, 85, 85.5; Y: 0.6 | a verem alján |
-| `Portal` | (98.5, 8) | ide költözik |
-| `CameraBounds` | (52, 2) | **Size** 104 × 22, aztán **Invalidate Bounding Shape Cache** |
-| `KillZone` | (52, -11) | **Size** 124 × 2 |
+| `SwingingLog_A` | (78, 8.5) | |
+| `SwingingLog_B` | (84, 8.5) | **Starts Reversed** bepipálva |
+| `Trapdoor` | (88, 2.81) | |
+| `PlatformOneWay_A`, `PlatformOneWay_B` | (92.5, 4.5) és (95.5, 6.5) | |
+| három `CoinPickup` | X: 88.5, 89, 89.5; Y: 0.6 | a verem alján |
+| `Portal` | (102.5, 8) | ide költözik |
+| `CameraBounds` | (54, 2) | **Size** 108 × 22, aztán **Invalidate Bounding Shape Cache** |
+| `KillZone` | (54, -11) | **Size** 128 × 2 |
 
 A díszeket a 17.10. pont szerint tedd le, a játékszerek útjába semmit.
 
-**A folyosó a legnehezebb rész.** A rönkök alatt nem lehet egyszerűen átfutni: meg kell várni a jó pillanatot, és átugrani. Biztos hely három van: a folyosó elején a 71. mezőig, a két rönk között a 77. mező körül, és a 83. mezőtől. A találat el is lök: aki a folyosó elején, a perem mellett kap ütést, az visszaeshet a szakadékba. Ha nálad túl nehéz, told szét a két rönköt, és hosszabbítsd meg a folyosót: a pálya a tiéd.
+**A folyosó a legnehezebb rész.** A rönkök alatt nem lehet egyszerűen átfutni: meg kell várni a jó pillanatot, és átugrani. A jó pillanat az, amikor a rönk már **visszafelé**, a hős felé leng: ekkor fuss neki, és ugorj. Biztos hely három van: a folyosó elején a 75. mezőig, a két rönk között a 81. mező, és a 87. mezőtől. A középső keskeny, alig fél mező. A találat el is lök, de az első rönk előtt marad elég talaj: a hős nem csúszik vissza a szakadékba. Ha nálad túl nehéz, told szét a két rönköt, és hosszabbítsd meg a folyosót: a pálya a tiéd.
 
 <p class="figure"><img class="shot" src="img/ch25-level02.png" alt="A második pálya új fele a Scene nézetben: szakadék a mozgó platformmal, két lengő rönk, csapóajtó a verem fölött, két egyirányú platform, fennsík a kapuval, a jobb szélen a záró fal" width="747"></p>
 
@@ -16768,7 +16771,7 @@ A második pálya új fele, háttér nélkül: szakadék a mozgó platformmal, a
 
 A platform viszi a hőst, és az álló mozdulat látszik.
 
-**A sorrend nem véletlen.** Az egyes játékszerek előbb egyedül, veszélytelen helyen jelennek meg, és csak aztán kell velük boldogulni. A mozgó platform mögött nincs ellenség, a csapóajtó alatt nem tüske van, hanem érme. A játékos így tanul: kipróbálja, nevet egyet, és a következőt már tudja.
+**A sorrend számít.** Jó szokás, hogy egy új elem először ott jelenjen meg, ahol nem lehet nagyot hibázni. Az ugrasztó gomba, a csapóajtó (a verem alján érme van) és az egyirányú platform ilyen: kipróbálod, nevetsz egyet, és a következőt már tudod. A mozgó platform és a rönk nem ilyen: az egyik alatt szakadék van, a másik hármat sebez. Ezeknél azt adhatod a játékosnak, hogy **előre megnézheti**: mindkettő előtt van egy biztos hely, ahonnan nyugodtan kiszámolhatja az ütemet. Ha egy pályán ez sincs meg, a játékos nem a saját hibájából hal meg, és azt nem bocsátja meg.
 
 ## 25.9 A teljes kép és a commit
 
