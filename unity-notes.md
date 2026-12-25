@@ -91,7 +91,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 33 | Nehézségi szintek | gépen futtatva, képekkel |
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | gépen futtatva, képekkel |
 | | 35 | Build és közzététel (Windows, Web) | gépen futtatva, képekkel |
-| | 36 | Ráadás: a játék átvitele Androidra | készül |
+| | 36 | Ráadás: a játék átvitele Androidra | gépen futtatva, képekkel |
 | V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | készül |
 
 ---
@@ -23272,11 +23272,11 @@ Ha nem érzed, mérd. Mi mindkettővel és nélküle is lemértük, tíz-tíz al
 | a sérülés megállása | 0,083–0,084 mp | – |
 | az ütés megállása | 0,042–0,044 mp | – |
 | milyen messzire lök a goblin | 1,32 unit | 1,32 unit |
-| a harcos három ütése, a játék órája szerint | 0,94 mp | 0,94 mp |
-| a harcos három ütése, a te órád szerint | **1,05 mp** | 0,98 mp (még a lenti hibával) |
+| a harcos három ütése, a játék órája szerint | 0,94 mp | 0,95 mp |
+| a harcos három ütése, a te órád szerint | **1,05 mp** | 0,95 mp |
 | a szem zuhanása | 0,47–0,49 mp | 0,47–0,49 mp |
 
-A 0,08-ból azért lesz 0,083, mert a coroutine csak képkockák határán tud továbblépni. A táblázat többi sora a fontosabb: **a játék szabályaiból semmi nem változott.** A visszalökés ugyanakkora, az ellenség ugyanolyan gyors, mert mindegyik a játék óráját nézi, és az a megállás alatt mindenkinek egyszerre lassul. Egyedül a játékos órája szerint lett a három ütés tizenegy századdal hosszabb: pont ezt érzed súlynak.
+A 0,08-ból azért lesz 0,083, mert a coroutine csak képkockák határán tud továbblépni. A táblázat többi sora a fontosabb: **a játék szabályaiból semmi nem változott.** A visszalökés ugyanakkora, az ellenség ugyanolyan gyors, mert mindegyik a játék óráját nézi, és az a megállás alatt mindenkinek egyszerre lassul. Egyedül a játékos órája szerint lett a három ütés egy tizeddel hosszabb: pont ezt érzed súlynak.
 
 | Ha ezt érzed… | …valószínűleg ez az oka |
 |---|---|
@@ -23296,7 +23296,7 @@ A 0,08-ból azért lesz 0,083, mert a coroutine csak képkockák határán tud t
 | párbeszéd nyílik | 0 |
 | ötven sérülés és ötven ütés egymás után | 1 |
 
-**A mérés egy hibát is talált.** Az első változatban a fenti táblázat jobb oldali oszlopában 0,94 alatt 0,98 állt. Megállás nélkül a két órának egyformán kellene járnia, nem? A `WaitForSecondsRealtime` nulla másodpercnél is kivár egy képkockát, és azt a játék lassítva töltötte: ütésenként 0,016 másodperc, háromszor. Szemmel senki nem vette volna észre, két szám viszont, amelynek egyeznie kellett volna, elárulta. A javítás a `StopTime` első feltételének második fele: `|| seconds <= 0f`.
+**A mérés egy hibát is talált.** Az első mérésnél a fenti táblázat jobb oldali oszlopában a két ütésidő nem egyezett: 0,94 alatt 0,98 állt. Megállás nélkül a két órának egyformán kellene járnia, nem? A `WaitForSecondsRealtime` nulla másodpercnél is kivár egy képkockát, és azt a játék lassítva töltötte: ütésenként 0,016 másodperc, háromszor. Szemmel senki nem vette volna észre, két szám viszont, amelynek egyeznie kellett volna, elárulta. A javítás a `StopTime` első feltételének második fele: `|| seconds <= 0f`. Utána újra mértünk, tízszer: a két óra ezredmásodpercre együtt jár.
 
 **És egy dolog, amit elfogadtunk.** A rázkódás a Confiner **után** hat, ezért a pálya jobb szélén a kamera legfeljebb 0,15 unittal túlnéz a határon, néhány képkockára. Ennyiért nem építettük át. Ha a te pályád széle mögött a kamera üres háttérszíne látszik, a `CameraBounds` kerüljön 0,2 unittal beljebb.
 
@@ -23451,7 +23451,7 @@ Kipróbáltuk: a `Cinderwood Team` névvel készült buildben mind a három ment
 1. **File > Build Profiles.** Bal oldalt a **Build Profiles** felirat alatt ez áll: *No build profiles in your project*. A Unity magától nem készít profilt.
 2. **Add Build Profile**. A **Platform Browser** ablakban válaszd a **Windows** kártyát, majd jobb alul **Add Build Profile**. Az új profil azonnal **Active**. A profil is asset (`Assets/Settings/Build Profiles/Windows.asset`): bekerül a projektbe, és a csapat minden tagja ugyanazzal a beállítással készít buildet.
 3. A **Development Build** pipa maradjon **kikapcsolva**.
-4. **Build**, és válassz egy üres mappát a projekt mellett: `Builds/Windows`. Az első fordítás percekig tart, a mintaprojektnél majdnem háromig; az ismételt már csak fél percig.
+4. **Build**, és válassz egy üres mappát **a projekt mappájában**, az `Assets` mellett: `Builds/Windows`. Az első fordítás percekig tart, a mintaprojektnél majdnem háromig; az ismételt már csak fél percig.
 
 <p class="figure"><img class="shot" src="img/ch35-build-profiles.png" alt="A Build Profiles ablak profil nélkül: No build profiles in your project, középen az Add Build Profile gomb" width="600"></p>
 
@@ -23558,8 +23558,6 @@ Complete build size   144.1 mb
 ```
 
 A 144 megabájtból a miénk 48, vagyis a harmada. (A napló 1024-gyel vált, a mi táblázataink ezerrel: ami itt 144, az fent 151.) A legnagyobb kép a játékunkban a Unity saját logója az indulóképernyőn, utána rögtön a főellenség: hatalmas képkockái vannak, és egyetlen teremben szerepel.
-
-
 
 Olvasd így:
 
@@ -23696,9 +23694,9 @@ A gyári oldalban ez a sor megjegyzésként van benne, tehát ki van kapcsolva. 
       frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
       codeUrl: "Build/{{{ CODE_FILENAME }}}",
       streamingAssetsUrl: "StreamingAssets",
-      companyName: "{{{ COMPANY_NAME }}}",
-      productName: "{{{ PRODUCT_NAME }}}",
-      productVersion: "{{{ PRODUCT_VERSION }}}",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
 
       // Enélkül a mentés az oldal újratöltésekor elvész.
       autoSyncPersistentDataPath: true
@@ -23750,13 +23748,13 @@ Egy kiadásban a játék mellett ott van minden, ami egy idegennek kell. A minim
 - **ismert hibák** (ami rossz, de tudsz róla);
 - **kinek a munkája** (készítők, a felhasznált anyagok és a licencük).
 
-Az utolsó nem udvariasság. A játékban van CC BY licencű kép: azt csak a szerző megnevezésével adhatjuk tovább, **a játékkal együtt**, nem csak a repóban. Nálunk ezt a főmenü **Credits** képernyője teljesíti; mielőtt kiadod, vesd össze a `CREDITS.md` tartalmával. Mi is összevetettük: a 28. fejezet óta nyolc csomag jött, és a képernyőn egyik sem volt rajta: Fantasy Warrior, GothicVania Church Pack, Castle Cellar, Impact Sounds, Evil Wizard 2 és 3, Boss Battle Loop, Music Jingles. Ezek CC0 licencűek, tehát nem kötelező megnevezni őket. Mi mégis kiírjuk mindet: aki ingyen odaadta a munkáját, annak ennyi jár. A hosszabb szöveghez a `CreditsPanel` szövegdoboza 1500 × 760-as lett, a betű 28 helyett 24-es.
+Az utolsó nem udvariasság. A játékban van CC BY licencű kép: azt csak a szerző megnevezésével adhatjuk tovább, **a játékkal együtt**, nem csak a repóban. Nálunk ezt a főmenü **Credits** képernyője teljesíti; mielőtt kiadod, vesd össze a `CREDITS.md` tartalmával. Mi is összevetettük: a 28. fejezet óta nyolc csomag jött, és a képernyőn egyik sem volt rajta: Fantasy Warrior, GothicVania Church Pack, Castle Cellar, Impact Sounds, Evil Wizard 2 és 3, Boss Battle Loop, Music Jingles. Ezek CC0 licencűek, tehát nem kötelező megnevezni őket. Mi mégis kiírjuk mindet: aki ingyen odaadta a munkáját, annak ennyi jár. A CC BY viszont a szerző neve mellett a **licenc címét** is kéri minden továbbadott példányban, ezért a fák csomagja alatt ott a `creativecommons.org/licenses/by/3.0`, és a zip fájlba a `CREDITS.md` is belekerül. A hosszabb szöveghez a `CreditsPanel` szövegdoboza 1500 × 760-as lett, a betű 28 helyett 24-es.
 
 <p class="figure"><img class="shot" src="img/ch35-credits.png" alt="A Credits képernyő három szakasszal: Art, Audio, Font; alatta a Back gomb" width="520"></p>
 
 ### GitHub Release
 
-1. Csomagold zip fájlba a build mappáját, a `…_ButDontShipItWithYourGame` mappa **nélkül**. A neve mondja meg, mi ez: `Cinderwood-1.0.0-windows.zip`.
+1. Csomagold zip fájlba a build mappáját, a `…_ButDontShipItWithYourGame` mappa **nélkül**. A `README` és a `CREDITS.md` is kerüljön bele. A neve mondja meg, mi ez: `Cinderwood-1.0.0-windows.zip`.
 2. Commitolj és pusholj mindent. A kiadás arra a commitra mutat, amelyből a build készült.
 3. A repó GitHub-oldalán jobb oldalt **Releases**, majd **Draft a new release**.
 4. **Choose a tag:** írd be: `v1.0.0`, és kattints a **Create new tag** sorra. A cél a `main` ág.
@@ -23774,7 +23772,9 @@ Az [itch.io](https://itch.io) ingyenes játékoldal, tele diákok és játékjam
 | fájlok száma kicsomagolva | legfeljebb 1000 |
 | teljes méret kicsomagolva | legfeljebb 500 MB |
 | egy fájl mérete | legfeljebb 200 MB |
-| fájlnevek | kis- és nagybetű számít |
+| fájlnevek | kis- és nagybetű számít; az útvonal legfeljebb 240 karakter |
+
+**Ki tölthet fel?** Fiókot 13 éves kortól nyithatsz, de a [feltételek](https://itch.io/docs/legal/terms) szerint játékot csak az tölthet fel, aki elmúlt 18 éves, vagy akinek a szülője hozzájárult. Ha még nem vagy 18, ezt otthon beszéld meg, mielőtt nekiállsz.
 
 1. Csomagold zip fájlba a Web build mappájának **tartalmát**: az `index.html` a zip legfelső szintjén legyen, ne egy almappában.
 2. Az itch.io oldalon a fiókod menüjében **Upload new project**. **Kind of project:** **HTML**.
@@ -23782,9 +23782,9 @@ Az [itch.io](https://itch.io) ingyenes játékoldal, tele diákok és játékjam
 4. Állítsd be a játék méretét (például 1280 × 720), és engedélyezd a teljes képernyő gombot.
 5. Töltsd ki a leírást: irányítás, készítők, licencek.
 
-Az oldal felülete időnként változik, a mintajátékot pedig nem töltöttük fel: ezeket a lépéseket az itch.io leírása alapján írtuk. Ha valami máshol van, a leírás a mérvadó: [Uploading HTML5 games](https://itch.io/docs/creators/html5).
+A mintajátékot nem töltöttük fel, és az oldal felülete időnként változik: a feliratok nálad mások lehetnek. A korlátok és a szabályok forrása az itch.io leírása: [Uploading HTML5 games](https://itch.io/docs/creators/html5) és [Access control](https://itch.io/docs/creators/access-control).
 
-A játékoldalt először **korlátozott** láthatósággal (*Restricted* vagy *Draft*) készítsd el, és egy másik böngészőből próbáld ki. Nyilvánosra csak akkor állítsd, amikor a füstpróba ott is végigment.
+A játékoldalt először hagyd *Draft* állapotban. Ilyenkor csak te látod, és az, akinek elküldöd a **titkos linkjét**: ezzel nyisd meg egy másik böngészőben. Nyilvánosra csak akkor állítsd, amikor a füstpróba ott is végigment.
 
 > **Ami egyszer kint van.** A letöltött csomagot nem tudod visszakérni. Kiadás előtt nézd át, nem maradt-e benne jelszó, valódi név, egy osztálytársról készült kép vagy olyan hang, amelyet csak „ideiglenesen” tettél be.
 
@@ -23806,7 +23806,7 @@ projekt  →  Scene List  →  build profil  →  mappa  →  zip  →  kiadás
 
 **Változott:** a **Player Settings** (név, cég, verzió, ikon, web sablon), két build profil (`Assets/Settings/Build Profiles`), a `WebGLTemplates` mappa, a `Pause` akció második billentyűje és a **Credits** képernyő szövege. **Nem került a repóba:** a `Builds` mappa.
 
-A mintaprojektben a cégnév `DefaultCompany`, a csomagok és a **Managed Stripping Level** pedig az alapértéken maradtak: ezek a te döntéseid.
+A mintaprojektben a cégnév `DefaultCompany`, a verzió `1.0`, a csomagok és a **Managed Stripping Level** pedig az alapértéken maradtak: ezek a te döntéseid.
 
 Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a projektet (**File > Save Project**), és commitolj:
 
@@ -23828,6 +23828,7 @@ git push
 8. **Gyenge gép.** Kapcsold be a Game nézet **Stats** ablakát, vagy a fejlesztői buildhez csatlakoztasd a Profilert. Melyik képernyőn a leglassabb a játék, és mi van azon a képernyőn?
 9. **README.** Írd meg a saját játékod README fájlját a 35.8. pont öt pontja szerint. Add oda valakinek, aki még nem látta a játékot: el tudja indítani segítség nélkül?
 10. **Nehezebb: két profil.** Készíts a **Build Profiles** ablakban két Windows-profilt: egy fejlesztőit és egy kiadásit. Az elsőnek legyen saját Scene Listje, benne a `Sandbox` jelenettel. Mikor hasznos ez?
+11. **Nehezebb: állandó cím.** Tedd ki a Web buildet **GitHub Pages** oldalra. Ott a cím nem változik, tehát a mentések frissítés után is megmaradnak. Két dologra figyelj: a tömörített fájlokhoz valószínűleg **Decompression Fallback** kell, és a build ilyenkor mégis egy repóba kerül. Melyikbe, és miért nem abba, amelyikben a projekt van?
 
 ## Ellenőrizd
 
@@ -23859,6 +23860,429 @@ git push
 | A böngészőben újratöltés után eltűnik a mentés | a gyári sablon készült: a **WebGL Template** mezőben a sajátot kell kiválasztani, benne az `autoSyncPersistentDataPath: true` sorral |
 | A webes változat a régi cégnévvel készül | a Web profilnak saját **Player Settings** másolata van (35.7. pont) |
 | Frissítés után a játékosok mentése eltűnt a játékoldalon | az új feltöltés új címet kapott; a böngésző a mentést a címhez köti |
+| A töltőcsík nem mozdul, hibaüzenet sincs | a `Build` mappa egyik fájlja hiányzik vagy nem töltődik be: nyisd meg a böngésző konzolját (F12) |
 | A böngésző konzoljában *favicon.ico 404* | ártalmatlan: a böngésző a lap fülére keres ikont, és a sablonban nincs |
 | Az itch.io nem találja a játékot | az `index.html` almappában van a zipen belül |
 | A `git push` óriási | a `Builds` mappa bekerült a repóba: vedd fel a `.gitignore` fájlba |
+
+---
+
+# 36. fejezet: Ráadás: a játék a telefonodon
+
+A Cinderwood billentyűzetre és kontrollerre készült. A telefonon egyik sincs, viszont mindenkinek a zsebében van. Ebben a fejezetben átvisszük oda, és közben kiderül, mennyit ért, hogy a játék scriptjei a 6. fejezet óta nem billentyűket kérdeznek, hanem **akciókat**: a mozgás, az ugrás és a képességek kódjában egyetlen betű sem változik.
+
+Aki versenyre készül, annak ez a fejezet nem ráadás: a mobilos feladatok leadandója is ilyen csomag.
+
+**Új fogalmak:** Android build, **APK** és **AAB**, csomagnév (package name), aláírás (signing), kulcstár (keystore), USB-hibakeresés (USB debugging), képernyőgomb (on-screen control), **On-Screen Button**, **On-Screen Stick**, biztonságos rész (safe area), tájolás (orientation), **Device Simulator**, emulátor.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.35` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.35). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.35 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 36.1 Mi más egy telefonon?
+
+| Számítógép | Telefon | Mit jelent nekünk? |
+|---|---|---|
+| billentyűk, látatlanban megtalálod őket | sima üveg, a gombot **nézni** kell | kevés, nagy gomb, mindig ugyanott |
+| az ujjad nem takar ki semmit | a hüvelykujjad a kép két alsó sarkát eltakarja | oda nem kerül semmi, amit látni kell |
+| 16 : 9 kép | hosszabb kép, kameralyukkal, kerek sarkokkal | a HUD a biztonságos részen belül marad |
+| hálózatról megy | akkumulátorról, és melegszik | a képkockaszám és a fények számítanak |
+| az ablakot te zárod be | jön egy hívás, és a játék a háttérbe kerül | a játék álljon meg magától |
+
+## 36.2 Az első csomag
+
+Ne a gombokkal kezdd, hanem azzal, hogy a **mostani** játék eljusson a telefonra. Ha itt van hiba, az a környezeté, nem a tiéd.
+
+1. **A modul.** A Unity Hub **Installs** lapján a 6.7 mellett **Add modules**: **Android Build Support**, alatta az **OpenJDK** és az **Android SDK & NDK Tools**. Ha az 1. fejezetben bepipáltad, már megvan.
+2. **A telefon.** Kapcsold be rajta a fejlesztői beállításokat (a *Build number* sort hétszer megérintve), és bennük az **USB debugging** pontot. Kösd a géphez, és a telefonon engedélyezd a gépet.
+3. **A platform.** **File > Build Profiles > Add Build Profile > Android**, majd **Switch Profile**. A Unity ilyenkor újraimportálja a képeket telefonra való formában.
+
+A profil neve a listában *Android™*, és a fájlja is ezzel a jellel jön létre (`Android™.asset`). Nevezd át `Android` névre: a különleges jel fájlnévben, két gép és a Git között csak bajt hoz.
+
+<p class="figure"><img class="shot" src="img/ch36-build-profile.png" alt="A Build Profiles ablak: Android profil kijelölve, a Windows az aktív; jobb oldalt a Platform Settings: Build App Bundle, Run Device, Compression Method" width="600"></p>
+
+A **Player > Other Settings > Target Architectures** maradjon **ARM64**: ma szinte minden telefon ilyen. (Az x86-64 a 6.7-ben már nem készíthető.)
+
+4. **Tájolás.** **Player > Resolution and Presentation > Default Orientation:** *Auto Rotation*, és alatta csak a két **Landscape** legyen bepipálva.
+5. A **Run Device** listában válaszd ki a telefonodat, és **Build And Run**.
+
+<p class="figure"><img class="shot" src="img/ch36-phone-first.jpg" alt="Az első pálya a telefon hosszú képernyőjén, képernyőgombok nélkül: a HUD, a hős, a tábortűz és az öreg erdőkerülő" width="600"></p>
+
+*Az első csomag az emulátoron. A kép jobb és bal oldalt hosszabb, mint a számítógépen.*
+
+A játék elindul, a főmenü gombjai érintésre működnek, a zene szól. A pályán viszont a hős áll, mert nincs, ami mozgassa. Ha bárhol megérinted a képernyőt, üt.
+
+> **Miért üt?** A bemeneti beállítások sablonja (6. fejezet) az `Attack` akcióhoz az érintést is hozzákötötte: `Tap [Touchscreen]`. Eddig nem vettük észre, mert nem volt érintőképernyőnk. A következő pontban ez lesz az első, amit kiveszünk.
+
+**Nincs kéznél telefon?** Az Android-emulátor is megteszi a gombok elrendezéséhez és a képarányhoz. A sebességét ne hidd el: a gyengébb telefon a valóságban lassabb, mint az emulátor a gépeden.
+
+## 36.3 Képernyőgombok
+
+Az Input Systemnek van kész megoldása: az **On-Screen Button** olyan component, amely megnyomva **azt hazudja a rendszernek, hogy egy kontroller vagy egy billentyűzet gombját nyomták meg**. A hős scriptjei az akciót figyelik, tehát nem veszik észre a különbséget.
+
+```
+ujj  →  On-Screen Button  →  <Gamepad>/buttonSouth  →  Jump akció  →  PlayerMovement
+                                                          ↑
+              billentyűzet: szóköz  ──────────────────────┘
+```
+
+1. Az `InputSystem_Actions` ablakban az `Attack` akció alól töröld a **Tap [Touchscreen]** kötést, és mentsd (**Save Asset**).
+2. A `UI` jelenet `HUD` prefabjában **Create Empty**, a neve `TouchControls`, a horgonya *stretch*, minden széle `0`. A Hierarchyben a `PausePanel` **elé** kerüljön, hogy a panelek eltakarják.
+3. A gyerekei, felirat helyett ikonnal (a mintaprojektben hét saját rajz, `Sprites/Touch`):
+
+| Objektum | Sarok | **Pos X**, **Pos Y** | Méret | **Control Path** |
+|---|---|---|---|---|
+| `Stick` | bal alsó | 60, 160 | 260 | – |
+| `Stick` / `Knob` | közép | 0, 0 | 120 | `Left Stick [Gamepad]` |
+| `JumpButton` | jobb alsó | −50, 50 | 170 | `Button South [Gamepad]` |
+| `Ability1` | jobb alsó | −245, 50 | 140 | `Button West [Gamepad]` |
+| `Ability2` | jobb alsó | −65, 245 | 140 | `Button East [Gamepad]` |
+| `Ability3` | jobb alsó | −235, 220 | 110 | `Button North [Gamepad]` |
+| `InteractButton` | jobb alsó | −80, 410 | 110 | `Right Shoulder [Gamepad]` |
+| `PauseButton` | jobb felső | −210, −40 | 96 | `Start [Gamepad]` |
+| `BagButton` | jobb felső | −322, −40 | 96 | `Select [Gamepad]` |
+
+A `Knob` kapja az **On-Screen Stick** componentet, a többi gomb az **On-Screen Button** componentet.
+
+<p class="figure"><img class="shot" src="img/ch36-onscreen-button.png" alt="A JumpButton Inspectora: horgony jobb alul, Pos X -50, Pos Y 50, méret 170, Pivot 1 és 0, Image, On-Screen Button Control Path: Button South [Gamepad]" width="330"></p>
+
+- **A Pivot mindig ugyanaz a sarok, mint a horgony.** Így a **Pos X** és a **Pos Y** a képernyő szélétől mért távolság, bármilyen hosszú a kép.
+- **Minden gombon legyen Image, bekapcsolt Raycast Target pipával,** különben az érintés átmegy rajta. A kép átlátszósága (az **Image** színének alfája) nálunk 0,5.
+- **A kar két objektum.** A `Stick` csak az alapja, egy kép. Az **On-Screen Stick** a gyerekén, a `Knob` nevűn van, mert a component azt az objektumot mozgatja, amelyiken ül. A **Movement Range** a gyári 50.
+- A kar azért van 160-nal a kép alja fölött, mert alatta a gyorssáv áll.
+
+<p class="figure"><img class="shot" src="img/ch36-touch-controls.jpg" alt="Az első pálya képernyőgombokkal: bal oldalt a kar, jobb alul az ugrás, a botütés, a tűzgolyó, a parázsrobbanás és a kéz gombja, fent a táska és a szünet" width="600"></p>
+
+**A képesség gombja maga az ikonja.** Az `Ability1`, `Ability2` és `Ability3` ne új rajz legyen, hanem a képességsáv egy-egy ikonjának **másolata**, nagyobban. Az `AbilityIcon` a hősből olvas ki mindent (18. és 28. fejezet), és nem érdekli, hányan vannak belőle. Ezért a gombon ott forog a várakozás, elszürkül, ha nincs rá elég mana, a harcosnál pedig kard és vetődés van rajta varázslat helyett. Egyetlen sor kód nélkül.
+
+<p class="figure"><img class="shot" src="img/ch36-touch-warrior.jpg" alt="A harcos a gödörben, a képességgombokon kard, földcsapás és vetődés" width="600"></p>
+
+*Ugyanazok a gombok a harcossal.*
+
+**A tárgyak gombjai.** Az `Item1`–`Item4` akció a 26. fejezet óta a D-padon is megvan. A gyorssáv négy rekeszére tedd rá az **On-Screen Button** componentet, a **Control Path** `D-Pad/Up [Gamepad]`, `D-Pad/Right [Gamepad]` és így tovább. A játékos arra az üvegcsére bök, amelyiket meg akarja inni: ez jobb, mint a billentyűzeten.
+
+> **Mekkora egy gomb?** Egy hüvelykujj hegye nagyjából 9 milliméter. Ami ennél kisebb, azt eltéveszti. Ne a szerkesztőben nézd, mekkora a gomb, hanem a telefonon, a hüvelykujjad alatt. Egy 6,3 hüvelykes kijelzőn a mi ugrógombunk 10,8, a két fő képesség 8,9 milliméter. A gyorssáv rekesze csak 5,6: ezt mi is kicsinek találtuk (10. feladat).
+
+### Két ujjal is?
+
+A Simulatorban minden jó volt, az emulátoron is, amíg egy ujjal nyomogattuk. Aztán futás közben ugrottunk, elengedtük a kart, és a hős **futott tovább**, magától. Tizennégy próbából egyszer sem állt meg.
+
+Ha az egyik ujj nyomva van, és egy másik is hozzáér a képernyőhöz, az első elengedéséről a kar nem értesül. A Console üres, a kódunkban nincs hiba, a szerkesztőben a jelenség elő sem jön. Ilyenkor nem marad más, mint sorban átállítani, ami szóba jöhet, és mindig ugyanazt a próbát futtatni:
+
+| Mit változtattunk? | A kar visszatér | A nyomva tartott gomb |
+|---|---|---|
+| semmit | 0 / 14 | beragad |
+| **Use Isolated Input Actions** a karon | 11 / 11 | beragad |
+| a tollkötések nélkül | 0 / 9 | – |
+| **Pointer Behavior: All Pointers As Is** | **9 / 9** | **jó** |
+| visszaállítva a gyárira | 0 / 3 | – |
+
+A megoldás tehát egyetlen mező, nem a gombokon, hanem az **EventSystem** objektum **Input System UI Input Module** componentjén: a **Pointer Behavior** értéke legyen **All Pointers As Is**. Ilyenkor minden ujj külön mutató. A gyári érték az egeret, a tollat és az érintést próbálja összehangolni, és ebben valahol elvész a felengedés; a pontos okát nem találtuk meg. Állítsd át mind a három jelenetben, ahol van `EventSystem`: `MainMenu`, `UI`, `Victory`.
+
+Az `InputSystem_Actions` `UI` térképén a `Point` és a `Click` akció **[Pen]** kötését is töröltük. Az emulátor minden érintéshez tollat is jelent, és így egy koppintás kettőnek számíthatna.
+
+> **Csak az emulátor hibája?** Nem tudjuk biztosan: telefonon nem próbáltuk. Mások [igazi telefonon is](https://discussions.unity.com/t/android-input-error-pressing-two-on-screen-buttons-at-the-same-time/1592772) leírtak nagyon hasonlót. Az utolsó sor a táblázatban azért van ott, mert a javítás csak akkor biztos, ha **visszavonva a hiba is visszajön**.
+
+### Csak telefonon
+
+A gombok számítógépen zavarnának. Fordítva is van ilyen: telefonon nincs értelme a kis képességsávnak (ott vannak a nagy ikonok), és a beállítások között a teljes képernyőnek meg a billentyűk átkötésének. Új script, a neve `PlatformSwitch`:
+
+```csharp
+using UnityEngine;
+using Application = UnityEngine.Device.Application;
+
+/// <summary>
+/// Telefonon és számítógépen más-más objektumokat mutat. A képernyőgombok csak telefonon kellenek,
+/// a képességsáv és a billentyűk átkötése csak számítógépen.
+/// A HUD és az OptionsPanel prefab gyökerére való.
+/// </summary>
+public class PlatformSwitch : MonoBehaviour
+{
+    [Tooltip("Csak telefonon és táblagépen látszik.")]
+    [SerializeField] private GameObject[] _mobileOnly;
+
+    [Tooltip("Csak számítógépen látszik.")]
+    [SerializeField] private GameObject[] _desktopOnly;
+
+    private void Awake()
+    {
+        bool isMobile = Application.isMobilePlatform;
+
+        foreach (GameObject item in _mobileOnly)
+        {
+            item.SetActive(isMobile);
+        }
+
+        foreach (GameObject item in _desktopOnly)
+        {
+            item.SetActive(!isMobile);
+        }
+    }
+}
+```
+
+| Hol? | **Mobile Only** | **Desktop Only** |
+|---|---|---|
+| a `HUD` gyökerén | `TouchControls` | a képességsáv |
+| az `OptionsPanel` prefab gyökerén | üres | a teljes képernyő sora, a billentyűk sorai, a **Reset Keys** gomb |
+
+A script azért a gyökéren van, és nem a kapcsolt objektumokon, mert egy kikapcsolt objektum scriptje nem tudja visszakapcsolni magát.
+
+**Mit keres ott a harmadik sor?** A `using Application = UnityEngine.Device.Application;` **álnevet** ad: ebben a fájlban az `Application` szó egy másik osztályt jelent. A két osztály tagjai ugyanazok, és a kész játékban ugyanúgy is viselkednek. A különbség a szerkesztőben van: a `UnityEngine.Device` változat a **Simulator** nézetben úgy válaszol, mintha a kiválasztott telefonon futna. Kapcsold a Game nézet bal felső listáját **Simulator** értékre, válassz egy telefont, és indítsd el a játékot: a gombok megjelennek, egérrel nyomhatók. Kettőt egyszerre csak igazi érintőképernyőn tudsz nyomni.
+
+> **A Web build is telefon lehet.** Az `isMobilePlatform` akkor is igaz, ha a böngészőben futó változatot telefonon nyitják meg: a gombokat a következő Web build ingyen kapja.
+
+### Aki mégis észrevette
+
+A hős scriptjei nem tudják, hogy telefonon vagyunk. Egy script mégis lebukik: állj a zárt kapu elé, a kulccsal a táskádban. A felirat ez: *[RB]  Unlock*. Az `InteractPrompt` (26. fejezet) kiírja a kontroller gombjának nevét, mert kontrollert lát. A telefonon ilyen gomb nincs.
+
+```csharp
+    // Telefonon nincs gombnév: a használat gombja ott van a képernyőn, a kéz ikonjával.
+    private string GetText(string prompt)
+    {
+        if (Application.isMobilePlatform)
+        {
+            return prompt;
+        }
+
+        return $"[{GetButtonName()}]  {prompt}";
+    }
+```
+
+A `_label.text` sora ennek az eredményét kapja: `_label.text = GetText(prompt);`, a fájl elejére pedig a fenti álnév kerül.
+
+Ez a különbség jól mutatja, hol húzódik a határ. Aki az **akciót** kérdezi, annak mindegy az eszköz. Aki a gomb **nevét** írja ki, annak nem.
+
+## 36.4 A kép szélei
+
+A HUD sarkai a 15. fejezet óta a képernyő sarkaihoz vannak horgonyozva. Telefonon ott kameralyuk van és lekerekítés. A Unity megmondja, melyik rész **biztonságos**: `Screen.safeArea`. (Itt is a `Device` változatot kérjük, hogy a Simulator nézetben is lássuk.)
+
+Tegyél a `HUD` alá egy `SafeArea` nevű, kifeszített üres objektumot, és húzd a gyerekei közé a sávokat, a számlálókat és a képernyőgombokat. **Kint** marad, aminek a teljes képet el kell takarnia: a `DamageFlash` és a panelek sötét háttere.
+
+<p class="figure"><img class="shot" src="img/ch36-safe-area.png" alt="A HUD Hierarchyja: DamageFlash, SafeArea, alatta HealthBar, ManaBar, EmberPips, AbilityBar, ItemBar, CoinCounter, ShardPips, PickupNotice és TouchControls; kívül az InteractPrompt" width="260"></p>
+
+Új script a `SafeArea` objektumra, a neve is `SafeArea`:
+
+```csharp
+using UnityEngine;
+using Screen = UnityEngine.Device.Screen;
+
+/// <summary>
+/// A Rect Transformot a képernyő biztonságos részére igazítja: oda, ahová nem lóg be a kameralyuk, a lekerekített sarok
+/// vagy a rendszer sávja. A vászon közvetlen gyerekére való; ami a gyereke, az mind a biztonságos részen belül marad.
+/// Számítógépen a teljes ablak biztonságos, ott nem változtat semmit.
+/// </summary>
+[RequireComponent(typeof(RectTransform))]
+public class SafeArea : MonoBehaviour
+{
+    private RectTransform _rectTransform;
+    private Rect _appliedArea;
+
+    private void Awake()
+    {
+        _rectTransform = GetComponent<RectTransform>();
+    }
+
+    private void Update()
+    {
+        // A telefon elforgatásakor a biztonságos rész is megváltozik.
+        if (Screen.safeArea != _appliedArea)
+        {
+            Apply(Screen.safeArea);
+        }
+    }
+
+    private void Apply(Rect area)
+    {
+        _appliedArea = area;
+
+        // A safeArea képpontban van, a horgony a szülő arányában (0 és 1 között).
+        Vector2 screenSize = new Vector2(Screen.width, Screen.height);
+        _rectTransform.anchorMin = area.min / screenSize;
+        _rectTransform.anchorMax = area.max / screenSize;
+        _rectTransform.offsetMin = Vector2.zero;
+        _rectTransform.offsetMax = Vector2.zero;
+    }
+}
+```
+
+A Simulator nézetben válassz egy kameralyukas telefont, és kapcsold be a **Safe Area** gombot: a nézet körberajzolja a biztonságos részt.
+
+<p class="figure"><img class="shot" src="img/ch36-simulator.png" alt="A Simulator nézet kameralyukas telefonnal: a HUD és a gombok a sárgán körberajzolt biztonságos részen belül vannak" width="560"></p>
+
+A pálya a képernyő széléig ér, a HUD és a gombok csak a sárga vonalig.
+
+## 36.5 Tempó és akkumulátor
+
+**Harminc vagy hatvan?** A telefonon a Unity alapból másodpercenként 30 képkockát rajzol, hogy kímélje az akkumulátort. Egy platformjátéknál ez érződik: az ugrás darabosabb. A `SettingsLoader` (23. fejezet) `Start` metódusába kerüljön:
+
+```csharp
+    [Tooltip("Ennyi képkockát kérünk másodpercenként telefonon; ott az alapérték csak 30.")]
+    [SerializeField] private int _mobileFrameRate = 60;
+```
+
+```csharp
+    // Start, és nem Awake vagy OnEnable: a Unity leírása szerint a keverő SetFloat metódusa azokban még nem megbízható.
+    private void Start()
+    {
+        GameSettings.ApplyVolume(_mixer, GameSettings.MusicVolume);
+        GameSettings.ApplyVolume(_mixer, GameSettings.SoundVolume);
+        GameSettings.LoadBindings();
+
+        if (Application.isMobilePlatform)
+        {
+            Application.targetFrameRate = _mobileFrameRate;
+        }
+    }
+```
+
+A fájl elejére ide is a fenti álnév kerül: `using Application = UnityEngine.Device.Application;`.
+
+Megmértük: a sor nélkül pontosan **30,0**, vele 59–60 képkocka másodpercenként, az emulátoron. A 60 nem ígéret, hanem kérés: ha a telefon nem bírja, kevesebb lesz.
+
+**Ha megcsörren a telefon,** a játék a háttérbe kerül. A `GameFlow` figyeljen rá:
+
+```csharp
+    // A telefon a háttérbe tette a játékot (hívás, értesítés, képernyőzár): a játékost a szünet panelje várja.
+    private void OnApplicationPause(bool isPaused)
+    {
+        if (isPaused && _state == GameState.Playing)
+        {
+            SetState(GameState.Paused);
+        }
+    }
+```
+
+**A telefonon nincs „kilépés”.** A játékos kisöpri a futó alkalmazások közül, és a játék egyszerűen nincs többé. A `PlayerPrefs` értékeit a Unity magától a szabályos kilépéskor írja ki; mi az `OptionsPanel` bezárásakor is megtesszük (23. fejezet). Aki nyitott beállításokkal söpri ki a játékot, annál egyik sem fut le. Az `OptionsPanel` ezért a háttérbe kerülésre is figyel:
+
+```csharp
+    // Telefonon a játékot ki lehet söpörni a futók közül: a háttérbe kerülés az utolsó biztos alkalom a mentésre.
+    private void OnApplicationPause(bool isPaused)
+    {
+        if (isPaused)
+        {
+            PlayerPrefs.Save();
+        }
+    }
+```
+
+**A vissza gomb.** Az Android vissza gombja az Input Systemben **Escape** billentyűként érkezik: a szünet, a panelek bezárása és a visszalépés a menüben magától működik.
+
+| Hol nyomod meg? | Mi történik? |
+|---|---|
+| játék közben | szünet |
+| szünet, táska, párbeszéd, beállítások, mentések, hősválasztó | visszalép |
+| főmenü | **semmi** |
+
+Az utolsó sor nem hiba, de nem is szokásos: Androidon a legkülső képernyőn a vissza gomb kilép. Ha zavar, a 9. feladat erről szól.
+
+## 36.6 Kényelmes így játszani?
+
+Működik, de jó is? Telefonon a pontos ugrás nehezebb, mert az ujjad nem érzi, hol a gomb széle. A terv ezt a kockázatok között említi. Amit már megtettünk érte: a türelmi idő és az ugrás előjegyzése (7. fejezet). Amit még tehetsz:
+
+- **a gombok átlátszósága:** elég, ha 40–50%-osan látszanak;
+- **a kar területe:** a bal alsó negyedben bárhol érintsd meg, ott jelenjen meg (3. feladat);
+- **a nehézség:** telefonon az *Easy* legyen az alapértelmezett szint. A pályához ne nyúlj, különben kettőt kell karbantartanod (33.1. pont).
+
+A mintajátékot emulátoron, két ujjal próbáltuk végig. Amit közben találtunk, és feladatnak hagytunk (10. feladat):
+
+- a párbeszéd panelje félig eltakarja a táska gombját;
+- a gyorssáv rekeszein ott az 1, 2, 3, 4, pedig billentyűzet sincs;
+- a beállítások panelje a rejtett sorok nélkül foghíjas;
+- a rekeszek kicsik.
+
+Egy szabály: **addig ne mondd késznek, amíg valaki más, a saját telefonján végig nem játszotta az első pályát.**
+
+## 36.7 APK vagy AAB?
+
+| | **APK** | **AAB** (Android App Bundle) |
+|---|---|---|
+| Mi ez? | telepíthető csomag | az áruháznak szóló alapanyag: ebből készít telefononként csomagot |
+| Telepíthető közvetlenül? | igen, a fájlt átküldve | nem |
+| Mikor kell? | próba, verseny, barátoknak | Google Play |
+| Hol kapcsolod? | alapállapot | **Build Profiles > Build App Bundle** |
+
+**Az aláírás.** Minden Android-csomagot alá kell írni; ettől tudja a telefon, hogy a frissítés ugyanattól jön, mint az eredeti. A Unity a próbacsomagot egy közös próbakulccsal írja alá: telepíteni jó, az áruházba nem. Saját kulcsot a **Player > Publishing Settings > Keystore Manager** ablakban készíthetsz.
+
+> **A kulcs jelszó.** Aki megszerzi, a te nevedben adhat ki frissítést; ha te veszíted el, a telefonok a következő változatot már nem fogadják el frissítésnek. (Az áruházban van rá mód, hogy a **feltöltéshez** használt kulcsot újra cseréljék; a kézben továbbadott csomagnál nincs.) A kulcstár fájlja (`.keystore`) **nem kerül a repóba**, a jelszava sem. A Unity `.gitignore` fájlja erre nem figyel helyetted: írd bele te ezt a két sort, mielőtt az első kulcsot elkészíted: `*.keystore` és `*.jks`. (A mintaprojektben ettől a fejezettől benne van.)
+
+**A csomagnév** (`com.cegnev.jateknev`) a játék személyi száma a telefonon. Ugyanaz a szabály, mint a 35.3. pontban: a kiadás után nem változhat. **Kiadás előtt mindenképp nézd meg:** a mintaprojekté `com.DefaultCompany.urp_2d`, vagyis nem a játék nevét viseli, hanem a Unity sablonjáét, amelyből az 1. fejezetben indultunk. A **Player > Other Settings > Identification** részben az **Override Default Package Name** pipa miatt van így; írd át a **Package Name** mezőt.
+
+### Mekkora?
+
+A mintaprojekt csomagja **42 MB**. A Windows-változat zip fájlban 47, a webes Brotlival 23. Az Android mindig az IL2CPP-t használja, és alapból a fölösleges kód egy részét is kihagyja.
+
+| Mi? | Mennyi? |
+|---|---|
+| az első platformváltás (képek újraimportálása) | 3 perc |
+| az első csomag | 5 perc |
+| a továbbiak | 35–80 másodperc |
+
+## 36.8 A teljes kép és a commit
+
+| Mi? | Hol? | Ki vette észre a játékból? |
+|---|---|---|
+| képernyőgombok | `HUD`, On-Screen Button és Stick | senki: az akciók ugyanazok |
+| gombnév a feliratban | `InteractPrompt` | az `InteractPrompt`: ő írja ki az eszköz gombját |
+| fölösleges beállítások | `PlatformSwitch` az `OptionsPanel` prefabon | senki: a sorok csak nem látszanak |
+| biztonságos rész | `SafeArea` a HUD és a sarkai között | senki: a horgonyok ugyanazok |
+| képkockaszám | `SettingsLoader` | senki |
+| háttérbe kerülés | `GameFlow`, `OptionsPanel` | ők ketten: egy-egy metódussal több |
+| több ujj egyszerre | `EventSystem`, **Pointer Behavior** | senki: beállítás, nem kód |
+
+A `PlayerMovement`, a képességek, az ellenségek és a pályák scriptjei változatlanok. Ez nem szerencse: a 6. fejezetben akciókat kértünk billentyűk helyett, a 15.-ben horgonyokat koordináták helyett, a 21.-ben egyetlen gazdát adtunk a játék állapotának. Mindhárom akkor többletmunkának látszott.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a projektet, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 36: Android port (touch controls, platform switch, safe area)"
+git push
+```
+
+## Próbáld ki
+
+1. **Balkezes.** Tükrözd a gombokat: kar jobbra, ugrás balra. Legyen a beállítások paneljén egy kapcsoló hozzá. Hová mented?
+2. **Rezgés.** Sebződéskor rezzenjen a telefon (`Handheld.Vibrate()`). Kié ez a sor: a `Health`, a `PlayerHurt` vagy a HUD dolga? Kapcsolható legyen?
+3. **Lebegő kar.** A kar ott jelenjen meg, ahol a játékos a képernyő bal felét megérinti. (Segítség: az **On-Screen Stick** **Behaviour** mezője.)
+4. **Egy hüvelykujj.** Meg lehet csinálni, hogy a hős magától fut, és csak ugrani kell? Mi változna a pályán?
+5. **Kontroller a telefonhoz.** Ha a játékos kontrollert csatlakoztat, tűnjenek el a gombok. Honnan tudod meg, hogy van kontroller, ha a képernyőgombok is kontrollernek látszanak?
+6. **Hány képkocka?** Írasd ki a képkockaszámot a HUD sarkába fejlesztői buildben. Hol esik le a pályán? Kapcsold ki a fényeket, és mérd újra.
+7. **Lefedett kép.** Készíts képernyőképet a telefonon játék közben, és rajzold rá a két hüvelykujjadat. Mi van alattuk, amit látni kellene?
+8. **Leadandó.** Készíts egy telepíthető csomagot, és add oda valakinek a README fájllal. Segítség nélkül el tudja indítani? Mit kellett a telefonján engedélyeznie?
+9. **Vissza a főmenüben.** Az Android vissza gombja a főmenüben nem csinál semmit. Kérdezzen rá a játék: *Kilépsz?* Melyik scriptbe való, és mi történjen számítógépen az Esc gombra?
+10. **Az utolsó simítások.** Javítsd ki a 36.6. pont négy hibáját. Melyikhez kell script, és melyikhez elég a `PlatformSwitch` listája?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A játék elindul egy telefonon (vagy emulátoron), fekvő képpel. |
+| ☐ | Egyszerre tudsz futni, ugrani és varázsolni, és ha elengeded a kart, a hős megáll. |
+| ☐ | A képernyő üres részét megérintve a hős nem üt. |
+| ☐ | Számítógépen a gombok nem látszanak. |
+| ☐ | A HUD egyik eleme sem lóg a kameralyuk alá. |
+| ☐ | Ha a játék a háttérbe kerül, visszatéréskor szünetben van. |
+| ☐ | A mentés és a beállítások a telefonon is megmaradnak. |
+| ☐ | A kulcstár fájlja nincs a repóban. |
+| ☐ | El tudod mondani, miért nem kellett a `PlayerMovement` scripthez nyúlni. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+
+## Ha valami nem megy
+
+| Jelenség | Ok és javítás |
+|---|---|
+| A telefon nincs a **Run Device** listában | töltőkábel (nem visz adatot), vagy a telefonon nem engedélyezted a gépet; **Refresh** |
+| *Target architecture x86_64 is no longer supported* | **Target Architectures:** csak **ARM64** |
+| Az emulátor a játék indulásakor bezáródik | a Vulkan rajzolóval összeomlik; indítsd `-feature -Vulkan` kapcsolóval |
+| A hős magától fut, vagy magától tüzel | két ujj: **Pointer Behavior: All Pointers As Is** (36.3. pont) |
+| A hős üt, ha a képernyőhöz érsz | megmaradt az `Attack` akció **Tap [Touchscreen]** kötése |
+| Egy gomb nem reagál | nincs rajta **Image** bekapcsolt **Raycast Target** pipával, vagy egy fölötte lévő átlátszó panel elnyeli az érintést |
+| Két gomb ugyanazt csinálja | a másolás után a **Control Path** a régi maradt |
+| A gombok a Game nézetben nem látszanak | a Game nézet listáját állítsd **Simulator** értékre |
+| Telefonon *[RB]* áll a felirat előtt | az `InteractPrompt` elejéről hiányzik az `Application` álnév, vagy a régi sor maradt benne |
+| A játék darabosan mozog | a `targetFrameRate` sora hiányzik: a gyári érték 30 |
+| Az életerő csíkja a kameralyuk alá lóg | a csík a `SafeArea` objektumon kívül maradt |
+| *App not installed* a telefonon | már fent van ugyanez a csomagnév más aláírással: előbb töröld a régit (a mentés elvész) |

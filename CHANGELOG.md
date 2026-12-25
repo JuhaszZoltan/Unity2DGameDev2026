@@ -4,6 +4,17 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.36] – 2026-12-25
+
+### Hozzáadva
+
+- 36. fejezet: a játék a telefonodon. Android build és aláírás; képernyőgombok az Input System **On-Screen** componentjeivel, a játék kódjának átírása nélkül; platformonként más felület (`PlatformSwitch`), biztonságos rész (`SafeArea`), 60 képkocka, háttérbe kerülés, vissza gomb; egy csak telefonon jelentkező hiba megkeresése (**Pointer Behavior**); mérések emulátoron. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
+### Javítva
+
+- 34. fejezet: a megállás nélküli mérés a javított scripttel.
+- 35. fejezet: ki tölthet fel az itch.io oldalra, a *Draft* állapot és a titkos link, a CC BY licenc címe a **Credits** képernyőn, a `Builds` mappa helye, új feladat (állandó cím).
+
 ## [0.35] – 2026-12-25
 
 ### Hozzáadva
