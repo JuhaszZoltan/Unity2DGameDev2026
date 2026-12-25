@@ -17,6 +17,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 ### Javítva
 
 - 34. fejezet: a megállás nélküli mérés a javított scripttel.
+- 17. fejezet: a CC BY sor a licenc címével együtt teljes. 23., 35. és 36. fejezet: a végükről hiányzó hivatkozás a mintaprojekt állapotára.
 - 35. fejezet: ki tölthet fel az itch.io oldalra, a *Draft* állapot és a titkos link, a CC BY licenc címe a **Credits** képernyőn, a `Builds` mappa helye, új feladat (állandó cím).
 
 ## [0.35] – 2026-12-25
@@ -330,7 +331,24 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.19...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.36...HEAD
+[0.36]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.35...v0.36
+[0.35]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.34...v0.35
+[0.34]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.33...v0.34
+[0.33]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.32...v0.33
+[0.32]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.31...v0.32
+[0.31]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.30...v0.31
+[0.30]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.29...v0.30
+[0.29]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.28...v0.29
+[0.28]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.27...v0.28
+[0.27]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.26...v0.27
+[0.26]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.25...v0.26
+[0.25]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.24...v0.25
+[0.24]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.23...v0.24
+[0.23]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.22...v0.23
+[0.22]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.21...v0.22
+[0.21]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.20...v0.21
+[0.20]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.19...v0.20
 [0.19]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.18...v0.19
 [0.18]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.17...v0.18
 [0.17]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.16...v0.17

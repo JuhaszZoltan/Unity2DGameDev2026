@@ -8560,11 +8560,11 @@ A fák csomagjában `README.txt` áll: a szerző ebben írja le, mit enged. Ez a
 ```
 | Wooded Crate | GrumpyDiamond | https://opengameart.org/content/wooded-crate | CC0 |
 | Enviroment decorations | CDmir | https://opengameart.org/content/enviroment-decorations | CC0 |
-| Sideview Trees Platformer (Tree Set #1), unmodified | hernandack | https://opengameart.org/content/sideview-trees-platformer | CC BY 3.0 |
+| Sideview Trees Platformer (Tree Set #1), unmodified | hernandack | https://opengameart.org/content/sideview-trees-platformer | CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/) |
 | Teleport stone, goblin hut | own work | – | – |
 ```
 
-A CC BY sorában ott áll, hogy a képet nem módosítottuk (*unmodified*). Ha átszínezted vagy átrajzoltad volna, azt kellene odaírnod. A saját rajzot is felírjuk: így a listából az is kiderül, amihez nem kellett engedély.
+A CC BY sorában ott áll, hogy a képet nem módosítottuk (*unmodified*), és ott a licenc címe is: a CC BY mindkettőt kéri. Ha átszínezted vagy átrajzoltad volna, azt kellene odaírnod. A saját rajzot is felírjuk: így a listából az is kiderül, amihez nem kellett engedély.
 
 ## 17.10 Díszítés
 
@@ -15381,6 +15381,8 @@ Minden feladat végén állítsd vissza az eredeti állapotot, és a beállítá
 | A *Fullscreen* pipa a szerkesztőben mindig eltűnik | a Game nézet nem ablak | nem hiba; a kész játékban próbáld |
 | A *Back* gomb nem csinál semmit | az **On Click ()** első sora üres: a prefab nem tudja, ki a gazdája | a `UI` jelenetben **GameFlow > CloseOptions ()**, a menüben **MainMenu > ShowMain ()** |
 | Másnap néma a játék | a saját beállításod mentődött | **Edit > Clear All PlayerPrefs** |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.23` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.23).
 
 ---
 
@@ -23874,6 +23876,8 @@ git push
 | Az itch.io nem találja a játékot | az `index.html` almappában van a zipen belül |
 | A `git push` óriási | a `Builds` mappa bekerült a repóba: vedd fel a `.gitignore` fájlba |
 
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.35` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.35). Egyetlen eltérés: a Credits képernyőn a licenc címe a `v0.36` címkén jelenik meg először.
+
 ---
 
 # 36. fejezet: Ráadás: a játék a telefonodon
@@ -24307,3 +24311,5 @@ git push
 | A játék darabosan mozog | a `targetFrameRate` sora hiányzik: a gyári érték 30 |
 | Az életerő csíkja a kameralyuk alá lóg | a csík a `SafeArea` objektumon kívül maradt |
 | *App not installed* a telefonon | már fent van ugyanez a csomagnév más aláírással (például a csapattársad gépéről): előbb töröld a régit (a mentés elvész) |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.36` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.36).
