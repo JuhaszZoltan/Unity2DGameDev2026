@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.24] – 2026-12-25
+
+### Hozzáadva
+
+- 24. fejezet: mentés és betöltés. Mi tartozik a mentésbe, és mi nem; hivatkozás helyett állandó azonosító (`ItemData.Id`, `ItemCatalog`); a mentés dokumentuma (`SaveData`, `SavedSlot`, `JsonUtility`), fájlkezelés (`SaveStore`: `persistentDataPath`, `Path.Combine`, írás ideiglenes fájlon át, sérült és újabb formátumú fájl); a `GameSession` betöltése és az `Autosave` a pályák elején; mentéspanel a főmenüben három hellyel (`SavesPanel`, `SaveSlotRow`), törlés megerősítéssel; kitekintés: dokumentum-adatbázis (LiteDB). Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- A mentés a karakterválasztó elé került (24., illetve 25. fejezet); az előszó fejezettáblája és a 20. fejezet előreutalása ehhez igazodik.
+
 ## [0.23] – 2026-12-25
 
 ### Hozzáadva

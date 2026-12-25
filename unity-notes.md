@@ -79,7 +79,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 21 | Menük: a játék állapota, főmenü, vereség, győzelem | gépen futtatva, képekkel |
 | | 22 | Közös felület és táska: UI-jelenet, táskapanel | gépen futtatva, képekkel |
 | | 23 | Beállítások: hangerő, teljes képernyő, gombkiosztás | gépen futtatva, képekkel |
-| | 24–25 | Karakterválasztó, mentés és betöltés | készül |
+| | 24 | Mentés és betöltés: mentési helyek, JSON, állandó azonosító | gépen futtatva, képekkel |
+| | 25 | Karakterválasztó | készül |
 | IV. Világ | 26–28 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 29 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
@@ -11783,7 +11784,7 @@ Három út van arra, hogy valami túlélje a jelenet cseréjét:
 |---|---|---|---|
 | **maga az objektum marad meg** | `DontDestroyOnLoad(gameObject)`: a Unity nem semmisíti meg a jelenettel | ha az objektum minden jelenetben ugyanaz, és senki nem hivatkozik rá a jelenetből (zene) | az új jelenetben is ott a saját példánya: kettő lesz belőle, és valakinek el kell tűnnie |
 | **az adat marad meg, az objektum nem** | az értékeket a váltás előtt eltesszük egy helyre, amely nem tartozik jelenethez, utána visszatöltjük | ha kevés, jól körülírható adatról van szó (táska, érmék) | el kell dönteni, **mi** az adat; és a helynek, ahová tesszük, megvan a maga csapdája (20.8. pont) |
-| **az adat fájlba kerül** | mentés és betöltés | ha a játék bezárását is túl kell élnie | a legtöbb munka: a 25. fejezet témája |
+| **az adat fájlba kerül** | mentés és betöltés | ha a játék bezárását is túl kell élnie | a legtöbb munka: a 24. fejezet témája |
 
 A hősre az első út nem jó. Ha a `Level01` hőse megmaradna, a `Level02` saját `Player` objektuma mellé érkezne: két hős, két táska, és a HUD a rosszat mutatná. A második pálya `Player` objektumát törölni lehetne, de akkor a `Level02` jelenetet nem lehetne önmagában elindítani és kipróbálni, a kamera és a HUD pedig hiába keresné, kire mutasson.
 
@@ -15366,3 +15367,799 @@ Minden feladat végén állítsd vissza az eredeti állapotot, és a beállítá
 | A *Fullscreen* pipa a szerkesztőben mindig eltűnik | a Game nézet nem ablak | nem hiba; a kész játékban próbáld |
 | A *Back* gomb nem csinál semmit | az **On Click ()** első sora üres: a prefab nem tudja, ki a gazdája | a `UI` jelenetben **GameFlow > CloseOptions ()**, a menüben **MainMenu > ShowMain ()** |
 | Másnap néma a játék | a saját beállításod mentődött | **Edit > Clear All PlayerPrefs** |
+
+---
+
+# 24. fejezet: Mentés és betöltés
+
+A Cinderwood két pályája negyed óra. A kész játék több lesz ennél, és a játékos nem fog mindig a végéig ülni a gép előtt. Ebben a fejezetben a játék megjegyzi, hol tartott, és holnap onnan folytatja. A főmenü *Play* gombja mögött három mentés sora vár: üresből új játék indul, a többi folytatódik.
+
+A feladat fele nem is a fájlról szól. Mielőtt bármit kiírnánk, el kell dönteni, **mi tartozik a mentésbe**, és át kell alakítani úgy, hogy a játék nélkül is értelme legyen. Közben megismerkedsz a **dokumentum-adatbázisok** alapgondolatával, amely sok webes és mobilos program mögött is ott van.
+
+**Új fogalmak:** mentés (save game), automatikus mentés (autosave), mentési hely (save slot), dokumentum (document), dokumentum-adatbázis (NoSQL), szerializálás (serialization), JSON, `JsonUtility`, `[Serializable]`, `Application.persistentDataPath`, `System.IO.File`, `Path.Combine`, ideiglenes fájl, `File.Replace`, `try` és `catch`, állandó azonosító (stable ID), katalógus (catalog), verziószám a formátumban.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.23` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.23). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.23 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 24.1 Mit mentsünk, és mikor?
+
+A 20. fejezetben volt egy táblázat arról, hol élhet egy adat. Az utolsó sora maradt nyitva: *az adat fájlba kerül, ha a játék bezárását is túl kell élnie*. Most jött el az ideje.
+
+Az első kérdés mégsem az, hogyan, hanem az, hogy **mit**. Írd össze, mi változik a játék közben:
+
+| Mi változik? | Kell a mentésbe? | Miért? |
+|---|---|---|
+| melyik pályán jár a hős | igen | e nélkül nincs folytatás |
+| érmék, töltetek, a táska tartalma | igen | ezt gyűjtötte |
+| játékidő | igen | a győzelem képernyője kiírja |
+| a hős helye a pályán | nem | a pálya elején folytatjuk |
+| melyik goblin él, melyik láda tört össze | nem | újraindul a pálya |
+| élet, mana | nem | a pályára teli csíkkal érkezik (20.6. pont) |
+| hangerő, billentyűk | **nem ide** | a beállítás a gépé, nem a játékállásé (23.2. pont) |
+
+A középső három sor döntés, és a döntést a **mikor** hozza meg. Ha a játék bármelyik pillanatban menthetne, a pálya minden goblinját, ládáját és lövedékét el kellene tenni, és a játékos egy ugrás közepén is menthetne, a szakadék fölött. Mi egyetlen pillanatban mentünk: **amikor a hős megérkezik egy pályára**. Ebben a pillanatban a pálya érintetlen, a hősnek pedig pontosan az van a kezében, amit a `GameSession` őriz. A mentés tehát már majdnem megvan: a 20. fejezet pillanatképét kell fájlba tenni.
+
+> **Ez a játéktervezőnek is döntés.** A pálya elejére visszadobó mentés feszesebb játékot ad, a bárhol menthető kényelmesebbet. A mi pályáink néhány percesek, itt az első a jó. Egy órás pályánál ellenőrzőpont kellene közé.
+
+| Lépés | Mi készül? | Új kód? |
+|---|---|---|
+| 24.2 | a dokumentum: `SaveData` | egy adatosztály |
+| 24.3 | tárgyból szöveg, szövegből tárgy | egy asset típus |
+| 24.4 | a dokumentumok tára | egy statikus osztály |
+| 24.5 | az átalakítás és az automatikus mentés | a `GameSession` kiegészítve, egy rövid script |
+| 24.6 | a mentések panelje | két script |
+| 24.7 | ami elromolhat | nincs |
+| 24.8 | mikor kell igazi adatbázis? | nincs |
+
+## 24.2 A dokumentum
+
+Egy mentett játék összetartozó adatok csomagja: egy pálya neve, néhány szám és egy lista. Ezt hívják **dokumentumnak**. Egy táblás (relációs) adatbázisban ugyanez három táblára esne szét: mentések, tárgyak, és a kettő kapcsolata a darabszámmal. Itt nincs értelme szétszedni, mert mindig egyben olvassuk és egyben írjuk. Az olyan adatbázist, amely ilyen egyben tartott dokumentumokat tárol, **dokumentum-adatbázisnak** nevezik; a **NoSQL** gyűjtőnév alatt ez a legelterjedtebb fajta.
+
+A mi tárunk a legegyszerűbb ilyen lesz: egy mappa, benne dokumentumonként egy fájl.
+
+Új script (**Empty C# Script**), a neve `SaveData`:
+
+```csharp
+using System;
+
+/// <summary>
+/// Egy mentett játék dokumentuma: minden, ami a folytatáshoz kell, egyetlen objektumban.
+/// Csak adat: nincs benne művelet, és nem hivatkozik Unity-objektumra, ezért szöveggé alakítható.
+/// </summary>
+// A JsonUtility csak a [Serializable] osztályok mezőit látja, a tulajdonságokat nem:
+// ezért vannak itt kivételesen nyilvános mezők.
+[Serializable]
+public class SaveData
+{
+    /// <summary>A dokumentum formátumának száma. Ha a formátum változik, ebből derül ki, mit kell átalakítani.</summary>
+    public int Version;
+
+    /// <summary>A jelenet neve, ahol a játék folytatódik.</summary>
+    public string Scene;
+
+    /// <summary>A pálya neve a játékosnak.</summary>
+    public string LevelName;
+
+    public float PlayTime;
+    public int Coins;
+    public int Embers;
+
+    /// <summary>
+    /// A táska rekeszei sorban; az üres rekesz ItemId mezője üres szöveg.
+    /// Ha a tömb üres, a játékos még az első pályán tart, és nincs mit visszatölteni.
+    /// </summary>
+    public SavedSlot[] Slots = new SavedSlot[0];
+}
+
+/// <summary>Egy rekesz a mentésben: a tárgy azonosítója és a darabszám.</summary>
+[Serializable]
+public class SavedSlot
+{
+    public string ItemId = "";
+    public int Count;
+}
+```
+
+- **`[Serializable]`:** a **szerializálás** az, amikor egy objektumot olyan alakra hozunk, amelyet ki lehet írni vagy el lehet küldeni; visszafelé ez a deszerializálás. Az attribútum azt mondja a Unitynek: ezzel az osztállyal ezt szabad.
+- **Nyilvános mezők.** A jegyzetben eddig minden mező privát volt. A Unity JSON-átalakítója viszont csak mezőket lát, tulajdonságokat nem, és ennek az osztálynak nincs mit megvédenie: nincs benne szabály, csak adat. A kivétel erre az egy fájlra szól.
+- **`Version`:** most `1`, és úgy tűnik, semmi haszna. Lesz (24.7. pont).
+- **Nincs benne `ItemData`.** Miért nem, arról szól a következő pont.
+
+## 24.3 Tárgyból szöveg, szövegből tárgy
+
+A táska rekeszeiben `ItemData` hivatkozások vannak: adatlapok a projektben. Kézenfekvő volna ezeket is egyszerűen kiírni. Próbáljuk ki, mi lesz belőle:
+
+```
+{"Item":{"instanceID":1099511657980},"Count":2}
+```
+
+Kettő darab... miből? A `JsonUtility` a hivatkozás helyére egy sorszámot írt. A szám a **memóriában** lévő objektumot jelöli, és a Unity leírása szerint csak addig érvényes, amíg a program fut.
+
+A fájlba olyasmit kell írni, ami **tegnap és holnap is ugyanazt jelenti**: a tárgy nevét. De nem a kiírt nevét (*Health Potion*), mert azt egyszer lefordítjuk vagy átírjuk, hanem egy olyat, amelyről megfogadjuk, hogy soha nem változik. Ez az **állandó azonosító**.
+
+1. Az `ItemData` scriptbe, a `_displayName` mező elé:
+
+```csharp
+    [Tooltip("Állandó azonosító: a mentett játék ezzel hivatkozik a tárgyra. Soha ne írd át, a régi mentések ezt keresik.")]
+    [SerializeField] private string _id;
+```
+
+és a tulajdonságok közé: `public string Id => _id;`.
+
+2. Töltsd ki a négy adatlapot:
+
+| Adatlap | **Id** |
+|---|---|
+| `HealthPotion` | `health-potion` |
+| `ManaPotion` | `mana-potion` |
+| `IronKey` | `iron-key` |
+| `RuneShard` | `rune-shard` |
+
+3. Betöltéskor visszafelé kell járni az utat: a `health-potion` szövegből meg kell találni az adatlapot. A kész játékban nincs Project ablak, amelyben keresni lehetne, tehát kell egy lista az összes tárgyról. Új script, a neve `ItemCatalog`:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// A játék összes tárgyának listája. A mentett fájlban csak a tárgyak azonosítója áll; ebből a listából derül ki,
+/// melyik adatlap tartozik hozzá. A játékban egy van belőle (Items/ItemCatalog).
+/// </summary>
+[CreateAssetMenu(fileName = "ItemCatalog", menuName = "Cinderwood/Item Catalog")]
+public class ItemCatalog : ScriptableObject
+{
+    [Tooltip("A játék minden tárgya. Új tárgynál ide is fel kell venni, különben a mentésből nem tölthető vissza.")]
+    [SerializeField] private ItemData[] _items;
+
+    /// <summary>Megkeresi a tárgyat az azonosítója alapján. Ha nincs ilyen, null a válasz.</summary>
+    public ItemData Find(string id)
+    {
+        foreach (ItemData item in _items)
+        {
+            if (item.Id == id)
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+}
+```
+
+4. Az `Assets/_Project/Items` mappában jobb gomb: **Create > Cinderwood > Item Catalog**, a neve `ItemCatalog`. Az **Items** listájába húzd be a négy adatlapot.
+
+Az ár: ha új tárgyat veszel fel a játékba, a katalógusba is fel kell venni. Ha elfelejted, a tárgy működik, csak a mentésből nem jön vissza (4. feladat).
+
+<p class="figure"><img class="shot" src="img/ch24-catalog.png" alt="A Health Potion adatlapja az Id mezővel és az ItemCatalog négy eleme" width="747"></p>
+
+Balra az adatlap az új **Id** mezővel, jobbra a katalógus a négy tárggyal.
+
+## 24.4 A dokumentumok tára
+
+Hová írjunk? A játék mappájába nem lehet: telepített programnál az gyakran írásvédett. A Unity minden platformon ad egy mappát, amely a miénk, és frissítéskor is megmarad: `Application.persistentDataPath`. Windowson a felhasználó `AppData\LocalLow` mappájában van, a cég és a játék nevével.
+
+Új script, a neve `SaveStore`:
+
+```csharp
+using System;
+using System.IO;
+using UnityEngine;
+
+/// <summary>
+/// A mentett játékok tára: minden mentés egy dokumentum, minden dokumentum egy JSON-fájl a gép saját adatmappájában.
+/// Csak a fájlokhoz ért: hogy mi van a dokumentumban, azt a GameSession tudja.
+/// </summary>
+public static class SaveStore
+{
+    /// <summary>A dokumentum formátumának mostani száma.</summary>
+    public const int CurrentVersion = 1;
+
+    public static bool Exists(int slot)
+    {
+        return File.Exists(GetPath(slot));
+    }
+
+    /// <summary>Kiírja a dokumentumot. Ha a kiírás közben elszáll a játék, a régi mentés épségben marad.</summary>
+    public static void Save(int slot, SaveData data)
+    {
+        data.Version = CurrentVersion;
+        string json = JsonUtility.ToJson(data, true);
+        string path = GetPath(slot);
+        string temporaryPath = path + ".tmp";
+
+        Directory.CreateDirectory(GetFolder());
+
+        // Előbb egy másik fájlba írunk, és csak a kész fájlt tesszük a régi helyére.
+        File.WriteAllText(temporaryPath, json);
+
+        if (File.Exists(path))
+        {
+            File.Replace(temporaryPath, path, null);
+        }
+        else
+        {
+            File.Move(temporaryPath, path);
+        }
+    }
+
+    private static string GetFolder()
+    {
+        return Path.Combine(Application.persistentDataPath, "saves");
+    }
+
+    private static string GetPath(int slot)
+    {
+        return Path.Combine(GetFolder(), $"slot{slot}.json");
+    }
+}
+```
+
+- **`JsonUtility.ToJson(data, true)`:** az objektumból szöveg. A `true` olvasható, behúzott formát kér; a gépnek mindegy, nekünk hibakereséskor nem. Visszafelé a `FromJson<SaveData>`.
+- **`Path.Combine`:** útvonalat rak össze, és tudja, melyik rendszeren melyik elválasztójel kell. Szöveget `+` jellel összefűzni útvonallá: ez az a hiba, amely csak a másik gépen jön elő.
+- **Miért előbb ideiglenes fájlba?** Ha közvetlenül a mentés fájljába írnánk, és írás közben elmenne az áram, a játékosnak egy fél fájlja maradna, és a régi mentése sem lenne meg. Így mindig van egy ép fájl: vagy a régi, vagy az új. A csere (`File.Replace`) már csak egy pillanat.
+
+### Visszaolvasás
+
+Az olvasás és a törlés a `Save` metódus után kerül:
+
+```csharp
+    /// <summary>Beolvassa a dokumentumot. Hamisat ad vissza, ha nincs ilyen, vagy nem olvasható.</summary>
+    public static bool TryLoad(int slot, out SaveData data)
+    {
+        data = null;
+
+        if (!Exists(slot))
+        {
+            return false;
+        }
+
+        try
+        {
+            data = JsonUtility.FromJson<SaveData>(File.ReadAllText(GetPath(slot)));
+        }
+        catch (Exception exception)
+        {
+            // A fájl a játékos gépén van: megsérülhet, átírhatja valaki. Ettől a játék nem állhat meg.
+            Debug.LogWarning($"A(z) {slot}. mentés nem olvasható: {exception.Message}");
+            return false;
+        }
+
+        // Üres fájlból null lesz; újabb játék mentését a régi nem érti.
+        return data != null && data.Version >= 1 && data.Version <= CurrentVersion;
+    }
+
+    public static void Delete(int slot)
+    {
+        File.Delete(GetPath(slot));
+    }
+```
+
+- **`try` és `catch`:** a fájl a játékos gépén van, és oda bárki belenyúlhat. Ha a szöveg nem értelmezhető, a `FromJson` kivételt dob; elkapjuk, szólunk a naplóban, és hamissal térünk vissza. A `catch` itt azért jó helyen van, mert **tudjuk, mit kezdjünk** a hibával: a menü kiírja, hogy a mentés nem olvasható. Ott, ahol nem tudnád, ne kapj el semmit.
+- **A tár nem tudja, mi van a dokumentumban.** Kap egyet, és elteszi; kérnek egyet, és visszaadja. Ha egyszer adatbázisra cseréled, csak ezt az egy fájlt kell átírni (24.8. pont).
+
+## 24.5 A munkamenet és a dokumentum
+
+A két alak között fordítani kell: a `GameSession` a futó játék nyelvén beszél (`ItemStack`, `ItemData`), a `SaveData` a fájlén (szövegek és számok). A fordítás a `GameSession` dolga, mert ő ismeri a saját adatait.
+
+Egészítsd ki a `GameSession` osztályt:
+
+```csharp
+    /// <summary>Ez a szám jelenti, hogy a játékhoz nem tartozik mentés (a pályát közvetlenül indítottuk a szerkesztőben).</summary>
+    public const int NoSlot = 0;
+
+    /// <summary>Melyik mentésbe írunk (1, 2, 3), vagy NoSlot. A főmenü állítja be.</summary>
+    public static int SaveSlot { get; private set; }
+
+    /// <summary>Tiszta lappal indul, és megjegyzi, melyik mentésbe írjon.</summary>
+    public static void StartNew(int saveSlot)
+    {
+        Clear();
+        SaveSlot = saveSlot;
+    }
+
+    /// <summary>Egy beolvasott mentésből tölti fel a munkamenetet.</summary>
+    public static void Load(int saveSlot, SaveData data, ItemCatalog catalog)
+    {
+        Clear();
+        SaveSlot = saveSlot;
+        PlayTime = data.PlayTime;
+
+        // Az első pálya elején készült mentésben még nincs megőrzött táska: a hős ugyanúgy indul, mint új játéknál.
+        if (data.Slots.Length == 0)
+        {
+            return;
+        }
+
+        ItemStack[] slots = new ItemStack[data.Slots.Length];
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            ItemData item = catalog.Find(data.Slots[i].ItemId);
+
+            // Az üres rekeszben nulla darab van; ismeretlen tárgyból is üres rekesz lesz.
+            if (item != null && data.Slots[i].Count > 0)
+            {
+                slots[i] = new ItemStack(item, data.Slots[i].Count);
+            }
+        }
+
+        Save(data.Coins, data.Embers, slots);
+    }
+```
+
+A `Clear` metódus végére kerüljön oda: `SaveSlot = NoSlot;`, a fájl elejére pedig `using UnityEngine;`.
+
+- **`SaveSlot`:** a játéknak tudnia kell, a három mentés közül melyikbe írjon. A menü állítja be, és a főmenüig nem változik.
+- **`Load`:** a végén a meglévő `Save` metódust hívja. Innentől a játék nem tudja, hogy a megőrzött adat az előző pályáról jött vagy egy fájlból: a `PlayerSession` ugyanúgy tölti vissza a hősbe. **Ez a fejezet legfontosabb sora.**
+
+Visszafelé a futó játékból lesz dokumentum:
+
+```csharp
+    /// <summary>Dokumentumot készít a munkamenetből.</summary>
+    public static SaveData ToSaveData(string scene, string levelName)
+    {
+        SaveData data = new SaveData();
+        data.Scene = scene;
+        data.LevelName = levelName;
+        data.PlayTime = PlayTime;
+        data.Coins = Coins;
+        data.Embers = Embers;
+
+        // Új játék elején még nincs megőrzött táska.
+        if (Slots != null)
+        {
+            data.Slots = new SavedSlot[Slots.Length];
+
+            for (int i = 0; i < Slots.Length; i++)
+            {
+                data.Slots[i] = new SavedSlot();
+
+                if (Slots[i] != null)
+                {
+                    data.Slots[i].ItemId = Slots[i].Item.Id;
+                    data.Slots[i].Count = Slots[i].Count;
+                }
+            }
+        }
+
+        return data;
+    }
+```
+
+- **Az üres rekesz** a JSON-ban is rekesz marad, üres azonosítóval. Így a tárgyak a betöltés után ugyanott lesznek, ahová a játékos rakta őket (22. fejezet).
+
+A harmadik darab apróság. A győzelem képernyőjén már leírtuk egyszer a percek és másodpercek kiszámítását; most a mentések listájának is kell. Ami kétszer kell, az közös helyre kerül:
+
+```csharp
+    /// <summary>Percre és másodpercre bontva írja ki az időt: 3 perc 7 másodperc így 03:07.</summary>
+    public static string FormatTime(float time)
+    {
+        int totalSeconds = Mathf.FloorToInt(time);
+        return $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
+    }
+```
+
+A `VictoryScreen` három sora helyett most ez áll:
+
+```csharp
+        _timeLabel.text = $"Time  {GameSession.FormatTime(GameSession.PlayTime)}";
+```
+
+### Aki ment
+
+Új script, a neve `Autosave`:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Automatikus mentés: a jelenet elején kiírja, hogy a játékos idáig eljutott, és mi van nála.
+/// Minden pályán egy GameObjectre való (Level), és a győzelem jelenetébe is kell egy.
+/// </summary>
+public class Autosave : MonoBehaviour
+{
+    [Tooltip("A pálya neve a mentések listájában.")]
+    [SerializeField] private string _levelName;
+
+    private void Start()
+    {
+        // Ha a szerkesztőben egyenesen egy pályát indítunk, nincs kiválasztott mentés: ilyenkor nem írunk semmit.
+        if (GameSession.SaveSlot == GameSession.NoSlot)
+        {
+            return;
+        }
+
+        SaveStore.Save(GameSession.SaveSlot, GameSession.ToSaveData(gameObject.scene.name, _levelName));
+    }
+}
+```
+
+Tedd rá a két pálya `Level` objektumára, a **Level Name** mezőbe a pálya terv szerinti neve kerül: `Level01`: `Whispering Woods`, `Level02`: `Dusk Trail`. A `Victory` jelenetben a vászon objektumára: `Victory`. Aki végigjátszotta a játékot, annak a mentése a győzelem képernyőjét nyitja meg.
+
+<p class="figure"><img class="shot" src="img/ch24-autosave.png" alt="A Level02 jelenet Level objektuma az Autosave componenttel" width="400"></p>
+
+A `Level02` pálya `Level` objektuma: a felület betöltője (22. fejezet) mellé került az `Autosave`.
+
+A két `Start` (az `Autosave` és a hősön lévő `PlayerSession`) sorrendje mindegy: az `Autosave` nem a hőst kérdezi, hanem a `GameSession` adatait, azok pedig már a jelenet betöltése előtt megvannak. Ha a hőstől kérné az érméket, számítana, ki az első, és a hiba csak néha jönne elő. Aki adatot ment, az a **forrásból** vegye, ne abból, aki éppen megjeleníti vagy használja.
+
+## 24.6 A mentések panelje
+
+A *Play* gomb eddig rögtön indította az első pályát. Mostantól egy panelt nyit, három sorral. Minden sor egy mentés: ha üres, új játék indul benne; ha van benne valami, onnan folytatódik. Külön *Continue*, *Load* és *New Game* gomb így nem kell, és a játékos nem tudja véletlenül felülírni a mentését.
+
+### Egy sor
+
+A sor scriptje, a neve `SaveSlotRow`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Egy mentés sora a főmenüben: megmutatja, hol tart a játék, megnyomva folytatja vagy elindítja, és törölni is lehet.
+/// A SavesPanel soraira való.
+/// </summary>
+public class SaveSlotRow : MonoBehaviour
+{
+    [Tooltip("A mentés száma: 1, 2 vagy 3.")]
+    [SerializeField] private int _slot = 1;
+
+    [Tooltip("A panel, amely elindítja a játékot.")]
+    [SerializeField] private SavesPanel _panel;
+
+    [Tooltip("A sor gombja; ezzel indul vagy folytatódik a játék.")]
+    [SerializeField] private Button _button;
+
+    [Tooltip("A sor gombjának felirata.")]
+    [SerializeField] private TMP_Text _label;
+
+    [Tooltip("A törlés gombja; üres mentésnél nem nyomható meg.")]
+    [SerializeField] private Button _deleteButton;
+
+    [Tooltip("A törlés gombjának felirata.")]
+    [SerializeField] private TMP_Text _deleteLabel;
+
+    private bool _isConfirming;
+
+    /// <summary>Újraolvassa a mentést, és kiírja, mi van benne.</summary>
+    public void Refresh()
+    {
+        _isConfirming = false;
+        _deleteLabel.text = "Delete";
+
+        bool exists = SaveStore.Exists(_slot);
+        _deleteButton.interactable = exists;
+        _button.interactable = true;
+
+        if (!exists)
+        {
+            _label.text = $"{_slot}.  New game";
+            return;
+        }
+
+        if (!SaveStore.TryLoad(_slot, out SaveData data))
+        {
+            // Sérült fájl: elindítani nem lehet, törölni igen.
+            _label.text = $"{_slot}.  Unreadable save";
+            _button.interactable = false;
+            return;
+        }
+
+        _label.text = $"{_slot}.  {data.LevelName}   {GameSession.FormatTime(data.PlayTime)}   {data.Coins} coins";
+    }
+
+    /// <summary>A kijelölést erre a sorra teszi. Ha a mentés nem olvasható, a törlés gombjára.</summary>
+    public void Select()
+    {
+        if (_button.interactable)
+        {
+            _button.Select();
+        }
+        else
+        {
+            _deleteButton.Select();
+        }
+    }
+
+    /// <summary>A sor gombja hívja.</summary>
+    public void Choose()
+    {
+        _panel.StartGame(_slot);
+    }
+
+    /// <summary>A törlés gombja hívja. A törlés nem vonható vissza, ezért két megnyomás kell hozzá.</summary>
+    public void Delete()
+    {
+        if (!_isConfirming)
+        {
+            _isConfirming = true;
+            _deleteLabel.text = "Sure?";
+            return;
+        }
+
+        SaveStore.Delete(_slot);
+        Refresh();
+        Select();
+    }
+}
+```
+
+- **`Refresh` minden megnyitáskor fájlt olvas.** Három kis fájlnál ez rendben van, és mindig a valóságot mutatja: azt is, ha a játékos kézzel törölt egyet.
+- **Három eset:** nincs fájl, van és olvasható, van és nem olvasható. A harmadikra könnyű nem gondolni.
+- **A törlés kétszer kér.** Az első megnyomás csak megkérdezi (*Sure?*), a második töröl. Megerősítő ablaknál egyszerűbb, és véletlen kattintás ellen elég.
+
+A script a `SavesPanel` típusra hivatkozik, amely még nem létezik: a Console a következő script elkészültéig hibát jelez, ez most rendben van.
+
+### A panel
+
+A neve `SavesPanel`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// A mentések panelje a főmenüben: három sor, mindegyik egy mentés. Üres sorból új játék indul, a többi folytatódik.
+/// A MainMenu jelenet SavesPanel objektumára való.
+/// </summary>
+public class SavesPanel : MonoBehaviour
+{
+    [Tooltip("Az első pálya jelenetének neve, pontosan úgy, ahogy a Scene Listben szerepel.")]
+    [SerializeField] private string _firstLevel = "Level01";
+
+    [Tooltip("A játék tárgyainak listája: ebből keressük vissza a mentett tárgyakat.")]
+    [SerializeField] private ItemCatalog _catalog;
+
+    [Tooltip("A panel sorai, fentről lefelé.")]
+    [SerializeField] private SaveSlotRow[] _rows;
+
+    /// <summary>A MainMenu hívja, miután bekapcsolta a panelt.</summary>
+    public void Open()
+    {
+        foreach (SaveSlotRow row in _rows)
+        {
+            row.Refresh();
+        }
+
+        _rows[0].Select();
+    }
+
+    /// <summary>A sorok hívják: folytatja a mentett játékot, vagy újat kezd.</summary>
+    public void StartGame(int slot)
+    {
+        if (SaveStore.TryLoad(slot, out SaveData data))
+        {
+            GameSession.Load(slot, data, _catalog);
+            SceneManager.LoadScene(data.Scene);
+            return;
+        }
+
+        GameSession.StartNew(slot);
+        SceneManager.LoadScene(_firstLevel);
+    }
+}
+```
+
+A `StartGame` két ága a fejezet lényege egy metódusban: ha van olvasható mentés, a dokumentumból munkamenet lesz, és a **mentett** jelenet töltődik be; ha nincs, tiszta lap és az első pálya.
+
+### Összerakás
+
+1. A `MainMenu` jelenetben másold le a `CreditsPanel` objektumot, a neve `SavesPanel`; a címe `Saves`, a szövegét töröld, a *Back* gombja maradjon.
+2. A panelre **Create Empty**, a neve `SaveRow1`, 900 × 80. A gyerekei két `MenuButton`: `PlayButton` (balra, 690 × 80, a felirata 30-as) és `DeleteButton` (jobbra, 190 × 80, `Delete`).
+3. Tedd rá a `SaveSlotRow` scriptet: **Slot** `1`, a gombok és a feliratok a helyükre, **Panel** a `SavesPanel`. A `PlayButton` eseménye **SaveSlotRow > Choose ()**, a `DeleteButton` eseménye **SaveSlotRow > Delete ()**; mindkettő kap egy második sort is a kattanás hangjával, mint a menü többi gombja (21. fejezet).
+4. Húzd a `Prefabs` mappába (a prefab neve `SaveRow`), és készíts belőle még kettőt: `SaveRow2` (**Slot** `2`), `SaveRow3` (**Slot** `3`), egymás alatt, 100 képpontonként. A **Panel** mezőt mindhárom sornál a jelenetben töltsd ki.
+
+<p class="figure"><img class="shot" src="img/ch24-row.png" alt="A SaveRow prefab hierarchiája és a Save Slot Row component" width="747"></p>
+
+A `SaveRow` prefab. A **Panel** mező a prefabban üres: jelenetbeli objektumra mutat, ezért a három sornál a jelenetben kell kitölteni.
+
+5. A `SavesPanel` objektumra a `SavesPanel` script: **Catalog** az `ItemCatalog`, **Rows** a három sor. Végül kapcsold ki a panelt az Inspector tetején.
+
+<p class="figure"><img class="shot" src="img/ch24-panel.png" alt="A SavesPanel a főmenü hierarchiájában és a mezői" width="747"></p>
+
+A kész panel. A `SavesPanel` szürke, mert ki van kapcsolva: a *Play* gomb nyitja meg.
+
+6. A `MainMenu` script változásai: a **First Level** mező átköltözött a panelre; új mező a **Saves Panel**; a `Play` metódus a panelt nyitja meg; a `ShowMain` ezt is becsukja; az `Update` az **Esc** billentyűre innen is visszalép.
+
+```csharp
+    /// <summary>A Play gomb hívja: megmutatja a mentéseket. A játékot a SavesPanel indítja.</summary>
+    public void Play()
+    {
+        _mainPanel.SetActive(false);
+        _savesPanel.gameObject.SetActive(true);
+        _savesPanel.Open();
+    }
+```
+
+<p class="figure"><img class="shot" src="img/ch24-saves.jpg" alt="A mentések panelje a főmenüben" width="747"></p>
+
+A mentések panelje: az első sor a második pályán tart, a második az első pálya elején, a harmadik üres. Az üres sor *Delete* gombja szürke.
+
+## 24.7 Ami elromolhat
+
+Egy mentés évekig él. Közben a játék változik, a fájl pedig a játékos gépén van, ahol bármi történhet vele. Négy eset, amelyre készülni kell:
+
+| Mi történik? | Mi védi ki? |
+|---|---|
+| a játék írás közben leáll | az ideiglenes fájl és a csere (24.4. pont) |
+| valaki átírta vagy elrontotta a fájlt | a `try` és `catch`; a menü *Unreadable save* feliratot mutat |
+| egy tárgy kikerült a játékból | a katalógus nem találja, a rekesz üres lesz, a többi megmarad (és a következő pálya elején már így mentődik) |
+| a formátum megváltozott | a `Version` mező |
+
+Az utolsót érdemes végigjátszani. Tegyük fel, hogy egy későbbi fejezetben választható lesz a hős, és a mentésbe bekerül egy `Hero` mező. A **régi** fájlokban nincs ilyen: a `JsonUtility` nem szól, egyszerűen üresen hagyja a mezőt. A `Version` értékéből tudod, hogy nem hibás fájlról van szó, hanem régiről, és kitöltheted helyette, amit akkor még nem kellett kiírni:
+
+```csharp
+        if (data.Version < 2)
+        {
+            // Az 1-es formátum idején csak varázsló volt.
+            data.Hero = "wizard";
+        }
+```
+
+A fordítottja is megtörténhet: a játékos a frissebb gépéről hozza át a mentést egy régebbi játékhoz. Azt a régi játék nem értheti, ezért utasítja el a `TryLoad`, ha a szám nagyobb, mint amit ismer.
+
+> **És a csalás?** A mentés szövegfájl: bárki beleírhat kilencszázkilencvenkilenc érmét. Egyjátékos játéknál ez a játékos dolga. Titkosítani lehet, de a kulcs a játékban van, tehát csak a kíváncsiakat állítja meg. Ahol számít (toplista, bolt), ott az adatnak nem a játékos gépén, hanem egy **szerveren** kell lennie.
+
+### Próba
+
+Játszd végig az első pályát, a második elején lépj ki a menübe, állítsd le a Play módot, és indítsd újra. A *Play* gomb mögött az első sorban ott a `Dusk Trail`, az időddel és az érméiddel.
+
+A mentések a gépeden, három sor közül kettő használatban:
+
+```
+<persistentDataPath>
+└── saves
+    ├── slot1.json
+    └── slot2.json
+```
+
+Nyisd meg a fájlt egy szövegszerkesztőben. A szerkesztőben indított játék is ugyanide ment; az elérési utat a `Debug.Log(Application.persistentDataPath);` sor írja ki.
+
+Valami ilyesmit látsz (a rekeszeket itt egy-egy sorba húztuk össze, a fájlban minden mező külön sorban áll):
+
+```json
+{
+    "Version": 1,
+    "Scene": "Level02",
+    "LevelName": "Dusk Trail",
+    "PlayTime": 407.21,
+    "Coins": 37,
+    "Embers": 2,
+    "Slots": [
+        { "ItemId": "", "Count": 0 },
+        { "ItemId": "iron-key", "Count": 1 },
+        { "ItemId": "health-potion", "Count": 2 },
+        ...
+    ]
+}
+```
+
+Nincs benne sem Unity, sem C#: neveket és számokat látsz, és minden sorát érted. Ez a jó mentés próbája.
+
+Utána rontsd el: törölj ki egy idézőjelet, mentsd el, és nyisd meg újra a *Play* panelt.
+
+<p class="figure"><img class="shot" src="img/ch24-broken.png" alt="Törlés megerősítése és egy sérült mentés sora" width="747"></p>
+
+Balra: a *Delete* első megnyomása után a felirat *Sure?*. Jobbra: a sérült mentés sora nem nyomható meg, a kijelölés a törlésre ugrik.
+
+A Console-ban a saját figyelmeztetésünk áll: *A(z) 1. mentés nem olvasható: JSON parse error: Missing a name for object member.* A játék többi része működik, és a sérült mentés törölhető.
+
+## 24.8 Mikor kell igazi adatbázis?
+
+Három mentésnél egy mappa három fájllal tökéletes. A dokumentumok gondolata viszont ennél jóval messzebb visz, és érdemes tudni, hol a határ.
+
+Tegyük fel, hogy a játék minden végigjátszást megőriz: ezer dokumentum, és a játékos azt kérdezi, melyikben gyűjtött a legtöbb érmét. Fájlokkal mind az ezret be kell olvasni és értelmezni, csak hogy egyetlen számot megnézzünk. Erre valók a dokumentum-adatbázisok: ugyanazokat a dokumentumokat tárolják, de **kérdezni** is lehet tőlük.
+
+| Kérdés | Mappa, benne JSON-fájlok | Dokumentum-adatbázis |
+|---|---|---|
+| egy dokumentum mentése és betöltése | egyszerű | egyszerű |
+| keresés („ahol az érme több, mint 100”) | mindet be kell olvasni | egy sor, indexszel gyors |
+| több dokumentum együtt változik | mindegyik külön fájl, félbemaradhat | tranzakció: vagy mind, vagy egyik sem |
+| belenézni, kézzel javítani | bármelyik szövegszerkesztővel | külön program kell hozzá |
+| mit kell hozzá telepíteni? | semmit | egy könyvtárat vagy egy kiszolgálót |
+
+Kétféle van belőlük. A **kiszolgálós** (a legismertebb a **MongoDB**) külön program, hálózaton szolgál ki sok felhasználót: a webes rendszerek világa. A **beágyazott** egyetlen könyvtár és egyetlen fájl, a programod részeként fut. .NET alatt ilyen a **LiteDB** (ingyenes, MIT licencű). Így fest benne ugyanaz, amit a `SaveStore` csinál, és egy kérdés, amelyet a `SaveStore` nem tud:
+
+```csharp
+using (LiteDatabase database = new LiteDatabase(path))
+{
+    ILiteCollection<SavedGame> saves = database.GetCollection<SavedGame>("saves");
+
+    // Ha van már ilyen azonosítójú dokumentum, lecseréli, ha nincs, beszúrja.
+    saves.Upsert(game);
+
+    foreach (SavedGame found in saves.Find("Coins > 100"))
+    {
+        Console.WriteLine($"{found.LevelName}: {found.Coins}");
+    }
+}
+```
+
+Nincs tábla, nincs előre megadott szerkezet: a **gyűjtemény** (collection) dokumentumokat tárol, és a dokumentum az, amit beleteszel. A táska rekeszei benne maradnak a dokumentumban, ahogy a mi fájlunkban is.
+
+Lemértük egy konzolos .NET programban, a mieinkhez hasonló, nyolcrekeszes dokumentumokkal. Ezer dokumentum közül kikeresni azokat, amelyekben elég sok az érme: a fájlokkal kb. 17, a LiteDB-vel (indexszel) kb. fél ezredmásodperc. Három dokumentumnál mindkettő egy ezredmásodperc körül marad, vagyis **a játékos nem venne észre semmit**, a projektben viszont lenne egy külső könyvtár, amelyet minden platformon ki kellene próbálni (mi Unityben nem tettük).
+
+> **A sorrend, amelyet érdemes megjegyezni:** előbb a kérdés, aztán az eszköz. Egyben olvasod és egyben írod? Fájl. Keresni kell a dokumentumok között? Beágyazott adatbázis. Több gép, több játékos dolgozik ugyanazon az adaton? Kiszolgáló. A Cinderwood az első sorban áll, és mivel a játék többi része csak a `SaveStore` négy metódusát ismeri, a döntés később is megváltoztatható.
+
+## 24.9 A teljes kép és a commit
+
+| Ki szól? | Mivel? | Kinek? | Mi történik? |
+|---|---|---|---|
+| a játékos (*Play*) | **On Click ()** | `MainMenu`, ő pedig a `SavesPanel` panelnek | megjelenik a három mentés |
+| `SaveSlotRow` | `TryLoad` | `SaveStore` | a sor kiírja, mi van a fájlban |
+| a játékos (egy sor) | `StartGame` | `SavesPanel` | új játék, vagy folytatás a mentett jelenetben |
+| `SavesPanel` | `Load`, `StartNew` | `GameSession` | a munkamenet feltöltődik, vagy tiszta lappal indul |
+| `PlayerSession` (a hősön) | olvas | `GameSession` | a hős megkapja az érméit, a tölteteit és a táskáját |
+| `Autosave` (a pályán) | `ToSaveData`, aztán `Save` | `GameSession`, `SaveStore` | elkészül a fájl |
+
+Négy réteg van egymás alatt: a menü, a munkamenet, a dokumentum és a fájl. Mindegyik csak a szomszédját ismeri. A menü nem tudja, hogy JSON készül, a tár nem tudja, mi az az érme, és a hős nem tudja, hogy a játékot egyszer már bezárták.
+
+**A prefabok.** Új a `SaveRow`. **Az assetek.** Új az `Items/ItemCatalog`; a négy adatlap **Id** mezőt kapott.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 24: save and load (documents, autosave, save slots)"
+git push
+```
+
+A mentéseid **nem** kerülnek a repóba: a `persistentDataPath` a projekten kívül van.
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.24` címkén. Újak: [`ItemCatalog.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/ItemCatalog.cs), [`SaveData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/SaveData.cs), [`SaveStore.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/SaveStore.cs), [`Autosave.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/Autosave.cs), [`SaveSlotRow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/SaveSlotRow.cs) és [`SavesPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/SavesPanel.cs). Módosultak: [`GameSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/GameSession.cs), [`ItemData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/ItemData.cs), [`MainMenu.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/MainMenu.cs) és [`VictoryScreen.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.24/Assets/_Project/Scripts/VictoryScreen.cs).
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot, és töröld a próbamentéseket.
+
+1. **Kézi átírás.** Nyisd meg az egyik mentést szövegszerkesztőben, írj át benne egy számot, és folytasd a játékot. Aztán törölj ki egy idézőjelet. Mit mutat a menü, és mit ír a Console?
+2. **Mi marad ki?** A második pályán szedj össze öt érmét, és lépj ki a menübe a kapu előtt. Hány érméd lesz a folytatáskor? Magyarázd meg a 24.1. pont alapján, és írd le, hogyan mondanád el ezt a **játékosnak**.
+3. **Az igazi idő.** A `PlayTime` értéke az érkezéskor mentődik, tehát az elhagyott pályán töltött idő nem számít bele. Mentsd a játékidőt akkor is, amikor a játékos a szünetből a menübe lép. Mi történik, ha közben az érméket is elmented?
+4. **A kifelejtett tárgy.** Vedd ki az `IronKey` adatlapot a katalógusból, és tölts be egy mentést, amelyben van kulcs. Mi látszik a táskában? Írj a `GameSession.Load` metódusba figyelmeztetést, amely megnevezi az ismeretlen azonosítót.
+5. **Ellenőrző katalógus.** Az `ItemCatalog` `OnValidate` metódusa szóljon, ha két tárgynak ugyanaz az azonosítója, vagy valamelyiknek üres. Miért jobb ezt a szerkesztőben megtudni, mint betöltéskor?
+6. **Második formátum.** Vegyél fel a `SaveData` osztályba egy `Deaths` mezőt (hányszor halt meg a hős), emeld a verziót `2`-re, és oldd meg, hogy a régi mentés is betöltődjön. Mi legyen a régi mentésben a halálok száma: 0 vagy valami, ami azt jelenti, hogy nem tudjuk?
+7. **Mikor készült?** Mutasd meg a sorban a mentés dátumát. Mentsd a dokumentumba (`DateTime.UtcNow`), vagy elég a fájl módosításának ideje? Mi történik a kettővel, ha a játékos átmásolja a fájlt egy másik gépre?
+8. **Mentésjelző.** Automatikus mentéskor jelenjen meg a HUD sarkában egy pillanatra a *Saved* felirat. Melyik jelenetben él a felirat, melyikben az `Autosave`, és hogyan szólhatnak egymásnak? (Segítség: a 22. fejezet két kérdése.)
+9. **Ellenőrzőpont.** A terv az első pálya közepére ellenőrzőpontot kér. Írd le, mivel bővülne a dokumentum, és mi történjen a már legyőzött goblinokkal, ha a játékos onnan folytatja.
+10. **Nehezebb: lecserélt tár.** Írd át a `SaveStore` osztályt úgy, hogy a három mentés egyetlen fájlban legyen (egy `SaveFile` osztály, benne `SaveData[]`). A többi scripthez ne nyúlj. Mit nyertél, mit vesztettél, ha a fájl megsérül?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A négy adatlap **Id** mezője ki van töltve, és mind a négy benne van az `ItemCatalog` listájában. |
+| ☐ | **Autosave** van a `Level01`, a `Level02` és a `Victory` jelenetben, kitöltött **Level Name** mezővel. |
+| ☐ | A *Play* gomb a mentések paneljét nyitja; az **Esc** és a *Back* visszavisz. |
+| ☐ | Üres sorból új játék indul az első pályán, nulla érmével. |
+| ☐ | A második pálya elején készül mentés; Play leállítása és új indítás után onnan folytatható, a tárgyak ugyanabban a rekeszben vannak. |
+| ☐ | A pálya közvetlen indítása a szerkesztőben nem ír mentést. |
+| ☐ | A sérült fájl nem állítja meg a játékot; a sor *Unreadable save* feliratot mutat, és törölhető. |
+| ☐ | A törlés csak a második megnyomásra töröl. |
+| ☐ | El tudod mondani, miért nem lehet `ItemData` hivatkozást fájlba írni. |
+| ☐ | El tudod mondani, mire való a `Version` mező. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| Nem készül mentés | a pályát közvetlenül indítottad a szerkesztőben (ez így helyes), vagy a jelenetből hiányzik az **Autosave** | a `MainMenu` jelenetből indulj; 24.5. pont |
+| A mentés létrejön, de a táska üres a betöltés után | az adatlapok **Id** mezője üres, vagy a tárgy nincs a katalógusban | 24.3. pont |
+| Minden kulcs bájitallá változik (vagy fordítva) | két adatlapon ugyanaz az **Id** | 24.3. pont, 2. lépés |
+| Folytatáskor mindig az első pálya indul, nulláról | a `StartGame` nem a `TryLoad` eredménye szerint ágazik el, vagy a `Load` végéről hiányzik a `Save` hívás | 24.5. és 24.6. pont |
+| Az új játék az előző játék érméivel indul | a `StartNew` nem hívja a `Clear` metódust | 24.5. pont |
+| A mentés sora név nélküli, csak az idő látszik | az **Autosave** **Level Name** mezője üres | 24.5. pont |
+| Mindhárom sor ugyanazt mutatja | mindhárom **Slot** mezője `1` | 24.6. pont, 4. lépés |
+| A fájlban csak `{}` vagy hiányzik belőle, amit vártál | az osztályon nincs `[Serializable]`, vagy a mező nem nyilvános, esetleg tulajdonság | 24.2. pont |
+| A *Delete* gomb elsőre töröl | a `Delete` metódusból hiányzik a `_isConfirming` vizsgálata | 24.6. pont |
+| A sorok feliratai a prefab alapszövegét mutatják, a Console-ban *NullReferenceException* a `SavesPanel.Open` metódusból | a **Rows** lista egyik eleme üres | 24.6. pont, 5. lépés |
+| Egy sor megnyomására *NullReferenceException* a `SaveSlotRow.Choose` metódusból | a sor **Panel** mezője üres | 24.6. pont, 4. lépés |
+| Folytatáskor *NullReferenceException* a `GameSession.Load` metódusból | a `SavesPanel` **Catalog** mezője üres | 24.6. pont, 5. lépés |
+| *Scene '…' couldn't be loaded because it has not been added to the active build profile or shared scene list …* | a mentésben olyan jelenet neve áll, amely nincs a Scene Listben (átnevezted a jelenetet) | vedd fel a listába, vagy töröld a mentést |
+| *Unreadable save*, de a Console-ban nincs figyelmeztetés | a fájl üres, vagy a `Version` értéke nagyobb, mint amit a játék ismer | ilyenkor nincs értelmezési hiba, csak elutasítás; töröld a mentést |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.24` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.24).
