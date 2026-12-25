@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.22] – 2026-12-25
+
+### Hozzáadva
+
+- 22. fejezet: közös felület és táska. A pályánként bekötött huszonöt hivatkozás számbavétele, és hogy melyik miért kell; kötés futás közben (`IPlayerBindable`, `PlayerBinder`), a nyolc HUD-script és a `GameFlow` átírása; több jelenet egyszerre (**Load additively**, `LoadSceneMode.Additive`), a `UI` jelenet, `UISceneLoader` a pályákon, jelenetek közötti hivatkozás, aktív jelenet; a táska új képességei (`Inventory.Swap`, `ItemData.Description` és `[TextArea]`, `PlayerItems.TryUse`); a táskapanel (`InventorySlot` prefab, **Grid Layout Group**, futás közben létrehozott rekeszek, `ISelectHandler`, felemelés és csere, a kijelölés visszaadása); a `GameFlow` negyedik állapota és az `Inventory` akció. Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 22. sora; a tervezett fejezetek közé két új került, ezért a karakterválasztótól kezdve minden szám kettővel nőtt (fények: 27., build: 28., csapatmunka: 30.). A korábbi fejezetek előreutalásai ehhez igazodnak (1., 15., 16., 19., 20., 21. fejezet).
+
 ### Javítva
 
 - PDF: azoknak a táblázatoknak a fejsora, amelyekben egy cella üres volt, kimaradt a PDF-ből (a jegyzetben kilenc táblázat). A fejsor most megjelenik; a fejsorba írt kód kisbetűs marad.

@@ -77,10 +77,11 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 19 | Tárgyak és inventory: adatlapok, táska, zsákmány, zárt kapu | gépen futtatva, képekkel |
 | | 20 | Több pálya: kijárat, scene-váltás, megmaradó adatok | gépen futtatva, képekkel |
 | | 21 | Menük: a játék állapota, főmenü, vereség, győzelem | gépen futtatva, képekkel |
-| | 22–23 | Karakterválasztó, mentés és betöltés | készül |
-| IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
-| | 27 | Ráadás: a játék átvitele Androidra | készül |
-| V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
+| | 22 | Közös felület és táska: UI-jelenet, táskapanel | gépen futtatva, képekkel |
+| | 23–25 | Beállítások, karakterválasztó, mentés és betöltés | készül |
+| IV. Világ | 26–28 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
+| | 29 | Ráadás: a játék átvitele Androidra | készül |
+| V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
 
 ---
 
@@ -461,7 +462,7 @@ Amikor a projekt megnyílik, ezt az elrendezést látod. Ha valamit elhúztál v
 
 Felül középen három gomb van: **Play** (indítás), **Pause** (szünet) és **Step** (egy képkocka léptetése).
 
-Az új scene-ben két GameObject van. A **Main Camera** adja a Game nézet képét. A **Global Light 2D** egy fény, ami az egész jelenetet egyenletesen megvilágítja. A fényekről a 25. fejezet szól; addig ne töröld és ne állítgasd. Kattints rájuk a Hierarchyben, és nézd meg az Inspectorban, milyen componentekből állnak. (A nevüket az 1.5. pontban mindjárt átírjuk.)
+Az új scene-ben két GameObject van. A **Main Camera** adja a Game nézet képét. A **Global Light 2D** egy fény, ami az egész jelenetet egyenletesen megvilágítja. A fényekről a 27. fejezet szól; addig ne töröld és ne állítgasd. Kattints rájuk a Hierarchyben, és nézd meg az Inspectorban, milyen componentekből állnak. (A nevüket az 1.5. pontban mindjárt átírjuk.)
 
 ### Mozgás a Scene nézetben
 
@@ -647,7 +648,7 @@ Ellenőrizd a GitHubon: az `Assets`, a `Packages` és a `ProjectSettings` mappa 
 
 A jegyzet a Gitet parancssorból mutatja, mert így látszik, mi történik. Ha grafikus klienst (például GitHub Desktop) vagy a fejlesztőkörnyezeted beépített Gitjét szereted, ugyanezeket a lépéseket ott is megteheted.
 
-A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) a 28. fejezet szól. Addig elég ennyi: **minden fejezet végén commit.**
+A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) a 30. fejezet szól. Addig elég ennyi: **minden fejezet végén commit.**
 
 ## Próbáld ki
 
@@ -7263,7 +7264,7 @@ Jelöld ki a `HUD` alatt a `DamageFlash` objektumot, és nézd meg a **Health** 
 
 ① a `HUD` prefabpéldány lett (szerkesztés közben a szünetpanel takarja a Game nézetet) · ② a **Health** mező neve félkövér: eltérés a mintától · ③ a `HUD` a `Prefabs` mappában
 
-A félkövér név eltérést (override) jelöl, és itt nem hiba. A prefab egy fájl a Project ablakban; a `Player` és a `GameManager` a **jelenet** objektumai. Egy fájl nem hivatkozhat egy jelenet objektumára, ezért ezt a négy kötést (a két `Health` mezőt és a két gomb `GameManager` hivatkozását) nem a prefab, hanem a jelenet őrzi a példányon. A prefabban ezek a mezők üresek. Amíg egyetlen pályánk van, ezzel nincs dolgunk; a 20. fejezetben, amikor több pálya lesz, megoldjuk, hogy a HUD maga találja meg a hőst.
+A félkövér név eltérést (override) jelöl, és itt nem hiba. A prefab egy fájl a Project ablakban; a `Player` és a `GameManager` a **jelenet** objektumai. Egy fájl nem hivatkozhat egy jelenet objektumára, ezért ezt a négy kötést (a két `Health` mezőt és a két gomb `GameManager` hivatkozását) nem a prefab, hanem a jelenet őrzi a példányon. A prefabban ezek a mezők üresek. Amíg egyetlen pályánk van, ezzel nincs dolgunk. Ha majd több pálya lesz, ugyanezt mindegyiken be kell kötni; a 22. fejezetben megoldjuk, hogy a HUD futás közben kapja meg a hőst.
 
 Nézz rá a Console-ra, mentsd a jelenetet, és commitolj:
 
@@ -7375,7 +7376,7 @@ A Cinderwood terve (GDD) a 11. pontjában sorolja fel, mi szóljon:
 | *Enemies: goblin alert and death, spore shot…* | a goblin és a gomba sérülése és halála, a spóra kilövése; a goblin riadója feladat lesz |
 | *World: pickup, potion, key, door, chest, checkpoint…* | a láda sérülése és törése; a többi a 19. fejezetben, a tárgyakkal érkezik |
 | *UI: hover, click, denied, pause* | kattintás, szünet, folytatás |
-| *Music and sound effects have separate volume controls.* | Audio Mixer két csoporttal; a csúszkák a 21. fejezet beállítóképernyőjére kerülnek |
+| *Music and sound effects have separate volume controls.* | Audio Mixer két csoporttal; a csúszkák a 23. fejezet beállítóképernyőjére kerülnek |
 | *Sound effects vary slightly in pitch so repeated sounds do not become tiring.* | a sérülés és a halál hangjainál; a lépéseknél feladat lesz |
 
 A Unity hangrendszerének három szereplője van, és érdemes a legelején megjegyezni őket:
@@ -7542,7 +7543,7 @@ A választóablak a keverő csoportjait kínálja fel.
 
 Play. Az Audio Mixer ablakban a `Music` és a `Master` szintmérője mozog, az `Sfx` áll: a zene a saját csoportján megy át, onnan a Masterre, onnan a hallgatóhoz.
 
-**Jegyezd meg a szabályt:** mostantól **minden** új Audio Source kap Outputot. A zene a `Music`, minden más az `Sfx` csoportba megy. Az a forrás, amelynek az Output mezője üres, megkerüli a keverőt: a 21. fejezet hangerőcsúszkája nem fog hatni rá.
+**Jegyezd meg a szabályt:** mostantól **minden** új Audio Source kap Outputot. A zene a `Music`, minden más az `Sfx` csoportba megy. Az a forrás, amelynek az Output mezője üres, megkerüli a keverőt: a 23. fejezet hangerőcsúszkája nem fog hatni rá.
 
 ## 16.5 A hős megszólal: `PlayOneShot`
 
@@ -8145,7 +8146,7 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | A gomb kattanása nem szól | az **On Click ()** második sorában a clipmező üres, vagy a sorba nem a `HUD` objektum került | 16.9. pont |
 | A függvénylistában nincs `AudioSource` | a mezőbe húzott objektumon nincs Audio Source | a `HUD` gyökerét húzd be |
 | A szünetnek nincs hangja | a `GameManager` **Ui Source** mezője üres | húzd rá a `HUD` objektumot |
-| A hangerőcsúszka (majd a 21. fejezetben) egy hangra nem hat | annak a forrásnak üres az **Output** mezője | minden forrás kapjon csoportot |
+| A hangerőcsúszka (majd a 23. fejezetben) egy hangra nem hat | annak a forrásnak üres az **Output** mezője | minden forrás kapjon csoportot |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.16` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.16).
 
@@ -10668,7 +10669,7 @@ A terv 7. pontja szerint a gyorssáv négy rekeszét az **1–4** billentyű has
 
 <p class="figure"><img class="shot" src="img/ch19-input-actions.jpg" alt="Az Input Actions Editor: a Player action map akciói között már nincs Previous és Next; a lista végén Item1, Item2, Item3, Item4, az Item1 lenyitva, a kötése 1 [Keyboard]" width="747"></p>
 
-Gamepad-kötés most nem kerül rájuk. A terv a D-padet adja a tárgyaknak, de csak nyitott táskapanel mellett, mert játék közben a D-pad a mozgásé; a panellel együtt készül el.
+Gamepad-kötés most nem kerül rájuk. A terv a D-padet adja a tárgyaknak, de csak nyitott táskapanel mellett, mert játék közben a D-pad a mozgásé. A panel a 22. fejezetben készül el; kontrollerrel onnan lehet majd tárgyat használni.
 
 > **Rendrakás menet közben.** A sablon akciói közül a `Look`, a `Crouch` és a `Sprint` is használatlan. Ezek maradnak: nem foglalnak olyan billentyűt, amely kellene, és a guggolás még jöhet. Amit viszont törölsz, azt előbb keresd meg a kódban (a Visual Studio **Find in Files** parancsa, *Ctrl+Shift+F*): ha egy script `FindAction("Previous")` hívással kérné, a törlés után `null` értéket kapna.
 
@@ -11382,7 +11383,7 @@ A terv (GDD) négy helyen szól arról, ami most következik.
 Két dologban a fejezet **kevesebbet** épít, mint amit a terv kér, és jobb ezt előre tudni.
 
 - **A második pálya.** A terv második pályája az Öreg Őrtorony (*The Old Watchtower*), új ellenségekkel és csapdákkal. Ahhoz toronycsempe, repülő szem és csontváz kell, és egyik sincs még. Itt egy rövid **próbapálya** készül az erdő mélyén, alkonyi fényben: arra való, hogy legyen hová átlépni, és ki lehessen próbálni rajta mindent, amit a jelenetváltás megkövetel. Ha saját pályát építenél helyette, tedd: a fejezet egyetlen dolgot kér tőle, hogy legyen benne három szilánk és egy kijárat.
-- **A jelenetek rendje.** A terv azt írja, hogy a kész játékban a közös dolgok (a hős, a kamera, a HUD) külön jelenetben élnek, és a pálya melléjük töltődik be. Ez a jó végső rend, de a menükkel együtt érdemes megépíteni (következő fejezet), mert a főmenü ugyanezt a kérdést teszi fel. Ebben a fejezetben minden pálya **teljes jelenet** marad, a saját hősével és HUD-jával. Látni fogod, hogy ez miért működik mégis: a `Player` és a `HUD` prefab, tehát a két jelenet ugyanabból a mintából dolgozik.
+- **A jelenetek rendje.** A terv azt írja, hogy a kész játékban a közös dolgok (a hős, a kamera, a HUD) külön jelenetben élnek, és a pálya melléjük töltődik be. Ez a jó végső rend, de előbb a menüknek kell meglenniük (21. fejezet), és ki kell derülnie, mibe kerül nélküle élni; a közös jelenet a 22. fejezetben készül el. Ebben a fejezetben minden pálya **teljes jelenet** marad, a saját hősével és HUD-jával. Látni fogod, hogy ez miért működik mégis: a `Player` és a `HUD` prefab, tehát a két jelenet ugyanabból a mintából dolgozik.
 
 A munka sorrendje:
 
@@ -11729,7 +11730,7 @@ Mindhárom a jelenetben marad felülírásként, a prefabokhoz nem nyúlunk (19.
 
 A másolat pontosan úgy néz ki, mint az eredeti. Egyetlen beállítás elég ahhoz, hogy a játékos érezze: máshol jár.
 
-Jelöld ki a `GlobalLight2D` objektumot. A **Light 2D** componenten a **Color** legyen `FF9CD0` (halvány rózsaszín), az **Intensity** maradjon `1`. A Global Light a jelenet minden megvilágított képére hat, és a színeiket **megszorozza** a sajátjával: a türkiz háttérből mélykék lesz, a fűből szalmasárga, a földből bordó. A HUD-ra nem hat, mert az nem a jelenet fényében áll. A fényekről a 25. fejezet szól részletesen; az 1. fejezet „ne állítgasd” kérése alól ez az egy mező most kivétel.
+Jelöld ki a `GlobalLight2D` objektumot. A **Light 2D** componenten a **Color** legyen `FF9CD0` (halvány rózsaszín), az **Intensity** maradjon `1`. A Global Light a jelenet minden megvilágított képére hat, és a színeiket **megszorozza** a sajátjával: a türkiz háttérből mélykék lesz, a fűből szalmasárga, a földből bordó. A HUD-ra nem hat, mert az nem a jelenet fényében áll. A fényekről a 27. fejezet szól részletesen; az 1. fejezet „ne állítgasd” kérése alól ez az egy mező most kivétel.
 
 > **Miért nem színezzük át a képeket?** Lehetne: a Sprite Renderer **Color** mezője és a Tilemap **Color** mezője is megszorozza a kép színeit. De akkor minden objektumon külön kellene beállítani, és az új objektum mindig a régi színében érkezne. A fény egy helyen van, és arra is hat, amit csak később teszel a pályára.
 
@@ -11781,7 +11782,7 @@ Három út van arra, hogy valami túlélje a jelenet cseréjét:
 |---|---|---|---|
 | **maga az objektum marad meg** | `DontDestroyOnLoad(gameObject)`: a Unity nem semmisíti meg a jelenettel | ha az objektum minden jelenetben ugyanaz, és senki nem hivatkozik rá a jelenetből (zene) | az új jelenetben is ott a saját példánya: kettő lesz belőle, és valakinek el kell tűnnie |
 | **az adat marad meg, az objektum nem** | az értékeket a váltás előtt eltesszük egy helyre, amely nem tartozik jelenethez, utána visszatöltjük | ha kevés, jól körülírható adatról van szó (táska, érmék) | el kell dönteni, **mi** az adat; és a helynek, ahová tesszük, megvan a maga csapdája (20.8. pont) |
-| **az adat fájlba kerül** | mentés és betöltés | ha a játék bezárását is túl kell élnie | a legtöbb munka: a 23. fejezet témája |
+| **az adat fájlba kerül** | mentés és betöltés | ha a játék bezárását is túl kell élnie | a legtöbb munka: a 25. fejezet témája |
 
 A hősre az első út nem jó. Ha a `Level01` hőse megmaradna, a `Level02` saját `Player` objektuma mellé érkezne: két hős, két táska, és a HUD a rosszat mutatná. A második pálya `Player` objektumát törölni lehetne, de akkor a `Level02` jelenetet nem lehetne önmagában elindítani és kipróbálni, a kamera és a HUD pedig hiába keresné, kire mutasson.
 
@@ -12147,7 +12148,7 @@ Három dolog élte túl a jelenet cseréjét, háromféleképpen:
 
 Érdemes megjegyezni a kérdést is, amely a hármat elválasztja: *adatot* akarok megőrizni, vagy *objektumot*? A kezdők legtöbb jelenetváltási hibája abból jön, hogy objektumot őriznek meg ott, ahol adat is elég volna.
 
-**Ami még hiányzik.** A második pálya kapuja visszavisz az elsőre, mert a játéknak nincs vége: nincs győzelmi képernyő, és nincs főmenü, ahonnan újra lehetne kezdeni. A HUD mindkét jelenetben külön példány. A munkamenet a játék bezárásakor elvész. A következő három fejezet ezt a három hiányt pótolja: menük és a közös jelenet, aztán a mentés fájlba.
+**Ami még hiányzik.** A második pálya kapuja visszavisz az elsőre, mert a játéknak nincs vége: nincs győzelmi képernyő, és nincs főmenü, ahonnan újra lehetne kezdeni. A HUD mindkét jelenetben külön példány. A munkamenet a játék bezárásakor elvész. A következő fejezetek ezt a három hiányt pótolják: előbb a menük, aztán a közös felület, később a mentés fájlba.
 
 **A prefabok.** Két új prefab készült (`RuneShardPickup`, `Portal`), és két régi változott: a `Player` (új component: **Player Session**) és a `HUD` (új elem: `ShardPips`). A `Portal` **Inventory** és **Next Scene** mezője, a `ShardPips` **Inventory** mezője és a `Level02` három felülírása (a láda, a goblin, a fény) a jelenetekben marad.
 
@@ -12279,7 +12280,7 @@ A 9.2. pont pedig felsorolja, mi van az egyes képernyőkön:
 
 Három dolog marad későbbre, és jobb előre tudni róluk.
 
-- **A beállítások (*Options*)** külön téma: hangerő, képernyő, a billentyűk átkötése. A menüben a helye megvan, a gombja akkor kerül be, amikor lesz mögötte képernyő. Olyan gombot, amely nem csinál semmit, ne tegyél a játékba.
+- **A beállítások (*Options*)** külön téma, a 23. fejezeté: hangerő, képernyő, a billentyűk átkötése. A menüben a helye megvan, a gombja akkor kerül be, amikor lesz mögötte képernyő. Olyan gombot, amely nem csinál semmit, ne tegyél a játékba.
 - **A győzelem** a terv szerint a torony jelzőtüzének meggyújtása. Torony még nincs, ezért a győzelem képernyője most a második pálya kapuja mögé kerül. A képernyő kész lesz; hogy mi vezet oda, azt egyetlen mező dönti el.
 - **A felület saját jelenete.** A terv azt írja, hogy a HUD és a menük külön jelenetben élnek, a pálya fölé töltve. Ebben a fejezetben a HUD még a pályák része marad, és a fejezet közepén látni fogod, mibe kerül ez: mindent kétszer kell bekötni. Ez a kellemetlenség lesz a közös jelenet indoka, amikor sorra kerül.
 
@@ -12667,7 +12668,7 @@ A gomb jó, csak még nincs hová vinnie. Előbb azonban a második pálya.
 
 A `HUD` prefab változása (az új gomb, az új panel) magától megjelent a második pályán is. A **kötések** viszont nem: azok a jelenethez tartoznak, mert a jelenet objektumaira mutatnak (`GameManager`, `Player`), és a prefab nem láthat ki a saját falai közül (15.9. pont).
 
-> **Kétszer ugyanaz a munka.** Két pályánál ez hat mező és hat gombsor. Tíz pályánál harminc, és elég egyet elfelejteni. Ez annak az ára, hogy a HUD minden pályán **külön példány**. A terv megoldása az, hogy a felület egyetlen példányban, saját jelenetben él, és a pályák mellé töltődik; ezt a jegyzet egy későbbi fejezete építi meg. Most jegyezd meg az érzést: amikor ugyanazt a kötést másodszor húzod be, a szerkezet szól, hogy valami nincs jó helyen.
+> **Kétszer ugyanaz a munka.** Két pályánál ez hat mező és hat gombsor. Tíz pályánál harminc, és elég egyet elfelejteni. Ez annak az ára, hogy a HUD minden pályán **külön példány**. A terv megoldása az, hogy a felület egyetlen példányban, saját jelenetben él, és a pályák mellé töltődik; ezt a következő fejezet építi meg. Most jegyezd meg az érzést: amikor ugyanazt a kötést másodszor húzod be, a szerkezet szól, hogy valami nincs jó helyen.
 
 ## 21.5 A főmenü jelenete
 
@@ -12833,7 +12834,7 @@ public class MainMenu : MonoBehaviour
 
 - **`Play`: előbb `GameSession.Clear()`, aztán a pálya.** Aki a szünetpanelről tér vissza a menübe, annak a munkamenetében ott maradt az előző játék: az érméi, a táskája, a játékideje. Az új játék tiszta lappal indul. (Az előző fejezet 5. feladata ugyanezt kérte egy gombtól.)
 - **`ShowMain` és `ShowCredits`.** A menü két panelből áll, és mindig pontosan az egyik látszik. A két metódus egymás tükörképe: az egyiket elrejti, a másikat megmutatja, és kijelöli rajta az első gombot. A `Start` is a `ShowMain` metódust hívja, így a jelenet akkor is jól indul, ha a szerkesztőben véletlenül a Credits panelt hagytad bekapcsolva.
-- **`Application.Quit()`** bezárja a játékot. A szerkesztőben **nem történik semmi**: a szerkesztőt nem akarjuk bezárni. Hogy a gomb működik, azt a kész játékban látod majd (26. fejezet).
+- **`Application.Quit()`** bezárja a játékot. A szerkesztőben **nem történik semmi**: a szerkesztőt nem akarjuk bezárni. Hogy a gomb működik, azt a kész játékban látod majd (28. fejezet).
 - **`Application.platform`** megmondja, min fut a játék. A böngészőben futó játék (Web build) nem tudja bezárni a böngésző lapját, ott a *Quit* gomb megtévesztő volna; a terv is azt kéri, hogy tűnjön el.
 - **`"UI/Cancel"`.** Az akció neve előtt az akciócsoporté áll: a `Cancel` a `UI` csoport tagja. Róla a 21.9. pont szól.
 
@@ -13186,3 +13187,1269 @@ Ebben a fejezetben sok mezőt kellett bekötni, ezért a tábla elején az üres
 | A kész játék a pályával indul, nem a menüvel | a Scene Listben nem a `MainMenu` áll a 0-s helyen | húzd a lista tetejére |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.21` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.21).
+
+---
+
+# 22. fejezet: Közös felület és táska
+
+Az előző fejezet egy panasszal állt meg: ugyanazokat a mezőket és gombokat kétszer kellett bekötni, mert minden pályának saját HUD-ja van. Ebben a fejezetben a felület **kiköltözik a pályákból**. Egyetlen példányban, saját jelenetben él majd, és a játék a pálya mellé tölti be. A dolog nehezebbik fele nem a költözés, hanem az, ami miatt eddig nem lehetett: a HUD-nak a hősre van szüksége, a hős pedig a pályán marad. Meg kell tanítanunk a felületet arra, hogy a hőst **futás közben** kapja meg.
+
+A költözésnek azonnal lesz haszna is. A 19. fejezet óta a hős táskája nyolcrekeszes, de csak négyet láttál belőle. Most elkészül a táska panelje, és mivel a felület már közös, **egyszer** kell megépíteni, minden pályára.
+
+**Új fogalmak:** kötés futás közben (runtime binding), interface mint közös kérés, több jelenet egyszerre (additive scene loading), közös felület (UI scene), aktív jelenet (active scene), jelenetek közötti hivatkozás (cross-scene reference), több jelenet a Hierarchyben, futás közben létrehozott felületelem, **Grid Layout Group**, `ISelectHandler`, a kijelölés visszaadása, rekeszek cseréje, `[TextArea]`, `const`.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.21` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.21). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.21 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 22.1 Mit kér a terv?
+
+A terv (GDD) 9.2. pontja egyetlen mondatban mondja ki a fejezet első felét:
+
+> *The HUD and all menus live in their own UI scene, loaded on top of the level scene, so levels contain no UI objects.*
+
+A felület tehát saját jelenetben él, a pálya **fölé** töltve, és a pályákban nincs felületelem. A második felét, a táskát a terv két helyen írja le:
+
+| Hol? | Mit kér? | Ebben a fejezetben |
+|---|---|---|
+| 3.5. pont | nyolc rekesz; a panel az *Inventory* gombra nyílik, és megállítja a játékot; az első négy rekesz a gyorssáv | elkészül |
+| 7. pont (irányítás) | *Inventory*: **Tab** vagy **I**, kontrolleren **Select** | elkészül |
+| 9.2. pont | *8 slots, item name and description, Use, Close* | elkészül, és egy ráadás: a rekeszek tartalma felcserélhető |
+
+A ráadás a gyorssáv miatt kell. A sávot az első négy rekesz adja, és ami ötödikként került a táskába, az eddig nem volt elérhető a számgombokkal. Ha a rekeszek cserélhetők, a játékos maga dönti el, mi legyen kéznél.
+
+A munka sorrendje:
+
+| Lépés | Mi készül? | Új kód? |
+|---|---|---|
+| 22.2 | számvetés: mit kell pályánként bekötni, és miért | nincs |
+| 22.3 | a HUD futás közben kapja meg a hőst | két rövid script, kilenc átírva |
+| 22.4 | a `UI` jelenet: a felület kiköltözik | nincs |
+| 22.5 | a pályák betöltik maguk mellé | egy rövid script |
+| 22.6 | a táska új képességei: csere, leírás, használat a panelről | három script kiegészítve |
+| 22.7 | egy rekesz és a panel | két script |
+| 22.8 | a `GameFlow` negyedik állapota | egy script kiegészítve |
+| 22.9 | próba | nincs |
+
+A 22.3. pont a legkényesebb: nyolc HUD-script mezőjét törlöd, és amíg a végére nem érsz, a játék nem indul el. Ezért a fejezetet **ne a pont közepén hagyd abba**, és commitolj előtte.
+
+## 22.2 Huszonöt kötés
+
+Nyisd meg a `Level02` jelenetet, és számold össze, hány olyan hivatkozás van a felületen és a `GameManager` objektumon, amelyet **ennél a pályánál külön** kellett behúzni:
+
+| Mi? | Hány? | Hová mutat? |
+|---|---|---|
+| életcsík, manacsík, töltetek, szilánkok, érmeszámláló, sebzésjelző | 6 | a hősre |
+| a gyorssáv négy rekesze | 4 | a hősre |
+| a képességsáv három ikonja | 3 | a hősre |
+| a `GameFlow` mezői (a hangfájlokon kívül) | 6 | egy a hősre, öt a HUD-ra |
+| a panelek gombjainak **On Click ()** sorai | 6 | a `GameManager` objektumra |
+| **összesen** | **25** | |
+
+Huszonöt pályánként, két pályán ötven. A számnál is érdekesebb az utolsó oszlop, mert két csoportra bomlik:
+
+- **Tizenegy** kötés a felület és a `GameManager` **között** húzódik. Ezek csak azért ismétlődnek, mert a két objektum pályánként újra létezik. Ha a kettő együtt költözik, a kötéseik is velük mennek, és egyetlenegyszer élnek.
+- **Tizennégy** kötés a **hősre** mutat. A hős minden pályán másik objektum, és ott is marad, ahol van.
+
+A tizenegy tehát magától megoldódik. A tizennéggyel az a baj, hogy az Inspectorban többé be sem húzhatók. Egy mező csak a **saját jelenetének** objektumaira és a Project ablak fájljaira mutathat; másik jelenet objektumára nem, mert az a jelenet lehet, hogy be sincs töltve. A Unity ezt nem engedi elmenteni.
+
+Marad tehát a fordított irány. Nem mi mondjuk meg előre a HUD-nak, hol a hős, hanem **induláskor megkapja**, amikor a hős már biztosan ott van.
+
+> **Két kérdés minden hivatkozásnál.** *Mikor derül ki, mire mutat?* Ha már szerkesztés közben tudod, húzd be az Inspectorban: látszik, ellenőrizhető, nem kell hozzá kód. Ha csak futás közben derül ki (másik jelenetből jön, menet közben születik, a játékos választja), akkor kódból kell átadni. *Ki adja át?* Lehetőleg egyvalaki, egy helyen.
+
+## 22.3 A HUD megkapja a hőst
+
+### Mit kérhet közösen tizennégy különböző dolog?
+
+A `HealthBar` a hős `Health` componentjét kéri, a `CoinCounter` a `Wallet` componentet, az `ItemSlotView` az `Inventory` componentet. Első ránézésre mind mást akar. Valójában mindegyik ugyanazt kéri: *„szólj, ha megvan a hős, a többit kikeresem magamnak”*. Az ilyen közös kérésre való az **interface** (11. és 19. fejezet).
+
+Új script (**Empty C# Script**), a neve `IPlayerBindable`:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Aki ezt megvalósítja, annak a hősre van szüksége, de egy másik jelenetben él, ezért az Inspectorban nem lehet
+/// ráhúzni semmit. A hőst futás közben kapja meg: a PlayerBinder keresi meg, és ő hívja a Bind metódust.
+/// </summary>
+public interface IPlayerBindable
+{
+    /// <summary>Megkapja a hőst. Itt kell eltenni a szükséges componentjeit, és feliratkozni az eseményeikre.</summary>
+    void Bind(GameObject player);
+}
+```
+
+- **Az interface nem mondja meg, mit kezdjen vele a megvalósító.** Csak annyit ír elő, hogy van egy `Bind` metódusa, amely megkapja a hőst.
+- **`GameObject player`, és nem `Health` vagy `Wallet`:** így egyetlen metódus elég mindenkinek. A hősből mindenki a saját componentjét kéri el.
+
+### Aki összeköti őket
+
+Kell valaki, aki induláskor megkeresi a hőst, és végigjárja az érdeklődőket. A neve legyen `PlayerBinder`:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Összeköti a felületet a hőssel: induláskor megkeresi a hőst, és odaadja mindenkinek, aki kér belőle
+/// (IPlayerBindable) ebben a jelenetben. Így a HUD egyetlen eleme sem tudja, melyik pályán van, és hogyan kell a hőst megtalálni.
+/// Jelenetenként egy GameObjectre való (GameManager).
+/// </summary>
+public class PlayerBinder : MonoBehaviour
+{
+    // Start, és nem Awake: addigra a felület minden elemének lefutott az Awake metódusa.
+    private void Start()
+    {
+        GameObject player = GameObject.FindWithTag("Player");
+
+        if (player == null)
+        {
+            Debug.LogError("A PlayerBinder nem talál Player címkéjű GameObjectet: a HUD üres marad.", this);
+            return;
+        }
+
+        // Csak ennek a jelenetnek a gyökereit járjuk be, a pályáét nem.
+        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+        {
+            // A true miatt a kikapcsolt objektumokat is megtalálja: a panelek a játék elején nem látszanak.
+            foreach (IPlayerBindable bindable in root.GetComponentsInChildren<IPlayerBindable>(true))
+            {
+                bindable.Bind(player);
+            }
+        }
+    }
+}
+```
+
+- **`FindWithTag("Player")`:** a hős `Player` címkéjét a 10. fejezet óta használjuk. A keresés minden betöltött jelenetet átnéz, ezért akkor is megtalálja a hőst, amikor az már másik jelenetben él. Lassú művelet, de betöltésenként egyszer fut.
+- **`Debug.LogError` és `return`:** ha nincs hős, a HUD nem működhet. Jobb egy mondat, amely megmondja, mi hiányzik, mint tizennégy `NullReferenceException`.
+- **`gameObject.scene.GetRootGameObjects()`:** a saját jelenetünk legfelső szintű objektumai. A `gameObject.scene` az a jelenet, amelyben ez az objektum él. Ez most még a pálya; a fejezet végére csak a felület jelenete lesz, és akkor a bejárás már nem megy végig feleslegesen a pálya több száz objektumán.
+- **`GetComponentsInChildren<IPlayerBindable>(true)`:** a `GetComponentsInChildren` interface-szel is működik: mindenkit visszaad, aki megvalósítja. A `true` a kikapcsolt objektumokat is beleveszi, és ez fontos lesz: a táskapanel a játék elején nem látszik.
+- **`Start`, és nem `Awake`:** ekkor már minden `Awake` lefutott, vagyis a HUD elemei és a hős componentjei is készen állnak (6. és 15. fejezet).
+
+> **Miért nem keresi meg minden elem magának a hőst?** Tizennégy `FindWithTag` is működne. De akkor tizennégy script tudná, hogyan kell a hőst megtalálni, és ha ez egyszer változik (több hős, választható karakter), tizennégy helyen kellene átírni. Így egyetlen helyen kell.
+
+### A `ManaBar`: a minta
+
+Mind a nyolc HUD-script ugyanazt a három változást kapja. A legegyszerűbbön látszik a legjobban:
+
+```csharp
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Manacsík: a hős manáját mutatja egy kitöltődő képpel (Image, Image Type: Filled).
+/// Ugyanúgy működik, mint az életcsík: a Mana ManaChanged eseményére rajzolja újra magát.
+/// A HUD ManaBar objektumára való.
+/// </summary>
+public class ManaBar : MonoBehaviour, IPlayerBindable
+{
+    [Tooltip("A kitöltés képe (Image Type: Filled).")]
+    [SerializeField] private Image _fill;
+
+    private Mana _mana;
+
+    public void Bind(GameObject player)
+    {
+        _mana = player.GetComponent<Mana>();
+        _mana.ManaChanged += Mana_ManaChanged;
+        Refresh();
+    }
+
+    private void OnDestroy()
+    {
+        if (_mana != null)
+        {
+            _mana.ManaChanged -= Mana_ManaChanged;
+        }
+    }
+
+    private void Mana_ManaChanged()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        _fill.fillAmount = _mana.CurrentMana / _mana.MaxMana;
+    }
+}
+```
+
+A régihez képest:
+
+1. **Az osztály mellé odakerült az interface:** `MonoBehaviour, IPlayerBindable`.
+2. **A hősre mutató mező már nem `[SerializeField]`.** Sima privát mező lett, az Inspectorból eltűnik, és a `Bind` tölti ki.
+3. **A feliratkozás átköltözött.** Eddig az `OnEnable` iratkozott fel, és az `OnDisable` le. Az `OnEnable` idejében most még nincs mire feliratkozni, ezért a `Bind` végzi, a párja pedig az `OnDestroy`. A `Bind` a végén rögtön ki is rajzolja a kezdőállapotot: a `Start` metódusra nincs többé szükség.
+
+Az `OnDestroy` elején az `if` azért kell, mert előfordulhat, hogy `Bind` nem is volt (nincs hős a jelenetben).
+
+### A többi hét
+
+A minta szerint írd át őket. A táblázat megmondja, melyik mező tűnik el az Inspectorból, és melyik eseményre kell feliratkozni; a `Bind` mindegyiknél `player.GetComponent<...>()` hívással kezdődik, feliratkozik, és a végén `Refresh();`.
+
+| Script | A hőstől kért component | Esemény |
+|---|---|---|
+| `EmberPips` | `Embers` | `EmbersChanged` |
+| `ShardPips` | `Inventory` | `Changed` |
+| `CoinCounter` | `Wallet` | `CoinsChanged` |
+| `ItemSlotView` | `Inventory` | `Changed` |
+| `DamageFlash` | `Health` | `Damaged` **és** `Died`; `Refresh` nincs |
+| `HealthBar` | `Health` | `HealthChanged`; van benne egy csavar, lásd lent |
+| `AbilityIcon` | `Ability`, de nem `GetComponent` hívással | `Denied`; lásd lent |
+
+A `CoinCounter` így fest a végén, a másik három sima eset ugyanilyen:
+
+```csharp
+public class CoinCounter : MonoBehaviour, IPlayerBindable
+{
+    [Tooltip("A számot mutató szöveg.")]
+    [SerializeField] private TMP_Text _label;
+
+    private Wallet _wallet;
+
+    public void Bind(GameObject player)
+    {
+        _wallet = player.GetComponent<Wallet>();
+        _wallet.CoinsChanged += Wallet_CoinsChanged;
+        Refresh();
+    }
+
+    private void OnDestroy()
+    {
+        if (_wallet != null)
+        {
+            _wallet.CoinsChanged -= Wallet_CoinsChanged;
+        }
+    }
+
+    private void Wallet_CoinsChanged()
+    {
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        _label.text = _wallet.Coins.ToString();
+    }
+}
+```
+
+**A `HealthBar` csavarja.** Ugyanezt a scriptet használja a HUD életcsíkja és az ellenségek feje fölött lebegő csík. Az ellenségnek a **saját** életét kell mutatnia, nem a hősét, és azt nem is kell senkinek átadnia, hiszen a csík a gazdája gyereke:
+
+```csharp
+    private Health _health;
+
+    private void Awake()
+    {
+        // Az ellenség csíkja a gazdája gyereke, ezért magától megtalálja.
+        // A HUD csíkja fölött nincs Health: az a hőst a Bind metóduson át kapja meg.
+        Health owner = GetComponentInParent<Health>();
+
+        if (owner != null)
+        {
+            SetHealth(owner);
+        }
+    }
+
+    // A Health az Awake metódusában állítja be a kezdőértéket; a Start mindig az Awake-ek után fut,
+    // ezért itt már biztosan a jó számot olvassuk ki.
+    private void Start()
+    {
+        if (_health != null)
+        {
+            Refresh();
+        }
+    }
+
+    public void Bind(GameObject player)
+    {
+        // Akinek már van gazdája (az ellenségek csíkja), annak nem a hős élete kell.
+        if (_health != null)
+        {
+            return;
+        }
+
+        SetHealth(player.GetComponent<Health>());
+        Refresh();
+    }
+
+    private void OnDestroy()
+    {
+        if (_health != null)
+        {
+            _health.HealthChanged -= Health_HealthChanged;
+        }
+    }
+
+    private void SetHealth(Health health)
+    {
+        _health = health;
+        _health.HealthChanged += Health_HealthChanged;
+    }
+```
+
+- **Az `Awake` felfelé keres:** ha a csík fölött van `Health`, az a gazdája. Ezt eddig is tudta (a **Health** mezőt az ellenségeknél üresen hagytad, 15.7. pont), csak most nincs mező, amelyet előbb meg kellene nézni.
+- **A HUD fölött nincs `Health`:** ott az `Awake` nem talál semmit, és a csík vár a `Bind` hívásra.
+- **A `Bind` elején az `if`:** az ellenség csíkja is `HealthBar`, tehát a `PlayerBinder` őt is megtalálja, ha egy jelenetben vannak. Akinek már van gazdája, az nem kéri a hőst. E nélkül minden goblin feje fölött a **hős** élete látszana.
+- **`SetHealth`:** a két út közös vége. Aki megkapta a `Health` hivatkozást, az feliratkozik.
+- **A `Start` itt megmarad,** az ellenségek miatt: ők nem kapnak `Bind` hívást, és a kezdőállapotot nekik is ki kell rajzolni.
+
+**Az `AbilityIcon`.** A hősön három képesség van, három gyerekobjektumon, tehát a `GetComponent` nem elég: meg kell mondani, melyik. Eddig a behúzott hivatkozás mondta meg, most egy sorszám:
+
+```csharp
+    [Tooltip("A hős hányadik képességét mutatja. A sorszám 0-tól indul, a sorrend a képességek sorrendje a Player prefab Hierarchyjében.")]
+    [SerializeField] private int _abilityIndex;
+
+    // ...
+
+    private Ability _ability;
+
+    public void Bind(GameObject player)
+    {
+        // A GetComponentsInChildren fentről lefelé járja be a hierarchiát, ezért a sorrend mindig ugyanaz.
+        Ability[] abilities = player.GetComponentsInChildren<Ability>();
+        _ability = abilities[_abilityIndex];
+        _ability.Denied += Ability_Denied;
+    }
+
+    private void OnDestroy()
+    {
+        if (_ability != null)
+        {
+            _ability.Denied -= Ability_Denied;
+        }
+    }
+```
+
+A `GetComponentsInChildren` mindig fentről lefelé járja be a hierarchiát, ezért a tömb sorrendje ugyanaz, mint a képességeké a `Player` prefab Hierarchyjében: `0` a botcsapás, `1` a tűzgolyó, `2` a parázsrobbanás. Az `Update` elejére egy vizsgálat kerül, mert az első képkockákban még lehet, hogy nincs hős:
+
+```csharp
+    private void Update()
+    {
+        if (_ability == null)
+        {
+            return;
+        }
+
+        _cooldownOverlay.fillAmount = _ability.CooldownFraction;
+        // ...
+```
+
+A teljes scriptek a fejezet végén lévő linkeken megnézhetők.
+
+### A `GameFlow` is a hősre vár
+
+A `GameFlow` a hős `Died` eseményére indítja a vereséget. Ugyanaz a kérés, ugyanaz a megoldás:
+
+1. Az osztály: `public class GameFlow : MonoBehaviour, IPlayerBindable`.
+2. A `_playerHealth` mezőt vedd ki a `[Header("Vereség")]` csoportból a `[Tooltip]` sorával együtt, és vedd fel lent, a többi privát mező mellé: `private Health _playerHealth;`.
+3. Az `OnEnable` és az `OnDisable` metódust töröld. Helyettük:
+
+```csharp
+    public void Bind(GameObject player)
+    {
+        _playerHealth = player.GetComponent<Health>();
+        _playerHealth.Died += PlayerHealth_Died;
+    }
+```
+
+4. Az `OnDestroy` végére kerüljön oda a leiratkozás:
+
+```csharp
+    private void OnDestroy()
+    {
+        Time.timeScale = 1f;
+        _playerMap.Enable();
+
+        if (_playerHealth != null)
+        {
+            _playerHealth.Died -= PlayerHealth_Died;
+        }
+    }
+```
+
+### Beállítás és próba, még egy jelenetben
+
+Mentsd a scripteket, és nézd meg a Console-t: ha hibát ír, valamelyik scriptben bent maradt egy hivatkozás a törölt mezőre.
+
+1. Nyisd meg a `HUD` prefabot. A `StaffStrikeIcon`, a `FireboltIcon` és az `EmberBurstIcon` **Ability Index** mezője legyen sorban `0`, `1`, `2`. Lépj ki a prefabból.
+2. A `Level01` jelenetben a `GameManager` objektumra: **Add Component > Player Binder**.
+3. Play.
+
+A HUD ugyanazt mutatja, mint eddig: fogy az élet, telik a mana, forog a várakozás az ikonokon, számol az érme. **Nem látszik semmi különbség, és ez a jó eredmény.** A viselkedés maradt, a tizennégy behúzott hivatkozás eltűnt; ez is refaktorálás, mint a 21.3. pontban.
+
+> **Mi lett a régi kötésekkel?** A jelenet fájljában ott maradtak: a Unity nem törli azonnal annak a mezőnek az értékét, amelyet a script már nem ismer. Ártalmatlan maradék, a jelenet következő mentésekor vagy a prefabpéldány takarításakor tűnik el.
+
+A `Level02` jelenetben most nincs `PlayerBinder`. Ha elindítod, a Console **hallgat**, a HUD viszont az alapértékein áll: teli csíkok, nulla érme, és semmi nem mozdul. Az ilyen néma hiba a legnehezebben észrevehető, ezért jegyezd meg, hogyan néz ki. Nem javítjuk ki: a `Level02` jelenetből az egész felület el fog tűnni.
+
+Mentsd a jelenetet. Ez jó hely egy commitnak: a játék egy pályán működik, és a java most jön.
+
+## 22.4 A `UI` jelenet
+
+A Unity egyszerre több jelenetet is nyitva tud tartani, a szerkesztőben és a futó játékban is. Mindegyiknek saját gyökérobjektumai vannak, de közös a tér, a fizika és a kamera: a képernyőn egyetlen kép látszik belőlük. Ezt hívják **additív** betöltésnek: az új jelenet nem leváltja a régit, hanem **hozzáadódik**.
+
+1. Legyen nyitva a `Level01`.
+2. **File > New Scene** (**Ctrl+N**). A sablonok közül most az **Empty** kell: a felület jelenetében nem lesz kamera és fény, mert a pályának már van. Pipáld be a **Load additively** négyzetet, és **Create**.
+
+<p class="figure"><img class="shot" src="img/ch22-new-scene.png" alt="A New Scene ablak: a bal oldali listában hét sablon (Lit 2D, Basic, Indoors, Outdoors, Empty, Basic 2D, Basic 3D), az Empty kijelölve; jobb oldalt a leírása: Just an empty scene, no Game Objects; bal alsó sarokban a bepipált Load additively, jobb oldalt a Create és a Cancel gomb" width="620"></p>
+
+Az **Empty** sablon, és bal alul a **Load additively** négyzet
+
+A Hierarchyben most két jelenet áll egymás alatt: a `Level01` és egy *Untitled* nevű, üres.
+
+3. Jelöld ki a `Level01` három gyökérobjektumát (**Ctrl** lenyomva): `HUD`, `GameManager`, `EventSystem`. Húzd őket az *Untitled* jelenet fejlécére.
+4. Kattints az új jelenet fejlécére jobb gombbal, **Save Scene As**, a helye az `Assets/_Project/Scenes` mappa, a neve `UI`. Mentsd a `Level01` jelenetet is (**Ctrl+S** mindkettőt menti).
+
+<p class="figure"><img class="shot" src="img/ch22-hierarchy.png" alt="A Hierarchy ablak két jelenettel: a félkövér Level01 alatt a pálya objektumai a MainCamera objektumtól a Decor objektumig, a UI alatt a HUD, a GameManager és az EventSystem" width="400"></p>
+
+Két nyitott jelenet: a pálya és a felület. Félkövér az aktív jelenet neve
+
+Nézd meg a `GameManager` objektumot az új helyén: a **Pause Panel**, a **Game Over Panel** és a gombok mind be vannak kötve. A `HUD` gombjainak **On Click ()** sorai is a `GameManager` objektumra mutatnak. Ez az a tizenegy kötés, amely a felületen **belül** húzódik: együtt költöztek, tehát együtt maradtak.
+
+> **Mi történt volna a tizennéggyel?** Ha a 22.3. pont előtt költöztetsz, a hősre mutató mezők a másik jelenetbe mutatnának. A Unity ilyenkor az Inspectorban ezt írná ki a mezőben: *Scene mismatch (cross scene references not supported)*. Mentéskor figyelmeztetne, a hivatkozást pedig kihagyná a fájlból: a jelenet újranyitása után a mező üres lenne. Ezért volt fontos a sorrend: előbb a szálakat vágtuk el, aztán költöztünk.
+
+5. A `UI` jelenetet vedd fel a Scene Listbe (**File > Build Profiles**, **Scene List**, **Add Open Scenes**; 21.6. pont). A helye a lista végén van, a sorszáma `4`. Ezt a jelenetet nem sorszámmal, hanem névvel töltjük be, ezért mindegy, hányadik; a lényeg, hogy benne legyen.
+
+<p class="figure"><img class="shot" src="img/ch22-scene-list.png" alt="A Build Profiles ablak Scene List része öt sorral: MainMenu 0, Level01 1, Level02 2, Victory 3, UI 4" width="560"></p>
+
+A `UI` jelenet a lista végén
+
+## 22.5 A pálya betölti a felületet
+
+A szerkesztőben most mindkét jelenet nyitva van, és a játék működik. A kész játékban viszont valakinek be kell töltenie a felületet a pálya mellé. Ki legyen az? A főmenü tehetné, de akkor a szerkesztőben egy pályát közvetlenül elindítva nem volna HUD. Tegye a pálya, magától:
+
+```csharp
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// A pálya mellé betölti a felület jelenetét (HUD, panelek, GameManager, EventSystem).
+/// Minden pályán egy GameObjectre való (Level).
+/// </summary>
+public class UISceneLoader : MonoBehaviour
+{
+    [Tooltip("A felület jelenetének neve, pontosan úgy, ahogy a Scene Listben szerepel.")]
+    [SerializeField] private string _uiScene = "UI";
+
+    private void Awake()
+    {
+        // Ha a szerkesztőben a UI jelenet is nyitva van a pálya mellett, már nem kell betölteni.
+        if (SceneManager.GetSceneByName(_uiScene).IsValid())
+        {
+            return;
+        }
+
+        SceneManager.LoadScene(_uiScene, LoadSceneMode.Additive);
+    }
+
+    // A Restart az aktív jelenetet tölti újra, és annak a pályának kell lennie. A szerkesztőben a UI jelenet is lehet az aktív.
+    // Start, és nem Awake: ott a pálya még nincs teljesen betöltve, és betöltetlen jelenet nem lehet aktív.
+    private void Start()
+    {
+        SceneManager.SetActiveScene(gameObject.scene);
+    }
+}
+```
+
+- **`LoadSceneMode.Additive`:** ez az egy szó a különbség. Az eddigi `LoadScene` hívások az előző jelenetet eldobták, ez a pálya mellé tölt.
+- **`GetSceneByName(...).IsValid()`:** megkérdezi, van-e már ilyen nevű jelenet a betöltöttek között. A szerkesztőben gyakran nyitva tartod mindkettőt; ilyenkor a második betöltésből **két** HUD, két `GameManager` és két `EventSystem` lenne.
+- **`SetActiveScene`:** a fejezet végén, az *Aktív jelenet* résznél kiderül, mire való.
+
+Az `Awake` jó hely erre: a felület a pályával együtt áll össze. Lemértük: a pálya `Awake` metódusai után a `UI` jelenet objektumai jönnek, a `PlayerBinder` `Start` metódusa pedig már a kész hőst találja. HUD nélküli képkockát a játékos egyet sem lát.
+
+1. Csukd be a `UI` jelenetet: a fejlécének jobb szélén a három pont, **Remove Scene**. (Csak a Hierarchyből kerül ki, a fájl megmarad.)
+2. A `Level01` jelenetben jelöld ki a `Level` objektumot, **Add Component > UI Scene Loader**. Mentsd.
+
+<p class="figure"><img class="shot" src="img/ch22-loader.png" alt="A Level objektum Inspectora: UI Scene Loader (Script), Ui Scene: UI" width="560"></p>
+
+Pályánként ennyi maradt
+
+3. Play. A Hierarchyben megjelenik a második jelenet:
+
+<p class="figure"><img class="shot" src="img/ch22-hierarchy-play.png" alt="A Hierarchy ablak játék közben: Level01, UI (HUD, GameManager, EventSystem) és DontDestroyOnLoad" width="400"></p>
+
+Játék közben: a pálya behívta a felületet. A harmadik fejléc, a `DontDestroyOnLoad` alatt a zene él (20.9. pont)
+
+4. Állítsd le, és nyisd meg a `Level02` jelenetet. **Töröld** belőle a `HUD`, a `GameManager` és az `EventSystem` objektumot, a `Level` objektumra pedig tedd rá a **UI Scene Loader** componentet. Mentsd.
+
+Ennyi. A második pálya huszonöt kötése helyett egy component áll, és a harmadik pályán sem kell majd több.
+
+### Próba
+
+| Mit csinálsz? | Mi történik? |
+|---|---|
+| Play a `Level01` jelenetből | a pálya indul, a HUD ott van, minden értéke él |
+| **Esc**, *Restart* | a pálya és a felület is újratöltődik, a HUD az új hőst mutatja |
+| átmész a kapun | a `Level02` HUD-ja az átvitt érméket, tölteteket mutatja |
+| Play a `Level02` jelenetből | ugyanúgy van HUD |
+| Play a `MainMenu` jelenetből, *Play* | a menüben nincs HUD, a pályán van |
+
+### Aktív jelenet
+
+Ha egyszerre két jelenet van betöltve, melyik „a” jelenet? A Unity egyet mindig **aktívnak** tart: a Hierarchyben ennek a neve félkövér. Az aktív jelenetbe kerülnek a futás közben létrehozott objektumok (a tűzgolyó, a leeső zsákmány), és ennek a világítása érvényes. Ezt az elsőként betöltött jelenet kapja, a kész játékban mindig a pálya, és additív betöltéskor sem változik.
+
+Ettől működik változatlanul a *Restart*. A `GameFlow` a `SceneManager.GetActiveScene()` hívással kérdezi meg, melyik pályát kell újratölteni, és bár ő maga a `UI` jelenetben él, a válasz a **pálya**.
+
+A szerkesztőben viszont, ha mindkét jelenet nyitva van, a `UI` is lehet az aktív (például ha azt nyitottad meg előbb). Ilyenkor a *Restart* a pálya helyett a felületet töltené újra, és eltűnne a pálya a hőssel és a kamerával együtt. Ezt előzi meg a `UISceneLoader` `Start` metódusa: a saját jelenetét, vagyis a pályát teszi aktívvá. Az `Awake` idejében ez még nem menne, mert ott a pálya betöltése nem fejeződött be.
+
+> **A sima `LoadScene` mindent eldob.** Az additív betöltés csak hozzáad, a sima (`Single`) viszont **minden** betöltött jelenetet lecserél, a felületet is. Ezért nincs dolgunk az eltakarításával: a kapu, a *Restart* és a *Main Menu* változatlanul működik, az új pálya pedig a maga `UI Scene Loader` componentjével újra behívja a felületet. Az ár: pályaváltáskor a HUD is újraépül. Nálunk ez jó, mert így az új hőst kapja meg.
+
+## 22.6 A táska új képességei
+
+A panelnek három dolog kell, amit a 19. fejezet táskája még nem tud: felcserélni két rekeszt, szöveget mondani egy tárgyról, és elhasználni egy tárgyat a számgombok nélkül. Mind a három a **játék** része, nem a felületé, ezért nem a panelbe, hanem a saját helyére kerül.
+
+**Csere.** Az `Inventory` scriptbe, a `RemoveAt` metódus után:
+
+```csharp
+    /// <summary>Kicseréli két rekesz tartalmát. Üres rekesszel is működik: ilyenkor a köteg átköltözik.</summary>
+    public void Swap(int first, int second)
+    {
+        ItemStack temporary = _slots[first];
+        _slots[first] = _slots[second];
+        _slots[second] = temporary;
+        OnChanged();
+    }
+```
+
+Két változó tartalmát csak egy harmadikkal lehet felcserélni: az első értékadás után az eredeti érték már csak a `temporary` változóban él. Üres rekesszel is működik, mert a `null` is csak egy érték.
+
+**Leírás.** Az `ItemData` scriptbe, a `_displayName` mező után:
+
+```csharp
+    [Tooltip("Egy-két mondat a tárgyról: a táskapanel mutatja a kijelölt rekesz mellett.")]
+    [TextArea(2, 4)]
+    [SerializeField] private string _description;
+```
+
+és a tulajdonságok közé:
+
+```csharp
+    public string Description => _description;
+```
+
+A `[TextArea(2, 4)]` többsoros szövegmezőt ad az Inspectorban (legalább kettő, legfeljebb négy sor magas); nélküle egyetlen sorba kellene írni.
+
+Töltsd ki a négy adatlapot az `Assets/_Project/Items` mappában:
+
+| Adatlap | **Description** |
+|---|---|
+| `HealthPotion` | `Sap of the old oak in a bottle. Restores health.` |
+| `ManaPotion` | `Rainwater that remembers the stars. Restores mana.` |
+| `IronKey` | `Heavy and rusty. Opens one locked gate.` |
+| `RuneShard` | `It hums near the portal. Three of them wake it.` |
+
+A szövegek a játék nyelvén, angolul vannak, és **nincs bennük szám**. Ha a leírás azt mondaná, hogy *restores 5 health*, a számot két helyen kellene karbantartani, és az első hangolásnál szétcsúsznának (6. feladat).
+
+**Használat.** A `PlayerItems` eddig csak a számgombokra figyelt, és a `Use` metódusa privát volt. A panelnek ugyanez kell, egy különbséggel: tudnia kell, sikerült-e. A metódus publikus lesz, a neve a jegyzet szokása szerint `TryUse`, és `bool` értéket ad vissza (ahogy a `TryAdd` és a `TrySpend` mintájú metódusok):
+
+```csharp
+    /// <summary>
+    /// Megpróbál elhasználni egy darabot a megadott rekeszből. Hamisat ad vissza, ha a rekesz üres, a tárgy nem használható el,
+    /// vagy most semmit nem adna (teli az élet, teli a mana). A gyorssáv gombjai és a táskapanel is ezt hívja.
+    /// </summary>
+    public bool TryUse(int index)
+    {
+        ItemStack stack = _inventory.GetSlot(index);
+
+        if (stack == null || stack.Item.Type != ItemType.Consumable)
+        {
+            return false;
+        }
+
+        ItemData item = stack.Item;
+
+        // Mindkét hatást külön sorban próbáljuk meg: ha egy feltételbe írnánk őket a || jellel,
+        // a rövidzár miatt a második akkor már nem futna le, amikor az első sikerült.
+        bool healed = item.HealthRestored > 0 && _health.TryHeal(item.HealthRestored);
+        bool restored = item.ManaRestored > 0 && _mana.TryRestore(item.ManaRestored);
+
+        // Ha a tárgy semmit nem adott volna (teli az élet, teli a mana), nem fogy el.
+        if (!healed && !restored)
+        {
+            return false;
+        }
+
+        _inventory.RemoveAt(index);
+
+        if (_useSound != null)
+        {
+            _source.PlayOneShot(_useSound);
+        }
+
+        return true;
+    }
+```
+
+Az `Update` metódusban a hívást írd át `TryUse(i);` alakra: ott az eredmény nem érdekes, ezért nem kezdünk vele semmit. A `_quickSlots` mező értékét is ki kell adni, mert a panel ebből tudja, hány rekeszre írjon számot:
+
+```csharp
+    /// <summary>Az első ennyi rekesz van a gyorssávon.</summary>
+    public int QuickSlots => _quickSlots;
+```
+
+## 22.7 A panel
+
+### Egy rekesz
+
+A panelen nyolc egyforma rekesz lesz, és mind a nyolc ugyanazt tudja, mint a gyorssáv egy rekesze (kép és darabszám), csak **megnyomható**. A gyorssáv rekeszéből indulunk.
+
+1. Nyisd meg a `HUD` prefabot. Az `ItemBar` alatt jelöld ki az `ItemSlot1` objektumot, másold le (**Ctrl+D**), a másolat neve legyen `InventorySlot`.
+2. Húzd ki a másolatot az `Assets/_Project/Prefabs` mappába, aztán töröld a HUD-ból: ott csak futás közben lesz belőle.
+3. Nyisd meg az `InventorySlot` prefabot, és állítsd be:
+
+| Objektum | Beállítás |
+|---|---|
+| `InventorySlot` | **Width** és **Height** `120`; az **Image** színe fehér, a **Raycast Target** **bepipálva** |
+| | **Add Component > UI (Canvas) > Button**; **Normal Color** `39405E` (A `235`), **Highlighted Color** `4A5278`, **Pressed Color** `2C3249`, **Selected Color** `B8741A` (a menügombok narancssárgájának sötétebb változata: ezen a fehér darabszám is olvasható) |
+| `LiftedMark` | új **Image** (**UI (Canvas) > Image**), a gyerekek között a **legfelső**; *stretch / stretch*, mind a négy mező `8`; a színe `6FD3FF`, A `150`; **Raycast Target** nincs |
+| `Key` | a szövege üres, **Font Size** `22` |
+| `Count` | **Font Size** `28` |
+
+- **Miért lett fehér az Image?** A gomb a színeit **rászorozza** a kép színére (15.8. pont). Ha a kép kékesszürke maradna, a narancssárga kijelölésből piszkosbarna lenne.
+- **A Raycast Target** a gyorssávon szándékosan ki volt kapcsolva, hogy a HUD ne fogja el az egeret. Egy gombnak viszont éppen az kell.
+- **A `LiftedMark`** azt fogja mutatni, melyik rekeszt emelte fel a játékos. A Hierarchyben legfelül áll, tehát a többi réteg rárajzolódik.
+
+<p class="figure"><img class="shot" src="img/ch22-slot.png" alt="Bal oldalt az InventorySlot prefab Hierarchyje: LiftedMark, Icon, Key, Count; jobb oldalt az Inspectora: Image, Item Slot View, Button (a színek és az On Click listában InventorySlotButton.Click), Inventory Slot Button (Button, View, Number Label, Lifted Mark kitöltve)" width="747"></p>
+
+A rekesz prefabja, a következő lépések után: a gomb a saját scriptjének szól
+
+A rekesz scriptje, a neve `InventorySlotButton`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>
+/// A táskapanel egy rekesze: gomb, amely a tárgy képét és darabszámát is mutatja (ItemSlotView).
+/// Az InventoryPanel hozza létre a prefabból, és megmondja neki, hányadik rekesz az övé.
+/// A gomb csak szól a panelnek (kijelölték, megnyomták); hogy ilyenkor mi történjen, azt a panel tudja.
+/// </summary>
+public class InventorySlotButton : MonoBehaviour, ISelectHandler
+{
+    [Tooltip("A rekesz Button componente (ugyanezen az objektumon).")]
+    [SerializeField] private Button _button;
+
+    [Tooltip("A tárgy képét és darabszámát mutató component (ugyanezen az objektumon).")]
+    [SerializeField] private ItemSlotView _view;
+
+    [Tooltip("A gyorssáv gombjának száma a rekesz sarkában; a többi rekeszen üres marad.")]
+    [SerializeField] private TMP_Text _numberLabel;
+
+    [Tooltip("Akkor látszik, amikor a játékos ezt a rekeszt emelte fel.")]
+    [SerializeField] private GameObject _liftedMark;
+
+    private InventoryPanel _panel;
+    private int _index;
+
+    /// <summary>A panel hívja, rögtön a létrehozás után.</summary>
+    public void Setup(InventoryPanel panel, int index, string number, GameObject player)
+    {
+        _panel = panel;
+        _index = index;
+        _numberLabel.text = number;
+        _liftedMark.SetActive(false);
+        _view.SetSlot(index);
+        _view.Bind(player);
+    }
+
+    /// <summary>A kijelölést erre a rekeszre teszi.</summary>
+    public void Select()
+    {
+        _button.Select();
+    }
+
+    public void ShowLifted(bool isLifted)
+    {
+        _liftedMark.SetActive(isLifted);
+    }
+
+    /// <summary>A prefabban a gomb On Click eseménye hívja.</summary>
+    public void Click()
+    {
+        _panel.ClickSlot(_index);
+    }
+
+    // Az EventSystem hívja, amikor a kijelölés erre a gombra kerül (nyíllal, kontrollerrel vagy kattintással).
+    public void OnSelect(BaseEventData eventData)
+    {
+        _panel.ShowSlot(_index);
+    }
+}
+```
+
+- **Nem dönt semmiről.** A gomb két dolgot tud: *rám került a kijelölés* és *megnyomtak*. Mindkettőt továbbadja a panelnek a saját sorszámával. Hogy ettől felemelődik-e valami, vagy letevődik, azt a panel tudja, mert csak ő látja mind a nyolcat.
+- **`Setup`:** a rekeszek futás közben születnek, ezért nincs az Inspectorban behúzott hivatkozásuk a panelre. Aki létrehozza őket, az adja át, amire szükségük van. Ugyanaz a gondolat, mint a `Bind`.
+- **`_view.SetSlot(index)`:** az `ItemSlotView` eddig az Inspectorból tudta, hányadik rekeszt mutatja; itt a sorszám is futás közben derül ki. Vedd fel az `ItemSlotView` scriptbe a metódust:
+
+```csharp
+    /// <summary>Megmondja, melyik rekeszt mutassa. A táskapanel hívja, amely a rekeszeit futás közben hozza létre.</summary>
+    public void SetSlot(int slotIndex)
+    {
+        _slotIndex = slotIndex;
+    }
+```
+
+- **`ISelectHandler` és `OnSelect`:** a felület saját interface-e. Az EventSystem megnézi a frissen kijelölt objektumot, és ha azon van `ISelectHandler`, meghívja az `OnSelect` metódusát. Mindegy, hogy a kijelölés nyíllal, kontrollerrel vagy kattintással jött.
+
+4. Tedd rá a scriptet az `InventorySlot` gyökerére, és kösd be: **Button** és **View** saját maga, **Number Label** a `Key`, **Lifted Mark** a `LiftedMark`.
+5. A gomb **On Click ()** listájába egy sor: húzd be **magát** az `InventorySlot` objektumot, a függvény **InventorySlotButton > Click ()**. A prefabon belüli kötés a prefabban marad, minden példány megkapja.
+
+### A panel objektumai
+
+6. A `HUD` prefabban másold le a `PausePanel` objektumot, a másolat neve `InventoryPanel`; a gyerekeit töröld. Megmaradt a sötét, teljes képernyős háttér. A helye a Hierarchyben a lista vége.
+7. Az `InventoryPanel` alá: **UI (Canvas) > Image**, a neve `Box`, középen (**Pos X** és **Pos Y** `0`), 1000 × 760, színe `1B1622`, A `235`.
+8. A `Box` alá:
+
+| Objektum | Pos X, Pos Y | Méret | Beállítás |
+|---|---|---|---|
+| `Title` (szöveg) | 0, 320 | 900 × 80 | `Inventory`, 56, félkövér, középre |
+| `Slots` (**Create Empty**) | 0, 130 | 560 × 260 | lásd a 9. lépést |
+| `ItemName` (szöveg) | 0, −50 | 900 × 50 | 36, félkövér, középre, színe `FFC857` |
+| `Description` (szöveg) | 0, −115 | 800 × 70 | 26, középre, felülre igazítva |
+| `UseButton` (`MenuButton` prefab) | −180, −225 | | a felirata `Use` |
+| `CloseButton` (`MenuButton` prefab) | 180, −225 | | a felirata `Close` |
+| `Hint` (szöveg) | 0, −320 | 940 × 40 | 22, középre, színe `CCD1E6`; a szövege lent |
+
+A `Hint` szövege: `Press a slot to pick it up, then Use it or press another slot to swap. Slots 1-4 are the quick bar.`
+
+9. A `Slots` objektumra: **Add Component > Layout > Grid Layout Group**.
+
+| Mező | Érték | Mit jelent? |
+|---|---|---|
+| **Cell Size** | `120`, `120` | ekkora egy rekesz (a gyerek saját méretét felülírja) |
+| **Spacing** | `20`, `20` | hézag vízszintesen és függőlegesen |
+| **Child Alignment** | *Middle Center* | a rács a terület közepén áll |
+| **Constraint** | *Fixed Column Count*, **Constraint Count** `4` | négy oszlop, a sorok száma adódik |
+
+A **Grid Layout Group** a gyerekeit rácsba rendezi, magától, akárhány van belőlük. Eddig minden felületelemet te tettél a helyére; ezeknek nem lesz helyük, amíg a játék el nem indul, ezért kell valaki, aki futás közben elrendezi őket.
+
+<p class="figure"><img class="shot" src="img/ch22-panel.png" alt="Bal oldalt a HUD prefab Hierarchyjének alja: InventoryPanel, alatta Box, abban Title, Slots, ItemName, Description, UseButton, CloseButton, Hint; jobb oldalt a Slots Inspectora: Grid Layout Group, Cell Size 120, 120, Spacing 20, 20, Child Alignment Middle Center, Constraint Fixed Column Count, 4" width="747"></p>
+
+A panel objektumai és a rács. (A *TMP SubMeshUI* sorokat a TextMesh Pro teszi oda magától, nem kell velük foglalkozni)
+
+### A script
+
+A neve `InventoryPanel`, és az `InventoryPanel` objektumra való:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// A táska panelje: annyi rekeszt épít, ahány rekeszes a hős táskája, mutatja a felemelt vagy a kijelölt tárgy nevét
+/// és leírását, átrendezi a rekeszeket, és elhasználja a tárgyat. Azt, hogy mikor látszik, és hogy közben áll-e a játék,
+/// nem ő dönti el: az a GameFlow dolga. A HUD InventoryPanel objektumára való.
+/// </summary>
+public class InventoryPanel : MonoBehaviour, IPlayerBindable
+{
+    // Ez a szám jelenti, hogy egyik rekesz sincs felemelve (érvényes sorszám nem lehet negatív).
+    private const int NoSlot = -1;
+
+    [Header("Rekeszek")]
+    [Tooltip("Ez alá kerülnek a rekeszek (Grid Layout Group van rajta).")]
+    [SerializeField] private Transform _slotParent;
+
+    [Tooltip("Ebből a prefabból készül minden rekesz.")]
+    [SerializeField] private InventorySlotButton _slotPrefab;
+
+    [Header("Részletek")]
+    [Tooltip("A kijelölt tárgy neve.")]
+    [SerializeField] private TMP_Text _nameLabel;
+
+    [Tooltip("A kijelölt tárgy leírása.")]
+    [SerializeField] private TMP_Text _descriptionLabel;
+
+    [Tooltip("A Use gomb; csak elhasználható tárgynál nyomható meg.")]
+    [SerializeField] private Button _useButton;
+
+    [Header("Hangok")]
+    [Tooltip("A felület hangjait megszólaltató AudioSource (a HUD vásznon van).")]
+    [SerializeField] private AudioSource _uiSource;
+
+    [Tooltip("Rekesz felemelésekor és letételekor szól.")]
+    [SerializeField] private AudioClip _moveSound;
+
+    [Tooltip("Akkor szól, amikor a kijelölt tárgyat most nem lehet elhasználni.")]
+    [SerializeField] private AudioClip _deniedSound;
+
+    private Inventory _inventory;
+    private PlayerItems _items;
+    private InventorySlotButton[] _slots;
+    private int _shownIndex;
+    private int _liftedIndex = NoSlot;
+
+    public void Bind(GameObject player)
+    {
+        _inventory = player.GetComponent<Inventory>();
+        _items = player.GetComponent<PlayerItems>();
+        _inventory.Changed += Inventory_Changed;
+        CreateSlots(player);
+    }
+
+    private void OnDestroy()
+    {
+        if (_inventory != null)
+        {
+            _inventory.Changed -= Inventory_Changed;
+        }
+    }
+
+    /// <summary>A GameFlow hívja, miután bekapcsolta a panelt: az első rekesz kapja a kijelölést.</summary>
+    public void Open()
+    {
+        Lift(NoSlot);
+        _slots[0].Select();
+        ShowSlot(0);
+    }
+
+    /// <summary>A rekeszek hívják, amikor rájuk kerül a kijelölés: megmutatja a tárgy adatait.</summary>
+    public void ShowSlot(int index)
+    {
+        _shownIndex = index;
+        RefreshDetails();
+    }
+
+    /// <summary>
+    /// A rekeszek hívják, amikor megnyomják őket. Az első megnyomás felemeli a rekesz tartalmát,
+    /// a második (akár egy másik rekeszen) leteszi: a két rekesz tartalma helyet cserél.
+    /// </summary>
+    public void ClickSlot(int index)
+    {
+        if (_liftedIndex == NoSlot)
+        {
+            // Üres rekeszből nincs mit felemelni.
+            if (_inventory.GetSlot(index) != null)
+            {
+                Lift(index);
+                PlaySound(_moveSound);
+            }
+
+            return;
+        }
+
+        int from = _liftedIndex;
+        Lift(NoSlot);
+        PlaySound(_moveSound);
+        _inventory.Swap(from, index);
+    }
+
+    /// <summary>A Use gomb hívja: elhasznál egy darabot a felemelt vagy a kijelölt rekeszből.</summary>
+    public void Use()
+    {
+        _shownIndex = GetActiveIndex();
+        Lift(NoSlot);
+
+        if (!_items.TryUse(_shownIndex))
+        {
+            PlaySound(_deniedSound);
+            return;
+        }
+
+        // Ha az utolsó darab fogyott el, a Use gomb kikapcsolt, és vele elveszett a kijelölés is:
+        // visszaadjuk a rekesznek, különben a panelt billentyűzettel nem lehetne tovább kezelni.
+        if (_inventory.GetSlot(_shownIndex) == null)
+        {
+            _slots[_shownIndex].Select();
+        }
+    }
+
+    private void CreateSlots(GameObject player)
+    {
+        _slots = new InventorySlotButton[_inventory.Size];
+
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            string number = "";
+
+            if (i < _items.QuickSlots)
+            {
+                number = (i + 1).ToString();
+            }
+
+            _slots[i] = Instantiate(_slotPrefab, _slotParent);
+            _slots[i].Setup(this, i, number, player);
+        }
+    }
+
+    // Megjegyzi, melyik rekesz van felemelve, és csak azon mutatja a jelet.
+    private void Lift(int index)
+    {
+        _liftedIndex = index;
+
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            _slots[i].ShowLifted(i == _liftedIndex);
+        }
+    }
+
+    // Amíg egy rekesz fel van emelve, a részletek és a Use gomb arra vonatkoznak, nem a kijelöltre.
+    // Így billentyűzettel is el lehet jutni a tárgytól a Use gombig: útközben a kijelölés más rekeszeken is áthalad.
+    private int GetActiveIndex()
+    {
+        if (_liftedIndex != NoSlot)
+        {
+            return _liftedIndex;
+        }
+
+        return _shownIndex;
+    }
+
+    private void Inventory_Changed()
+    {
+        RefreshDetails();
+    }
+
+    private void RefreshDetails()
+    {
+        ItemStack stack = _inventory.GetSlot(GetActiveIndex());
+
+        if (stack == null)
+        {
+            _nameLabel.text = "Empty";
+            _descriptionLabel.text = "";
+            _useButton.interactable = false;
+            return;
+        }
+
+        _nameLabel.text = stack.Item.DisplayName;
+        _descriptionLabel.text = stack.Item.Description;
+        _useButton.interactable = stack.Item.Type == ItemType.Consumable;
+    }
+
+    private void PlaySound(AudioClip clip)
+    {
+        if (_uiSource == null || clip == null)
+        {
+            return;
+        }
+
+        _uiSource.PlayOneShot(clip);
+    }
+}
+```
+
+A script hosszú, de négy külön dolog van benne:
+
+**A rekeszek létrehozása.** A `Bind` (22.3. pont) megkapja a hőst, és annyi rekeszt készít, ahány a táskában van (`_inventory.Size`). Ha a táska egyszer tízrekeszes lesz, a panelhez nem kell nyúlni. Az `Instantiate(_slotPrefab, _slotParent)` második paramétere a szülő: az új rekesz a `Slots` gyereke lesz, és a rács rögtön helyet ad neki. Mivel a prefabmező típusa `InventorySlotButton`, az `Instantiate` is azt ad vissza, nem kell `GetComponent`.
+
+**A kijelölt rekesz.** Amelyik rekeszre a kijelölés kerül, az szól (`ShowSlot`), a panel megjegyzi a sorszámát, és kiírja a tárgy nevét, leírását. A *Use* gomb csak akkor nyomható meg, ha a tárgy elhasználható (`interactable`): a kulcsot a kapu kéri, a szilánkot a portál.
+
+**A csere.** Egyetlen gombbal, két megnyomással: az első **felemel**, a második **letesz**. Ehhez elég megjegyezni, melyik rekesz van felemelve.
+
+- **`private const int NoSlot = -1;`:** érvényes sorszám 0-tól 7-ig terjed, tehát a `-1` jelentheti azt, hogy egyik sem. A `const` fordítási idejű állandó: nevet ad a számnak, és nem lehet megváltoztatni. A kódban így nem egy magyarázat nélküli `-1` áll, hanem az, hogy `NoSlot`.
+- **A csere nem mozgat semmit a képernyőn.** A panel csak a táskát kéri meg (`_inventory.Swap`), az `Inventory` szól, hogy változott (`Changed`), és mindenki, aki a rekeszt mutatja, újrarajzolja magát: a panel rekeszei **és** a gyorssáv is. Ezt az eseményt a 19. fejezet óta ismered; most látszik, mennyit ér.
+
+- **`GetActiveIndex`:** amíg egy rekesz fel van emelve, a név, a leírás és a *Use* gomb **arra** vonatkozik, nem a kijelöltre. Egérrel ez nem tűnne fel. Billentyűzettel viszont a felső sorból a *Use* gombig az alsó soron át vezet az út: ha ott üres rekesz van, a gomb közben kikapcsolna, és a bájitalt soha nem lehetne meginni. Így: **Enter** (felemelem), kétszer le, **Enter** (megiszom). A felületet mindig próbáld végig egér nélkül is, mert az ilyen hiba csak akkor derül ki.
+
+**A használat.** A `Use` a felemelt vagy a kijelölt rekeszből fogyaszt, és ha nem sikerült (teli élet), a menü elutasító hangja szól. A végén álló `if` egy kellemetlen apróságot javít. Ha az **utolsó** darab fogyott el, a rekesz üres lett, a *Use* gomb kikapcsolt, és egy kikapcsolt gomb elveszíti a kijelölést. Innen nyíllal és kontrollerrel nem lehetne továbblépni (21.9. pont), ezért visszaadjuk a kijelölést a rekesznek.
+
+10. Tedd rá a scriptet, és kösd be: **Slot Parent** a `Slots`, **Slot Prefab** az `InventorySlot` prefab, **Name Label** az `ItemName`, **Description Label** a `Description`, **Use Button** a `UseButton`, **Ui Source** a `HUD`, **Move Sound** `select_001`, **Denied Sound** `error_004`.
+11. A `UseButton` **On Click ()** listájának első sorába húzd be az `InventoryPanel` objektumot, a függvény **InventoryPanel > Use ()**. (A második sor, a kattanás itt elmarad: a használatnak és a bezárásnak már van saját hangja.)
+<p class="figure"><img class="shot" src="img/ch22-panel-inspector.png" alt="Az InventoryPanel Inspectora: Slot Parent: Slots, Slot Prefab: InventorySlot, Name Label: ItemName, Description Label: Description, Use Button: UseButton, Ui Source: HUD, Move Sound: select_001, Denied Sound: error_004" width="560"></p>
+
+A panel mezői: egyik sem mutat a hősre
+
+12. Lépj ki a prefabból.
+
+## 22.8 A negyedik állapot
+
+Nyitott táska mellett a játék áll, a hős nem mozog, a panel látszik. Ez a 21. fejezet táblázatának új sora:
+
+| Állapot | Az idő | A hős irányítása | Ami látszik | Merre lehet tovább? |
+|---|---|---|---|---|
+| `Playing` | megy | van | a HUD | **Esc**: szünet; **Tab**: táska; a hős halála: vereség |
+| `Paused` | áll | nincs | a szünetpanel | **Esc** vagy *Resume*: játék; *Restart*; *Main Menu* |
+| `GameOver` | áll | nincs | a vereség panelje | *Retry*; *Main Menu* |
+| `Inventory` | áll | nincs | a táskapanel | **Tab**, **Esc** vagy *Close*: játék |
+
+Előbb gondold végig, mi történne a táblázat nélkül. Nyitott táska, a játékos **Esc** billentyűt nyom: ha a táskát egy másik script kezelné, a szünetpanel rákerülne a táskára, pontosan úgy, ahogy a 21.2. pontban a vereségre. Egy gazdánál ez a kérdés fel sem merül: a táblázat `Inventory` sora megmondja, hogy az **Esc** ilyenkor bezár.
+
+### Az akció
+
+1. Nyisd meg az akciókészletet (`Assets/Settings/InputSystem_Actions`), a `Player` action mapet, és vedd fel az `Inventory` akciót (**Action Type:** *Button*), három kötéssel:
+
+| Kötés | Control scheme |
+|---|---|
+| `Tab [Keyboard]` | Keyboard&Mouse |
+| `I [Keyboard]` | Keyboard&Mouse |
+| `Select [Gamepad]` | Gamepad |
+
+2. **Save Asset**.
+
+<p class="figure"><img class="shot" src="img/ch22-input.png" alt="Az akciókészlet szerkesztője: a Player action map, az Actions oszlopban az Inventory kijelölve, alatta Tab [Keyboard], I [Keyboard], Select [Gamepad]; jobb oldalt Action Type: Button" width="747"></p>
+
+Az `Inventory` akció három kötéssel
+
+### A `GameFlow` kiegészítése
+
+Az `enum` új értéket kap, **a végére**:
+
+```csharp
+public enum GameState
+{
+    Playing,
+    Paused,
+    GameOver,
+    Inventory
+}
+```
+
+> **Miért a végére?** Az `enum` értékei valójában számok (`Playing` = 0, `Paused` = 1 és így tovább), és ha egy ilyen értéket a Unity elment egy jelenetbe vagy prefabba, a **számot** menti. Ha az új nevet a közepére írnád, az utána állók száma eltolódna, és a régi mentések mást jelentenének. A `GameState` értékét most sehol nem mentjük, de a szokás jó: enumot a végén bővíts.
+
+A mezők közé új csoport:
+
+```csharp
+    [Header("Táska")]
+    [Tooltip("A táska panelje a HUD-on (az InventoryPanel objektum InventoryPanel componente).")]
+    [SerializeField] private InventoryPanel _inventoryPanel;
+```
+
+A privát mezőkhöz `private InputAction _inventoryAction;`, az `Awake` végére pedig:
+
+```csharp
+        _inventoryAction = InputSystem.actions.FindAction("Inventory");
+```
+
+A `Start` kikapcsolja az új panelt is: `_inventoryPanel.gameObject.SetActive(false);`. Az `Update` és a `Resume` új változata:
+
+```csharp
+    private void Update()
+    {
+        if (_state == GameState.Playing)
+        {
+            // Szünet és vereség alatt a Time.deltaTime 0, de így a szándék is látszik: csak a játék ideje számít.
+            GameSession.AddPlayTime(Time.deltaTime);
+        }
+
+        if (_pauseAction.WasPressedThisFrame())
+        {
+            if (_state == GameState.Playing)
+            {
+                SetState(GameState.Paused);
+            }
+            else
+            {
+                Resume();
+            }
+        }
+        else if (_inventoryAction.WasPressedThisFrame())
+        {
+            if (_state == GameState.Playing && !_playerHealth.IsDead)
+            {
+                SetState(GameState.Inventory);
+            }
+            else if (_state == GameState.Inventory)
+            {
+                Resume();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Bezárja a nyitott panelt, és folytatja a játékot. A szünetpanel Resume és a táskapanel Close gombja hívja.
+    /// Vereség után nem csinál semmit: onnan csak a vereségpanel gombjai visznek tovább.
+    /// </summary>
+    public void Resume()
+    {
+        if (_state == GameState.Paused || _state == GameState.Inventory)
+        {
+            SetState(GameState.Playing);
+        }
+    }
+```
+
+- **`else if`:** ha a két gombot ugyanabban a képkockában nyomják meg, csak az egyik számít.
+- **`!_playerHealth.IsDead`:** a halál és a vereségpanel közötti egy másodpercben a játék még `Playing` állapotban van. Halott hős ne ihasson bájitalt.
+- **A `Pause` ága `else` lett:** a `Resume` dönti el, mit lehet bezárni. A szünetet és a táskát igen, a vereséget nem.
+
+A `SetState` új változata:
+
+```csharp
+    private void SetState(GameState state)
+    {
+        _state = state;
+
+        _pausePanel.SetActive(_state == GameState.Paused);
+        _gameOverPanel.SetActive(_state == GameState.GameOver);
+        _inventoryPanel.gameObject.SetActive(_state == GameState.Inventory);
+
+        if (_state == GameState.Playing)
+        {
+            Time.timeScale = 1f;
+            _playerMap.Enable();
+            PlaySound(_resumeSound);
+        }
+        else
+        {
+            // 0-s időskálánál a fizika és az animáció áll, a Time.deltaTime értéke 0.
+            Time.timeScale = 0f;
+            _playerMap.Disable();
+
+            // A Pause és az Inventory akció is a Player csoport tagja: külön visszakapcsoljuk őket,
+            // különben ugyanazzal a gombbal nem lehetne kilépni a panelből.
+            _pauseAction.Enable();
+            _inventoryAction.Enable();
+        }
+
+        if (_state == GameState.Paused)
+        {
+            _firstButton.Select();
+            PlaySound(_pauseSound);
+        }
+        else if (_state == GameState.GameOver)
+        {
+            _gameOverFirstButton.Select();
+        }
+        else if (_state == GameState.Inventory)
+        {
+            _inventoryPanel.Open();
+            PlaySound(_pauseSound);
+        }
+    }
+```
+
+A `Player` akciócsoport kikapcsolása az `Inventory` akciót is elviszi, ezért a `Pause` mellett ezt is vissza kell kapcsolni: különben a **Tab** kinyitná a táskát, de becsukni nem tudná.
+
+### Bekötés
+
+3. Nyisd meg a `UI` jelenetet. A `GameManager` **Inventory Panel** mezőjébe húzd be a `HUD/InventoryPanel` objektumot.
+4. A `HUD/InventoryPanel/Box/CloseButton` **On Click ()** első sorába a `GameManager` objektumot, a függvény **GameFlow > Resume ()**.
+5. Mentsd.
+
+<p class="figure"><img class="shot" src="img/ch22-gamemanager.png" alt="A GameManager Inspectora: Game Flow a Szünet, Vereség, Táska, Jelenetek és Hangok csoporttal, az Inventory Panel mezőben InventoryPanel; alatta Player Binder" width="560"></p>
+
+A `GameManager` a `UI` jelenetben: a hősre mutató mező eltűnt, a táskáé megjött
+
+Két kötés, **egyszer**. A második pályához nem nyúltál, és ott is működik majd.
+
+## 22.9 Próba
+
+Indítsd a `Level01` jelenetet, szedj össze pár tárgyat, és nyomd meg a **Tab** billentyűt.
+
+<p class="figure"><img class="shot" src="img/ch22-open.jpg" alt="A Game nézet nyitott táskával: Inventory cím, nyolc rekesz két sorban, a felső sorban életital, manaital, kulcs és rúnaszilánk, az első narancssárga; alatta Health Potion és a leírása, a Use és a Close gomb, legalul a súgó sora" width="747"></p>
+
+A táska: az első négy rekesz a gyorssáv, a sorszámuk a sarokban
+
+| Mit csinálsz? | Mi történik? |
+|---|---|
+| **Tab** vagy **I** | megáll a játék, megjelenik a panel, az első rekesz a kijelölt |
+| nyilak | a kijelölés lépked, a név és a leírás követi |
+| **Enter** egy rekeszen, aztán egy másikon | a két rekesz tartalma helyet cserél; a gyorssáv is követi |
+| **Enter** egy bájitalon, le a *Use* gombig, **Enter**, sebzetten | nő az élet, fogy a darabszám |
+| *Use* teli élettel | elutasító hang, nem fogy semmi |
+| felemelt vagy kijelölt kulcs | a *Use* nem nyomható meg |
+| **Tab**, **Esc** vagy *Close* | a játék megy tovább |
+| **Esc** szünethez, aztán **Tab** | semmi: szünetben nem nyílik a táska |
+
+<p class="figure"><img class="shot" src="img/ch22-lifted.jpg" alt="A Game nézet nyitott táskával: az első rekeszen világoskék jel (felemelve), a kijelölés a harmadik rekeszen, a kulcson áll; a név mégis Health Potion" width="747"></p>
+
+Az ital fel van emelve (kék), a kijelölés a kulcson áll (narancssárga). A következő **Enter** helyet cserél velük
+
+Aztán indítsd el a `Level02` jelenetet, és nyomd meg ott is a **Tab** billentyűt. Ezért dolgoztál.
+
+## 22.10 A teljes kép és a commit
+
+Hol él mostantól mi, és ki kinek szól?
+
+| Jelenet | Ami benne van | Ki tölti be? |
+|---|---|---|
+| `MainMenu` | vászon, zene | a játék indulása; a *Main Menu* gombok |
+| `Level01`, `Level02` | pálya, hős, ellenségek, kamera, zene, **UI Scene Loader** | a menü, a kapu, a *Restart* |
+| `UI` | HUD, panelek, `GameManager` (`GameFlow`, `PlayerBinder`), `EventSystem` | a pálya **UI Scene Loader** componentje, maga mellé |
+| `Victory` | vászon, zene | a második pálya kapuja |
+
+| Ki szól? | Mivel? | Kinek? | Mi történik? |
+|---|---|---|---|
+| `UISceneLoader` (a pályán) | `LoadScene(…, Additive)` | a Unity | a `UI` jelenet a pálya mellé töltődik |
+| `PlayerBinder` | `Bind(player)` | minden `IPlayerBindable` a `UI` jelenetben | mindenki megkapja a hőst, és feliratkozik az eseményeire |
+| a játékos (**Tab**, **I**) | `Inventory` akció | `GameFlow` | a játék `Inventory` állapotba kerül, és vissza |
+| az EventSystem | `OnSelect` | `InventorySlotButton`, ő pedig az `InventoryPanel` panelnek | a kijelölt tárgy neve és leírása |
+| a rekesz gombja | **On Click ()** | `InventorySlotButton`, ő az `InventoryPanel` panelnek, az pedig az `Inventory` scriptnek (`Swap`) | felemelés, csere |
+| a *Use* gomb | **On Click ()** | `InventoryPanel`, ő pedig a hős `PlayerItems` scriptjének (`TryUse`) | a tárgy hat, a darabszám fogy |
+| `Inventory` | `Changed` | a gyorssáv **és** a panel rekeszei | mindenki újrarajzolja magát |
+
+A pálya semmit nem tud a felületről, csak annyit, hogy van egy `UI` nevű jelenet. A játék scriptjei (`Health`, `Inventory`, `Wallet`) pedig továbbra sem tudják, hogy van képernyő.
+
+**A prefabok.** Új az `InventorySlot`; a `HUD` az `InventoryPanel` ággal bővült. A `GameManager` továbbra sem prefab: egyetlen példánya van, a `UI` jelenetben.
+
+**A CREDITS.md** nem változott.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 22: shared UI scene, inventory panel"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.22` címkén. Újak: [`IPlayerBindable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/IPlayerBindable.cs), [`PlayerBinder.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/PlayerBinder.cs), [`UISceneLoader.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/UISceneLoader.cs), [`InventoryPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/InventoryPanel.cs) és [`InventorySlotButton.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/InventorySlotButton.cs). Módosultak: [`GameFlow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/GameFlow.cs), [`HealthBar.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/HealthBar.cs), [`DamageFlash.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/DamageFlash.cs), [`ManaBar.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/ManaBar.cs), [`EmberPips.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/EmberPips.cs), [`ShardPips.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/ShardPips.cs), [`CoinCounter.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/CoinCounter.cs), [`ItemSlotView.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/ItemSlotView.cs), [`AbilityIcon.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/AbilityIcon.cs), [`Inventory.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/Inventory.cs), [`ItemData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/ItemData.cs) és [`PlayerItems.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/PlayerItems.cs).
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Harmadik pálya öt perc alatt.** Másold le a `Level02` jelenetet (`Level03`), vedd fel a Scene Listbe, és indítsd el. Hány dolgot kellett bekötni, hogy legyen HUD, szünet, vereségpanel és táska? Mennyi lett volna a fejezet előtt?
+2. **Elrontott név.** A `Level01` **UI Scene Loader** componentjén írd át a nevet `Ui` értékre. Mi történik, és mit ír a Console? A Unity megkülönbözteti a kis- és nagybetűt? Nézd meg `UI2` névvel is.
+3. **Hős nélkül.** Állítsd a `Player` objektum **Tag** mezőjét *Untagged* értékre. Mi látszik a HUD-ból, és mi a Console-ban? Mi volna másképp, ha a `PlayerBinder` elején nem lenne ott a vizsgálat?
+4. **Kétszeres felület.** Vedd ki a `UISceneLoader` scriptből az `if` blokkot, nyisd meg egymás mellett a `Level01` és a `UI` jelenetet, és indítsd el. Keresd meg a Hierarchyben, miből lett kettő. Miért nem veszed észre a hibát, amíg nem nézed a Console-t vagy a Hierarchyt?
+5. **Rendezés.** Tegyél a panelre egy *Sort* gombot, amely a rekeszeket sorba rakja: előbb a bájitalok, aztán a kulcsok, végül a küldetéstárgyak, az üres rekeszek a végén. A művelet az `Inventory` dolga, nem a panelé: miért? (Segítség: az `ItemType` értékei számok, összehasonlíthatók.)
+6. **Szám a leírásban.** Írd ki a bájitalok leírása mellé, mennyit gyógyítanak (`+5 HP`). A számot az adatlapról vedd (`HealthRestored`, `ManaRestored`), ne a szövegből. Hová kerüljön a szövegrész összeállítása: a panelbe vagy az `ItemData` osztályba?
+7. **Egymásra rakás.** Ha a felemelt köteget **ugyanolyan** tárgyra teszed, a csere semmit nem ér. Érd el, hogy ilyenkor a két köteg összeadódjon, amíg a **Max Stack** engedi, és a maradék az eredeti helyén maradjon. (Segítség: a `TryAdd` már csinál hasonlót.)
+8. **Eldobás.** Készíts *Drop* gombot: a kijelölt rekeszből egy darab a hős elé kerül a pályára. Honnan tudja a játék, melyik prefabot kell letenni? (Az `ItemData` most nem tudja.) Melyik jelenetbe kerül az új objektum, a pályáéba vagy a felületébe, és miért jó ez így?
+9. **Gyorsgombok a panelen.** A terv szerint a táska nyitott állapotában a D-pad a tárgyaké. Most a D-pad a rekeszek között lépked, és ez a nyolc rekesznél jobb megoldás. Érvelj mellette vagy ellene: mit nyerne és mit veszítene a játékos, ha a négy irány négy tárgyat használna?
+10. **Nehezebb: felület pályaváltás nélkül.** Most pályaváltáskor a felület is újraépül. Megoldható volna az is, hogy a `UI` jelenet végig bent marad, és csak a pálya cserélődik alatta. Írd le lépésenként, mi kellene hozzá: melyik hívás töltené be és melyik dobná el a pályát (`LoadSceneAsync`, `UnloadSceneAsync`), melyik jelenet legyen az aktív, és mikor hívja a `PlayerBinder` a `Bind` metódust. Mit nyernél vele, és melyik mai kódsorunk romlana el?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Az `Assets/_Project/Scenes` mappában van `UI` jelenet; a gyökerében pontosan három objektum áll: `HUD`, `GameManager`, `EventSystem`. |
+| ☐ | A `UI` jelenetben nincs kamera és nincs fény. |
+| ☐ | A `Level01` és a `Level02` jelenetben nincs `HUD`, `GameManager` és `EventSystem`; mindkettőben a `Level` objektumon ott a **UI Scene Loader**. |
+| ☐ | A Scene List öt sora: `MainMenu` (0), `Level01` (1), `Level02` (2), `Victory` (3), `UI` (4). |
+| ☐ | A `GameManager` objektumon **Game Flow** és **Player Binder** is van. |
+| ☐ | A nyolc HUD-script és a `GameFlow` megvalósítja az `IPlayerBindable` interface-t, és egyiknek sincs a hősre mutató mezője az Inspectorban. |
+| ☐ | A képességsáv három ikonjának **Ability Index** mezője `0`, `1`, `2`. |
+| ☐ | A goblinok feje fölött a goblin élete látszik, nem a hősé. |
+| ☐ | Play a `Level01`, a `Level02` és a `MainMenu` jelenetből is: a pályákon van HUD, és a hőst mutatja. |
+| ☐ | A `Player` action mapben van `Inventory` akció, három kötéssel. |
+| ☐ | **Tab** kinyitja a táskát, és ugyanaz a gomb be is csukja; az **Esc** szintén bezárja, és nem nyit szünetet. |
+| ☐ | A nyilak bejárják a nyolc rekeszt és a két gombot; a név és a leírás követi a kijelölést. |
+| ☐ | Két rekesz cseréje után a gyorssáv is a cserélt tárgyakat mutatja. |
+| ☐ | Az utolsó bájital elhasználása után a nyilak tovább működnek. |
+| ☐ | El tudod mondani, miért nem lehet a HUD-ra behúzni a hőst, ha külön jelenetben vannak. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok | Megoldás |
+|---|---|---|
+| A HUD látszik, de semmi nem mozog rajta | a `GameManager` objektumon nincs **Player Binder** | **Add Component > Player Binder** |
+| *A PlayerBinder nem talál Player címkéjű GameObjectet* | a `Player` objektum **Tag** mezője nem *Player* | Inspector, a név alatt: **Tag:** *Player* |
+| A goblinok feje fölött a hős élete látszik | a `HealthBar` `Bind` metódusából hiányzik az első `if` | 22.3. pont |
+| `IndexOutOfRangeException` az `AbilityIcon` `Bind` metódusában | az **Ability Index** nagyobb, mint ahány képesség van | `0`, `1`, `2` |
+| A képességikonok nem a saját képességüket mutatják | felcserélt **Ability Index**, vagy a `Player` prefabban átrendezted a képességeket | a sorrend a `Player` gyerekeinek sorrendje |
+| A pályán nincs HUD, és a Console üres | a `Level` objektumon nincs **UI Scene Loader** | 22.5. pont |
+| *Scene 'UI' couldn't be loaded because it has not been added to the active build profile...* | a `UI` jelenet nincs a Scene Listben; a pálya ilyenkor HUD nélkül játszható | 22.4. pont, 5. lépés |
+| **Tab** megnyomására `NullReferenceException` a `GameFlow` scriptben, és a HUD az alapértékeket mutatja | a `GameFlow` nem kapta meg a hőst: nincs **Player Binder**, vagy a hős címkéje nem *Player* | 22.3. pont |
+| *There are 2 event systems in the scene* | a pályán bent maradt az `EventSystem` objektum | 22.5. pont, 4. lépés |
+| *There are 2 audio listeners in the scene*, *More than one global light on layer Default...*, és a kép nem követi a hőst | a `UI` jelenet nem az **Empty** sablonból készült: benne van egy második kamera és egy második fény | töröld őket a `UI` jelenetből |
+| *Restart* után eltűnik a pálya, a hős és a kamera | a `UISceneLoader` scriptből hiányzik a `Start` metódus, és a szerkesztőben a `UI` az aktív jelenet | 22.5. pont |
+| A *Use* gombot egérrel meg lehet nyomni, nyilakkal nem lehet eljutni hozzá | a `RefreshDetails` vagy a `Use` nem a `GetActiveIndex` értékét használja | 22.7. pont |
+| Indulás után folyamatosan `NullReferenceException` a `GameFlow` `Update` metódusában, az `_inventoryAction` sorában | a `FindAction` nem talált ilyen akciót: az `Inventory` akció nincs elmentve (**Save Asset**), vagy a neve nem pontosan ez | 22.8. pont |
+| A **Tab** kinyitja a táskát, de becsukni nem tudja | a `SetState` metódusból hiányzik az `_inventoryAction.Enable();` sor | 22.8. pont |
+| A táska nyitva van, és üres: nincsenek rekeszek | az `InventoryPanel` **Slot Parent** vagy **Slot Prefab** mezője üres | 22.7. pont, 10. lépés |
+| A rekeszek egymáson állnak a panel közepén | a `Slots` objektumról hiányzik a **Grid Layout Group** | 22.7. pont, 9. lépés |
+| A rekeszre kattintva nem történik semmi, az **Enter** viszont működik | az `InventorySlot` képén a **Raycast Target** nincs bepipálva | 22.7. pont, 3. lépés |
+| Minden rekesz ugyanazt a tárgyat mutatja | a `Setup` metódusból hiányzik a `_view.SetSlot(index);` sor | 22.7. pont |
+| A kijelölt rekesz majdnem fekete, alig látszik | az `InventorySlot` képének színe nem fehér | 22.7. pont, 3. lépés |
+| A leírás helye üres | az adatlap **Description** mezője nincs kitöltve | 22.6. pont |
+| Az utolsó bájital után a nyilak nem működnek | a `Use` metódus végéről hiányzik a kijelölés visszaadása | 22.7. pont |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.22` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.22).

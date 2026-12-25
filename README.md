@@ -4,7 +4,7 @@ Jegyzet 2D játékfejlesztéshez Unityben, C# nyelven: egy platformer felépít�
 
 **A mintajáték projektje:** [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). Minden fejezet végi állapota külön commit és címke (`v0.N` az N. fejezet vége), így bármelyik állapot megnézhető és letölthető; a játék terve (GDD) is ott van.
 
-**Verzió:** [0.21](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.21) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
+**Verzió:** [0.22](https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/tag/v0.22) (lásd [CHANGELOG.md](CHANGELOG.md)) · **Licenc:** [CC BY-NC-SA 4.0](LICENSE)
 
 Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases/latest
 
@@ -36,10 +36,11 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 19 | Tárgyak és inventory: adatlapok, táska, zsákmány, zárt kapu | gépen futtatva, képekkel |
 | | 20 | Több pálya: kijárat, scene-váltás, megmaradó adatok | gépen futtatva, képekkel |
 | | 21 | Menük: a játék állapota, főmenü, vereség, győzelem | gépen futtatva, képekkel |
-| | 22–23 | Karakterválasztó, mentés és betöltés | készül |
-| IV. Világ | 24–26 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
-| | 27 | Ráadás: a játék átvitele Androidra | készül |
-| V. Saját projekt | 28 | Csapatmunka, játékteszt, bemutató | készül |
+| | 22 | Közös felület és táska: UI-jelenet, táskapanel | gépen futtatva, képekkel |
+| | 23–25 | Beállítások, karakterválasztó, mentés és betöltés | készül |
+| IV. Világ | 26–28 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
+| | 29 | Ráadás: a játék átvitele Androidra | készül |
+| V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
 
 A jegyzet Unity 6.7 LTS-re (6000.7) készül, a Universal 2D sablonra. A képernyőképek a 6000.7.0f1 változatról valók.
 
