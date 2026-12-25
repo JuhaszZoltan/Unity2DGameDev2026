@@ -41,9 +41,17 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 24 | Mentés és betöltés: mentési helyek, JSON, állandó azonosító | gépen futtatva, képekkel |
 | IV. Világ | 25 | Fizikai játékszerek: egyirányú és mozgó platform, kötélhíd, lengő rönk, csapóajtó, ugrasztó gomba | gépen futtatva, képekkel |
 | | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka; végigjátszás és javítás | gépen futtatva, képekkel |
-| | 27–28 | Karakterválasztó, build és közzététel (Windows, Web) | készül |
-| | 29 | Ráadás: a játék átvitele Androidra | készül |
-| V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
+| | 27 | Ellenőrzőpont: mire emlékezzen a pálya, véglegesítés és visszavonás | gépen futtatva, képekkel |
+| | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | készül |
+| | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | készül |
+| | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | készül |
+| | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | készül |
+| | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | készül |
+| | 33 | Nehézségi szintek | készül |
+| | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | készül |
+| | 35 | Build és közzététel (Windows, Web) | készül |
+| | 36 | Ráadás: a játék átvitele Androidra | készül |
+| V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | készül |
 
 A jegyzet Unity 6.7 LTS-re (6000.7) készül, a Universal 2D sablonra. A képernyőképek a 6000.7.0f1 változatról valók.
 

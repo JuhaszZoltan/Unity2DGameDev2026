@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.27] – 2026-12-25
+
+### Hozzáadva
+
+- 27. fejezet: ellenőrzőpont. Mi történt meg, és mi látszik: függő és végleges események (`LevelProgress`), a pálya tárgyainak azonosítója a helyükből (`LevelObject`), egyszeri zsákmány (**Is Unique**); a `Checkpoint` a parázstartó prefab variantja, örökölt objektumok kikapcsolása; a hős a tűznél éled újra; a mentés formátuma 2-es, a régi mentések olvashatók; hová érdemes ellenőrzőpontot tenni. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó és README: a fejezettábla a 27. fejezettől. A build, az Android és a csapatmunka fejezete a 35–37. lett; előttük a jegyzet a karakterválasztóval, párbeszéddel, új pályakülsővel, új ellenségekkel, főellenséggel, nehézségi szintekkel és a játékérzettel folytatódik.
+
 ## [0.26] – 2026-12-25
 
 ### Hozzáadva

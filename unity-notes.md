@@ -82,9 +82,17 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 24 | Mentés és betöltés: mentési helyek, JSON, állandó azonosító | gépen futtatva, képekkel |
 | IV. Világ | 25 | Fizikai játékszerek: egyirányú és mozgó platform, kötélhíd, lengő rönk, csapóajtó, ugrasztó gomba | gépen futtatva, képekkel |
 | | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka; végigjátszás és javítás | gépen futtatva, képekkel |
-| | 27–28 | Karakterválasztó, build és közzététel (Windows, Web) | készül |
-| | 29 | Ráadás: a játék átvitele Androidra | készül |
-| V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
+| | 27 | Ellenőrzőpont: mire emlékezzen a pálya, véglegesítés és visszavonás | gépen futtatva, képekkel |
+| | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | készül |
+| | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | készül |
+| | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | készül |
+| | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | készül |
+| | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | készül |
+| | 33 | Nehézségi szintek | készül |
+| | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | készül |
+| | 35 | Build és közzététel (Windows, Web) | készül |
+| | 36 | Ráadás: a játék átvitele Androidra | készül |
+| V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | készül |
 
 ---
 
@@ -18001,3 +18009,644 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | A felirat remeg, amikor a hős mozog | hiányzik a `[DefaultExecutionOrder(200)]` | a script elejére |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.26` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.26).
+
+---
+
+# 27. fejezet: Ellenőrzőpont
+
+Az első pálya 140 mező. Aki a portál előtti utolsó szakadékba esik, az ma a legelejéről kezdi: megint a goblintábor, megint a tüskék, megint a kapu a kulccsal. A terv nem ezt kéri. A pálya közepén egy sötét parázstartó áll, amely a hős érintésére kigyullad, meggyógyítja, és ha baj van, ide kerül vissza.
+
+A láng, a lámpa és a kép kész (26. fejezet), a mentés is (24. fejezet). Ami hiányzik, az egy kérdés: **mit jelent az, hogy valami már megtörtént?** Mire a végére érsz, a pályád emlékezni fog.
+
+**Új fogalmak:** ellenőrzőpont (checkpoint), a világ állapota (world state), újratermelődés (respawn), véglegesítés és visszavonás (commit, rollback), `HashSet<T>`, azonosító a helyből, visszafelé olvasható formátum (backward compatible), örökölt objektumok a prefab variantban.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.26` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.26). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.26 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 27.1 Mit kér a terv?
+
+Három helyen is szerepel a GDD-ben:
+
+- 2.3.: *„The current level restarts from its last checkpoint with the inventory the player had at that checkpoint.”*
+- 5.: *„Checkpoint (brazier): lights up on touch, restores health, becomes the respawn point.”*
+- 6.1.: *„Distance between checkpoints: 40–60 tiles.”*
+
+A 24. fejezetben úgy döntöttünk, hogy a játék csak a pálya elején ment, mert ott a pálya érintetlen, és semmit nem kell megjegyezni róla. Az ellenőrzőpont pontosan ezt a kényelmet veszi el. Nézd végig, mi történne, ha a hőst egyszerűen a parázstartóhoz tennénk vissza, és semmi mást nem csinálnánk:
+
+| A pályán | Újratöltés után | Mi ezzel a baj? |
+|---|---|---|
+| a felvett érmék | újra ott vannak | a mentésben is megvannak: minden halál ingyen pénz |
+| a felvett szilánkok | újra ott vannak | négy, öt szilánk is lehet a táskában |
+| a kinyitott kapu | zárva van | a kulcs elfogyott; ha a kapu a hős útjában áll, a játék **megakadt** |
+| az összetört láda | ép | újra ad zsákmányt |
+| a legyőzött goblin | él | ez nem baj: ez a kihívás |
+
+Az utolsó sor a fontos. Nem az a cél, hogy a pálya *mindenre* emlékezzen. A tervező dönti el, mi marad meg, és mi termelődik újra (**respawn**). A mi szabályunk: **amit megszereztél, az megmarad; ami veszélyes, az visszatér.**
+
+| Lépés | Mi készül? | Új kód? |
+|---|---|---|
+| 27.2 | a pálya emlékezete | egy statikus osztály |
+| 27.3 | tárgyak, amelyek nem jönnek vissza | egy rövid script, pár sor a régiekben |
+| 27.4 | az ellenőrzőpont | egy script és egy prefab variant |
+| 27.5 | a hős odakerül | pár sor a `PlayerSession` scriptben |
+| 27.6 | a mentés is tud róla | két régi script kiegészítve |
+| 27.7 | hová tegyük? | nincs |
+
+## 27.2 A pálya emlékezete
+
+Kétféle dolgot kell számon tartani. Ami az ellenőrzőpont **előtt** történt, az végleges. Ami **utána**, az csak akkor számít, ha a hős eljut a következő ellenőrzőpontig vagy a kijáratig; ha előbb meghal, úgy kell tenni, mintha meg sem történt volna.
+
+Ez a mintázat az adatbázisokból ismerős: a függő változásokat egyszerre **véglegesíted** (commit), vagy egyszerre **visszavonod** (rollback). A gitnél is ezt csinálod: a munkafában dolgozol, és a commit az, ami megmarad.
+
+Új script (**Empty C# Script**), a neve `LevelProgress`:
+
+```csharp
+using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
+using UnityEngine;
+
+/// <summary>
+/// Mi történt már meg ezen a pályán: melyik érme van felvéve, melyik láda tört össze, hol az utolsó ellenőrzőpont.
+/// Két listát vezet. Ami az utolsó ellenőrzőpont óta történt, az függőben van, és halálkor elveszik;
+/// az ellenőrzőpont véglegesíti. Statikus osztály, mint a GameSession: a pálya újratöltését túléli, a következő pályára nem megy át.
+/// </summary>
+[AutoStaticsCleanup]
+public static partial class LevelProgress
+{
+    // Véglegesített események: újrakezdéskor is megmaradnak, és a mentésbe is bekerülnek.
+    private static HashSet<string> _done = new HashSet<string>();
+
+    // Függő események: az utolsó ellenőrzőpont óta történtek.
+    private static HashSet<string> _pending = new HashSet<string>();
+
+    public static bool HasCheckpoint { get; private set; }
+
+    /// <summary>Innen folytatja a hős, ha a HasCheckpoint igaz.</summary>
+    public static Vector2 CheckpointPosition { get; private set; }
+
+    /// <summary>Igaz, ha az esemény az utolsó ellenőrzőpont előtt már megtörtént.</summary>
+    public static bool IsDone(string id)
+    {
+        return _done.Contains(id);
+    }
+
+    /// <summary>Feljegyzi, hogy az objektummal megtörtént, ami vele történhet. Egyelőre csak függőben.</summary>
+    public static void MarkDone(string id)
+    {
+        _pending.Add(id);
+    }
+
+    /// <summary>Véglegesít: ami eddig történt, az megtörtént. Az ellenőrzőpont hívja.</summary>
+    public static void Commit(Vector2 position)
+    {
+        _done.UnionWith(_pending);
+        _pending.Clear();
+        CheckpointPosition = position;
+        HasCheckpoint = true;
+    }
+
+    /// <summary>Visszavon: elfelejti, ami az utolsó ellenőrzőpont óta történt. A pálya elején hívjuk.</summary>
+    public static void Rollback()
+    {
+        _pending.Clear();
+    }
+
+    /// <summary>Új pálya vagy új játék: semmi nem történt még meg.</summary>
+    public static void Clear()
+    {
+        _done.Clear();
+        _pending.Clear();
+        CheckpointPosition = Vector2.zero;
+        HasCheckpoint = false;
+    }
+
+    /// <summary>Beírja a véglegesített állapotot a mentés dokumentumába.</summary>
+    public static void WriteTo(SaveData data)
+    {
+        data.HasCheckpoint = HasCheckpoint;
+        data.CheckpointPosition = CheckpointPosition;
+        data.Done = new string[_done.Count];
+        _done.CopyTo(data.Done);
+    }
+
+    /// <summary>Visszaolvassa a mentésből. Előtte Clear kell; ezt a GameSession intézi.</summary>
+    public static void ReadFrom(SaveData data)
+    {
+        HasCheckpoint = data.HasCheckpoint;
+        CheckpointPosition = data.CheckpointPosition;
+        _done.UnionWith(data.Done);
+    }
+}
+```
+
+- **`HashSet<string>`:** halmaz. Két dologban jobb itt a listánál: egy elem csak egyszer lehet benne, és azt, hogy benne van-e, egy lépésben megmondja, nem végigkeresi. Huszonkét érménél ez mindegy; a szándékot viszont pontosan kifejezi: a sorrend nem számít, csak az, hogy benne van-e.
+- **`UnionWith`:** a másik halmaz minden elemét hozzáveszi az elsőhöz.
+- **Külön osztály, nem a `GameSession` része.** Más az élete: a `GameSession` adatai a következő pályára is átmennek, ezek nem.
+
+**Mi legyen egy érme neve?** Az első pályán huszonkét érme van, és mindegyiket meg kell tudni különböztetni a többitől, a pálya újratöltése után is. Az objektum maga nem jó azonosítónak, mert újratöltéskor új objektum születik. Kézzel mindegyiknek külön nevet adni lehetne, de a következő `Ctrl+D` után már kettő viselné ugyanazt. Van viszont, ami minden érmének más, és betöltéskor mindig ugyanaz: **a helye**.
+
+```csharp
+    /// <summary>
+    /// Azonosítót készít egy objektumnak a nevéből és a kezdőhelyéből. Awake-ben kell hívni, amíg az objektum nem mozdult el.
+    /// </summary>
+    public static string GetId(Transform target)
+    {
+        int x = Mathf.RoundToInt(target.position.x * 100f);
+        int y = Mathf.RoundToInt(target.position.y * 100f);
+        return $"{target.name} {x} {y}";
+    }
+```
+
+Miért kerekített egész szám? Tizedes törtet szövegként összehasonlítani veszélyes: a `4.35` a magyar Windowson `4,35`, és ugyanaz a mentés egy másik gépen már nem ismerné fel az érmét.
+
+> **Az ára.** Ha a pályát később átrendezed, az elmozdított érme új azonosítót kap, és a régi mentésekben újra megjelenik. Fejlesztés közben ez nem baj. Kiadott játéknál a pálya átrendezése már a mentés formátumának változása (24.7. pont).
+
+## 27.3 Amit egyszer lehet
+
+Új script (**MonoBehaviour**), a neve `LevelObject`:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Olyan tárgy a pályán, amellyel egy próbálkozás alatt egyszer történhet valami: az érmét felveszik, a láda összetörik, a kapu kinyílik.
+/// Ha ez az utolsó ellenőrzőpont előtt megtörtént, a pálya újratöltésekor a tárgy eltűnik.
+/// Amin nincs ilyen script, az minden újrakezdéskor visszatér (a mintajátékban ilyenek az ellenségek).
+/// </summary>
+public class LevelObject : MonoBehaviour
+{
+    private string _id;
+    private Health _health;
+
+    // Hamis, ha az objektum játék közben született (egy goblin érméje): újratöltés után az úgysincs a pályán.
+    // Kivétel az egyszeri zsákmány: azt a Track kapcsolja be.
+    private bool _isTracked;
+
+    private void Awake()
+    {
+        _id = LevelProgress.GetId(transform);
+
+        // Amíg a jelenet betöltődik, az isLoaded hamis: ilyenkor azok az objektumok ébrednek, amelyeket mi tettünk a pályára.
+        _isTracked = !gameObject.scene.isLoaded;
+
+        // Nem minden tárgynak van életereje: az érménél ez a mező null marad.
+        _health = GetComponent<Health>();
+
+        if (_isTracked && LevelProgress.IsDone(_id))
+        {
+            gameObject.SetActive(false);
+        }
+    }
+
+    private void OnEnable()
+    {
+        if (_health != null)
+        {
+            _health.Died += Health_Died;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (_health != null)
+        {
+            _health.Died -= Health_Died;
+        }
+    }
+
+    /// <summary>A felvehető tárgyak és a zárt kapu hívják. Aminek életereje van, annál a halál magától számít.</summary>
+    public void MarkDone()
+    {
+        if (_isTracked)
+        {
+            LevelProgress.MarkDone(_id);
+        }
+    }
+
+    /// <summary>
+    /// Az egyszeri zsákmányt hagyó LootDrop hívja: ennek a tárgynak a felvétele a hordozója azonosítóján számít.
+    /// </summary>
+    public void Track(string id)
+    {
+        _id = id;
+        _isTracked = true;
+    }
+
+    private void Health_Died()
+    {
+        // Aki egyszeri zsákmányt hord, annál nem a halála számít, hanem az, hogy a hős felvette-e, ami nála volt.
+        foreach (LootDrop loot in GetComponents<LootDrop>())
+        {
+            if (loot.IsUnique)
+            {
+                return;
+            }
+        }
+
+        MarkDone();
+    }
+}
+```
+
+- **Awake-ben tűnik el,** még az első képkocka előtt: a játékos nem látja felvillanni.
+- **A `gameObject.scene.isLoaded`** a jelenet betöltése közben hamis, utána igaz. Az elsőként ébredő tárgyakat mi tettük a pályára, a később születetteket a játék (a goblin elejtett kulcsa, érméi). Az utóbbiakról (egy kivétellel, erről mindjárt) nem kell jegyzetet vezetni: újratöltés után úgysincsenek ott. E nélkül a listába kerülne a `CoinPickup(Clone) 2732 44` is, és ha a goblin legközelebb századra ugyanott hal meg, a zsákmánya nem jelenne meg.
+- **Egy beállításon múlik.** A szerkesztőben is azért hamis az `isLoaded`, mert a Play újratölti a jelenetet (**When entering Play Mode**: *Reload Scene only*, 20.8. pont). Ha valaki a jelenet újratöltését is kikapcsolja, minden érme „később születettnek” számít, és csendben egyikre sem emlékszik a pálya. A kész játékban ez nem fordulhat elő.
+- **A `GetComponent` itt adhat `null` értéket,** és ez rendben van. Az érmének nincs életereje, a ládának van. Amelyiknek van, annál a halál magától számít; ezért nem kellett a `BreakOnDeath` scripthez nyúlni.
+- **Eltüntetés, nem átalakítás.** A törött láda roncsa és a földbe süllyedt kapu is csak díszlet; újratöltés után egyszerűen nincsenek ott. Egy script így minden tárgyra jó.
+
+A felvehető tárgyaknak szólniuk kell. A `CoinPickup` és az `ItemPickup` utolsó sora, a `Destroy(gameObject)` elé ugyanaz kerül:
+
+```csharp
+if (TryGetComponent(out LevelObject levelObject))
+{
+    levelObject.MarkDone();
+}
+```
+
+A `LockedDoor` scriptben az `Interact` metódus legvégére, a nyitás hangja után tedd ugyanezt.
+
+A `TryGetComponent` miatt a régi prefabok a script nélkül is működnek. Hogy mi marad meg, az nem a kódban dől el, hanem azon, hogy **mire teszed rá** a `LevelObject` componentet. Nyisd meg ezeket a prefabokat, és add hozzá: `CoinPickup`, `HealthPotionPickup`, `ManaPotionPickup`, `IronKeyPickup`, `RuneShardPickup`, `Gate`, `Crate`. A `Goblin` és a `SporeMushroom` kimarad.
+
+<p class="figure"><img class="shot" src="img/ch27-level-object.png" alt="Az Inspector a CoinPickup prefabbal, legalul a Level Object component, amelynek nincs mezője" width="336"></p>
+
+A LevelObject a CoinPickup prefabon: nincs beállítani való mezője.
+
+### Amit valaki őriz
+
+Ha itt megállnánk, a második pálya **befejezhetetlenné válhatna.** Ott az egyik szilánk a `Crate_A` ládában van, a másik a `Goblin_A` goblinnál (20.5. pont). Játszd le fejben:
+
+- A hős messziről, tűzgolyóval töri szét a ládát, és nem veszi észre, mi esett ki belőle. Meggyújtja a tüzet, aztán meghal. A láda „megtörtént”, tehát nem jön vissza; a szilánk viszont játék közben született, tehát eltűnt. Kettő maradt háromból, és a mentésbe is ez kerül.
+- A goblin szilánkját felveszi, a tűz után meghal, a goblin visszatér, és **megint** ad egyet. Két goblinszilánk és még egy: a kapu nyílik, a harmadikat meg sem kellett keresni.
+
+Mindkettőnek ugyanaz az oka: azt jegyeztük fel, hogy mi történt a **hordozóval**, pedig az a kérdés, megvan-e, ami **nála volt**. Az érménél ez mindegy. A szilánknál és a kulcsnál, amiből a pályán pontosan annyi van, amennyi kell, nem az.
+
+A `LootDrop` ezért kap egy jelölőt az egyszeri zsákmánynak. Új mezők, és az `Awake` kiegészítve:
+
+```csharp
+    [Tooltip("Egyszeri zsákmány (szilánk, kulcs): ha a hős már megszerezte, nem esik újra. Egy objektumon legfeljebb egy ilyen legyen, egy darabbal.")]
+    [SerializeField] private bool _isUnique;
+
+    private Health _health;
+    private string _id;
+
+    public bool IsUnique => _isUnique;
+
+    private void Awake()
+    {
+        _health = GetComponent<Health>();
+        _id = LevelProgress.GetId(transform);
+    }
+```
+
+A `Health_Died` metódus legelejére kerül a kérdés, hogy elvitték-e már:
+
+```csharp
+        if (_isUnique && LevelProgress.IsDone(_id))
+        {
+            return;
+        }
+```
+
+A ciklus utolsó sora pedig, az `Instantiate`, átadja a hordozó azonosítóját a zsákmánynak:
+
+```csharp
+            GameObject drop = Instantiate(prefab, position, Quaternion.identity);
+
+            // A zsákmány a hordozója azonosítóját kapja: így tudja a pálya, hogy ami itt volt, azt már elvitték.
+            if (_isUnique && drop.TryGetComponent(out LevelObject levelObject))
+            {
+                levelObject.Track(_id);
+            }
+```
+
+A `LevelObject` két végén ennek a párja van: a `Track` átveszi az azonosítót, a `Health_Died` pedig nem jelöli késznek azt, aki egyszeri zsákmányt hordott. Nézd végig mindkét esetet még egyszer:
+
+| | Összetört láda, otthagyott szilánk | Legyőzött goblin, felvett szilánk |
+|---|---|---|
+| mi kerül a listába? | semmi | `Goblin_A 2700 200`, a felvételkor |
+| mi van a pályán a halál után? | ép láda, benne a szilánk | a goblin él, de szilánkja már nincs |
+
+És a láda, amelyből a szilánkot **fel is vetted**? Annak az azonosítója kerül a listába, tehát a láda nem jön vissza. Pont, mint eddig.
+
+Pipáld be az **Is Unique** mezőt: a `Level02` jelenetben a `Crate_A` ládán és a `Goblin_A` **második** Loot Drop componentjén, a `Level01` jelenetben a kulcsot hordó `Goblin_A` ugyanilyen componentjén. A prefabokon üres marad.
+
+<p class="figure"><img class="shot" src="img/ch27-loot-unique.png" alt="Két Loot Drop component a goblinon: az elsőnél CoinPickup, Min Count 1, Max Count 3, az Is Unique üres; a másodiknál RuneShardPickup, és az Is Unique bepipálva, mellette kék csík" width="383"></p>
+
+A `Level02` goblinja: az érme minden újrakezdéskor jár, a szilánk egyszer. A kék csík jelzi, hogy a pipa csak ezen a példányon van, a prefabon nincs.
+
+> **Honnan lehet erre rájönni?** Nem abból, hogy kipróbálod: aki maga építette a pályát, az felveszi a szilánkot. Abból, hogy végigkérdezed: *mi van, ha a játékos ezt a lépést kihagyja?* És minden olyan tárgynál, amely nélkül nem lehet továbbmenni, ezt fel is kell tenni.
+
+## 27.4 Az ellenőrzőpont
+
+Új script (**MonoBehaviour**), a neve `Checkpoint`:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Ellenőrzőpont: sötét parázstartó, amely a hős első érintésére kigyullad, teljesen meggyógyítja, és elmenti a játékot.
+/// Halál után, és a mentés betöltésekor a hős innen folytatja.
+/// A Checkpoint prefab gyökerére való (trigger collider, Pickup layer).
+/// </summary>
+[RequireComponent(typeof(SpriteRenderer))]
+[RequireComponent(typeof(AudioSource))]
+public class Checkpoint : MonoBehaviour
+{
+    [Tooltip("Ez a component írja ki a mentést (a pálya Level objektumán van).")]
+    [SerializeField] private Autosave _autosave;
+
+    [Tooltip("Az égő parázstartó képe.")]
+    [SerializeField] private Sprite _litSprite;
+
+    [Tooltip("Ezek a gyerekobjektumok kapcsolódnak be, amikor kigyullad (láng, lámpa).")]
+    [SerializeField] private GameObject[] _fire;
+
+    private SpriteRenderer _spriteRenderer;
+    private AudioSource _source;
+    private string _id;
+    private bool _isLit;
+
+    private void Awake()
+    {
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _source = GetComponent<AudioSource>();
+        _id = LevelProgress.GetId(transform);
+
+        // Mentés nélkül a tűz látszólag jól működne, és a hiba csak másnap derülne ki. Inkább szóljon rögtön.
+        if (_autosave == null)
+        {
+            Debug.LogError("A Checkpoint Autosave mezője üres: a tűz nem tudja kiírni a mentést.", this);
+        }
+
+        // Amelyik tűz az utolsó próbálkozásban már égett, az most is ég.
+        if (LevelProgress.IsDone(_id))
+        {
+            LightUp();
+        }
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (_isLit || !other.TryGetComponent(out PlayerSession session))
+        {
+            return;
+        }
+
+        // A halott hős teste még idecsúszhat: neki már nem gyullad ki.
+        Health health = session.GetComponent<Health>();
+
+        if (health.IsDead)
+        {
+            return;
+        }
+
+        LightUp();
+        _source.Play();
+        health.TryHeal(health.MaxHealth);
+
+        // A sorrend számít: a mentés csak azt írhatja ki, ami már véglegesítve van.
+        LevelProgress.MarkDone(_id);
+        LevelProgress.Commit(transform.position);
+        session.Save();
+        _autosave.Save();
+    }
+
+    private void LightUp()
+    {
+        _isLit = true;
+        _spriteRenderer.sprite = _litSprite;
+
+        foreach (GameObject part in _fire)
+        {
+            part.SetActive(true);
+        }
+    }
+}
+```
+
+- **`GameObject[]`:** a láng és a lámpa két külön gyerekobjektum. A prefab variantban az örökölt gyerekeket nem lehet új szülő alá húzni, csak kikapcsolni; ezért tömb, nem egyetlen közös szülő.
+- **A gyógyítás a mentés előtt van,** de nem számít: az élet nem kerül a mentésbe (20.6. pont). A `Commit` és a `Save` sorrendje viszont számít.
+- **Az `Awake` hibaüzenete** nem dísz. Üres **Autosave** mezővel a tűz kigyullad, gyógyít, és a Retry is ide hoz vissza, mert a `LevelProgress` a memóriában él; csak a fájl nem íródik ki. A játékos másnap venné észre. Az ilyen hibát ne a szerencsére bízd: szóljon a pálya elején, hangosan.
+- **Egyszer gyullad ki.** Ha minden érintés gyógyítana, a hős két ütés között visszafuthatna a tűzhöz.
+
+Az `Autosave` eddig csak magától mentett. Most más is megkérheti:
+
+```csharp
+    private void Start()
+    {
+        Save();
+    }
+
+    /// <summary>Kiírja a mostani állapotot a kiválasztott mentésbe. Az ellenőrzőpont is ezt hívja.</summary>
+    public void Save()
+    {
+        // Ha a szerkesztőben egyenesen egy pályát indítunk, nincs kiválasztott mentés: ilyenkor nem írunk semmit.
+        if (GameSession.SaveSlot == GameSession.NoSlot)
+        {
+            return;
+        }
+
+        SaveStore.Save(GameSession.SaveSlot, GameSession.ToSaveData(gameObject.scene.name, _levelName));
+    }
+```
+
+**A prefab.**
+
+1. A `Prefabs` mappában jobb gomb a `Brazier` prefabon, **Create > Prefab Variant**, a neve `Checkpoint`. Nyisd meg.
+2. A `BrazierCold.png` képet (a mintaprojektből) tedd az `Assets/_Project/Sprites` mappába a megszokott beállításokkal (**Pixels Per Unit** `16`, **Point**, **None**), és húzd a **Sprite Renderer** **Sprite** mezőjébe.
+3. A `Light` és a `Flame` gyereket kapcsold **ki** (a neve melletti négyzettel).
+4. A gyökér **Layer** értéke *Pickup* (csak a gyökéré), mint a kapué: a tűzgolyó átrepül rajta.
+5. **Box Collider 2D**, **Is Trigger** bepipálva, **Offset** `(0, 1)`, **Size** `(1.5, 2)`.
+6. **Audio Source**: **Audio Generator** `powerUp2`, **Output** *Sfx*, **Play On Awake** kikapcsolva.
+7. `Checkpoint` script: **Lit Sprite** a `Brazier` képe; **Fire** két elem: `Light` és `Flame`. Az **Autosave** itt üres marad: a pálya objektumára mutat, prefabból nem látszik.
+
+<p class="figure"><img class="shot" src="img/ch27-inspector.png" alt="Az Inspector a Checkpoint prefab varianttal: Sprite Renderer BrazierCold képpel, Box Collider 2D triggerként, Audio Source, és a Checkpoint script Lit Sprite és Fire mezővel" width="359"></p>
+
+A Checkpoint variant az Inspectorban: a kék csík és a vastag betű az, amiben eltér a Brazier prefabtól.
+
+## 27.5 A hős odakerül
+
+A `PlayerSession` a pálya elején úgyis visszatölti, amit a hős hozott. Ugyanitt derül ki, hová kell állni:
+
+```csharp
+    private void Start()
+    {
+        // Új próbálkozás kezdődik: ami az utolsó ellenőrzőpont óta történt, az nem történt meg.
+        LevelProgress.Rollback();
+
+        if (LevelProgress.HasCheckpoint)
+        {
+            transform.position = LevelProgress.CheckpointPosition;
+        }
+
+        if (!GameSession.HasData)
+        {
+            return;
+        }
+
+        _wallet.Set(GameSession.Coins);
+        _embers.Set(GameSession.Embers);
+        _inventory.Restore(GameSession.Slots);
+    }
+```
+
+A kamerával semmi dolgunk. A Cinemachine az első képkockában már az új helyen találja a hőst, és nem úszik oda, hanem ott kezdi. A háttér rétegei is a helyükön vannak, mert a 9.6. pont óta biztosan a kamera után igazodnak. Ha nálad a **Retry** után egy képkockára felvillan a háttér, a `ParallaxLayer` sorszáma még a régi 100: ennek a fejezetnek a próbája buktatta ki azt a hibát.
+
+**Miért itt van a `Rollback`?** Mert ez az a pont, ahol minden próbálkozás elkezdődik, akár a Retry gombbal, akár a menüből, akár a szerkesztőből. Ha a halál kezelésébe tennénk, a szünetpanel **Restart** gombjánál kimaradna.
+
+A kijáratnál a pálya emlékezete törlődik. Az `ExitPortal` a mentés után:
+
+```csharp
+        session.Save();
+
+        // Az ellenőrzőpont és a felvett tárgyak listája ehhez a pályához tartozott.
+        LevelProgress.Clear();
+        SceneManager.LoadScene(_nextScene);
+```
+
+## 27.6 A mentésbe is
+
+Ha a játékos az ellenőrzőpont után lép ki, holnap is onnan akarja folytatni. A `SaveData` három mezővel bővül:
+
+```csharp
+    /// <summary>Igaz, ha a hős nem a pálya elejéről, hanem egy ellenőrzőponttól folytatja. A 2. formátum óta.</summary>
+    public bool HasCheckpoint;
+
+    public Vector2 CheckpointPosition;
+
+    /// <summary>Az ellenőrzőpontig felvett, összetört, kinyitott tárgyak azonosítói. A 2. formátum óta.</summary>
+    public string[] Done = new string[0];
+```
+
+A fájl elejére kell a `using UnityEngine;` sor is, a `Vector2` miatt. A helyet így kétszer nem kell átalakítani: a `JsonUtility` a `Vector2` típust ismeri.
+
+A `GameSession` három helyen kap egy-egy sort. A betöltésben a `PlayTime` után (még az üres táska vizsgálata előtt!), a `ToSaveData` metódusban a töltetek után, és a `Clear` végén:
+
+```csharp
+LevelProgress.ReadFrom(data);
+LevelProgress.WriteTo(data);
+LevelProgress.Clear();
+```
+
+Végül a formátum száma. A 24.7. pontban azt ígértük, hogy a `Version` mezőnek lesz haszna. Itt van:
+
+```csharp
+    /// <summary>A dokumentum formátumának mostani száma. 2: ellenőrzőpont. A régi (1.) mentés is olvasható.</summary>
+    public const int CurrentVersion = 2;
+```
+
+**Mi lesz a régi mentésekkel?** Az új mezők nincsenek bennük. A `JsonUtility` ilyenkor meghagyja, amit az osztály kezdőértéke mond: `HasCheckpoint` hamis, a `Done` üres. A régi mentés tehát a pálya elejéről folytatódik, pontosan úgy, ahogy eddig. Ezt hívják **visszafelé olvasható** formátumnak. Fordítva nem megy: a régi játék a 2-es számú mentést olvashatatlannak jelzi, és ez a jó válasz, mert nem értené. A mintaprojektben kipróbáltuk: egy 1-es számú mentés a táskával, az érmékkel és a töltetekkel együtt betöltődik, a pálya elejéről indul, és a játék a pálya eleji mentéskor már 2-es számmal írja vissza.
+
+## 27.7 Hová tegyük?
+
+| Pálya | Hol? | Miért ott? |
+|---|---|---|
+| `Level01` | `(69.8, 5)`, a fennsíkon | a pálya fele, két nehéz szakasz között (a 17. fejezet óta üresen vár a helye) |
+| `Level02` | `(59.7, 3)`, a mozgó platform előtt | utána jön a szakadék és a két rönk: innen érdemes újrapróbálni |
+
+Mindkét helyen húzd be a `Level` objektumot az **Autosave** mezőbe.
+
+Az ellenőrzőpont helye a pályatervezés egyik legerősebb eszköze. Három szabály:
+
+1. **A nehéz rész elé, ne utána.** A játékos azt a szakaszt akarja gyakorolni, amelyikbe belehalt.
+2. **Biztonságos helyre.** Ha a hős feje fölött lóg a rönk, minden újrakezdés halállal indul.
+3. **Látszódjon messziről.** A sötét, égetlen tűz hívogat: a fény itt jutalom.
+
+És egy negyedik, technikai: **a triggerébe ne lógjon felvehető tárgy.** Az első pályán a fennsík három érméje közül az egyik éppen a tűz helyén volt. A hős ugyanabban a pillanatban vette fel, amikor a tűz mentett: a számláló 8 érmét mutatott, a mentésbe 7 került. A három érmét ezért két unittal feljebb kell húzni (`Coin_10`, `Coin_11`, `Coin_12`: **Position Y** `7.75`): így nem is takarják el a tüzet, és ívet rajzolnak fölé.
+
+<p class="figure"><img class="shot" src="img/ch27-cold-lit.png" alt="Két játékkép egymás mellett: balra a fennsíkon álló sötét, hideg parázstartó, jobbra ugyanaz a hely, a parázstartó ég, és meleg fényt vet a talajra" width="747"></p>
+
+Az első pálya közepe: a hideg parázstartó, és ugyanaz a hely az érintés után.
+
+## 27.8 Próba
+
+1. Szedj fel pár érmét és egy szilánkot, gyújtsd meg a tüzet, szedj fel még két érmét, és ugorj a szakadékba. A Retry után a tűznél állsz, a két utolsó érme újra a helyén van, a szilánk nincs.
+2. Lépj ki a főmenübe, és folytasd a mentést: ugyanez az állapot fogad.
+3. Nyisd meg a `slot1.json` fájlt (24.4. pont). A `Done` listában ott vannak a felvett tárgyak nevei és helyei.
+4. Menj át a kapun. A második pálya az elejéről indul, és a mentésben a `Done` üres.
+
+**A mintaprojektben mért eredmény.** A hős megszerezte a goblintól a kulcsot, kinyitotta a kaput, felvett négy érmét és egy szilánkot, szétlőtt egy ládát, és 7/10 élettel ért a tűzhöz. A mentés vége:
+
+```json
+"HasCheckpoint": true,
+"CheckpointPosition": { "x": 69.80000305175781, "y": 5.0 },
+"Done": [ "Goblin_A 2600 0", "Gate 3350 100", "Coin_01 850 75", "Coin_02 950 75", "Coin_03 1050 75",
+          "Coin_04 1450 -125", "RuneShard_A 6650 575", "Crate_A 2150 38", "Checkpoint_A 6980 500" ]
+```
+
+Az egész út kiolvasható belőle. A számlálón öt érme állt, a listában négy van: az ötödiket a goblin ejtette, és a közönséges zsákmánynak nincs azonosítója. A `Goblin_A` sor nem azt jelenti, hogy a goblin halott, hanem azt, hogy a **kulcsát** már odaadta: Retry után újra ott áll, legyőzhető, érmét is ad, kulcsot viszont nem.
+
+A láda azonosítója `2150 38`. A pálya indulásakor pár századdal a talaj fölött van, aztán lesüllyed, és ha akkor kérdeznénk meg a helyét, már `2150 39` volna. Nem baj, mert az azonosító az `Awake` metódusban készül, amikor minden pontosan ott van, ahová a pályán tetted.
+
+## 27.9 A teljes kép és a commit
+
+| Mikor? | Mi történik? | Mi lesz a függő listával? |
+|---|---|---|
+| felveszel valamit, kinyitsz egy kaput | `LevelObject.MarkDone` | egy elemmel nő |
+| felveszed, amit egy láda vagy goblin őrzött | ugyanaz, a hordozó azonosítójával | egy elemmel nő |
+| megérinted a tüzet | `LevelProgress.Commit`, aztán `Autosave.Save` | véglegessé válik, és kiürül |
+| meghalsz, Retry vagy Restart | a pálya újratöltődik, a `PlayerSession` a `Rollback` metódust hívja | elvész |
+| továbblépsz a kapun | `LevelProgress.Clear` | minden törlődik, a következő pálya tiszta lappal indul |
+| kilépsz, és másnap folytatod | `GameSession`, `LevelProgress.ReadFrom` | üresen indul, a véglegesek visszajönnek |
+
+A legfontosabb sor az utolsó előtti: a pálya emlékezete **a pályáé**, nem a hősé. A táska átmegy a kapun, a felvett érmék listája nem.
+
+**A prefabok.** Új: `Checkpoint` (a `Brazier` változata). Változott: az öt felvehető tárgy, a `Gate` és a `Crate`: mindegyik kapott egy `LevelObject` componentet. **A CREDITS.md** új sora: a hideg parázstartó képe, saját munka.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 27: checkpoints (level progress, commit and rollback, save format 2)"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.27` címkén. Újak: [`LevelProgress.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/LevelProgress.cs), [`LevelObject.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/LevelObject.cs) és [`Checkpoint.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/Checkpoint.cs). Módosultak: [`CoinPickup.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/CoinPickup.cs), [`ItemPickup.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/ItemPickup.cs), [`LootDrop.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/LootDrop.cs), [`LockedDoor.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/LockedDoor.cs), [`Autosave.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/Autosave.cs), [`PlayerSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/PlayerSession.cs), [`ExitPortal.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/ExitPortal.cs), [`GameSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/GameSession.cs), [`SaveData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/SaveData.cs) és [`SaveStore.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Scripts/SaveStore.cs).
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Emlékező goblin.** Tedd a `LevelObject` componentet a `Goblin` prefabra is. Hány sor kódot írtál? Jobb lett tőle a játék, vagy rosszabb? És mi lesz az érmékkel, amelyeket a goblin elejtett, de te a tűz előtt nem vettél fel?
+2. **Pihenőhely.** Gyógyítson a tűz minden érintésre, de mentsen továbbra is csak egyszer. Mit kell külön választani a `Checkpoint` scriptben? Hogyan akadályoznád meg, hogy a hős csata közben visszaszaladjon?
+3. **Elölről.** A szünetpanel **Restart** gombja mostantól a tűzhöz visz. Tegyél mellé egy *Restart level* gombot, amely a pálya elejéről indít. Mit kell törölni, és mi legyen a felvett érmékkel?
+4. **Látszódjon a menüben.** A mentés sora írja ki, hogy ellenőrzőponttól folytatódik.
+5. **A felejtés ára.** Vedd ki a `PlayerSession` scriptből a `Rollback` sort. Találj olyan eseménysort, amelynél a játékos emiatt végleg elveszít egy szilánkot, és a pálya nem fejezhető be!
+6. **Nehezebb: a láda helye.** Az eltolt láda újrakezdéskor az eredeti helyén van. Hogyan jegyeznéd meg, hol állt? Mi történik, ha a játékos a ládát éppen a parázstartóra tolja?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A tűz a hős első érintésére kigyullad, megszólal, és teljesen meggyógyít. |
+| ☐ | Halál után a hős a tűznél áll, és ami a tűz előtt történt, az úgy maradt. |
+| ☐ | Amit a tűz után vettél fel, az halál után újra a pályán van, és nincs nálad. |
+| ☐ | A legyőzött ellenségek visszatértek. |
+| ☐ | A második pályán az otthagyott szilánk a ládával együtt visszajön, a felvett goblinszilánkból pedig nem lesz második. |
+| ☐ | A kinyitott kapu nyitva marad, a kulcs nem kell újra. |
+| ☐ | A főmenüből folytatva ugyanez az állapot fogad. |
+| ☐ | A második pálya az elejéről indul, minden tárgyával. |
+| ☐ | Egy régi, 1-es számú mentés is betölthető. |
+| ☐ | El tudod mondani, miért kell két lista, és mikor ürül ki az egyik a másikba. |
+| ☐ | El tudod mondani, miért nem termelődhet újra a szilánk, és miért termelődhet a goblin. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok és megoldás |
+|---|---|
+| Halál után a pálya elején vagyok | a `PlayerSession` scriptből hiányzik az áthelyezés, vagy a tűz nem gyulladt ki: nincs rajta trigger collider |
+| „A Checkpoint Autosave mezője üres” a Console-ban, majd `NullReferenceException` a tűz megérintésekor | a pályára tett példány **Autosave** mezőjébe húzd be a `Level` objektumot |
+| Újratöltéskor egy képkockára felvillan a háttér | a `ParallaxLayer` sorszáma nem nagyobb a Cinemachine Brain 100-as számánál (9.6. pont) |
+| A felvett érmék újra ott vannak a tűz után is | a `CoinPickup` prefabon nincs `LevelObject`, vagy a `MarkDone` hívása kimaradt |
+| Egy szilánk eltűnt, de nincs a táskámban | a `Rollback` hiányzik: a halál előtti felvétel véglegesült; vagy a ládán nincs bepipálva az **Is Unique** |
+| A goblin minden újrakezdéskor ad egy szilánkot | az **Is Unique** a másik Loot Drop componenten van bepipálva (az érméén) |
+| A második pályán nincsenek meg a tárgyak, vagy furcsa helyen kezdek | az `ExitPortal` nem hívja a `LevelProgress.Clear` metódust |
+| Két egyforma nevű tárgy egyszerre tűnik el | ugyanazon a helyen állnak: a `Ctrl+D` után nem húztad odébb a másolatot |
+| A tűz a pálya elején már ég | a variantban bekapcsolva maradt a `Light` vagy a `Flame` |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.27` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.27).
