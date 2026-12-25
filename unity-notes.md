@@ -78,7 +78,8 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 20 | Több pálya: kijárat, scene-váltás, megmaradó adatok | gépen futtatva, képekkel |
 | | 21 | Menük: a játék állapota, főmenü, vereség, győzelem | gépen futtatva, képekkel |
 | | 22 | Közös felület és táska: UI-jelenet, táskapanel | gépen futtatva, képekkel |
-| | 23–25 | Beállítások, karakterválasztó, mentés és betöltés | készül |
+| | 23 | Beállítások: hangerő, teljes képernyő, gombkiosztás | gépen futtatva, képekkel |
+| | 24–25 | Karakterválasztó, mentés és betöltés | készül |
 | IV. Világ | 26–28 | Fizikai játékszerek, fények, build és közzététel (Windows, Web) | készül |
 | | 29 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
@@ -14453,3 +14454,888 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | Az utolsó bájital után a nyilak nem működnek | a `Use` metódus végéről hiányzik a kijelölés visszaadása | 22.7. pont |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.22` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.22).
+
+---
+
+# 23. fejezet: Beállítások
+
+Minden játékosnak más a hangszórója, más a billentyűzete és más a keze. Van, aki zene nélkül játszik, van, akinek a szóköz rossz helyen van, és van, aki ablakban futtatná a játékot, mert közben üzenetet vár. Ebben a fejezetben a játékos kap néhány kapcsolót, amellyel a játékot magához igazíthatja. Közben először fordul elő, hogy valami **túléli a játék bezárását**: a beállításoknak holnap is úgy kell állniuk, ahogy ma hagyták őket.
+
+**Új fogalmak:** beállítások (options), `PlayerPrefs`, kulcs és érték, kitett paraméter (exposed parameter), decibel és logaritmus, `Mathf.Log10`, **Slider**, **Toggle**, dinamikus eseményparaméter (dynamic argument), `SetValueWithoutNotify`, **Vertical Layout Group**, billentyűk átkötése (rebinding), kötés felülírása (binding override), JSON, `Dispose`, `Screen.fullScreen`.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.22` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.22). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.22 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 23.1 Mit kér a terv?
+
+A terv (GDD) 9.2. pontja az *Options* képernyőről ennyit mond: *Music volume, Sound volume, Screen shake on/off, Fullscreen*. Nézzük meg egyenként:
+
+| Beállítás | Ebben a fejezetben |
+|---|---|
+| zene hangereje, effektek hangereje | elkészül; a 16. fejezet keverője pont ezért készült két csoporttal |
+| teljes képernyő | elkészül, de csak a kész játékban látszik, a szerkesztőben nem |
+| képernyőrázkódás ki és be | kimarad: a játékban még nincs rázkódás, és ami nincs, azt nem kell kikapcsolni |
+| **billentyűk átkötése** | a tervben nem szerepel, mi hozzávesszük |
+
+Az utolsó sor döntés. A terv nem kéri, mégis érdemes: aki bal kézzel egerezik, más billentyűzetkiosztást használ, vagy nem ér el kényelmesen egy gombot, annak ez nem kényelmi kérdés, hanem az, hogy tud-e játszani. A nagy játékokban ma ez az alap. A Unity bemeneti rendszere pedig a munka nehezét elvégzi helyettünk.
+
+Az *Options* képernyő két helyről nyílik: a főmenüből és a szünetből. Ugyanaz a panel kell mindkettőbe, ezért **prefab** lesz.
+
+| Lépés | Mi készül? | Új kód? |
+|---|---|---|
+| 23.2 | hol lakik egy beállítás? | egy statikus osztály |
+| 23.3 | a keverő új potméterei | egy rövid script |
+| 23.4 | egy hangerősor csúszkával | egy rövid script |
+| 23.5 | a panel | egy script |
+| 23.6 | billentyűk átkötése | egy script |
+| 23.7 | a panel két gazdája: a főmenü és a szünet | két script kiegészítve |
+| 23.8 | próba | nincs |
+
+## 23.2 Hol lakik egy beállítás?
+
+A 20. fejezetben adatokat vittünk át egyik pályáról a másikra, és a `GameSession` statikus osztály lett a helyük. Az a memóriában él: a játék bezárásakor eltűnik. A hangerőnek ez kevés.
+
+A Unity beépített megoldása a `PlayerPrefs` (*player preferences*, a játékos beállításai). Kulcs és érték párokat ír a gépre: a kulcs szöveg, az érték `float`, `int` vagy `string`.
+
+| | `GameSession` (20. fejezet) | `PlayerPrefs` | mentett játék (később) |
+|---|---|---|---|
+| Meddig él? | a játék bezárásáig | amíg a játékos le nem törli | amíg a játékos le nem törli |
+| Hol van? | a memóriában | a géphez és a felhasználóhoz kötve (Windowson a rendszerleíró adatbázisban) | saját fájlban |
+| Mire való? | egy végigjátszás adatai | néhány egyszerű beállítás | összetett adat: hol tart a játékos, mi van nála |
+
+A beállításokat több script is kezelni fogja: a csúszka írja, a játék indulásakor valaki visszatölti, a billentyűk külön szabály szerint mentődnek. Legyen egyetlen hely, amely tudja, hogyan kell. Új script, a neve `GameSettings`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.Audio;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// A játékos beállításai: elmenti őket a gépre (PlayerPrefs), és érvényre juttatja a játékban.
+/// Nem tárol semmit: az érték mindig a PlayerPrefs-ben van, ezért nem számít, melyik jelenetből kérdezik.
+/// </summary>
+public static class GameSettings
+{
+    /// <summary>A keverő (MainMixer) felkínált paramétere, és egyben a mentés kulcsa.</summary>
+    public const string MusicVolume = "MusicVolume";
+
+    /// <summary>A keverő (MainMixer) felkínált paramétere, és egyben a mentés kulcsa.</summary>
+    public const string SoundVolume = "SoundVolume";
+
+    private const string BindingsKey = "Bindings";
+
+    // Ennél halkabbra nem megy a keverő: a 0.0001 éppen -80 dB.
+    private const float SilentVolume = 0.0001f;
+
+    /// <summary>Az elmentett hangerő 0 és 1 között. Ha még nincs mentve, 1: a játék úgy szól, ahogy megkeverted.</summary>
+    public static float GetVolume(string parameter)
+    {
+        return PlayerPrefs.GetFloat(parameter, 1f);
+    }
+
+    /// <summary>Elmenti a hangerőt, és rögtön be is állítja.</summary>
+    public static void SetVolume(AudioMixer mixer, string parameter, float volume)
+    {
+        PlayerPrefs.SetFloat(parameter, volume);
+        ApplyVolume(mixer, parameter);
+    }
+
+    /// <summary>Az elmentett hangerőt beállítja a keverőn.</summary>
+    public static void ApplyVolume(AudioMixer mixer, string parameter)
+    {
+        // A keverő decibelben mér, a csúszka 0 és 1 között. A fül is szorzatokban hall: a fele hangerő -6 dB, a tizede -20 dB.
+        // A 0 logaritmusa mínusz végtelen volna, ezért alulról korlátozzuk.
+        float volume = Mathf.Max(GetVolume(parameter), SilentVolume);
+        mixer.SetFloat(parameter, Mathf.Log10(volume) * 20f);
+    }
+
+    /// <summary>Elmenti az átkötött gombokat.</summary>
+    public static void SaveBindings()
+    {
+        PlayerPrefs.SetString(BindingsKey, InputSystem.actions.SaveBindingOverridesAsJson());
+    }
+
+    /// <summary>Visszatölti az átkötött gombokat. Ha nincs mentés, az eredeti kötések maradnak.</summary>
+    public static void LoadBindings()
+    {
+        InputSystem.actions.LoadBindingOverridesFromJson(PlayerPrefs.GetString(BindingsKey, ""));
+    }
+
+    /// <summary>Minden gombot az eredetire állít.</summary>
+    public static void ResetBindings()
+    {
+        InputSystem.actions.RemoveAllBindingOverrides();
+        PlayerPrefs.DeleteKey(BindingsKey);
+    }
+}
+```
+
+- **`static class`, de nem tárol semmit.** Ez a különbség a `GameSession` osztályhoz képest: itt nincs statikus mező, csak állandók és metódusok. Az érték mindig a `PlayerPrefs`-ben van. Ami nem tárol, az nem is felejtődhet ott két Play között, ezért itt nem kell `[AutoStaticsCleanup]` (20.8. pont).
+- **`PlayerPrefs.GetFloat(parameter, 1f)`:** a második paraméter az az érték, amelyet akkor kapunk, ha ilyen kulcs még nincs. Az első indításkor ez történik.
+- **`const` a kulcsoknak:** a kulcs szöveg, és egy elírt szövegre senki nem figyelmeztet: a `GetFloat("MusicVolum", 1f)` szó nélkül `1`-et ad, örökké. Ha a kulcs egyetlen helyen van leírva, nem lehet elírni.
+- Az `ApplyVolume` és a három billentyűs metódus a 23.3. és a 23.6. pontban kap magyarázatot.
+
+> **Mire nem való a `PlayerPrefs`?** Játékállásra nem (nincs benne szerkezet, és nem lehet átmásolni egy másik gépre), titokra pedig végképp nem: bárki megnyithatja és átírhatja. A hangerőnél egyik sem baj.
+
+## 23.3 A keverő új potméterei
+
+### Az én hangerőm és a játékosé
+
+A 16. fejezetben a `Music` csoportot -12 dB-re állítottad, mert a zene háttér. Ha a játékos csúszkája ugyanezt a számot írná át, a te munkád elveszne: a csúszka teteje 0 dB lenne, és a zene négyszer akkora jellel szólna, mint ahogy megkeverted.
+
+A megoldás a hangmérnököké: két potméter egymás után. Az egyik a **tiéd**, azzal állítod be az arányokat. A másik a **játékosé**, és az egészet halkítja.
+
+1. Nyisd meg a `MainMixer` keverőt. A **Groups** listában jelöld ki a `Master` sort, **+**, az új csoport neve `MusicVolume`. Megint a `Master`, **+**, a neve `SoundVolume`.
+2. Húzd a `Music` sort a `MusicVolume` sorára, az `Sfx` sort a `SoundVolume` sorára. A két régi csoport a két új gyereke lett.
+
+```
+Master
+├── MusicVolume        a játékos potmétere, 0 dB
+│   └── Music          a te arányod, -12 dB
+└── SoundVolume        a játékos potmétere, 0 dB
+    └── Sfx            a te arányod, 0 dB
+```
+
+A hang most három állomáson megy át: `Music` (-12 dB, a te arányod), `MusicVolume` (a játékosé), `Master`. A hangforrások **Output** mezője a régi csoportokra mutat, azokhoz nem kell nyúlni.
+
+### Kitett paraméter
+
+A keverő értékeit kódból alapból nem lehet elérni. Azt, amelyiket igen, külön ki kell **tenni** (expose), és nevet adni neki.
+
+1. A **Groups** listában jelöld ki a `MusicVolume` csoportot. Az Inspectorban az **Attenuation** blokk **Volume** sorának **feliratán** jobb gomb, és az *Expose … to script* sor. A felirat mellett egy kis nyíl jelenik meg: ez a paraméter mostantól kívülről is elérhető.
+2. Ugyanez a `SoundVolume` csoporton. A `Music` és az `Sfx` csoporthoz ne nyúlj: azok a tieid.
+3. A két paraméter gépies nevet kapott. Az Audio Mixer ablak jobb felső sarkában az **Exposed Parameters (2)** feliratra kattintva megjelenik a listájuk; nevezd át őket (jobb gomb a soron): `MusicVolume` és `SoundVolume`. Ezeket a neveket írja a `GameSettings`.
+
+<p class="figure"><img class="shot" src="img/ch23-mixer.png" alt="Az Audio Mixer ablak: a Groups listában Master, alatta MusicVolume és SoundVolume, azok alatt Music és Sfx; öt csatorna, a Music mínusz 12 decibelen, a többi nullán; jobb fölül Exposed Parameters (2)" width="747"></p>
+
+Balra a **Groups** lista: a játékos két potmétere a `Master` és a régi csoportok között áll. A `Music` csatornája -12 dB-en maradt, a `MusicVolume` 0 dB-en van. Jobb fölül az **Exposed Parameters (2)** lista.
+
+<p class="figure"><img class="shot" src="img/ch23-expose.png" alt="A MusicVolume csoport az Inspectorban: az Attenuation blokk Volume sora mellett kis nyíl jelzi, hogy a paraméter ki van téve" width="400"></p>
+
+A **Volume** felirata melletti nyíl mutatja, hogy a paraméter ki van téve.
+
+Ettől kezdve a `_mixer.SetFloat("MusicVolume", érték)` hívás ezt a potmétert állítja.
+
+### Csúszkából decibel
+
+A csúszka 0 és 1 között mozog, a keverő decibelben mér. A kettő között **logaritmus** van:
+
+```csharp
+        mixer.SetFloat(parameter, Mathf.Log10(volume) * 20f);
+```
+
+| Csúszka | `Log10` | dB | Hogyan szól? |
+|---|---|---|---|
+| `1` | `0` | `0` | ahogy megkeverted |
+| `0,5` | `-0,3` | `-6` | fele akkora jel |
+| `0,1` | `-1` | `-20` | tizede |
+| `0,0001` | `-4` | `-80` | csend |
+
+Miért nem elég egyszerűen -80 és 0 között húzni a csúszkát? Mert a fül nem a különbségeket hallja, hanem az **arányokat** (16.4. pont). Egyenletes decibelskálán a csúszka alsó háromnegyedében szinte semmi nem hallatszana, a felső negyedében pedig minden történne. A 0 logaritmusa mínusz végtelen, ezért a `Mathf.Max` alulról megfogja: 0,0001 alá nem engedi.
+
+### Aki induláskor beállítja
+
+A mentett érték magától nem jut el a keverőhöz. Kell egy component, amely induláskor beállítja. A neve `SettingsLoader`:
+
+```csharp
+using UnityEngine;
+using UnityEngine.Audio;
+
+/// <summary>
+/// Induláskor érvényre juttatja az elmentett beállításokat: a hangerőket és az átkötött gombokat.
+/// Minden olyan jelenetbe kell egy, amellyel a játék indulhat: a főmenübe (MenuCanvas) és a felület jelenetébe (GameManager).
+/// </summary>
+public class SettingsLoader : MonoBehaviour
+{
+    [Tooltip("A játék hangkeverője (MainMixer).")]
+    [SerializeField] private AudioMixer _mixer;
+
+    // Start, és nem Awake vagy OnEnable: a Unity leírása szerint a keverő SetFloat metódusa azokban még nem megbízható.
+    private void Start()
+    {
+        GameSettings.ApplyVolume(_mixer, GameSettings.MusicVolume);
+        GameSettings.ApplyVolume(_mixer, GameSettings.SoundVolume);
+        GameSettings.LoadBindings();
+    }
+}
+```
+
+A `Start` itt nem szokás, hanem szabály. A Unity leírása kimondja, hogy a `SetFloat` metódust nem szabad `Awake` vagy `OnEnable` idején hívni. Kipróbáltuk, mi történik, ha mégis: a hívás után a keverő valóban -6 dB-t mutat, de az első képkockára visszaugrik 0-ra, hibaüzenet nélkül. A játékos azt hallaná, hogy a játék nem jegyzi meg a beállítását. A `Start` már biztonságos.
+
+Két jelenetbe kell, mert a játék kétféleképpen indulhat:
+
+1. `MainMenu` jelenet, `MenuCanvas` objektum: **Add Component > Settings Loader**, a **Mixer** mezőbe a `MainMixer`.
+2. `UI` jelenet, `GameManager` objektum: ugyanez. Így akkor is a mentett hangerővel szól a játék, amikor a szerkesztőben egyenesen egy pályát indítasz.
+
+## 23.4 Egy sor: a hangerőcsúszka
+
+A panelen több sor lesz, egymás alatt. Kezdjük eggyel. Az *Options* panelt a `HUD` prefabban építjük meg, aztán önálló prefabbá tesszük.
+
+1. Nyisd meg a `HUD` prefabot, másold le az `InventoryPanel` objektumot, a másolat neve `OptionsPanel`. A gyökeréről vedd le az **Inventory Panel** componentet, a `Box` gyerekei közül csak a `Title` maradjon meg. A felirata `Options`, a **Pos Y** `390`. A `Box` mérete 1000 × 900.
+2. A `Box` alá **Create Empty**, a neve `MusicRow`, **Pos X** `0`, **Pos Y** `300`, 700 × 56. A gyerekei:
+
+| Objektum | Mi? | Beállítás |
+|---|---|---|
+| `Label` | szöveg | balra igazítva, 28, `Music` |
+| `Slider` | **UI (Canvas) > Slider** | 360 × 24; **Min Value** `0`, **Max Value** `1`; a **Fill Area/Fill** színe `FFC857`, a **Selected Color** narancssárga |
+| `Value` | szöveg | jobbra igazítva, 28, `100%` |
+
+A **Slider** három részből áll: a háttér, a kitöltés (**Fill**) és a fogantyú (**Handle**). A **Value** mezőjét húzza a játékos; amikor változik, az **On Value Changed** esemény szól.
+
+3. Új script, a neve `VolumeSlider`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.Audio;
+using UnityEngine.UI;
+
+/// <summary>
+/// Egy hangerő csúszkája: megnyitáskor az elmentett értéket mutatja, húzáskor menti és rögtön be is állítja az újat.
+/// Az Options panel hangerősoraira való.
+/// </summary>
+public class VolumeSlider : MonoBehaviour
+{
+    [Tooltip("A játék hangkeverője (MainMixer).")]
+    [SerializeField] private AudioMixer _mixer;
+
+    [Tooltip("A keverő felkínált paraméterének neve: MusicVolume vagy SoundVolume.")]
+    [SerializeField] private string _parameter = GameSettings.MusicVolume;
+
+    [Tooltip("A sor csúszkája (0 és 1 között).")]
+    [SerializeField] private Slider _slider;
+
+    [Tooltip("A százalékot mutató szöveg a csúszka mellett.")]
+    [SerializeField] private TMP_Text _valueLabel;
+
+    private void OnEnable()
+    {
+        float volume = GameSettings.GetVolume(_parameter);
+
+        // A sima _slider.value = volume; meghívná a Change metódust is, pedig a játékos nem nyúlt semmihez.
+        _slider.SetValueWithoutNotify(volume);
+        ShowValue(volume);
+    }
+
+    /// <summary>A csúszka On Value Changed eseménye hívja.</summary>
+    public void Change(float volume)
+    {
+        GameSettings.SetVolume(_mixer, _parameter, volume);
+        ShowValue(volume);
+    }
+
+    private void ShowValue(float volume)
+    {
+        _valueLabel.text = $"{Mathf.RoundToInt(volume * 100f)}%";
+    }
+}
+```
+
+- **`OnEnable`:** a panel minden megnyitásakor lefut, és a mentett értékre állítja a csúszkát.
+- **`SetValueWithoutNotify`:** ha simán a `_slider.value` mezőbe írnánk, a csúszka azt hinné, hogy a játékos húzta, és szólna: a `Change` lefutna, mentene, beállítana. Itt csak **megmutatjuk** az értéket. Az ilyen „csendes” beállítás minden felületelemen megvan.
+- **`$"{...}%"`:** a 0,8 a képernyőn `80%`.
+
+4. Tedd a scriptet a `MusicRow` objektumra. **Mixer:** `MainMixer`, **Parameter:** `MusicVolume`, a **Slider** és a **Value Label** a két gyereke.
+5. Jelöld ki a `Slider` objektumot, és az **On Value Changed (Single)** listába húzd be a `MusicRow` objektumot. A függvénylistában a **VolumeSlider** almenü tetején, a **Dynamic float** felirat alatt válaszd a **Change** nevet.
+
+A függvénylistában a **Change** kétszer szerepel, és nem mindegy, melyiket választod. A **Dynamic float** alatti a csúszka **éppen aktuális** értékét adja át. A **Static Parameters** alatti egy fix számot, amelyet te írsz be az Inspectorban, alapból nullát. Ha azt választod, a csúszka mozog, de a felirat végig `0%`, a zene elnémul, és a mentett érték is nulla lesz (2. feladat). Honnan látod? A jó változatnál a függvény neve alatt **nincs** beviteli mező.
+
+<p class="figure"><img class="shot" src="img/ch23-slider.png" alt="Két Inspector egymás mellett: a Slider component 0 és 1 közötti értékkel és az On Value Changed listában a VolumeSlider.Change függvénnyel, illetve a MusicRow Volume Slider scriptje a kitöltött mezőkkel" width="747"></p>
+
+Balra a `Slider`: **Min Value** 0, **Max Value** 1, alul az **On Value Changed (Single)** egyetlen sora, a függvény alatt nincs beviteli mező. Jobbra a `MusicRow` négy mezője.
+
+6. Másold le a `MusicRow` objektumot: `SoundRow`, **Pos Y** `235`, a felirata `Sound`, a **Parameter** `SoundVolume`. A csúszka eseménye a másolaton már a másolatra mutat: az egymásra mutató hivatkozások a másolással együtt átíródnak.
+
+## 23.5 A panel
+
+A harmadik sor a teljes képernyő kapcsolója.
+
+1. A `Box` alá **Create Empty**, a neve `FullscreenRow`, **Pos Y** `170`, 700 × 56. Bele egy `Label` szöveg (`Fullscreen`) és egy **UI (Canvas) > Toggle**. A Toggle saját `Label` gyerekét töröld, a négyzete 40 × 40, egy vonalban a csúszkák elejével.
+2. A panel alsó részének objektumai:
+
+| Objektum | Pos X, Pos Y | Mi? |
+|---|---|---|
+| `KeysTitle` | 0, 100 | szöveg: `Keyboard`, 32, félkövér, `FFC857` |
+| `Keys` | 0, −90 | üres objektum, 700 × 320; ide kerülnek a billentyűk (23.6. pont) |
+| `Message` | 0, −285 | szöveg, 24, középre, `6FD3FF`; üres |
+| `ResetButton` | −180, −360 | `MenuButton` prefab, `Reset Keys` |
+| `BackButton` | 180, −360 | `MenuButton` prefab, `Back` |
+
+A panel scriptje, a neve `OptionsPanel`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// A beállítások panelje. A sorok (hangerők, billentyűk) magukról gondoskodnak; a panel azt tudja, ami közös:
+/// kié az első kijelölés, vár-e valamelyik sor billentyűre, és mikor kell a mentést a gépre kiírni.
+/// Az OptionsPanel prefab gyökerére való; a főmenü és a szünet is ezt a prefabot mutatja.
+/// </summary>
+public class OptionsPanel : MonoBehaviour
+{
+    [Tooltip("Megnyitáskor ez kapja a kijelölést (az első csúszka).")]
+    [SerializeField] private Selectable _firstSelected;
+
+    [Tooltip("A teljes képernyő kapcsolója.")]
+    [SerializeField] private Toggle _fullscreenToggle;
+
+    [Tooltip("Üzenet a játékosnak: billentyűre várunk, vagy a billentyű már foglalt.")]
+    [SerializeField] private TMP_Text _messageLabel;
+
+    [Tooltip("A billentyűsorok; visszaállítás után mindegyik újra kiírja a billentyűjét.")]
+    [SerializeField] private RebindButton[] _rebindButtons;
+
+    private bool _isListening;
+
+    /// <summary>Vár-e éppen billentyűre valamelyik sor.</summary>
+    public bool IsListening => _isListening;
+
+    // A PlayerPrefs a memóriában gyűjti a változásokat; a panel bezárásakor írjuk ki őket a gépre.
+    private void OnDisable()
+    {
+        PlayerPrefs.Save();
+    }
+
+    /// <summary>A panel gazdája hívja (MainMenu, GameFlow), miután bekapcsolta.</summary>
+    public void Open()
+    {
+        _fullscreenToggle.SetIsOnWithoutNotify(Screen.fullScreen);
+        _messageLabel.text = "";
+        _firstSelected.Select();
+    }
+
+    /// <summary>A kapcsoló On Value Changed eseménye hívja. Ezt a beállítást a Unity magától megjegyzi.</summary>
+    public void ChangeFullscreen(bool isFullscreen)
+    {
+        Screen.fullScreen = isFullscreen;
+    }
+
+    /// <summary>A Reset Keys gomb hívja.</summary>
+    public void ResetKeys()
+    {
+        if (_isListening)
+        {
+            return;
+        }
+
+        GameSettings.ResetBindings();
+
+        foreach (RebindButton button in _rebindButtons)
+        {
+            button.ShowKey();
+        }
+
+        _messageLabel.text = "The keys are back to the original.";
+    }
+
+    /// <summary>A billentyűsorok hívják, amikor várni kezdenek.</summary>
+    public void BeginListening()
+    {
+        _isListening = true;
+        _messageLabel.text = "Press a key, or Esc to cancel.";
+    }
+
+    /// <summary>A billentyűsorok hívják, amikor a várakozás véget ért; az üzenet lehet üres is.</summary>
+    public void EndListening(string message)
+    {
+        _isListening = false;
+        _messageLabel.text = message;
+    }
+}
+```
+
+- **A sorok magukról gondoskodnak.** A panel nem tud a hangerőkről: azt a `VolumeSlider` elintézi. Itt csak az van, ami az egész panelre tartozik.
+- **`Screen.fullScreen`:** egyetlen értékadás. Ezt a beállítást a Unity magától megjegyzi a gépen, nekünk nem kell menteni: a kész játékban kipróbálva újraindítás után is megmaradt. A szerkesztőben nem látsz belőle semmit, mert a Game nézet nem ablak: az értéke mindig hamis, és a panel újranyitásakor a pipa eltűnik.
+- **`PlayerPrefs.Save()`:** a `SetFloat` és a `SetString` csak a memóriába ír, a Unity kilépéskor menti ki a gépre. Ha a játék összeomlik, a változás elveszne; ezért a panel bezárásakor kimentjük. Csúszkahúzás közben másodpercenként hatvanszor menteni pazarlás volna.
+- Az `IsListening`, a `BeginListening` és az `EndListening` a következő pontban nyer értelmet.
+
+3. Tedd a scriptet az `OptionsPanel` objektumra, és kösd be: **First Selected** a `MusicRow/Slider`, **Fullscreen Toggle**, **Message Label**. A **Rebind Buttons** lista a 23.6. pontban telik meg.
+4. A `Toggle` **On Value Changed (Boolean)** listájába az `OptionsPanel` objektum, a függvény a **Dynamic bool** alatti **ChangeFullscreen**.
+5. A `ResetButton` **On Click ()** listájába az `OptionsPanel`, **OptionsPanel > ResetKeys ()**.
+
+## 23.6 Billentyűk átkötése
+
+### Mi az, amit átírunk?
+
+A 6. fejezet óta a scriptjeink nem billentyűt figyelnek, hanem **akciót**: a `PlayerMovement` azt kérdezi, megnyomták-e a `Jump` akciót, és nem tudja, hogy az a szóköz. Ez a döntés most fizet vissza. Ha a `Jump` akcióhoz másik billentyűt rendelünk, **egyetlen játékscripthez sem kell nyúlni**.
+
+Az akciókészlet fájlját nem írjuk át: az a mi alapbeállításunk. A bemeneti rendszer **felülírást** (binding override) ad: a kötés eredeti útvonala (`<Keyboard>/space`) megmarad, és mellé kerül egy másik (`<Keyboard>/p`), amely érvényes. Ismerős gondolat: a prefab és a példány felülírása ugyanígy viszonyul egymáshoz. A felülírás eldobható, és akkor az eredeti lép vissza a helyére.
+
+### Az Enter két gazdája
+
+Előbb egy kis rendrakás. Nyisd meg az akciókészletet, és nézd meg az `Attack` akció kötéseit.
+
+<p class="figure"><img class="shot" src="img/ch23-attack.png" alt="Az akciókészlet szerkesztője: az Attack akció hat kötése, köztük a J billentyű; Enter már nincs" width="747"></p>
+
+Az `Attack` akció a törlés után: a billentyűk közül csak a **J** maradt.
+
+A sablonból maradt köztük az `Enter [Keyboard]`. A terv szerint az ütés a bal egérgomb és a **J**, az **Enter** pedig a menüké: azzal nyomod meg a kijelölt gombot. Töröld az `Attack` akcióról (jobb gomb a kötésen, **Delete**), és **Save Asset**.
+
+### Egy billentyűsor
+
+1. Új script, a neve `RebindButton`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Egy akció billentyűjét mutatja, és megnyomás után a következő leütött billentyűre köti át.
+/// Az Esc megszakítja a várakozást. Olyan billentyűt, amelyet a játék már másra használ, nem fogad el.
+/// Az Options panel gombsoraira való.
+/// </summary>
+public class RebindButton : MonoBehaviour
+{
+    [Tooltip("Az akció neve a Player akciócsoportban (például Jump).")]
+    [SerializeField] private string _actionName;
+
+    [Tooltip("A sor gombjának felirata: ide kerül a billentyű neve.")]
+    [SerializeField] private TMP_Text _keyLabel;
+
+    [Tooltip("A panel, amelynek szólni kell, amíg a gomb billentyűre vár.")]
+    [SerializeField] private OptionsPanel _panel;
+
+    private InputAction _action;
+    private int _bindingIndex;
+    private bool _wasEnabled;
+    private string _previousOverride;
+    private InputActionRebindingExtensions.RebindingOperation _operation;
+
+    private void Awake()
+    {
+        _action = InputSystem.actions.FindAction("Player/" + _actionName);
+        _bindingIndex = FindKeyboardBinding();
+    }
+
+    private void OnEnable()
+    {
+        ShowKey();
+    }
+
+    // Ha a panelt várakozás közben csukják be (például a Back gombra kattintva), a várakozásnak is vége.
+    private void OnDisable()
+    {
+        if (_operation != null)
+        {
+            _operation.Cancel();
+        }
+    }
+
+    /// <summary>Kiírja az akció mostani billentyűjét. A panel is hívja, miután mindent visszaállított.</summary>
+    public void ShowKey()
+    {
+        _keyLabel.text = _action.GetBindingDisplayString(_bindingIndex);
+    }
+
+    /// <summary>A sor gombja hívja: innentől a következő billentyűre várunk.</summary>
+    public void StartListening()
+    {
+        // Egérrel egy másik sort is meg lehet nyomni, miközben az első még vár: egyszerre csak egy várhat.
+        if (_panel.IsListening)
+        {
+            return;
+        }
+
+        _keyLabel.text = "...";
+        _panel.BeginListening();
+
+        // Bekapcsolt akciót nem lehet átkötni.
+        _wasEnabled = _action.enabled;
+        _action.Disable();
+        _previousOverride = _action.bindings[_bindingIndex].overridePath;
+
+        // A kötés a Keyboard&Mouse sémába tartozik, ezért a művelet az egérgombokat is elfogadná: azokat külön ki kell zárni.
+        _operation = _action.PerformInteractiveRebinding(_bindingIndex)
+            .WithControlsHavingToMatchPath("<Keyboard>")
+            .WithControlsExcluding("<Mouse>")
+            .WithCancelingThrough("<Keyboard>/escape")
+            .OnComplete(Operation_Completed)
+            .OnCancel(Operation_Canceled)
+            .Start();
+    }
+
+    private void Operation_Completed(InputActionRebindingExtensions.RebindingOperation operation)
+    {
+        string usedBy = FindActionUsingSameKey();
+
+        if (usedBy == null)
+        {
+            GameSettings.SaveBindings();
+            Finish("");
+            return;
+        }
+
+        // Foglalt billentyű: visszatesszük, ami eddig volt.
+        string key = _action.GetBindingDisplayString(_bindingIndex);
+        RestorePreviousKey();
+        Finish($"{key} is already used by {usedBy}.");
+    }
+
+    // Ha eddig az eredeti kötés élt, nincs mit visszatenni: a felülírást kell levenni.
+    private void RestorePreviousKey()
+    {
+        if (_previousOverride == null)
+        {
+            _action.RemoveBindingOverride(_bindingIndex);
+            return;
+        }
+
+        _action.ApplyBindingOverride(_bindingIndex, _previousOverride);
+    }
+
+    private void Operation_Canceled(InputActionRebindingExtensions.RebindingOperation operation)
+    {
+        Finish("");
+    }
+
+    private void Finish(string message)
+    {
+        // A művelet a háttérben memóriát foglal, amelyet nem a C# szemétgyűjtője takarít el: nekünk kell elengedni.
+        _operation.Dispose();
+        _operation = null;
+
+        if (_wasEnabled)
+        {
+            _action.Enable();
+        }
+
+        ShowKey();
+        _panel.EndListening(message);
+    }
+
+    // Egy akciónak több kötése is van (billentyű, egér, kontroller): az első billentyűset írjuk át.
+    private int FindKeyboardBinding()
+    {
+        for (int i = 0; i < _action.bindings.Count; i++)
+        {
+            if (_action.bindings[i].path.StartsWith("<Keyboard>"))
+            {
+                return i;
+            }
+        }
+
+        Debug.LogError($"A(z) {_actionName} akciónak nincs billentyűkötése.", this);
+        return 0;
+    }
+
+    // Megkeresi, melyik másik akció használja ugyanezt a billentyűt. Ha egyik sem, null a válasz.
+    private string FindActionUsingSameKey()
+    {
+        string path = _action.bindings[_bindingIndex].effectivePath;
+
+        foreach (InputAction other in _action.actionMap.actions)
+        {
+            if (other == _action)
+            {
+                continue;
+            }
+
+            foreach (InputBinding binding in other.bindings)
+            {
+                if (binding.effectivePath == path)
+                {
+                    return other.name;
+                }
+            }
+        }
+
+        return null;
+    }
+}
+```
+
+Hosszabb, mint amit vártál, és az a három sor, amely ténylegesen átköt, a közepén van. A többi azzal foglalkozik, ami **elromolhat**.
+
+**Az átkötés maga.**
+
+- **`PerformInteractiveRebinding`:** a bemeneti rendszer művelete. Elindítod, és ő figyel: a következő lenyomott billentyűt ráköti a megadott kötésre. Lánchívással állítod be, mire figyeljen: `WithControlsHavingToMatchPath("<Keyboard>")` billentyűt kér, a `WithCancelingThrough` szerint az **Esc** megszakítja.
+- **`WithControlsExcluding("<Mouse>")`:** az előző sor magában kevés. Az akciókészletben a kötés a `Keyboard&Mouse` sémába tartozik, és a művelet ebből az egeret is felveszi az elfogadott eszközök közé. Nélküle a játékos rákattint egy másik sorra, és a panel azt írja: *LMB is already used by Attack.*
+- **`OnComplete` és `OnCancel`:** a művelet nem rögtön végez, hanem akkor, amikor a játékos megnyom valamit. Ezért nem visszatérési értéke van, hanem két metódust kap, amelyeket majd meghív. Ugyanaz a gondolat, mint a `Died += ...` feliratkozás.
+- **`_action.Disable()`:** bekapcsolt akciót nem lehet átkötni, hibát kapnánk. Utána visszakapcsoljuk, de csak akkor, ha be volt kapcsolva: szünetben a hős akciói ki vannak kapcsolva, és nem a mi dolgunk feléleszteni őket.
+- **`_operation.Dispose()`:** a művelet a háttérben olyan memóriát foglal, amelyet a C# szemétgyűjtője nem takarít el. Amin van `Dispose` metódus, azt használat után el kell engedni.
+
+**Ami elromolhat.**
+
+- **Foglalt billentyű.** Ha az ugrás és a tűzgolyó is a **K**, a hős minden ugrásnál lő. Átkötés után ezért végignézzük a `Player` csoport többi akcióját, és ha valaki már használja az új billentyűt, visszatesszük a régit, és megmondjuk, ki az. A `RestorePreviousKey` két esetet kezel: ha volt már felülírás, azt teszi vissza; ha eddig az eredeti kötés élt, akkor nincs mit visszatenni, a felülírást kell levenni. Az első változatunk ezt nem vette észre: a `null` útvonaltól az `ApplyBindingOverride` kivételt dobott, és a sor örökre `...` maradt.
+- **Bezárják a panelt várakozás közben.** A `Back` gombra kattintva a sor kikapcsol, a művelet viszont élne tovább, és a pályán megnyomott első billentyűt elnyelné. Az `OnDisable` megszakítja.
+- **Egy másik sorra kattintanak.** Két művelet várna ugyanarra a billentyűre. A panel tudja, vár-e már valaki (`IsListening`).
+
+**Melyik kötés?** Az `Attack` akciónak hat kötése van, a kontrollertől az érintőképernyőig, és csak az egyik billentyű. A `FindKeyboardBinding` az első olyat keresi, amelynek az útvonala `<Keyboard>` szóval kezdődik. Az eredeti útvonalat (`path`) nézi, nem az érvényeset (`effectivePath`), így átkötés után is ugyanazt találja. Ha egy akciónak két billentyűje van (a táska a **Tab** és az **I** billentyűre is nyílik), a panel az elsőt mutatja és írja át, a második marad.
+
+**A mentés** a `GameSettings` osztályban két sor: a bemeneti rendszer az összes felülírást egyetlen szöveggé alakítja (`SaveBindingOverridesAsJson`), azt a `PlayerPrefs` eltárolja, induláskor pedig a `LoadBindingOverridesFromJson` visszaolvassa. A szöveg formátuma **JSON**: egyszerű, ember által is olvasható adatleírás, a mentés fejezetében részletesen szó lesz róla.
+
+Ha az ugrást a **P** billentyűre kötöd, ez kerül a `PlayerPrefs` tárba:
+
+```json
+{"bindings":[{"action":"Player/Jump",
+              "id":"eb40bb66-4559-4dfa-9a2f-820438abb426",
+              "path":"<Keyboard>/p",
+              "interactions":"null","processors":"null"}]}
+```
+
+Egyetlen kötés van benne, mert csak a **felülírások** mentődnek; amihez nem nyúltál, az az akciókészlet szerint működik. Az `id` a kötés azonosítója az akciókészletben.
+
+2. A `Keys` alá **Create Empty**, a neve `RebindRow`, 700 × 56. A gyerekei: egy `Label` szöveg (balra, 28) és egy `MenuButton` prefabpéldány `KeyButton` néven, jobbra igazítva, 260 × 50, a felirata 26-os.
+3. Tedd rá a `RebindButton` scriptet; a **Key Label** a gomb felirata. A gomb **On Click ()** sora: a `RebindRow` objektum, **RebindButton > StartListening ()**.
+4. Húzd a `RebindRow` objektumot az `Assets/_Project/Prefabs` mappába. Öt sor kell belőle, tehát másold le négyszer:
+
+| Objektum | `Label` | **Action Name** |
+|---|---|---|
+| `JumpRow` | `Jump` | `Jump` |
+| `StrikeRow` | `Staff Strike` | `Attack` |
+| `FireboltRow` | `Firebolt` | `Cast` |
+| `BurstRow` | `Ember Burst` | `Burst` |
+| `InventoryRow` | `Inventory` | `Inventory` |
+
+Mindegyik **Panel** mezőjébe az `OptionsPanel` kerül. A mozgás kimaradt: az nem egy billentyű, hanem négy irány, két-két változatban (8. feladat).
+
+5. A `Keys` objektumra: **Add Component > Layout > Vertical Layout Group**. **Spacing** `8`, **Child Alignment** *Upper Center*, a **Control Child Size** és a **Child Force Expand** pipái ki. Az előző fejezet rácsának egyszerűbb testvére: egymás alá rakja a gyerekeit, neked csak a sorrendjükre van gondod.
+6. Az `OptionsPanel` **Rebind Buttons** listájába húzd be az öt sort.
+7. **A lépkedés sorrendje.** A felület magától keresi ki, merre visz a le és a fel nyíl (**Navigation:** *Automatic*), és a kis négyzetet szélesebb szomszédai között átugorja: a *Sound* csúszkáról a *Jump* gombra lép, a *Fullscreen* kimarad. Négy vezérlőn ezért **Navigation:** *Explicit*, és kézzel add meg a szomszédokat:
+
+| Vezérlő | **Select On Up** | **Select On Down** | **Select On Right** |
+|---|---|---|---|
+| `SoundRow/Slider` | `MusicRow/Slider` | a `Toggle` | – |
+| `FullscreenRow/Toggle` | `SoundRow/Slider` | `JumpRow/KeyButton` | – |
+| `JumpRow/KeyButton` | a `Toggle` | `StrikeRow/KeyButton` | – |
+| `ResetButton` | `InventoryRow/KeyButton` | – | `BackButton` |
+
+<p class="figure"><img class="shot" src="img/ch23-panel.png" alt="Két Inspector egymás mellett: az OptionsPanel scriptje az öt billentyűsorral a Rebind Buttons listában, és a Keys objektum Vertical Layout Group componente 8-as közzel" width="747"></p>
+
+Balra az `OptionsPanel` kitöltött mezői, jobbra a `Keys` objektum **Vertical Layout Group** componente.
+
+8. Húzd az `OptionsPanel` objektumot az `Assets/_Project/Prefabs` mappába. A `HUD` prefabban mostantól beágyazott prefab áll, és ugyanez kell majd a főmenübe is.
+
+## 23.7 A panel két gazdája
+
+### A szünetből
+
+Az *Options* képernyő a szünetből nyílik, és **oda** is tér vissza. Ez a `GameFlow` ötödik állapota:
+
+| Állapot | Az idő | Ami látszik | Merre lehet tovább? |
+|---|---|---|---|
+| `Paused` | áll | a szünetpanel | **Esc** vagy *Resume*: játék; ***Options*: beállítások**; *Restart*; *Main Menu* |
+| `Options` | áll | a beállítások | **Esc** vagy *Back*: **szünet** |
+
+1. Az `enum` végére: `Options`. Új mező a *Táska* csoport után:
+
+```csharp
+    [Header("Beállítások")]
+    [Tooltip("A beállítások panelje a HUD-on (az OptionsPanel objektum OptionsPanel componente).")]
+    [SerializeField] private OptionsPanel _optionsPanel;
+```
+
+2. A `Start` kikapcsolja ezt is: `_optionsPanel.gameObject.SetActive(false);`. A `SetState` elején, a többi panel mellett:
+
+```csharp
+        _optionsPanel.gameObject.SetActive(_state == GameState.Options);
+```
+
+a végén pedig, az utolsó ágként:
+
+```csharp
+        else if (_state == GameState.Options)
+        {
+            _optionsPanel.Open();
+        }
+```
+
+3. Két új metódus a gomboknak:
+
+```csharp
+    /// <summary>A szünetpanel Options gombja hívja.</summary>
+    public void ShowOptions()
+    {
+        SetState(GameState.Options);
+    }
+
+    /// <summary>A beállítások Back gombja hívja: vissza a szünethez.</summary>
+    public void CloseOptions()
+    {
+        SetState(GameState.Paused);
+    }
+```
+
+4. Az `Update` metódusban a `Pause` akció kap egy új ágat, a `Playing` ága után:
+
+```csharp
+            else if (_state == GameState.Options)
+            {
+                CloseOptions();
+            }
+```
+
+### Egy Esc, két jelentés
+
+A játékos a szünetből megnyitotta a beállításokat, rányomott a *Jump* sorra, a gomb `...` feliratot mutat, a játék billentyűre vár. Meggondolja magát, és **Esc** billentyűt nyom. Csak a várakozást akarta abbahagyni. Csakhogy az imént írtuk meg, hogy az **Esc** becsukja a beállításokat. Egy gombnyomás, két script figyeli: mindkettő lefut?
+
+Nem. Az átkötés művelete azt a billentyűt, amelyet felhasznált, **feldolgozottnak** jelöli, és a többi akció már meg sem kapja. Kipróbáltuk: az első **Esc** csak a várakozást szakítja meg, a panel nyitva marad, a második csukja be. Ugyanezért nem lépteti a menüt a várakozás közben leütött nyíl, és ezért lehet a szóközt is átkötni anélkül, hogy közben megnyomná a kijelölt gombot.
+
+A kérdést akkor is érdemes megjegyezni, ha itt a bemeneti rendszer megoldotta helyettünk: **ha két script figyeli ugyanazt a billentyűt, ki kapja meg előbb, és mit lát belőle a másik?** Ha ilyet építesz, ne higgy se nekünk, se a leírásnak: nyomd meg, és nézd meg.
+
+### A főmenüből
+
+5. A `MainMenu` script új mezője a *Credits* panelé elé:
+
+```csharp
+    [Tooltip("A beállítások panelje (az OptionsPanel objektum OptionsPanel componente).")]
+    [SerializeField] private OptionsPanel _optionsPanel;
+```
+
+6. Új metódus a gombnak, és egy új első sor a `ShowMain` metódusba:
+
+```csharp
+    /// <summary>Az Options gomb hívja.</summary>
+    public void ShowOptions()
+    {
+        _mainPanel.SetActive(false);
+        _optionsPanel.gameObject.SetActive(true);
+        _optionsPanel.Open();
+    }
+```
+
+```csharp
+        _optionsPanel.gameObject.SetActive(false);
+```
+
+7. Az `Update` új változata:
+
+```csharp
+    private void Update()
+    {
+        if (!_cancelAction.WasPressedThisFrame())
+        {
+            return;
+        }
+
+        // A Cancel akció (Esc, a kontrolleren a jobb oldali gomb) az alpanelekről visszavisz a főpanelre.
+        if (_creditsPanel.activeSelf || _optionsPanel.gameObject.activeSelf)
+        {
+            ShowMain();
+        }
+    }
+```
+
+### Bekötés
+
+8. **HUD prefab:** a `PausePanel` alatt másold le a `RestartButton` gombot, a neve `OptionsButton`, a felirata `Options`, a **Pos Y** `-160`; a `MainMenuButton` lejjebb kerül, `-250`-re.
+9. **`UI` jelenet:** a `GameManager` **Options Panel** mezője; a `PausePanel/OptionsButton` első sora **GameFlow > ShowOptions ()**, az `OptionsPanel` *Back* gombjáé **GameFlow > CloseOptions ()**.
+10. **`MainMenu` jelenet:** húzd az `OptionsPanel` prefabot a `MenuCanvas` alá, a `CreditsPanel` után. A `MainPanel` kap egy `OptionsButton` gombot (a `MenuButton` prefabból) a *Play* és a *Credits* között; a négy gomb **Pos Y** értéke fentről lefelé `40`, `-50`, `-140`, `-230`. A `MainMenu` component **Options Panel** mezője; az `OptionsButton` első sora **MainMenu > ShowOptions ()**, a panel *Back* gombjáé **MainMenu > ShowMain ()**.
+11. A gombok kattanása a szokott módon a második sor.
+
+<p class="figure"><img class="shot" src="img/ch23-menus.jpg" alt="Két képrészlet: a főmenü Play, Options, Credits és Quit gombbal, és a szünetpanel Resume, Restart, Options és Main Menu gombbal" width="747"></p>
+
+A két hely, ahonnan ugyanaz a panel nyílik: a főmenü és a szünet.
+
+## 23.8 Próba
+
+<p class="figure"><img class="shot" src="img/ch23-options.jpg" alt="A Game nézet szünetből megnyitott beállításokkal: Music 60 százalék, Sound 100 százalék, Fullscreen kapcsoló, alatta Keyboard cím és öt sor: Jump Space, Staff Strike J, Firebolt K, Ember Burst E, Inventory Tab; alul Reset Keys és Back" width="747"></p>
+
+A beállítások a szünetből megnyitva: a pálya mögötte áll.
+
+| Mit csinálsz? | Mi történik? |
+|---|---|
+| főmenü, *Options*, a *Music* csúszka balra | a zene rögtön halkul, a szám követi |
+| a csúszkán bal és jobb nyíl | tizedenként lép |
+| *Jump* sor, aztán **P** | a felirat `P`; a pályán a **P** ugrik, a szóköz nem |
+| *Jump* sor, aztán **K** | *K is already used by Cast.*, a felirat a régi marad |
+| *Jump* sor, aztán **Esc** | a várakozás megszakad, a panel nyitva marad |
+| még egy **Esc** | vissza a főmenübe |
+| szünet, *Options*, **Esc** | vissza a **szünethez**, nem a játékba |
+| Play leállítása, új Play | minden beállítás úgy áll, ahogy hagytad |
+| *Reset Keys* | a billentyűk az eredetiek |
+
+<p class="figure"><img class="shot" src="img/ch23-rebind.png" alt="Két képrészlet a panel alsó feléről: balra a Firebolt sor gombja három pontot mutat, alatta Press a key, or Esc to cancel; jobbra a Jump sor kijelölve, alatta K is already used by Cast" width="747"></p>
+
+Balra várakozás közben, jobbra foglalt billentyű után.
+
+A beállításaid a szerkesztőben is megmaradnak, tehát **a tieid is**: ha a zenét most nullára húztad, holnap csendben fog indulni a játék, és keresni fogod a hibát. A tiszta lap: **Edit > Clear All PlayerPrefs**.
+
+## 23.9 A teljes kép és a commit
+
+| Ki szól? | Mivel? | Kinek? | Mi történik? |
+|---|---|---|---|
+| a játék indulása | `Start` | `SettingsLoader` | a mentett hangerők és billentyűk érvénybe lépnek |
+| a játékos (csúszka) | **On Value Changed** | `VolumeSlider`, ő pedig a `GameSettings` osztálynak | mentés, és a keverő rögtön átáll |
+| a játékos (kapcsoló) | **On Value Changed** | `OptionsPanel` | `Screen.fullScreen` |
+| egy billentyűsor gombja | **On Click ()** | `RebindButton` | elindul az átkötés, a panel tud róla |
+| a bemeneti rendszer | `OnComplete`, `OnCancel` | `RebindButton` | ellenőrzés, mentés vagy visszaállítás |
+| az *Options* és a *Back* gomb | **On Click ()** | `MainMenu`, illetve `GameFlow` | a panel gazdája dönti el, mi látszik |
+
+A játék scriptjei közül egyhez sem nyúltál: a `PlayerMovement` továbbra is a `Jump` akciót kérdezi, a hangforrások továbbra is a `Music` és az `Sfx` csoportba küldenek. A beállítások a **rétegek közé** kerültek: a billentyű és az akció, a csoport és a hallgató közé. Ezért éri meg a rétegeket idejében szétválasztani.
+
+**A prefabok.** Új a `RebindRow` és az `OptionsPanel`; az utóbbi beágyazva a `HUD` prefabban és a `MainMenu` jelenetben is ott van. Ha a panelen igazítasz valamit, a **prefabot** nyisd meg, és mindkét helyen változik.
+
+**A CREDITS.md** nem változott.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 23: options (volume, fullscreen, key rebinding)"
+git push
+```
+
+A beállítások maguk **nem** kerülnek a repóba: a géphez tartoznak, nem a projekthez.
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.23` címkén. Újak: [`GameSettings.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.23/Assets/_Project/Scripts/GameSettings.cs), [`SettingsLoader.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.23/Assets/_Project/Scripts/SettingsLoader.cs), [`VolumeSlider.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.23/Assets/_Project/Scripts/VolumeSlider.cs), [`OptionsPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.23/Assets/_Project/Scripts/OptionsPanel.cs) és [`RebindButton.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.23/Assets/_Project/Scripts/RebindButton.cs). Módosultak: [`GameFlow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.23/Assets/_Project/Scripts/GameFlow.cs) és [`MainMenu.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.23/Assets/_Project/Scripts/MainMenu.cs).
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot, és a beállításokat is (**Edit > Clear All PlayerPrefs**).
+
+1. **Egyenes csúszka.** Írd át az `ApplyVolume` metódust: a csúszka 0 és 1 közötti értékéből egyenes arányban legyen -80 és 0 dB közötti szám. Húzd lassan végig. Hol kezded hallani a zenét? Magyarázd meg a 23.3. pont táblázatával.
+2. **Statikus paraméter.** A *Music* csúszka eseményénél válaszd a **Change** metódust a lista alsó részéből (**Static Parameters**). Mi történik húzáskor? Honnan látod az Inspectorban, hogy rosszat választottál?
+3. **Hallható effektek.** A *Sound* csúszkát húzva nem hallod, mit állítasz. Szólaljon meg egy rövid hang, amikor a játékos **elengedi** a csúszkát, és ne minden apró mozdulatnál. (Segítség: `IPointerUpHandler`.) Mi legyen a billentyűzettel?
+4. **Néma gomb.** Tegyél a *Music* sorba egy kapcsolót, amely elnémítja a zenét, de a csúszka állását megjegyzi. Hány értéket kell menteni?
+5. **Leltár.** Töröld a mentett beállításokat, indítsd el a játékot, köss át egy billentyűt, és írasd ki a Console-ra a `PlayerPrefs.GetString("Bindings")` értékét. Melyik mező mit jelenthet? Hány kötés szerepel benne, és miért nem az összes?
+6. **Érthető üzenet, aztán csere.** A foglalt billentyű üzenete az akció belső nevét írja (*Cast*), a panelen viszont *Firebolt* áll. Írja ki a sor feliratát. Aztán menj tovább: sok játék nem elutasít, hanem **felcseréli** a kettőt. Írd meg így. Mit kell tenni a másik sor feliratával?
+7. **Melyik a biztonságos?** Az **Esc** billentyűt a művelet nem engedi átkötni. Miért jó ez így? Mi történne, ha a játékos az *Inventory* akcióra köthetné?
+8. **Nehezebb: a mozgás átkötése.** A `Move` akció kötése összetett (composite): négy irány, két készletben. Írasd ki egy ciklussal a kötéseit a sorszámukkal, az `isComposite` és az `isPartOfComposite` értékével. Melyik sorszámokat kellene átkötni a *Move Left* és a *Move Right* sorhoz? Egészítsd ki a `RebindButton` scriptet úgy, hogy a kötés sorszámát az Inspectorban is meg lehessen adni.
+9. **Kontroller.** Készíts második oszlopot a panelre a kontroller gombjainak. Mi változik a `FindKeyboardBinding` metódusban, és mi legyen a megszakító gomb?
+10. **Képernyőrázkódás.** A terv kér egy kapcsolót a rázkódáshoz, de rázkódás még nincs. Előbb csináld meg a Cinemachine **Impulse** componentjeivel (a parázsrobbanás adja a lökést), aztán a kapcsolót hozzá. Hová tennéd a vizsgálatot: aki a lökést adja, vagy aki fogadja?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A keverőben öt csoport van: `Master`, alatta `MusicVolume` és `SoundVolume`, azok alatt `Music` (-12 dB) és `Sfx`. |
+| ☐ | Két kitett paraméter van: `MusicVolume` és `SoundVolume`. |
+| ☐ | **Settings Loader** van a `MainMenu` jelenet `MenuCanvas` és a `UI` jelenet `GameManager` objektumán, mindkettőn kitöltött **Mixer** mezővel. |
+| ☐ | Az `OptionsPanel` prefab; a `HUD` prefab és a `MainMenu` jelenet is ezt használja. |
+| ☐ | A csúszkák és a kapcsoló eseményénél a **Dynamic** listából választottál. |
+| ☐ | Az `Attack` akcióról eltűnt az **Enter** kötés. |
+| ☐ | A hangerő húzás közben rögtön változik, és Play után is megmarad. |
+| ☐ | Átkötött ugrással a pályán az új billentyű ugrik, a régi nem. |
+| ☐ | Foglalt billentyűnél a panel megmondja, ki használja, és a régi kötés marad. |
+| ☐ | Várakozás közben az **Esc** csak a várakozást szakítja meg, a panelt nem csukja be. |
+| ☐ | Szünetből nyitott beállításokból az **Esc** és a *Back* a szünethez visz vissza. |
+| ☐ | A *Reset Keys* minden billentyűt visszaállít. |
+| ☐ | El tudod mondani, miért kell külön potméter neked és a játékosnak. |
+| ☐ | El tudod mondani, miért nem való a `PlayerPrefs` játékállás mentésére. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Jelenség | Ok | Megoldás |
+|---|---|---|
+| A csúszka mozog, de a felirat `0%`, és a zene elnémul | az **On Value Changed** listában a **Static Parameters** alatti **Change** van kiválasztva | a **Dynamic float** alatti kell |
+| A csúszka mozog, a felirat változik, a hang nem | a paraméter nincs kitéve, vagy más a neve | **Exposed Parameters** lista: pontosan `MusicVolume` és `SoundVolume` |
+| Az effektek nem halkulnak, csak a zene | a forrás **Output** mezője üres, vagy az `Sfx` csoport nem a `SoundVolume` alatt van | a 16. fejezet szabálya; a **Groups** lista |
+| Induláskor teljes hangerő, pedig halkra volt állítva | nincs **Settings Loader** a jelenetben, vagy `Awake` metódusba került a kódja | 23.3. pont; `Start` |
+| `NullReferenceException` a `RebindButton` scriptben megnyitáskor | az **Action Name** üres vagy elírt | `Jump`, `Attack`, `Cast`, `Burst`, `Inventory` |
+| Kivétel az átkötés indításakor | az akció be volt kapcsolva | `_action.Disable()` a művelet előtt |
+| `ArgumentException: Binding path cannot be null`, és a sor `...` marad | foglalt billentyű után a `null` felülírást próbálod visszatenni | `RestorePreviousKey` |
+| *LMB is already used by Attack.* | az egérkattintás is „új billentyűnek” számít | `WithControlsExcluding("<Mouse>")` |
+| Átkötés után a régi billentyű is működik | az akciónak két billentyűje van | a táskánál ez rendben van; máshol töröld a fölöslegeset az akciókészletből |
+| A *Fullscreen* kapcsolót billentyűzettel nem lehet elérni | a lépkedés sorrendje *Automatic* | 23.6. pont, 7. lépés |
+| A *Fullscreen* pipa a szerkesztőben mindig eltűnik | a Game nézet nem ablak | nem hiba; a kész játékban próbáld |
+| A *Back* gomb nem csinál semmit | az **On Click ()** első sora üres: a prefab nem tudja, ki a gazdája | a `UI` jelenetben **GameFlow > CloseOptions ()**, a menüben **MainMenu > ShowMain ()** |
+| Másnap néma a játék | a saját beállításod mentődött | **Edit > Clear All PlayerPrefs** |

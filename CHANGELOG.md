@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.23] – 2026-12-25
+
+### Hozzáadva
+
+- 23. fejezet: beállítások. Mi kerül a `PlayerPrefs` tárba, és mi nem; `GameSettings` (egyetlen helyen a kulcsok, az alapértékek és az olvasás–írás); két potméter-csoport a keverőben (`MusicVolume`, `SoundVolume` kitett paraméter), a csúszka és a decibel átszámítása, `SettingsLoader` (miért a `Start`, és nem az `Awake`); teljes képernyő; a gombok átkötése futás közben (`PerformInteractiveRebinding`, `RebindButton`), a foglalt billentyű elutasítása, a kötések mentése JSON-ként; egyetlen `OptionsPanel` prefab a főmenüben és a szünetben. Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- Előszó: a fejezettábla 23. sora.
+
 ## [0.22] – 2026-12-25
 
 ### Hozzáadva
