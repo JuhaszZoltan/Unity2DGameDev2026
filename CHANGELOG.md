@@ -13,6 +13,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 ### Változott
 
 - Előszó: a fejezettábla 26. sora.
+- A kiadásokhoz automatikusan készülő forráscsomagba csak a README, a licenc, a változásnapló és a GDD-sablon kerül (`.gitattributes`).
+
+### Javítva
+
+- 17. fejezet: az ütemek táblázata szerint az ellenőrzőpont a 20. fejezetben érkezett volna; a helye egyelőre üres.
 
 ## [0.25] – 2026-12-25
 

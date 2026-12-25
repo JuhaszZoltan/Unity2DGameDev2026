@@ -8189,7 +8189,7 @@ A vázlat hét **ütemre** (beat) osztja a pályát. Minden ütem egyetlen dolgo
 | 1 | futás, ugrás egy ártalmatlan gödör fölött | sekély gödör: aki beleesik, kiugrik belőle |
 | 2 | az első goblin sík terepen | láda, aztán egy goblin; utána a goblinok tábora |
 | 3 | tüskék kis platformok alatt: pontos ugrások | tüskés árok három kis platformmal |
-| 4 | checkpoint | a fennsík: pihenő a nehéz rész után (a checkpoint a 20. fejezetben érkezik) |
+| 4 | checkpoint | a fennsík: pihenő a nehéz rész után (az ellenőrzőpont helye; egyelőre üres) |
 | 5 | spóragomba egy párkányon, amelyet bottal nem lehet elérni | a 14. fejezet párkánya, új helyen |
 | 6 | híd, alatta rejtett szilánk | híd, alatta szurdok, ahová le lehet ereszkedni |
 | 7 | portál | domb a pálya végén (a portál a 20. fejezetben érkezik) |
@@ -16957,7 +16957,7 @@ A játéktér fénye. A **Target Sorting Layers** a **Filtering** csoportban van
 
 ### Megmértük
 
-Szemre minden kép „jónak tűnik”, főleg annak, aki már órák óta nézi. A terv mondatát ezért képpontokból ellenőriztük: mennyi a hős átlagos fényessége, és mennyi a közvetlen környezetéé (0 a fekete, 255 a fehér), a fejezet előtt és a kész állapotban.
+Szemre minden kép „jónak tűnik”, főleg annak, aki már órák óta nézi. A terv mondatát ezért képpontokból ellenőriztük: mennyi az alak átlagos fényessége, és mennyi a közvetlen környezetéé (0 a fekete, 255 a fehér). Először a hősé az első pályán, a fejezet előtt és a kész állapotban:
 
 | Hely | A hős: előtte, utána | A környezete: előtte, utána |
 |---|---|---|
@@ -16965,6 +16965,15 @@ Szemre minden kép „jónak tűnik”, főleg annak, aki már órák óta nézi
 | a goblintáborban | 80, 80 | 88, **68** |
 
 A fejezet előtt a hős mindkét helyen **sötétebb** volt a környezeténél. A terv első mondata tehát eddig sem teljesült, csak nem vettük észre. Most mindkét helyen világosabb, pedig a hős fényessége alig változott: a környezete lett sötétebb.
+
+Az ellenségek a kész állapotban:
+
+| Ellenség | Az alak | A környezete |
+|---|---|---|
+| spóragomba, első és második pálya | 86, illetve 78 | 46, illetve 54 |
+| goblin, első és második pálya | 66, illetve 47 | 61, illetve 39 |
+
+A gomba kiválik, a goblin éppen csak: a rajza sötétzöld és barna, sok fekete körvonallal, ezen a fény keveset segít. Kipróbáltuk, mit adna egy harmadik általános fény, amely csak a `Characters` rétegre hat (`1.1`-es erővel). A számok szebbek lettek (78 a 61 mellett), a képen viszont alig láttunk különbséget, ezért kihagytuk. Ha a te ellenséged is sötét rajz, előbb a rajzán igazíts, és csak aztán a lámpákon.
 
 ## 26.4 Parázstartó
 
@@ -17153,6 +17162,8 @@ A terv szerint amihez hozzá lehet nyúlni, az világít vagy mozog. Az érme fo
 1. **Assets > Create > Material**, a neve `PickupUnlit`, a helye egy új mappa, `Assets/_Project/Materials`. A **Shader** mező legyen **Universal Render Pipeline > 2D > Sprite-Unlit-Default**: az új anyag más shaderrel születik, ezt kézzel kell átállítani.
 2. Az öt felvehető tárgy prefabján (`CoinPickup`, `HealthPotionPickup`, `ManaPotionPickup`, `IronKeyPickup`, `RuneShardPickup`) húzd ezt az anyagot a **Sprite Renderer** **Material** mezőjébe.
 
+**És a láda meg a zárt kapu?** Azokhoz is hozzá lehet nyúlni, mégsem világítanak. A terv mondata arra való, hogy a játékos ne menjen el semmi mellett. A láda és a kapu viszont az útban áll, azokat nem kell keresni; a kapu elé ráadásul a következő pontban tűz kerül. Szabályt úgy érdemes megszegni, hogy tudod, mire való.
+
 > **Miért nem kap mindent unlit anyag?** Akkor visszatérnénk a fejezet elejére. A szem a **különbséget** veszi észre: az érme azért világít, mert körülötte minden más sötétebb. Ha mindent kiemelsz, semmi nincs kiemelve.
 
 ## 26.7 A fény mint pályatervező
@@ -17176,9 +17187,9 @@ Húzz parázstartókat a pályákra, a `Level` alá. A mi választásunk, záró
 
 > **A tervben a parázstartó több is lesz ennél.** A GDD szerint ez az **ellenőrzőpont** (checkpoint): sötét, amíg a hős oda nem ér, akkor kigyullad, gyógyít, és halál után ide kerülsz vissza. Ellenőrzőpont még nincs a játékban, ezért egyelőre minden tűz ég. A 8. feladatban elindulhatsz felé.
 
-<p class="figure"><img class="shot" src="img/ch26-before-after.jpg" alt="A goblintábor kétszer egymás alatt: fölül egyenletes fényben, alul sötétebb háttérrel, két égő parázstartóval" width="620"></p>
+<p class="figure"><img class="shot" src="img/ch26-before-after.jpg" alt="A goblintábor kétszer egymás alatt, két goblinnal és két parázstartóval: fölül a fények kikapcsolva, minden egyformán világos; alul a háttér sötétebb, a tűz ragyog, a hős és az érmék kiemelkednek" width="620"></p>
 
-A goblintábor a fejezet előtt és után. Ugyanaz a pálya, ugyanaz a kamerahelyzet.
+A goblintábor a fények nélkül és velük. A pálya, a tárgyak és a kamera helye ugyanaz: a különbség csak a fény.
 
 ## 26.8 Utómunka
 
@@ -17211,7 +17222,7 @@ Balra `1`-es, jobbra `0.6`-os küszöb. Jobbra az érmék is ragyognak, pedig ne
 
 **A felület kimarad.** A HUD vászna *Screen Space - Overlay*: a kész, utómunkán átesett kép **fölé** rajzolódik. Az életcsík nem ragyog, és a sarkai nem sötétednek. Az ellenségek életcsíkja viszont *World Space* vászon: a pálya része, ezért az utómunka rá is hat. Megmértük: a csík pirosa egy árnyalattal telítettebb lett, szemre alig látszik.
 
-**Pályánként más hangulat.** A két pálya két profilt kap. A profil asset, akárcsak a tárgyak adatlapja: a pálya csak hivatkozik rá, és Play közben is állítható úgy, hogy a változás megmarad.
+**Pályánként külön profil.** A két pálya két profilt kap, egyelőre ugyanazokkal a számokkal: a hangulatuk különbségét most az általános fények színe adja. A profil asset, akárcsak a tárgyak adatlapja: a pálya csak hivatkozik rá, és Play közben is állítható úgy, hogy a változás megmarad. Így a kettő később külön hangolható (7. feladat).
 
 <p class="figure"><img class="shot" src="img/ch26-tower.jpg" alt="A második pálya: lilás háttér, a szakadék partján és a rönkök között parázstartó ég" width="747"></p>
 
@@ -17229,19 +17240,20 @@ A `World`, a `Characters` és az `Effects` réteg egyetlen köteg, mert pontosan
 
 Próbáld ki: vedd ki egyetlen lámpán az `Effects` pipáját. Az `Effects` réteget ettől kezdve más lámpák érik, mint a `World` réteget, tehát külön kép kell neki: öt köteg helyett hat lesz, egyetlen elfelejtett pipa miatt.
 
-Mennyivel lassabb a játék? A szerkesztőben, ugyanabból a kamerahelyzetből mértük:
+Mennyivel lett több a munka? Ugyanabból a kamerahelyzetből, a Game nézet **Stats** ablakából:
 
-| | Fények nélkül | Kész állapot | 40 parázstartóval |
+| | Fények nélkül | Kész állapot | Még 40 parázstartóval |
 |---|---|---|---|
-| FPS az indulásnál | 608 | 471 | 331 |
-| rajzolási hívás (draw call) | 40 | 67 | 298 |
+| rajzolási hívás (draw call) | 43 | 67 | 298 |
 
-A 40 parázstartó külön mérés volt, akkor a kész állapot 386 FPS-t adott. A számokat ezért ne vedd pontosnak: a szerkesztő maga is dolgozik közben, a játék önállóan gyorsabb. Az arány számít: a fényeknek ára van, de hatvan kép másodpercenként mindhárom esetben bőven megvan.
+A **rajzolási hívás** egy megbízás a videókártyának: „ezt rajzold ki”. A negyven új lámpa megnégyszerezte a számukat, pedig csak negyven kis tüzet tettünk le.
+
+És az FPS? Azt is mértük, de nem írjuk ide: ugyanaz az állapot egyszer 404-et, egyszer 280-at adott, mert a szerkesztő maga is dolgozik közben. Annyi biztos, hogy mindhárom esetben messze 60 fölött maradt. **Ha egy mérés két futásban ennyire eltér, ne vonj le belőle következtetést:** keress olyan számot, amely pontosan ismétlődik. A rajzolási hívás ilyen.
 
 Három szabály, amelyet érdemes megjegyezni:
 
 1. A lámpák **Target Sorting Layers** mezője legyen egyforma, hacsak nincs okod másra.
-2. Sok kis lámpa olcsóbb, mint néhány óriási: a költség a megvilágított **terület**.
+2. A költség a lámpák **számától** és a megvilágított **területtől** is függ. Ami nem kell, azt vedd ki; ami kell, annak a sugara legyen akkora, amekkorának látszik, ne nagyobb.
 3. Ne optimalizálj mérés nélkül. A mi pályáinkon a fény nem szűk keresztmetszet; telefonon az lehet.
 
 > **És az árnyékok?** A **Light 2D** tud árnyékot vetni, ha a tárgyakon **Shadow Caster 2D** component van. Nem használjuk: oldalnézetben a fény valahol a hős és a háttér között lebeg, és a platformok hosszú, éles árnyéka inkább zavar, mint segít. Felülnézetes játékban viszont ettől lesz egy barlang igazi. A 10. feladatban kipróbálhatod.
@@ -17283,7 +17295,7 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 4. **Színterv.** Állíts be a `Level02` pályára téli hajnalt: hideg, világos háttér, halvány, sárgás napfény. Hány értéket kellett ehhez átírni? Hányat kellett volna, ha a képeket színezed?
 5. **Fogyó mana.** Legyen a hős fénye annál halványabb, minél kevesebb a manája. A `Mana` melyik eseményére iratkozol fel? Hogyan fér meg ez a `LightFlicker` scripttel, ha mindkettő az `intensity` értékét írja?
 6. **Freeform.** Rajzolj egy **Freeform** fénnyel holdfényes tisztást a szakadék fölé. Mennyi legyen a **Falloff**, hogy ne látsszon a széle?
-7. **Ragyogó hó.** Vedd a Bloom küszöbét `0.6`-ra, és nézd meg a világos részeket. Mit rontottál el a terv szerint?
+7. **A torony hangulata.** A `MoodTower` profil most ugyanazokat a számokat tartalmazza, mint a `MoodForest`. Hangold át úgy, hogy a második pálya fáradtabb, nyomasztóbb legyen, de olvasható maradjon. Legfeljebb három értékhez nyúlj, és mutasd meg valakinek a két pályát: észreveszi, hogy mi változott?
 8. **Kigyulladó tűz.** A tervben a parázstartó ellenőrzőpont: sötét, és akkor gyullad ki, amikor a hős odaér. Tedd a lángot és a lámpát egy közös, kikapcsolt gyerekobjektum alá, és írj egy scriptet, amely az első érintésre bekapcsolja. Melyik régi scriptedből indulnál ki? Mi hiányzik még ahhoz, hogy igazi ellenőrzőpont legyen?
 9. **Mérd meg.** Tegyél ki ötven parázstartót a `Sandbox` jelenetbe, és figyeld a Game nézet **Stats** ablakát. Mi nő, és mi nem? Mi történik, ha mindegyik **Radius Outer** értéke `20`?
 10. **Nehezebb: árnyék.** Kapcsold be egy parázstartó fényén a **Shadows** pipát, és tegyél a ládára **Shadow Caster 2D** componentet. Told el a ládát a lámpa előtt. Mikor szép, és mikor zavaró? Miért nem elég ennyi a talajhoz?
