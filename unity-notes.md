@@ -87,7 +87,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | gépen futtatva, képekkel |
 | | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | gépen futtatva, képekkel |
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | gépen futtatva, képekkel |
-| | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | készül |
+| | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | gépen futtatva, képekkel |
 | | 33 | Nehézségi szintek | készül |
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | készül |
 | | 35 | Build és közzététel (Windows, Web) | készül |
@@ -20964,7 +20964,7 @@ A **Transition Duration** mindenhol `0`: képpontrajznál nincs mit átúsztatni
 
 <p class="figure"><img src="img/ch31-eye-path.png" alt="A repülő szem pályája: fekvő nyolcas a levegőben, alatta sárga észlelési téglalap, a szemtől ferde nyíl a hősig, és szaggatott ív vissza" width="560"></p>
 
-① a lebegés pályája: fekvő nyolcas · ② az észlelési téglalap, a szemtől lefelé · ③ lecsapás oda, ahol a hős a felvezetés végén állt · ④ vissza, pontosan oda, ahonnan indult
+① a lebegés pályája: fekvő nyolcas · ② az észlelési téglalap, a szemtől lefelé · ③ lecsapás oda, ahol a hős a felvezetés végén állt · ④ vissza, pontosan oda, ahonnan indult (a valóságban egyenesen; az ív csak azért görbül, hogy ne takarja a lecsapást)
 
 A mezők. A sorrend a kör sorrendje: lebeg, észrevesz, lecsap, meghal.
 
@@ -21339,7 +21339,7 @@ A hetedik kocka: egy tizedmásodpercig látszik a kard íve, és ekkor sebez.
 | `Skeleton` | layer `Enemy` | |
 | | **Sprite Renderer** | `Characters`, `-1` |
 | | **Rigidbody 2D** | mint a gobliné: *Dynamic*, **Gravity Scale** `3`, *Continuous*, *Interpolate*, **Freeze Rotation Z** |
-| | **Capsule Collider 2D** | **Offset** (0, 0.85), **Size** (0.75, 1.6); az anyaga ugyanaz, mint a gobliné |
+| | **Capsule Collider 2D** | **Offset** (0, 0.85), **Size** (0.75, 1.6); a **Material** üres, mint a goblinnál |
 | | **Health** | **Max Health** `10`, **Destroy On Death** üres |
 | | **Skeleton** | **Detection Offset** (0, 1), **Detection Size** (10, 2.5), **Player Layer** `Player`, **Ground Layer** mint a gobliné; a többi az alapérték |
 | | **Health Sounds**, **Ember Reward**, **Loot Drop** (kettő) | mint a gobliné, saját hangokkal |
@@ -21540,3 +21540,899 @@ Commit üzenet: `Chapter 31: flying eye and skeleton`.
 | A pajzs látszik, de a tűzgolyó átmegy rajta | a lövedék hátulról jött, vagy a **Guard** mozdulat tovább fut, mint a **Guard Time** |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.31` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.31).
+
+---
+
+# 32. fejezet: A jelzőtűz terme
+
+A torony tetején áll a jelzőtűz, amely miatt az egész játék elindult. Előtte pedig ott áll valaki. Ebben a fejezetben elkészül a főellenség csatája, és vele a játék vége: a varázslótanonc legyőzi a gonosz varázslót, meggyújtja a tüzet, és megnézheti a győzelem képernyőjét.
+
+A főellenség (boss) nem „egy nagyobb goblin”. A közönséges ellenség a játékosra **reagál**: észrevesz, üldöz, visszafordul. A főellenségnek **forgatókönyve** van: eltűnik, felbukkan, vár, lő, pihen, és kezdi elölről. A játékos dolga az, hogy ezt a ritmust kitanulja. Ehhez új eszköz kell, a coroutine.
+
+**Új fogalmak:** főellenség (boss), küzdőtér (arena), coroutine, `IEnumerator`, `yield return`, `WaitForSeconds`, szakasz (phase), második Cinemachine kamera és átúsztatás (blend), vektor forgatása, `Vector2.SignedAngle`, script átnevezése, rendező (director) script.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.31` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.31). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.31 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 32.1 Mit kér a terv?
+
+A GDD 4.1. pontja szerint:
+
+| Szakasz | Mikor? | Mit csinál? |
+|---|---|---|
+| 1. | 40–21 életpont | átugrik máshová, 1 másodpercig áll, legyezőben kilő **3** lövedéket; 3 másodpercenként ismétli |
+| 2. | 20 életponttól | 2 másodpercenként ismétli, **5** lövedékkel, és egyszer hív két goblint |
+
+Mellette négy mondat, amelyből több munka lesz, mint a táblázatból:
+
+- **Egyetlen képernyő, görgetés nélkül.** A csatához másik kamera kell.
+- **Teljes gyógyulás a bejáratnál.** Aki veszít, a terem elől folytatja, nem a torony aljáról. Ehhez kész a 27. fejezet parázstartója.
+- **A varázsló mindig sebezhető.** A felbukkanás utáni szünet a játékosé: ilyenkor lehet odafutni hozzá.
+- **A játékot nem a varázsló halála nyeri meg, hanem a tűz.** A hősnek oda kell mennie, és meg kell gyújtania.
+
+> **Az utolsó pont a fontosabb, mint amilyennek látszik.** Megölni valakit és elérni a célt két külön dolog. Amíg a tűz nem ég, a játékosnak van még egy nyugodt perce, amelyben ő teszi meg a döntő mozdulatot. Sok játék ezt a percet elveszi egy hirtelen felugró *Victory* felirattal.
+
+## 32.2 A terem
+
+### A jelenet
+
+1. A Project ablakban jelöld ki a `Level02` jelenetet, **Ctrl+D**, a másolat neve legyen `Boss`. Vedd fel a **Scene List** végére (20.5. pont).
+2. A `Level02` jelenetben a `Portal` objektum **Next Scene** mezője: `Boss`.
+3. Nyisd meg a `Boss` jelenetet. Töröld a pálya tartalmát: az ellenségeket, a csapdákat, a felvehető tárgyakat, a díszeket és a kaput. Marad a kamera, a hős helye, a `Level` objektum, a fények, a `Music`, a háttérrétegek, a `Grid`, a `CameraBounds` és a `KillZone`. A két utóbbit igazítsd a teremhez: a `CameraBounds` a (0, −4) és a (37, 13) sarok között, a `KillZone` a talaj alatt, legalább 36 egység szélesen.
+4. A `Level` objektum **Autosave** componentjén a **Level Name**: `The Beacon Room`.
+5. Töröld ki a csempéket, és fesd meg a termet:
+
+| Rész | x | y |
+|---|---|---|
+| talaj | 0–36 | −4 … −1 |
+| bal oldali fal | 0–1 | 0–12 |
+| a folyosó mennyezete | 2–14 | 5–12 |
+| a terem mennyezete | 15–34 | 10–12 |
+| jobb oldali fal | 35–36 | 0–12 |
+
+6. A `GlobalLight2D` **Intensity** értéke legyen `0.35`. A terem sötétebb a toronynál, mert a végén ki kell világosodnia.
+
+<p class="figure"><img src="img/ch32-plan.png" alt="A terem terve: balra alacsony folyosó a hőssel és a parázstartóval, a rácsos kapu után magas terem két alsó és egy felső platformmal; a felső platformon a sötét jelzőtűz, a varázsló négy helye halványan rajzolva" width="700"></p>
+
+① a hős itt kezd · ② parázstartó: gyógyít és ment · ③ a kapu, amely becsukódik mögötte · ④ a csata indítója (trigger) · ⑤ a varázsló négy helye · ⑥ a két goblin helye · ⑦ a jelzőtűz
+
+A folyosó alacsony, a terem magas: aki belép, az a tér kinyílásából is érzi, hogy itt más következik. A középső platform a legmagasabb, rajta áll a jelzőtűz, sötéten. A játékos az egész csata alatt látja, miért harcol.
+
+### Amit lerakunk
+
+| Objektum | Hely | Beállítás |
+|---|---|---|
+| a hős kezdőhelye | (3.5, 0) | |
+| `Checkpoint` (prefab) | (8, 0) | **Autosave**: a `Level` objektum |
+| `ManaPotionPickup`, két `HealthPotionPickup` | (11, 0.6), (12, 0.6), (13, 0.6) | a másodiké: `HealthPotion_B` |
+| `ArenaGate` | (14.5, 0), csukva | **Rigidbody 2D** *Kinematic*, **Box Collider 2D** 1 × 5, **Audio Source**, `ArenaGate` script |
+| `Platform_Left`, `Platform_Right` | (19, 2), (31, 2) | `PlatformOneWay`, 4 egység széles |
+| `Platform_High` | (25, 4.5) | `PlatformOneWay`, 5 egység széles |
+| `Beacon` | (25, 5) | layer `Pickup` |
+| `BossPoints` alatt `Point_1` … `Point_4` | (19, 2.5), (31, 2.5), (22.5, 0), (27.5, 0) | üres objektumok |
+| `MinionPoints` alatt `Point_A`, `Point_B` | (16.5, 0), (33.5, 0) | üres objektumok |
+| `EvilWizard` | (25, 5) | |
+| `BossFight` | (20.5, 5) | layer `Pickup`, **Box Collider 2D** 1 × 10, **Is Trigger** |
+
+A platform helye a képe **közepe**, és egy egység magas: a (19, 2) helyen álló teteje 2,5-nél van. Ezért áll a varázsló első két pontja is 2,5-ön. Ha a kettő elcsúszik, a varázsló a levegőben lebeg, és ezt csak akkor veszed észre, amikor már harcol.
+
+<p class="figure"><img class="shot" src="img/ch32-scene.png" alt="A Boss jelenet a Scene ablakban: balra a folyosó a parázstartóval és a két bájitallal, középen a csukott kapu, jobbra a terem három platformmal, a felsőn a jelzőtűz, mellette a varázsló" width="640"></p>
+
+A kész terem. A csata előtt a varázsló a jelzőtűznél áll, de a játékban még nem látszik.
+
+A `BossPoints` és a `MinionPoints` objektum alatt üres GameObjectek állnak, a képük nincs, csak a helyük számít. Így a varázsló helyeit a Scene nézetben húzogathatod, és nem számokat írsz egy tömbbe.
+
+A `Beacon` és az `ArenaGate` képe saját rajz, a mintaprojekt `Assets/_Project/Sprites` mappájában van: **Pixels Per Unit** `16`, *Point*, *None*, **Pivot** *Bottom*.
+
+## 32.3 Még egy kamera
+
+A `FollowCamera` a hőst követi. A csatában viszont az a jó, ha a kép áll, és az egész terem látszik: a játékosnak azt is látnia kell, ami a háta mögött történik.
+
+A 9. fejezetben láttad, hogy a Cinemachine Camera nem kamera, hanem **utasítás**. Utasításból több is lehet. A Brain mindig a bekapcsoltak közül választ: a legnagyobb **Priority** értékűt, egyenlőségnél azt, amelyiket legutóbb kapcsolták be. Ha az élő kamera megváltozik, a kettő között **átúsztat** (blend). Nekünk ennyi elég: a csata kezdetén bekapcsolunk egy másikat.
+
+1. A Hierarchy üres részén jobb gomb, **Cinemachine > Cinemachine Camera**, a neve `ArenaCamera`.
+2. A **Tracking Target** maradjon üresen, a **Position Control** *None*. **Position** (25, 4.5, −10).
+3. **Lens > Orthographic Size** `6`: a kép 12 egység magas, és 16 : 9 arányban 21,3 széles. A terem falastul elfér benne.
+4. A `MainCamera` **Cinemachine Brain** componentjén a **Default Blend** ideje legyen `1.2` másodperc.
+5. Az `ArenaCamera` maradjon bekapcsolva a szerkesztőben, így a Scene nézetben látod a keretét. Induláskor majd egy script kapcsolja ki.
+
+<p class="figure"><img class="shot" src="img/ch32-camera.png" alt="Az ArenaCamera Inspectora: Cinemachine Camera, Orthographic Size 6, a Tracking Target üres, a Position Control None" width="420"></p>
+
+Az `ArenaCamera`. A **Priority** maradhat az alapértéken: egyenlőségnél az győz, amelyiket később kapcsolták be.
+
+> **Távolabbról kisebb a hős.** A 4,5-ös kép helyett 6-os: minden háromnegyed akkora lesz. Ez ár, és csak azért fizetjük ki, mert a csatában az áttekintés többet ér. Ha a saját pályádon elférsz a szokásos nagyítással, ne változtass rajta.
+
+A háttérrétegek a `MainCamera` mozgását figyelik (9.6. pont), és nem érdekli őket, ki mozgatja: átúsztatás közben is a helyükön maradnak.
+
+## 32.4 Forgatókönyv: a coroutine
+
+Írjuk le magyarul, mit csinál a varázsló az első szakaszban:
+
+```
+ismételd:
+    tűnj el, és bukkanj fel máshol
+    várj 1 másodpercet
+    lőj legyezőben
+    várj 0,9 másodpercet
+```
+
+A goblin mintájára ehhez állapotok kellenének: `Vanished`, `Pausing`, `Casting`, `Resting`, `Summoning`, mindegyikhez visszaszámláló, és egy `Update`, amely minden képkockában megkérdezi, hol tartunk. Működne. De a fenti öt sor öt metódusba szóródna szét, és senki nem látná rajta többé, hogy ez egy lista.
+
+A **coroutine** olyan metódus, amely **meg tud állni a közepén**, és később onnan folytatja:
+
+```csharp
+private IEnumerator Fight()
+{
+    while (true)
+    {
+        yield return Teleport();
+        yield return new WaitForSeconds(1f);
+        yield return Cast(3);
+        yield return new WaitForSeconds(0.9f);
+    }
+}
+```
+
+Majdnem szóról szóra a magyar szöveg. Három dolog új benne:
+
+- **`IEnumerator`** a visszatérési típus. Nem kell kitalálnod, mit adsz vissza: ez jelzi a fordítónak, hogy a metódus szeletekben fut. Kell hozzá a `using System.Collections;` sor.
+- **`yield return …`**: „eddig jutottam, most vár rám valami más; ha megjött, itt folytatom.” A helyi változók közben megmaradnak.
+- **`StartCoroutine(Fight());`** indítja el. A Unity ezután minden képkockában megnézi, mehet-e tovább.
+
+| Amit a `yield return` után írsz | Mire vár? |
+|---|---|
+| `null` | a következő képkockára |
+| `new WaitForSeconds(1.5f)` | ennyi másodpercre a **játék** órája szerint: szünetben áll |
+| `new WaitForSecondsRealtime(1.5f)` | ennyi másodpercre a valóságban: szünetben is telik |
+| `Teleport()`, vagyis egy másik coroutine | arra, hogy az véget érjen |
+
+A coroutine nem külön szál. Ugyanott fut, ahol az `Update`, és amíg ő dolgozik, semmi más nem. Csak a várakozásai alatt halad a játék.
+
+> **Mielőtt először elindítod, ments.** Ha egy `while (true)` ciklusból kifelejted a `yield return` sort, a metódus soha nem adja vissza a vezérlést, és a Unity **lefagy**. Nem összeomlik, nem ír hibát: áll. A Feladatkezelőből kell bezárni, és a nem mentett jelenet elveszik.
+
+Négy dolog, amin el szoktak csúszni:
+
+- **`Fight();` önmagában semmit nem csinál.** Hibát sem kapsz. `StartCoroutine` nélkül a metódus első sora sem fut le.
+- **Aki elindította, ahhoz tartozik.** Ha a GameObject megszűnik vagy kikapcsolod (`SetActive(false)`), a coroutine-jai is megállnak. Ha csak a componentet tiltod le (`enabled = false`), **futnak tovább**.
+- **Kétszer elindítva kétszer fut.** Két egymásra csúszó forgatókönyv dupla lövést és kapkodó varázslót ad.
+- **Leállítani a `StopAllCoroutines()` szokta.** A belső coroutine-okat is leállítja.
+
+### Melyiket mikor?
+
+| | Állapotgép (`enum` és `Update`) | Coroutine |
+|---|---|---|
+| Mire való? | **reagál**: bármikor bármi történhet vele | **eljátszik** valamit: a lépések sorrendje adott |
+| Példa | goblin, csontváz, repülő szem | főellenség, átvezetés, elsötétülés, visszaszámlálás |
+| Hol bonyolódik el? | ha hosszú sorrendet kell benne követni | ha minden lépésénél meg kellene szakítani |
+
+A repülő szemet coroutine-nal is meg lehetett volna írni, de őt lecsapás közben eltalálják, és ilyenkor azonnal vissza kell fordulnia. A varázslót csak egyvalami szakítja félbe: a halál.
+
+## 32.5 A varázsló teste
+
+A képek az **Evil Wizard 2** csomagból valók (LuizMelo, CC0). Beállításuk: **Pixels Per Unit** `22`, *Point*, *None*, *Multiple*, 250 × 250-es rács, **Pivot** *Custom*, *Pixels*, (120, 83): ez a talpa. A 22-es értékkel a teste 2,3 egység, a botja lángjával együtt majdnem 5.
+
+| Clip | Kockák | Minta/s | Loop Time |
+|---|---|---|---|
+| `EvilWizard_Idle` | `Idle` mind a 8 | 10 | igen |
+| `EvilWizard_Cast` | `Attack1` mind a 8 | 10 | nem |
+| `EvilWizard_Summon` | `Attack2` mind a 8 | 10 | nem |
+| `EvilWizard_Hurt` | `Take hit` mind a 3 | 10 | nem |
+| `EvilWizard_Death` | `Death` mind a 7 | 8 | nem |
+
+Az `Attack1` a negyedik kockán csap előre, vagyis 0,3 másodpercnél: ez lesz a **Cast Delay**.
+
+Az Animator Controller négy triggert kap: `Cast`, `Summon`, `Hurt`, `Die`. Mindegyik **Any State** átmenettel indul (0 hosszú, **Can Transition To Self** üres), és a `Die` kivételével mindegyik mozdulat a végén (**Exit Time** `1`) visszatér az `EvilWizard_Idle` állapotba.
+
+<p class="figure"><img class="shot" src="img/ch32-animator.png" alt="Az EvilWizard Animator Controller: az Any State négy nyila a Cast, Summon, Hurt és Death állapotba megy, az első háromból vissza az Idle állapotba" width="560"></p>
+
+| Objektum | Component | Beállítás |
+|---|---|---|
+| `EvilWizard` | layer `Enemy` | |
+| | **Sprite Renderer** | `Characters`, `-2`, **Material** `Sprite-Unlit-Default` |
+| | **Rigidbody 2D** | *Kinematic* |
+| | **Capsule Collider 2D** | **Is Trigger**, **Offset** (0, 1.1), **Size** (1.1, 2.2) |
+| | **Health** | **Max Health** `40`, **Destroy On Death** üres |
+| | **Health Sounds** | **Hurt** `impactSoft_heavy_000`, **Death** `impactBell_heavy_002` |
+| | **Audio Source** | **Output** `Sfx`, **Play On Awake** üres |
+| | **Evil Wizard** | **Corpse Time** `6`, **Cast Offset** (1.6, 1.6), **Spread** `18` |
+| – `Light` | **Spot Light 2D** | (0, 2.6), szín `9A5CFF`, **Intensity** `1.5`, **Radius** 0 / 5 |
+| – `BossCanvas` | **Canvas** | az életcsík, lásd lejjebb |
+
+- **Nem kell rá `DamageOnTouch`.** A varázsló véletlen helyen bukkan fel, akár a hős orra előtt. Ha az érintése is sebezne, az nem nehéz volna, hanem igazságtalan: nem lehet rá készülni.
+- **Miért nem hat rá a fény?** Először a többi szereplő anyagát kapta, és a sötét teremben eltűnt: a ruhája sötétlila, a háttér is. Erősebb lámpával sem lett jobb, csak a háttér is világosabb lett körülötte. A `Sprite-Unlit-Default` anyag a képet úgy mutatja, ahogy megrajzolták. Aki a csata főszereplője, annak mindig látszania kell.
+- **Trigger és kinematikus test**, mint a repülő szem: a gravitáció nem viszi, a hős átmegy rajta, a bot és a tűzgolyó eltalálja.
+
+### Az életcsíkja
+
+A közönséges ellenségek csíkja a fejük fölött lebeg. A főellenségé a képernyő tetején áll, nagyban, a nevével. Új scriptet nem kap: a `HealthBar` a szülei között keresi a `Health` componentet (15.7. pont), és azt teljesen mindegy neki, hogy a vászon a világban van-e vagy a képernyőn.
+
+| Objektum | Beállítás |
+|---|---|
+| `BossCanvas` | **Render Mode** *Screen Space - Overlay*, **Sort Order** `-1`; **Canvas Scaler**, mint a HUD vásznáé (15.2. pont) |
+| – `BossBar` | horgony felül középen, **Pos Y** `-70`, 640 × 60; `HealthBar` script, **Hide When Full** üres |
+| – – `Name` | `The Evil Wizard`, betűméret 26, középre |
+| – – `Background`, benne `Fill` | mint a hős életcsíkja (15.4. pont), 640 × 20, a kitöltés színe `8A3FD1` |
+
+A **Sort Order** azért −1, hogy a szünet panelje a csík **fölé** kerüljön.
+
+<p class="figure"><img class="shot" src="img/ch32-bar.png" alt="Négy Rect Transform: BossBar 640 × 60, felül középen, Pos Y -70; Name 640 × 32, Pos Y 14; Background 640 × 20, Pos Y -20; Fill nyújtva, minden szélen 4" width="560"></p>
+
+A négy **Rect Transform** egymás mellett.
+
+A vászon tehát a varázsló **gyereke**, pedig a képernyőn látszik. A *Screen Space - Overlay* vászon helyét és méretét a Unity a képernyőhöz igazítja, a szülője helye nem számít. Ha a varázsló megszűnik, a csíkja vele megy.
+
+## 32.6 A lövedék
+
+### Ami már megvan
+
+A varázslónak kell valami, ami egy megadott irányba repül, a hőst megsebzi, a falon szétpukkan, és pár másodperc után magától eltűnik. Ez szó szerint a gomba spórája, a `Spore` script. Csak a neve rossz: aki a varázslón egy `Spore` mezőt lát, azt hiszi, elgépelés.
+
+Ilyenkor nem másolunk, hanem **átnevezünk**. A `Spore` osztály ezentúl `EnemyProjectile`:
+
+1. A Project ablakban jelöld ki a `Spore` scriptet, **F2**, az új neve `EnemyProjectile`. (Itt, a Unityben, ne a fájlkezelőben: a `.meta` fájlnak vele kell mennie.)
+2. Visual Studióban a fájlban állj az osztály nevére, **Ctrl+R, Ctrl+R**, és írd át: `EnemyProjectile`. Ez a `SporeMushroom` mezőjét is átírja.
+3. Mentés, vissza a Unitybe. A gomba **Spore Prefab** mezője ne legyen üres, a `Spore` prefabon ne legyen *Missing Script*.
+
+A prefabok azért élik túl, mert a scriptre nem a nevével hivatkoznak, hanem a `.meta` fájlban lévő azonosítóval. A prefab neve maradhat `Spore`: az tényleg egy spóra.
+
+> **A név is kód.** Egy script akkor kap általános nevet, amikor kiderül, hogy általános. A 14. fejezetben a `Spore` jó név volt, mert egyetlen lövedék létezett.
+
+Egy sor került bele, illetve kettő: a hosszúkás lövedéknek arra kell néznie, amerre repül.
+
+```csharp
+    /// <summary>
+    /// Elindítja a lövedéket a megadott irányba, és arra is fordítja. Az irányvektor hossza nem számít.
+    /// </summary>
+    public void Launch(Vector2 direction)
+    {
+        // A normalized ugyanabba az irányba mutat, de a hossza 1: így a sebesség mindig _speed,
+        // akár közel, akár messze van a célpont.
+        _body.linearVelocity = direction.normalized * _speed;
+
+        // A képe jobbra néz: annyi fokkal fordítjuk el, amennyi a jobbra mutató vektor és az irány között van.
+        float angle = Vector2.SignedAngle(Vector2.right, direction);
+        transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
+        // Időzített megszüntetés: ha a lövedék semmit sem talál el, ne repüljön a végtelenbe.
+        Destroy(gameObject, _lifetime);
+    }
+```
+
+A `Vector2.SignedAngle(a, b)` megadja, hány fokkal kell az egyik vektort elforgatni, hogy a másik irányába mutasson, előjellel: balra plusz, jobbra mínusz. A `Quaternion.Euler` ebből csinál forgatást a Z tengely körül.
+
+### A `DarkBolt` prefab
+
+A képe az **Evil Wizard 3** csomagból való (LuizMelo, CC0), a `Projectile` mappából: `Moving` és `Explode`.
+
+1. A Project ablakban jobb gomb a `Spore` prefabon, **Create > Prefab Variant**, a neve `DarkBolt`. A layere (`EnemyAttack`), a teste és a scriptje örökölt.
+2. Vágd fel a két képet: 50 × 50-es rács, **Pixels Per Unit** `24`, **Pivot** *Center*.
+3. Két clip kell: `DarkBolt_Fly` (`Moving`, 4 kocka, 12 minta/s, **Loop Time**) és `DarkBolt_Burst` (`Explode`, 7 kocka, 20 minta/s).
+4. **Create > Animation > Animator Override Controller**, a neve `DarkBolt`, a **Controller** mezőjébe a `Spore` Controllere kerül, a két mozdulat helyére az új clipek (28. fejezet). Ez megy a prefab **Animator** componentjébe.
+5. **Enemy Projectile**: **Speed** `8`, **Lifetime** `4`, **Damage** `2`, **Burst Time** `0.35`. A lámpája lila (`9A5CFF`).
+6. Az **Audio Source** **Play On Awake** pipáját vedd ki. A gomba egy spórát lő, és annak jól áll a hang; itt három vagy öt születik ugyanabban a képkockában, és ugyanaz a hang ötször egyszerre csak hangosabb, nem szebb. A lövés hangját a varázsló adja, egyszer.
+
+A `TeleportFlash` prefabot ugyanebből a robbanásból rakjuk össze: **Sprite Renderer** (`Effects`), **Animator** egyetlen, nem ismétlődő clippel, **Scale** (3, 3, 1), alatta egy lila **Spot Light 2D** a `LightFade` scripttel. Eltüntetni a varázsló fogja.
+
+### A legyező
+
+<p class="figure"><img src="img/ch32-fan.png" alt="A varázsló botjától öt nyíl indul a hős felé: a középső 0 fok, mellette mínusz 18 és 18, szaggatottan mínusz 36 és 36 fok" width="560"></p>
+
+Egy lövedék a hős felé megy, a többi két oldalt, 18 fokos közökkel. A középső szöge 0; három lövedéknél a szögek −18, 0, 18, ötnél −36, −18, 0, 18, 36. Az első szög tehát `-_spread * (count - 1) / 2`, onnan lépünk:
+
+```csharp
+    // A legyező: a középső lövedék a hős felé tart, a többi két oldalt, egyforma szögközökkel.
+    private void FireFan(int count)
+    {
+        Vector2 origin = GetCastPoint();
+        Vector2 aim = (Vector2)_target.bounds.center - origin;
+        float firstAngle = -_spread * (count - 1) / 2f;
+
+        for (int i = 0; i < count; i++)
+        {
+            // Egy Quaternion és egy vektor szorzata: az elforgatott vektor.
+            Quaternion turn = Quaternion.Euler(0f, 0f, firstAngle + i * _spread);
+            EnemyProjectile bolt = Instantiate(_boltPrefab, origin, Quaternion.identity);
+            bolt.Launch(turn * aim);
+        }
+
+        Play(_castSound);
+    }
+```
+
+- **`turn * aim`: elforgatott vektor.** Egy forgatás (Quaternion) és egy vektor szorzata maga a vektor, elforgatva. A sorrend kötött: elöl a forgatás.
+- **Az irány hossza nem számít**, mert a `Launch` normalizálja.
+- **Miért nem lő körbe?** Mert a legyező réseiben van a játék. Hat egységről két szomszédos lövedék között majdnem két egység van: egy jó ugrással át lehet férni közöttük. Ha közel mégy hozzá, a rés szűkebb, viszont ott a bot is eléri. A `_spread` az egész csata legfontosabb száma.
+
+## 32.7 Az `EvilWizard` script
+
+A szakaszok számai egy kis `[Serializable]` osztályban laknak (29.3. pont), hogy az Inspectorban két egyforma csoport legyen:
+
+| Mező | **First Phase** | **Second Phase** |
+|---|---|---|
+| **Pause** | `1` | `0.5` |
+| **Bolt Count** | `3` | `5` |
+| **Rest** | `0.9` | `0.4` |
+
+A teljes script a mintaprojektben van, a `v0.32` címkén. A szíve a forgatókönyv:
+
+```csharp
+    /// <summary>A csata kezdete: innentől a megadott célpontra (a hősre) vadászik.</summary>
+    public void Wake(Collider2D target)
+    {
+        _target = target;
+        StartCoroutine(Fight());
+    }
+
+    // A forgatókönyv. Addig ismétlődik, amíg a halál le nem állítja (ReactToDeath).
+    private IEnumerator Fight()
+    {
+        while (true)
+        {
+            bool isSecondPhase = Health.CurrentHealth <= Health.MaxHealth / 2;
+            BossPhase phase = _firstPhase;
+
+            if (isSecondPhase)
+            {
+                phase = _secondPhase;
+            }
+
+            yield return Teleport();
+            yield return new WaitForSeconds(phase.Pause);
+
+            if (isSecondPhase && !_hasSummoned)
+            {
+                yield return Summon();
+            }
+
+            yield return Cast(phase.BoltCount);
+            yield return new WaitForSeconds(phase.Rest);
+        }
+    }
+```
+
+A kör hossza az első szakaszban 0,3 + 1 + 0,8 + 0,9 = **3 másodperc**, a másodikban 0,3 + 0,5 + 0,8 + 0,4 = **2 másodperc**, ahogy a terv kéri.
+
+<p class="figure"><img src="img/ch32-timeline.png" alt="A két szakasz időrendje: az elsőben eltűnik 0,3, vár 1, varázsol 0,8, pihen 0,9 másodpercig; a másodikban eltűnik 0,3, vár 0,5, varázsol 0,8, pihen 0,4 másodpercig, és újra" width="640"></p>
+
+A szakaszt a kör **elején** nézi meg. Ha a hős lövés közben viszi a fele alá, a varázsló még befejezi, amit elkezdett.
+
+```csharp
+    private IEnumerator Teleport()
+    {
+        Flash(transform.position);
+        SetVisible(false);
+
+        yield return new WaitForSeconds(_vanishTime);
+
+        // A helyek körben állnak: legalább egyet, legfeljebb eggyel kevesebbet lépünk, mint ahány van.
+        // Így mindegyik ugyanolyan eséllyel jön, csak az nem, ahol éppen állt.
+        _pointIndex = (_pointIndex + Random.Range(1, _points.Length)) % _points.Length;
+        transform.position = _points[_pointIndex].position;
+
+        FaceTarget();
+        SetVisible(true);
+        Flash(transform.position);
+        Play(_teleportSound);
+    }
+
+    // Amíg nem látszik, eltalálni sem lehet: a collidere is ki van kapcsolva.
+    private void SetVisible(bool isVisible)
+    {
+        SpriteRenderer.enabled = isVisible;
+        _collider.enabled = isVisible;
+        _light.SetActive(isVisible);
+    }
+```
+
+- **`SetVisible(false)` kikapcsolja a képet, a lámpát és a collidert.** Egy láthatatlan varázslót eltalálni zavaró volna. A GameObjectet viszont **nem** szabad kikapcsolni: azzal a saját forgatókönyvét állítaná le, és soha többé nem jönne vissza.
+- **Véletlen hely, ismétlés nélkül.** A `%` körbeléptet: a mostani helyről 1, 2 vagy 3 lépést megyünk a négy hely körében. Magát soha nem húzza, a többit egyforma eséllyel. (A `_pointIndex` nulláról indul, ezért a csata legelső felbukkanása soha nem a `Point_1`.)
+- **Elsőre is ezzel kezd.** A csata elején még nem látszik, ezért az első felvillanás a jelzőtűznél történik, ahová a szerkesztőben tettük. A tűz őrzője onnan lép elő.
+
+```csharp
+    private IEnumerator Cast(int boltCount)
+    {
+        FaceTarget();
+        _isCasting = true;
+        Animator.SetTrigger("Cast");
+
+        yield return new WaitForSeconds(_castDelay);
+        FireFan(boltCount);
+
+        yield return new WaitForSeconds(_castRecovery);
+        _isCasting = false;
+    }
+```
+
+A csontváznál egy Animation Event szólt, mikor sebez a kard. Itt a coroutine várja ki ugyanazt a 0,3 másodpercet. Mindkettő jó; a különbség az, **ki parancsol**. Eseménnyel a mozdulat, coroutine-nal a forgatókönyv. Ha itt a mozdulatot félbeszakítaná valami, a lövés akkor is kimegy.
+
+A sérülés és a halál:
+
+```csharp
+    protected override void ReactToHit(Vector2 sourcePosition)
+    {
+        // Varázslás közben csak a színe jelzi a találatot: a mozdulatát nem szakítja félbe.
+        if (!_isCasting)
+        {
+            base.ReactToHit(sourcePosition);
+        }
+    }
+
+    protected override void ReactToDeath()
+    {
+        // A forgatókönyvet a halál szakítja félbe, bárhol tart: a belső coroutine-ok is megállnak.
+        StopAllCoroutines();
+
+        // A holttest ne nyelje el a tűzgolyókat.
+        _collider.enabled = false;
+
+        // Akit ő hívott, az vele együtt tűnik el. Akit a hős már legyőzött, annak a helyén null van.
+        foreach (Health minion in _minions)
+        {
+            if (minion != null)
+            {
+                minion.Kill();
+            }
+        }
+    }
+```
+
+- **`StopAllCoroutines()` az első sor.** E nélkül a halott varázsló egy másodperc múlva átugrana a másik platformra, és lőne egyet.
+- **A segítők vele mennek.** A `_minions` lista a két goblin `Health` componentjét őrzi. Akit a hős már megölt, annak a helyén a Unity `null` értéket mutat, ezért kell az ellenőrzés.
+
+## 32.8 A csata rendezője
+
+A varázsló tud harcolni, a kapu tud csukódni, a kamera tud váltani, a zene tud szólni. Ki mondja meg nekik, hogy most?
+
+Kézenfekvő volna a varázsló scriptjébe tenni. De miért tudna egy ellenség a kapuról, a zenéről és a kameráról? Külön objektum lesz a dolga, a **rendező** (director): egyetlen része sem érdekes, csak a sorrend.
+
+```csharp
+using System.Collections;
+using UnityEngine;
+
+/// <summary>
+/// A főellenség csatájának rendezője. Amikor a hős belép a küzdőtérre, becsukja mögötte a kaput, átvált a csata kamerájára
+/// és zenéjére, majd felébreszti a varázslót. Ha a varázsló meghal, elhallgattatja a zenét, leveszi az életcsíkot, és meggyújthatóvá teszi a jelzőtüzet.
+/// Hogy a varázsló hogyan harcol, azt nem tudja: az az EvilWizard dolga.
+/// A küzdőtér bejáratánál álló trigger colliderre való.
+/// </summary>
+[RequireComponent(typeof(Collider2D))]
+public class BossFight : MonoBehaviour
+{
+    [Tooltip("A főellenség a pályán.")]
+    [SerializeField] private EvilWizard _boss;
+
+    [Tooltip("A főellenség életcsíkja (a varázsló gyereke): a csata kezdetéig nem látszik.")]
+    [SerializeField] private GameObject _bossBar;
+
+    [Tooltip("A kapu, amely a hős mögött becsukódik.")]
+    [SerializeField] private ArenaGate _gate;
+
+    [Tooltip("A küzdőtér kamerája (Cinemachine Camera): a csata kezdetéig ki van kapcsolva.")]
+    [SerializeField] private GameObject _arenaCamera;
+
+    [Tooltip("A jelzőtűz, amelyet a győzelem után meg lehet gyújtani.")]
+    [SerializeField] private Beacon _beacon;
+
+    [Tooltip("A csata zenéje.")]
+    [SerializeField] private AudioClip _music;
+
+    [Tooltip("A kapu záródása után ennyi másodperccel jelenik meg a varázsló.")]
+    [SerializeField] private float _startDelay = 2f;
+
+    [Tooltip("A győzelem után a hős ennyi másodpercig nem sebezhető: egy eltévedt lövedék ne vegye el tőle.")]
+    [SerializeField] private float _victoryProtection = 5f;
+
+    private Health _bossHealth;
+    private Health _playerHealth;
+    private bool _hasStarted;
+
+    private void Awake()
+    {
+        _bossHealth = _boss.GetComponent<Health>();
+        _bossBar.SetActive(false);
+        _arenaCamera.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        _bossHealth.Died += BossHealth_Died;
+    }
+
+    private void OnDisable()
+    {
+        _bossHealth.Died -= BossHealth_Died;
+    }
+```
+
+Csupa hivatkozás: a rendező mindenkit ismer, őt viszont senki. A munkája három metódus (az utolsó a varázsló halálára fut le):
+
+```csharp
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        // A Health a tűzgolyón nincs rajta, a hősön igen. Ellenség a csata előtt nem jár erre.
+        if (_hasStarted || !other.TryGetComponent(out _playerHealth))
+        {
+            return;
+        }
+
+        _hasStarted = true;
+        StartCoroutine(Begin(other));
+    }
+
+    private IEnumerator Begin(Collider2D player)
+    {
+        _gate.Close();
+        _arenaCamera.SetActive(true);
+        PersistentMusic.Play(_music);
+
+        yield return new WaitForSeconds(_startDelay);
+
+        _bossBar.SetActive(true);
+        _boss.Wake(player);
+    }
+
+    private void BossHealth_Died()
+    {
+        PersistentMusic.Stop();
+        _bossBar.SetActive(false);
+        _playerHealth.Protect(_victoryProtection);
+        _beacon.MakeReady();
+    }
+}
+```
+
+- **A hős csak egyszer indíthatja el.** A trigger minden belépésnél szól, a `_hasStarted` dönt.
+- **Előbb a kapu, két másodperc múlva a varázsló.** Ennyi idő alatt a kamera átér, a zene elindul, és a játékos észreveszi, hogy bezárták.
+- **A trigger öt egységgel a kapu mögött áll.** Nem véletlenül: a kapu bő harmad másodpercig esik, és ennyi idő alatt egy visszafelé vetődő harcos négy és fél egységet tud megtenni. Ha közvetlenül a kapu mögé tennéd, ki lehetne ugrani alatta, és a hős a saját csatáján kívül rekedne.
+- **Győzelem után a hős 5 másodpercig védett.** Hogy miért: képzeld el, hogy egy szívvel nyersz, és fél másodperccel később elér a varázsló utolsó lövedéke. A `Protect` metódust a harcos vetődéséhez írtuk (28. fejezet).
+- **Mi történik vereségkor?** Semmi. A *Retry* újratölti a jelenetet, a kapu nyitva, a varázsló teljes életerővel vár, a hős a parázstartónál áll.
+
+A kapu:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// A küzdőtér kapuja: induláskor fölhúzva várja a hőst, és a csata kezdetén lezuhan mögötte.
+/// A szerkesztőben a csukott állapotában kell a helyére tenni; a fölhúzott helyét a script számolja ki.
+/// Kinematikus testű GameObjectre való.
+/// </summary>
+[RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(AudioSource))]
+public class ArenaGate : MonoBehaviour
+{
+    [Tooltip("Nyitva ennyivel áll a csukott helye fölött.")]
+    [SerializeField] private Vector2 _openOffset = new Vector2(0f, 5f);
+
+    [Tooltip("A záródás sebessége unit/másodpercben.")]
+    [SerializeField] private float _closeSpeed = 14f;
+
+    private Rigidbody2D _body;
+    private AudioSource _source;
+    private Vector2 _closedPosition;
+    private bool _isClosing;
+
+    private void Awake()
+    {
+        _body = GetComponent<Rigidbody2D>();
+        _source = GetComponent<AudioSource>();
+
+        _closedPosition = transform.position;
+        transform.position = _closedPosition + _openOffset;
+    }
+
+    /// <summary>Lezuhan, és zárva is marad. A csata kezdetén a BossFight hívja.</summary>
+    public void Close()
+    {
+        _isClosing = true;
+    }
+
+    private void FixedUpdate()
+    {
+        if (!_isClosing)
+        {
+            return;
+        }
+
+        Vector2 next = Vector2.MoveTowards(_body.position, _closedPosition, _closeSpeed * Time.fixedDeltaTime);
+        _body.MovePosition(next);
+
+        if (next == _closedPosition)
+        {
+            _isClosing = false;
+            _source.Play();
+        }
+    }
+}
+```
+
+A szerkesztőben a **csukott** helyére tesszük, mert ott látszik, jó-e a mérete. Induláskor a script húzza föl. Mozgó collider, tehát kinematikus **Rigidbody 2D** kell rá, és a fizika ütemében mozog (25.3. pont).
+
+### Másik zene, pálya közben
+
+A `PersistentMusic` a 30. fejezetben megtanulta, hogy új pályán új zenét kezdjen. Most pálya **közben** kell váltani, és a zenét nem lehet az Inspectorban behúzni: a `Music` objektum a menüben született, nem ebben a jelenetben. A statikus `_instance` viszont mindig az éppen szólót mutatja, tehát két statikus metódus elég:
+
+```csharp
+    /// <summary>Kicseréli az éppen szóló számot. A pálya újratöltésekor a pálya saját zenéje tér vissza.</summary>
+    public static void Play(AudioClip clip)
+    {
+        // Ha a szerkesztőben Music objektum nélküli jelenetet indítunk, nincs mit cserélni.
+        if (_instance == null)
+        {
+            return;
+        }
+
+        _instance._source.resource = clip;
+        _instance._source.Play();
+    }
+
+    /// <summary>Elhallgattatja a zenét.</summary>
+    public static void Stop()
+    {
+        if (_instance != null)
+        {
+            _instance._source.Stop();
+        }
+    }
+```
+
+A csata zenéje a **Boss Battle Loop** (Pro Sensory, CC0). Beállítása: **Load Type** *Compressed In Memory*, mint a többi zenének (16.2. pont).
+
+Ha a hős meghal, és a jelenet újratöltődik, megérkezik a pálya saját `Music` objektuma. Más számot hoz, mint ami éppen szól, ezért átveszi a helyét. A 30. fejezet szabálya ezt az esetet is megoldja, pedig akkor még nem gondoltunk rá.
+
+## 32.9 A jelzőtűz
+
+```csharp
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// A torony jelzőtüze, a játék célja. Amíg a varázsló él, sötét, és nem lehet vele semmit kezdeni.
+/// Utána az Interact gombra meggyullad, lassan bevilágítja a termet, majd betölti a győzelem jelenetét.
+/// Trigger colliderrel rendelkező GameObjectre való.
+/// </summary>
+[RequireComponent(typeof(Collider2D))]
+[RequireComponent(typeof(AudioSource))]
+public class Beacon : MonoBehaviour, IInteractable
+{
+    [Tooltip("Ezek a gyerekobjektumok kapcsolódnak be, amikor meggyullad (láng, lámpa).")]
+    [SerializeField] private GameObject[] _fire;
+
+    [Tooltip("A terem általános fényei (Global Light 2D, az előtéré és a háttéré): a tűz ezeket is felerősíti.")]
+    [SerializeField] private Light2D[] _roomLights;
+
+    [Tooltip("Ilyen színű lesz mindegyik fény.")]
+    [SerializeField] private Color _warmColor = new Color(1f, 0.9f, 0.7f);
+
+    [Tooltip("Ennyiszeresére erősödik mindegyik fény.")]
+    [SerializeField] private float _brightenFactor = 2.7f;
+
+    [Tooltip("Ennyi másodperc alatt világosodik ki a terem.")]
+    [SerializeField] private float _brightenTime = 2f;
+
+    [Tooltip("A teljes fényben ennyi másodpercig marad még a pálya.")]
+    [SerializeField] private float _holdTime = 1.5f;
+
+    [Tooltip("A következő jelenet neve, pontosan úgy, ahogy a Scene Listben szerepel.")]
+    [SerializeField] private string _nextScene = "Victory";
+
+    private AudioSource _source;
+    private bool _isReady;
+    private bool _isLit;
+
+    private void Awake()
+    {
+        _source = GetComponent<AudioSource>();
+    }
+
+    /// <summary>A varázsló halálakor a BossFight hívja: innentől meg lehet gyújtani.</summary>
+    public void MakeReady()
+    {
+        _isReady = true;
+    }
+
+    public string GetPrompt(GameObject actor)
+    {
+        if (!_isReady || _isLit)
+        {
+            return "";
+        }
+
+        return "Light the beacon";
+    }
+```
+
+Amíg a varázsló él, a tűz néma: a `GetPrompt` üres szöveget ad, ezért gombjelzés sincs. A meggyújtás két coroutine:
+
+```csharp
+    public void Interact(GameObject actor)
+    {
+        if (!_isReady || _isLit || !actor.TryGetComponent(out PlayerSession session))
+        {
+            return;
+        }
+
+        _isLit = true;
+        _source.Play();
+
+        foreach (GameObject part in _fire)
+        {
+            part.SetActive(true);
+        }
+
+        StartCoroutine(Finish(session));
+    }
+
+    private IEnumerator Finish(PlayerSession session)
+    {
+        // Egyszerre indulnak, mindegyik a saját fényét viszi. Nincs előttük yield return, tehát nem várunk rájuk.
+        foreach (Light2D roomLight in _roomLights)
+        {
+            StartCoroutine(Brighten(roomLight));
+        }
+
+        yield return new WaitForSeconds(_brightenTime + _holdTime);
+
+        session.Save();
+        LevelProgress.Clear();
+        SceneManager.LoadScene(_nextScene);
+    }
+
+    // Képkockánként egy kicsit: a ciklus minden köre után átadjuk a vezérlést, és a következő képkockában folytatjuk.
+    private IEnumerator Brighten(Light2D roomLight)
+    {
+        Color startColor = roomLight.color;
+        float startIntensity = roomLight.intensity;
+        float endIntensity = startIntensity * _brightenFactor;
+        float elapsed = 0f;
+
+        while (elapsed < _brightenTime)
+        {
+            elapsed += Time.deltaTime;
+            float progress = Mathf.Clamp01(elapsed / _brightenTime);
+
+            roomLight.color = Color.Lerp(startColor, _warmColor, progress);
+            roomLight.intensity = Mathf.Lerp(startIntensity, endIntensity, progress);
+
+            yield return null;
+        }
+    }
+}
+```
+
+- **`IInteractable`, mint a zárt kapu és az erdőkerülő.** A gombjelzés, a kontroller és a hatótávolság ingyen jár vele.
+- **`Brighten`: coroutine képkockánként.** A ciklus minden körében lép egy kicsit, aztán `yield return null`: „a többit a következő képkockában”. Ugyanez egy `while` ciklussal, `yield` nélkül egyetlen képkocka alatt futna le, és semmit nem látnál belőle.
+- **Egymás után vagy egyszerre?** A varázsló `yield return Teleport();` sora megvárja, hogy a teleport véget érjen. Itt a `StartCoroutine(Brighten(roomLight));` előtt **nincs** `yield return`: a két fény (az előtéré és a háttéré, 26. fejezet) egyszerre kezd világosodni, a `Finish` pedig megy tovább a következő sorra. Ugyanaz a metódus fut két példányban, mindegyik a saját lámpájával és a saját helyi változóival.
+- **Miért szorzó, és miért nem egy végső erő?** Az előtér 0,35-ről indul, a háttér 0,7-ről. Ha mindkettőt 1-re vinnénk, az előtér háromszoros lenne, a háttér alig változna, és a fal sötét maradna a lobogó tűz mögött. Az első változatunk pontosan így nézett ki. Szorzóval mindkettő ugyanannyiszoros, és elég hozzá egy szám.
+- **Utána egyetlen várakozás:** a világosodás ideje és másfél másodperc a teljes fényben. Aztán jön a győzelem.
+
+| Objektum | Component | Beállítás |
+|---|---|---|
+| `Beacon` | **Sprite Renderer** | `Midground`, `2`; anyaga a többi díszé |
+| | **Box Collider 2D** | **Is Trigger**, **Offset** (0, 1.5), **Size** (3, 3) |
+| | **Audio Source** | `jingles_HIT10`, **Output** `Sfx`, **Play On Awake** üres |
+| | **Beacon** | **Fire**: `Flame`, `Light`; **Room Lights**: a jelenet `GlobalLight2D` és `BackgroundLight2D` objektuma; **Brighten Factor** `2.7` |
+| – `Flame` | a `Brazier` lángjának másolata, (0, 2.6), háromszoros méret | kikapcsolva |
+| – `Light` | **Spot Light 2D**, `FFB45A`, **Intensity** `2.5`, **Radius** 1 / 14, `LightFlicker` | kikapcsolva |
+
+<p class="figure"><img class="shot" src="img/ch32-beacon.png" alt="Két kép ugyanarról a teremről: fent sötét, a hős feje fölött a Light the beacon felirat, lent ég a jelzőtűz, és az egész terem kivilágosodik" width="620"></p>
+
+A `Victory` jelenetben már minden készen van, a 21. fejezet óta vár erre a pillanatra.
+
+## 32.10 Mérjük le
+
+A terv „hosszú csatát” kér, nálunk ez 60–90 másodperc. Egy vezérelt hőssel mértük, amely folyamatosan támad, nem tér ki, és nem tud meghalni:
+
+| A varázsló életpontja | Varázslótanonc, bot | Harcos | Találat a hősön |
+|---|---|---|---|
+| 40 (a terv száma) | 21–35 mp | 21–27 mp | 8–16 |
+| 60 | 45–49 mp | 27–37 mp | 11–20 |
+| 80 | 52–67 mp | 46–57 mp | 19–27 |
+
+Két baj látszik belőle. Negyven életponttal a csata véget ér, mielőtt a játékos megtanulná a ritmust. A találatok száma pedig egyik sorban sem fér bele a hős 10, illetve 14 életpontjába, ha egy lövedék kettőt vesz le. Ezért két számot írtunk át:
+
+- `EvilWizard`, **Max Health**: `40` helyett `60`;
+- `DarkBolt`, **Damage**: `2` helyett `1`.
+
+A csata hosszabb lett, a lövedék gyengébb: tovább kell jól játszani, de egyetlen hiba nem dönt. Írd be mindkettőt a tervbe is.
+
+Utána ugyanez valódi életponttal, egy életitallal és olyan hőssel, amely minden varázslásnál elugrik. Aki kitér, az ritkábban támad, ezért ezek a csaták hosszabbak. A varázslótanonc kétszer nyert, 39 és 76 másodperc alatt. A harcos, aki csak közelről tud ütni, négyszer veszített, 61 és 108 másodperc között; a végén a varázslónak 4 és 16 közötti életpontja maradt. Ennyire szoros csatánál nem a főellenséget gyengítjük, hanem a hősnek segítünk: így került a folyosóra a **második életital**.
+
+**Hogyan lehet kitérni?** Negyvenöt különböző mozdulatot próbáltunk végig (merre, mikor, mekkora ugrással), és megszámoltuk, hány kerül el **minden** lövedéket:
+
+| Távolság a varázslótól | 3 lövedék | 5 lövedék |
+|---|---|---|
+| 3 egység | 3 | 2 |
+| **6 egység** | **13** | **8** |
+| 10 egység | 3 | 3 |
+
+Oldalra lépni soha nem elég, ugrani kell, többnyire a varázslótól elfelé. Hat egységről a legkönnyebb, közelebbről is, távolabbról is nehezebb. A jó távolságot a játékos magától megtalálja, ha a csata elég hosszú hozzá.
+
+<p class="figure"><img class="shot" src="img/ch32-fight.png" alt="Két pillanat a csatából: fent az első szakasz három lövedéke, lent a második szakasz öt lövedéke és a két goblin" width="620"></p>
+
+Fent az első, lent a második szakasz. A csík felénél öt lövedék jön, és megérkeznek a goblinok.
+
+| Helyzet | Mi történik? |
+|---|---|
+| a hős a folyosóról lő a terembe | nincs kit eltalálni: a varázsló még nem látszik |
+| a hős a csata alatt meghal | *Game Over*; a *Retry* a parázstartóhoz visz, a varázsló teljes életerővel vár |
+| a hős szünetet tart (Esc) | minden áll, a coroutine várakozása is |
+| a varázsló éppen varázsol, és eltalálják | elszíneződik, de a mozdulata nem szakad meg |
+| a varázsló meghal, miközben él még egy goblin | a goblin is meghal |
+| a varázsló és a hős egyszerre hal meg | *Game Over*: a tűz nem gyulladt meg |
+| a varázsló meghalt, de a játékos a tűz meggyújtása előtt lép ki | folytatáskor a parázstartónál áll, és a csatát újra meg kell vívnia: a mentés ott készült |
+| a hős a csata közben megy a jelzőtűzhöz | nincs gombjelzés, nem történik semmi |
+
+Három dolog, amelyet csak a próba mutatott meg:
+
+1. **Van egy biztonságos hely.** A felső platform közepén, a jelzőtűz előtt egyetlen lövedék sem éri el a hőst: 85 másodpercig álltunk ott, 132 lövés ment el mellette. Így hagytuk, mert onnan a varázslót sem lehet eltalálni, tehát nyerni nem lehet, csak pihenni. Ha onnan támadni is lehetne, az hiba volna.
+2. **A kapu bent tart.** Belépés után azonnal visszafordulva, futva és vetődve is, mindkét hőssel: a kapu 0,36 másodperc alatt csukódik, a hős a belső oldalán áll meg.
+3. **A varázsló bármikor meghalhat.** Hat pillanatban öltük meg: várakozás, varázslás, repülő lövedék, eltűnés, hívás közben, és goblinokkal a teremben. Mindegyiknél leállt minden, és a hős nem sérült meg utána. Ha éppen eltűnve hal meg, a teste nem látszik; ez a legfurcsább, ami történhet, és nem baj.
+
+## 32.11 A teljes kép és a commit
+
+| Script | Hol van? | Dolga |
+|---|---|---|
+| `EvilWizard` | `EvilWizard` prefab | a forgatókönyv |
+| `BossPhase` | az `EvilWizard` mezőiben | egy szakasz számai |
+| `EnemyProjectile` | `Spore`, `DarkBolt` | repül, sebez, szétpukkan |
+| `BossFight` | a terem bejáratánál álló trigger | mikor mi kezdődjön |
+| `ArenaGate` | `ArenaGate` prefab | becsukódik |
+| `Beacon` | `Beacon` prefab | a játék vége |
+| `PersistentMusic` | `Music` | `Play` és `Stop` pálya közben |
+
+A terv 2.4. pontjának köre bezárult: menü, két pálya, főellenség, győzelem. **A mintajáték végigjátszható az elejétől a végéig.**
+
+**A `CREDITS.md` új sorai:**
+
+```
+| Evil Wizard 2 | LuizMelo | https://luizmelo.itch.io/evil-wizard-2 | CC0 |
+| Evil Wizard 3 (projectile) | LuizMelo | https://luizmelo.itch.io/evil-wizard-3 | CC0 |
+| Boss Battle Loop | Pro Sensory | https://opengameart.org/content/boss-battle-loop | CC0 |
+| Music Jingles | Kenney | https://kenney.nl/assets/music-jingles | CC0 |
+| Beacon, arena gate, two sounds of the boss | own work | – | – |
+```
+
+Commit üzenet: `Chapter 32: the Beacon Room`.
+
+## Próbáld ki
+
+1. **Harmadik szakasz.** 10 életpont alatt a varázsló ne pihenjen, és kétszer lőjön egymás után. Mit változtatsz a `Fight` metóduson, és mit nem?
+2. **Más legyező.** Írj egy `FireRing` metódust, amely tizenkét lövedéket indít körbe, egyforma közökkel. Mikor volna igazságos használni?
+3. **Beszél is.** A csata előtt a varázsló mondjon két mondatot: a 29. fejezet párbeszédpaneljét használd. Ki indítsa el a csatát, ha a beszélgetés véget ér? Figyelj arra, hogy a huszadik próbálkozásnál ezt már senki nem akarja végigolvasni.
+4. **Elsötétülés.** Írj egy `ScreenFade` scriptet: egy fekete `Image` átlátszóságát viszi 0-ról 1-re coroutine-nal, és a végén tölti be a következő jelenetet. Használd a `Beacon` és az `ExitPortal` végén is.
+5. **Felismerhető lövés.** A második szakasz lövedékei legyenek más színűek. Prefab Variant, vagy egy mező a szakasz adatai között? Mi szól az egyik és mi a másik mellett?
+6. **A saját főellenséged.** Írd le a forgatókönyvét magyarul, legfeljebb nyolc sorban, mint a 32.4. pont elején. Karikázd be, melyik sorban van a játékos ideje. Ha nincs ilyen sor, a csata nem nehéz, hanem kibírhatatlan.
+
+## Ellenőrizd
+
+| | Kérdés |
+|---|---|
+| ☐ | Mi történik, ha egy `while (true)` ciklusban nincs `yield return`, és miért? |
+| ☐ | Miért nem kapcsolhatja ki a varázsló a saját GameObjectjét, amikor eltűnik? |
+| ☐ | Mikor választanál állapotgépet, és mikor coroutine-t? |
+| ☐ | Hány fok az első lövedék szöge, ha a `_spread` 15, és hét lövedék megy ki? |
+| ☐ | Miért nem az `EvilWizard` csukja be a kaput? |
+| ☐ | Miért éli túl a gomba prefabja, hogy a `Spore` scriptet átneveztük? |
+
+## Ha valami nem megy
+
+| Jelenség | Ok és megoldás |
+|---|---|
+| A Unity lefagy, amikor a varázslónak meg kellene jelennie | egy `while` ciklusban nincs `yield return` |
+| A csata elindul, a varázsló nem jelenik meg, hibaüzenet nincs | `Fight();` áll `StartCoroutine(Fight());` helyett |
+| A varázsló egyszer eltűnik, és nem jön vissza | a `SetVisible` a GameObjectet kapcsolja ki, nem a componenteket |
+| `DivideByZeroException` a `Teleport` metódusban | a **Points** tömb üres |
+| A halott varázsló tovább lő | hiányzik a `StopAllCoroutines()` |
+| A lövedékek oldalazva repülnek | a kép nem jobbra néz, vagy a `Launch` nem forgatja el |
+| A kamera nem vált | az `ArenaCamera` **Priority** értéke kisebb, mint a `FollowCamera` objektumé |
+| A csata zenéje nem indul el, ha egyenesen a `Boss` jelenetet indítod | nincs `Music` objektum a jelenetben |
+| A gomba **Spore Prefab** mezője kiürült | a scriptet a fájlkezelőben nevezted át, és a `.meta` fájl a régi néven maradt |
+| A győzelem után nem lehet meggyújtani a tüzet | a `Beacon` layere nem `Pickup`, vagy a rendező **Beacon** mezője üres |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.32` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.32).

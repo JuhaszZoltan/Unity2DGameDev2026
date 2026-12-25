@@ -4,6 +4,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.32] – 2026-12-25
+
+### Hozzáadva
+
+- 32. fejezet: a jelzőtűz terme, a főellenség és a játék vége. Coroutine (`IEnumerator`, `yield return`, `StartCoroutine`), és mikor jobb az állapotgép; két szakasz, legyezőben lőtt lövedékek, hívott segítők (`EvilWizard`, `BossPhase`); a `Spore` script átnevezése `EnemyProjectile` névre; második Cinemachine kamera; a csata rendezője (`BossFight`), kapu (`ArenaGate`), zeneváltás; a győzelem a tűz meggyújtása (`Beacon`); a csata számai mérés után. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
 ## [0.31] – 2026-12-25
 
 ### Hozzáadva
