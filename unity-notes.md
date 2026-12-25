@@ -84,7 +84,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka; végigjátszás és javítás | gépen futtatva, képekkel |
 | | 27 | Ellenőrzőpont: mire emlékezzen a pálya, véglegesítés és visszavonás | gépen futtatva, képekkel |
 | | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | gépen futtatva, képekkel |
-| | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | készül |
+| | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | gépen futtatva, képekkel |
 | | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | készül |
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | készül |
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | készül |
@@ -19707,3 +19707,659 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | Üres négyzet a képességsávon | az `Ability` **Icon** mezője üres |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.28` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.28).
+
+---
+
+# 29. fejezet: Párbeszéd
+
+A végigjátszás (26.10. pont) egyik tanulsága az volt, hogy a rúnaszilánk szerepe a játékból nem derül ki. Kapott felvételi üzenetet és három helyet a kapun; mindkettő jó, de mindkettő **akkor** szól, amikor a szilánk már a kezedben van. Senki nem mondja el előre, mit keresünk, és miért.
+
+Ebben a fejezetben kerül valaki az erdőbe, aki elmondja: egy öreg erdőkerülő, aki elveszítette a lámpását. Beszélgetni lehet vele, válaszolni neki, és ha segítesz, meghálálja. Egyetlen szereplő lesz, de a rendszer, amelyet kap, bármennyit elbír.
+
+**Új fogalmak:** nem játékos szereplő (NPC), párbeszédfa (dialogue tree), csomópont (node) és válasz (choice), egymásra hivatkozó adatlapok, feltétel és következmény adatként, futás közben épített felület, közvetítő (mediator) két jelenet között, küldetés (quest).
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.28` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.28). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.28 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 29.1 A terv ellenkezik
+
+A GDD 2.1. pontja eddig ezt mondta: *„There is no dialogue system.”* Nem feledékenységből: a párbeszéd drága. Szöveget kell írni, felületet kell hozzá építeni, és ha rossz, a játékos átnyomkodja.
+
+A végigjátszás viszont talált egy hibát, amelyet párbeszéddel lehet a legjobban kijavítani. Ilyenkor a terv változik, de nem csendben: a GDD új verziót kap, és **leírjuk, meddig megyünk el.** A változás három mondat:
+
+- Egy szereplő van, az első pályán, és nem kötelező megállni nála.
+- Legfeljebb négy válasz egyszerre, és minden szöveg elfér három sorban.
+- Amit elmond, az a játékban amúgy is kideríthető: segít, de nem zár ki senkit, aki elfut mellette.
+
+> **Korlát nélkül nem bővítünk.** Az „és legyen benne párbeszéd” mondat bármekkora munkát jelenthet. A fenti három sor után tudjuk, mikor vagyunk kész. A saját tervedben is írd oda minden új ötlet mellé, mi **nem** lesz benne.
+
+## 29.2 A beszélgetés papíron
+
+Mielőtt bármit kódolnál, rajzold le. Egy doboz egy mondat, egy nyíl egy válasz:
+
+![A beszélgetés rajza: hét csomópont és a köztük vezető válaszok](img/ch29-graph.png)
+
+*A sötét doboz kezdőpont, a szürke kör a beszélgetés vége. A narancssárga válasz csak akkor látszik, ha a hősnél van a tárgy.*
+
+Hová vezet egy válasz, azt a nyilak mondják meg; a lenti táblázat csak a szövegeket adja. Olvasd végig, mintha te lennél a hős. Négy dolgot érdemes észrevenni:
+
+- **Nem fa, hanem háló.** A *párbeszédfa* a bevett neve, de nyíl visszafelé is mutathat (`Story` → `Greeting`), és két ág ugyanoda érkezhet (`Gate`).
+- **Két válasz feltételes.** A követ csak az mutathatja meg, akinél van; a lámpást csak az adhatja oda, aki megtalálta.
+- **Az egyik válasznak következménye van.** A lámpás gazdát cserél, és az erdőkerülő ettől kezdve máshonnan indítja a beszélgetést (`After`).
+- **Mindenhonnan van kiút.** Minden dobozból vezet olyan nyíl, amelyhez nem kell semmi.
+
+A szövegek angolul vannak, mint a játék többi felirata. Az adatlapok neve elé a `Ranger_` előtag kerül (`Ranger_Greeting`), mert idővel másnak is lesz köszönése:
+
+| Csomópont | Az erdőkerülő mondja | Válaszok |
+|---|---|---|
+| `Greeting` | *A light in these woods! For a moment I took you for one of them. Sit down, traveller, if you have the time.* | What happened here? · I found this stone. (szilánk) · Is this your lantern? (lámpás, odaadja) · I have to go. |
+| `Story` | *The beacon went out, and the goblins came down from the hills. They took my lantern to their camp. Without it I can't even see my own boots.* | I'll look for your lantern. · How do I get out of here? · Let me ask something else. |
+| `Promise` | *You will? Their camp is behind the iron gate. The first goblin on the road carries the key. Take care.* | I'll be back. |
+| `Stone` | *A rune shard! Keep it safe. The gate at the end of the path has been asleep since the beacon died, and only these can wake it.* | Where are the others? · Thank you. |
+| `Gate` | *The old gate at the end of the path needs three rune shards. One lies past the spikes, one behind the mushroom's ledge, and one under the bridge. Most people just walk over it.* | Thank you. |
+| `Thanks` | *My lantern! Come, stand in the light for a moment. And take these. I brewed them for bad days, but you will need them sooner than I do.* | Thank you. |
+| `After` | *Now I can see the path again. Go on, traveller. That beacon will not light itself.* | How do I get out of here? · Goodbye. |
+
+> **A jó mondat rövid, és van benne valami, amit a játékos használhat.** A `Ranger_Gate` egyetlen bekezdésben három helyet mond meg, de egyiket sem pontosan. Aki elolvasta, tudja, mit keressen; megtalálni még mindig neki kell.
+
+## 29.3 Adatlapok, amelyek egymásra mutatnak
+
+A rajz dobozai és nyilai adatok, nem kód. A tárgyaknál bevált eszköz itt is jó: egy csomópont egy `ScriptableObject`.
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// A párbeszéd egy csomópontja: ki beszél, mit mond, és mit válaszolhat rá a játékos.
+/// Adatlap (ScriptableObject). A válaszok más csomópontokra mutatnak: a beszélgetés assetek hálója, kód nélkül szerkeszthető.
+/// </summary>
+[CreateAssetMenu(fileName = "NewNode", menuName = "Cinderwood/Dialogue Node")]
+public class DialogueNode : ScriptableObject
+{
+    [Tooltip("A beszélő neve, ahogy a panel tetején megjelenik.")]
+    [SerializeField] private string _speaker;
+
+    [Tooltip("Amit a beszélő mond.")]
+    [TextArea(2, 5)]
+    [SerializeField] private string _text;
+
+    [Tooltip("A játékos válaszai, a gombok sorrendjében. Legalább egy olyan kell, amelynek nincs feltétele.")]
+    [SerializeField] private DialogueChoice[] _choices;
+
+    public string Speaker => _speaker;
+    public string Text => _text;
+    public DialogueChoice[] Choices => _choices;
+}
+```
+
+```csharp
+using System;
+using UnityEngine;
+
+/// <summary>
+/// Egy válasz a párbeszédben: a gomb felirata, mikor választható, és mi következik utána.
+/// Sima C# osztály, nem asset: a DialogueNode tömbjében él, ezért kell rá a [Serializable] attribútum.
+/// </summary>
+[Serializable]
+public class DialogueChoice
+{
+    [Tooltip("A gomb felirata: amit a hős mond.")]
+    [SerializeField] private string _label;
+
+    [Tooltip("Ha ki van töltve, a válasz csak akkor látszik, ha a hősnél van ilyen tárgy.")]
+    [SerializeField] private ItemData _requiredItem;
+
+    [Tooltip("Ha be van pipálva, a hős ezzel a válasszal oda is adja a tárgyat.")]
+    [SerializeField] private bool _handsOver;
+
+    [Tooltip("A következő csomópont. Ha üres, a válasz befejezi a beszélgetést.")]
+    [SerializeField] private DialogueNode _next;
+
+    public string Label => _label;
+    public ItemData RequiredItem => _requiredItem;
+    public bool HandsOver => _handsOver;
+    public DialogueNode Next => _next;
+
+    /// <summary>Igaz, ha a hős ezt most mondhatja: nincs feltétele, vagy nála van a kért tárgy.</summary>
+    public bool IsAvailable(Inventory inventory)
+    {
+        return _requiredItem == null || inventory.CountOf(_requiredItem) > 0;
+    }
+}
+```
+
+- **A csomópont asset, a válasz nem.** A `Greeting` csomópontra többen is mutatnak, tehát önálló dolognak kell lennie, amelyre hivatkozni lehet. Egy válasz csak a saját csomópontjában létezik: sima osztály, `[Serializable]` attribútummal. Az Inspectorban a csomópont listájában szerkeszthető, külön fájlja nincs.
+- **A `_next` ugyanolyan típusú adatlapra mutat.** Ettől lesz a külön fájlokból háló. Ha a `Story` visszamutat a `Greeting` csomópontra, abból nem lesz végtelen ciklus: a játékos lépked, nem a program.
+- **A feltétel egyetlen mező.** *„Csak akkor látszik, ha nála van ez a tárgy.”* Ennél általánosabbat is lehetne (érme, életerő, idő), de most erre az egyre van szükség.
+- **A következmény egyetlen pipa.** A **Hands Over** a feltételben megnevezett tárgyat adja oda. Így nem lehet olyan választ összerakni, amely mást kér, mint amit elvesz.
+
+A Project ablakban hozz létre egy `Dialogue` mappát az `Assets/_Project` alatt, és benne a hét csomópontot (**Create > Cinderwood > Dialogue Node**). Előbb mind a hetet, üresen, a nevükkel; csak utána töltsd ki őket, különben a **Next** mezőbe nem lesz mit húzni.
+
+<p class="figure"><img class="shot" src="img/ch29-node-inspector.png" alt="A Ranger_Greeting csomópont az Inspectorban: a beszélő, a szöveg és a négy válasz, a lámpásnál bepipált Hands Over" width="420"></p>
+
+A lista elemei a **Label** szövegéről kapják a nevüket: a Unity egy `[Serializable]` osztály első `string` mezőjét írja ki `Element 0` helyett. Ezért érdemes a feliratot a mezők közül elsőnek írni.
+
+## 29.4 Az erdőkerülő
+
+Négy új kép kell hozzá, mind saját rajz, a mintaprojekt `Assets/_Project/Sprites` mappájában: `OldRanger.png`, `LanternPost.png`, `LanternLit.png`, `Lantern.png`. A `CREDITS.md` új sora:
+
+```
+| Old ranger, lantern post, lantern | own work | – | – |
+```
+
+![A négy új kép: az erdőkerülő négy képkockája, az üres oszlop, a felakasztott lámpás és a lámpás mint tárgy](img/ch29-ranger-art.png)
+
+① az erdőkerülő négy képkockája · ② az oszlop, lámpás nélkül · ③ a felakasztott lámpás, ugyanakkora vásznon, mint az oszlop · ④ a lámpás mint tárgy, 16 × 16 képpont
+
+| Kép | Pixels Per Unit | Szeletelés | Pivot |
+|---|---|---|---|
+| `OldRanger` | 32 | rács, 40 × 56 | *Bottom* |
+| `LanternPost`, `LanternLit` | 32 | nincs (*Single*) | *Bottom* |
+| `Lantern` | 32 | nincs (*Single*) | *Center* |
+
+A két lámpaoszlop-kép azért egyforma méretű, hogy ne kelljen őket egymáshoz igazítani: ugyanarra a helyre téve a lámpás pontosan a horgon lóg.
+
+A lélegzés egyetlen clip, `Ranger_Idle`: a négy képkocka, 4 minta másodpercenként, **Loop Time** bepipálva. Átmenet nincs, az Animator Controllere egy állapotból áll.
+
+### A script
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Barátságos szereplő: az Interact gombra beszélgetni kezd. Lehet egy kérése: ha a hős odaadja a kért tárgyat,
+/// jutalmat ad érte, és ettől kezdve mást mond. Hogy mit mond, az a csomópontok adatlapjain áll, nem itt.
+/// Trigger collider kell mellé, olyan layeren, amelyet a PlayerInteract keres.
+/// </summary>
+public class Npc : MonoBehaviour, IInteractable
+{
+    [Tooltip("Innen indul a beszélgetés.")]
+    [SerializeField] private DialogueNode _startNode;
+
+    [Tooltip("Innen indul, miután a hős teljesítette a kérését.")]
+    [SerializeField] private DialogueNode _helpedNode;
+
+    [Tooltip("Ezt adja cserébe a kért tárgyért.")]
+    [SerializeField] private ItemData _reward;
+
+    [Tooltip("Ennyi darabot ad belőle.")]
+    [SerializeField] private int _rewardCount = 2;
+
+    [Tooltip("Ez jelenik meg a pályán, ha a kérése teljesült (a visszakapott lámpás a fényével).")]
+    [SerializeField] private GameObject _helpedVisual;
+
+    private string _id;
+    private bool _isHelped;
+
+    /// <summary>Az a csomópont, amelyikkel most a beszélgetés kezdődik.</summary>
+    public DialogueNode StartNode
+    {
+        get
+        {
+            if (_isHelped)
+            {
+                return _helpedNode;
+            }
+
+            return _startNode;
+        }
+    }
+
+    private void Awake()
+    {
+        // Ugyanaz az azonosító és ugyanaz a lista, mint a felvett tárgyaknál. A szereplő viszont nem tűnik el, ha „megtörtént”.
+        _id = LevelProgress.GetId(transform);
+        SetHelped(LevelProgress.IsDone(_id));
+    }
+
+    public void Interact(GameObject actor)
+    {
+        if (actor.TryGetComponent(out PlayerTalk talk))
+        {
+            talk.Begin(this);
+        }
+    }
+
+    public string GetPrompt(GameObject actor)
+    {
+        return "Talk";
+    }
+
+    /// <summary>A hős odaadja a kért tárgyat. A párbeszéd panelje hívja, a megfelelő válasz után.</summary>
+    public void Receive(ItemData item, Inventory inventory)
+    {
+        if (_isHelped || !inventory.TryRemove(item))
+        {
+            return;
+        }
+
+        SetHelped(true);
+        LevelProgress.MarkDone(_id);
+
+        // A kért tárgy rekesze az imént ürült ki, ezért a jutalomnak akkor is van helye, ha a táska tele volt.
+        for (int i = 0; i < _rewardCount; i++)
+        {
+            inventory.TryAdd(_reward);
+        }
+    }
+
+    private void SetHelped(bool isHelped)
+    {
+        _isHelped = isHelped;
+
+        // Akinek nincs kérése, annál ez a mező üres maradhat.
+        if (_helpedVisual != null)
+        {
+            _helpedVisual.SetActive(isHelped);
+        }
+    }
+}
+```
+
+- **`GetId`, `IsDone`, `MarkDone`:** a 27. fejezet memóriája, új használattal. A `LevelObject` azt jelentette: „ami megtörtént, az tűnjön el”. Az erdőkerülő nem tűnik el, csak emlékszik. Ezért nem a `LevelObject` componentet kapja, hanem maga kérdezi a listát.
+- **Az emlékezet itt is függő,** amíg az ellenőrzőpont nem véglegesíti. Ha az átadás után, de a tűz előtt halsz meg, az egész visszavonódik: a lámpás újra a táborban van, a jutalom nincs nálad, és az öreg nem emlékszik rá. Nincs külön kód hozzá; ugyanaz a szabály, mint az érméknél.
+- **A jutalom mindig elfér.** Teli táskánál a `TryAdd` hamisat adna, és a bájital elveszne. Itt nem lehet teli: a lámpás rekesze két sorral feljebb ürült ki. Ez csak addig igaz, amíg a kért tárgyból egy fér egy rekeszbe (**Max Stack** `1`), és a jutalom egyféle. Ha bármelyiken változtatsz, ezt a sort is gondold át.
+
+### A prefab
+
+| Objektum | Component | Beállítás |
+|---|---|---|
+| `Ranger` | **Sprite Renderer** | `OldRanger_0`, **Flip X** bepipálva (balra néz, onnan jön a hős), **Sorting Layer** `Midground`, **Order in Layer** `3` |
+| | **Animator** | a `Ranger` Controller |
+| | **Box Collider 2D** | **Is Trigger** bepipálva; **Offset** (0, 0.8), **Size** (1.2, 1.6) |
+| | **Npc** | **Start Node** `Ranger_Greeting`, **Helped Node** `Ranger_After`, **Reward** `HealthPotion`, **Reward Count** `2`, **Helped Visual** a `Lantern` gyerek |
+| – `Post` | **Sprite Renderer** | `LanternPost`, `Midground`, `2`; **Position** (1.1, 0) |
+| – `Lantern` | **Sprite Renderer** | `LanternLit`, `Midground`, `3`, ugyanott, ahol a `Post`; **kikapcsolva** |
+| – – `Light` | **Light 2D** (Spot) | (0.1, 1.55); `FFC857`, **Intensity** `1.6`, **Inner** `0.5`, **Outer** `5`, **Falloff Strength** `0.6`; `LightFlicker`: **Amount** `0.05`, **Speed** `1` |
+
+A `Ranger` layere legyen `Pickup`, és a `Player` prefabon a **Player Interact** **Layers** mezőjében a `Default` mellé pipáld be a `Pickup` layert is. Trigger, tehát a hős átsétál előtte. A tűzgolyónak viszont ez kevés volna: a `Firebolt` minden collidert eltalál, a triggert is (9.7. pont). A `Pickup` layer viszont a 19. fejezet óta csak a `Player` layerrel találkozik, ezért a lövedék átrepül rajta. A keresést nem zavarja: a felvehető tárgyak nem `IInteractable` dolgok, a script átlép rajtuk. A **Target Sorting Layers** beállítása ugyanaz, mint a többi lámpáé (26.4. pont).
+
+Helye a `Level01` jelenetben, a `Level` alatt: (12.5, 0), az első gödör előtt; két díszt arrébb kell tolni. A `Bush_A` bokor útban van: **Pos X** `10.9`. A `Tree_A` fa pedig előtérben áll, és a lombja éppen a beszélgető hőst takarná: `9.4`. Nem a kezdőpont mellett áll, mert ott már ég egy parázstartó, és az ő lámpása ott ér a legtöbbet, ahol sötét van. A gödör túloldalára sem kerülhet: az első goblin a gödör széléig járőrözik, és a beszélgetés végén mellette állna.
+
+> **A tűzgolyó átmegy rajta.** Az erdőkerülő nem `IDamageable`, és nincs életereje: megölni nem lehet. Ez is tervezői döntés. Ha lehetne, el kellene dönteni, mi lesz a küldetéssel, a jutalommal, és mit tanul belőle a játékos.
+
+## 29.5 Két jelenet között
+
+Az erdőkerülő megvan, a panel a következő pontban jön. Kösd össze őket fejben: az `Npc` szól, a `GameFlow` megállítja a játékot, és kinyitja a panelt. Az `Npc` kapna egy `GameFlow` mezőt…
+
+…csakhogy a `GameFlow` a `UI` jelenetben van (22. fejezet), az erdőkerülő a `Level01`-ben, és **jelenetek között nem lehet hivatkozást behúzni.** Ez a szabály már egyszer megtanított egy megoldásra: a HUD sem ismeri a pályát, mégis tud a hősről, mert a `PlayerBinder` futás közben odaadja neki. Mindkét oldal ismeri tehát a hőst. Legyen ő a közvetítő:
+
+```csharp
+using System;
+using UnityEngine;
+
+/// <summary>
+/// A hős beszélgetéseinek közvetítője: a szereplő ennek szól, hogy beszélgetni szeretne, a GameFlow pedig erre iratkozik fel.
+/// A szereplő a pálya jelenetében él, a párbeszéd panelje a UI jelenetben: egymásra nem hivatkozhatnak,
+/// de a hőst mindketten ismerik. A hős GameObjectjére való.
+/// </summary>
+public class PlayerTalk : MonoBehaviour
+{
+    /// <summary>Akkor szól, amikor valaki beszélgetni kezd a hőssel.</summary>
+    public event Action<Npc> Started;
+
+    public void Begin(Npc npc)
+    {
+        OnStarted(npc);
+    }
+
+    private void OnStarted(Npc npc)
+    {
+        Started?.Invoke(npc);
+    }
+}
+```
+
+Egyetlen esemény, egyetlen metódus. Az `Npc` a megszólítójától (`actor`) kéri el, a `GameFlow` pedig a `Bind` metódusban iratkozik fel rá, a hős halála mellett:
+
+```csharp
+    public void Bind(GameObject player)
+    {
+        _playerHealth = player.GetComponent<Health>();
+        _playerHealth.Died += PlayerHealth_Died;
+
+        _playerTalk = player.GetComponent<PlayerTalk>();
+        _playerTalk.Started += PlayerTalk_Started;
+        _dialogue.Finished += Dialogue_Finished;
+    }
+```
+
+A `GameFlow` többi változása a 21–23. fejezet mintáját követi:
+
+| Hol? | Mit? |
+|---|---|
+| `GameState` | új érték: `Dialogue` |
+| mezők | `[SerializeField] private DialogueUI _dialogue;` és `private PlayerTalk _playerTalk;` |
+| `Start` | a párbeszéd panelje is kikapcsolva indul |
+| `SetState` | a panel akkor látszik, ha az állapot `Dialogue` |
+| `Resume` | a `Dialogue` állapotból is visszaenged |
+| `OnDestroy` | leiratkozás a `_playerTalk.Started` eseményről |
+
+A `_dialogue.Finished` eseményről nem kell leiratkozni: a panel és a `GameFlow` ugyanabban a jelenetben él, és együtt szűnik meg. A hős másik jeleneté, vele óvatosabbak vagyunk. Ami valóban új, az ennyi:
+
+```csharp
+    private void PlayerTalk_Started(Npc npc)
+    {
+        // Beszélgetni csak játék közben lehet, és csak élő hőssel.
+        if (_state != GameState.Playing || _playerHealth.IsDead)
+        {
+            return;
+        }
+
+        SetState(GameState.Dialogue);
+        _dialogue.Show(npc, _playerTalk.gameObject);
+    }
+
+    private void Dialogue_Finished()
+    {
+        Resume();
+    }
+```
+
+Nem kell tehát új szabály az Esc billentyűhöz: a `Pause` akció minden panelnél a `Resume` metódust hívja, és mostantól a beszélgetés is egy panel.
+
+A `PlayerTalk` a `Player` prefabra kerül. A harcos variant, ezért ő is megkapja.
+
+> **Miért nem `static`?** Sok példakódban a játék gazdája bárhonnan elérhető (`GameFlow.Instance`): ez az **egyke** (singleton) minta. Egy sorral kevesebb, és itt működne is. Az ára az, hogy bármelyik script bármikor belenyúlhat, és amikor hibát keresel, nem látszik, ki tette. Itt a szál végigkövethető: a hőst szólították meg, a hős szólt tovább. Kis játékban az egyke is vállalható; akkor válaszd, ha tudod, mit adsz fel érte.
+
+## 29.6 A panel
+
+A `HUD` prefabban:
+
+1. **UI (Canvas) > Image**, a neve `DialoguePanel`, a `GameOverPanel` alá. Horgonya **felül** középen (**Anchor** és **Pivot** (0.5, 1)), **Pos X** `120`, **Pos Y** `-40`, 1200 × 480; színe `1B1622`, **A** `235`. Így az életcsík és az érmék között fér el.
+2. A gyerekei, a bal felső sarokhoz horgonyozva (**Anchor** és **Pivot** (0, 1)):
+
+| Név | Mi | Pos X, Y | Méret | Beállítás |
+|---|---|---|---|---|
+| `Speaker` | **Text - TextMeshPro** | `40`, `-24` | 1120 × 48 | 36-os, **Bold**, szín `FFC857` |
+| `Text` | **Text - TextMeshPro** | `40`, `-76` | 1120 × 120 | 30-as, balra fent |
+| `Choices` | **Create Empty** | `40`, `-206` | 1120 × 250 | **Vertical Layout Group** |
+
+> **Miért felül?** A legtöbb játékban alul van a párbeszéd, itt viszont eltakarná azt, akivel beszélsz. Számold ki: a kamera 9 unitot lát 1080 képponton, egy unit tehát 120 képpont. A hős talpa nagyjából 240 képponttal van a kép alja fölött, az erdőkerülő feje 450 körül. Egy alulra tett, 480 magas panel mögött mindketten eltűnnének. A felső panel alja 560-nál van.
+
+3. A **Vertical Layout Group** a billentyűk listájánál már szerepelt (23. fejezet): egymás alá rendezi a gyerekeit, akárhány van. Itt fontosabb, mint ott, mert a gombok száma csomópontonként más. **Spacing** `8`, **Child Alignment** *Upper Left*, a **Control Child Size** és a **Child Force Expand** sorban semmi ne legyen bepipálva: a gombok mérete a sajátjuk marad, a csoport csak a helyüket adja.
+4. A válasz gombja: egy `MenuButton` a `Choices` alá, jobb gomb, **Prefab > Unpack**, a neve `ChoiceButton`, 1120 × 56, a felirata 28-as, balra igazítva, bal oldalt 20 képpont margóval. Rá a lenti `DialogueChoiceButton` script; a gomb eseménye **DialogueChoiceButton > Click ()**. Húzd a `Prefabs` mappába, és töröld a panelről: a játékban a script készíti őket.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// A párbeszéd egy válaszgombja. A DialogueUI hozza létre a ChoiceButton prefabból, és megmondja neki,
+/// hányadik válasz az övé; kattintáskor a gomb ezt a sorszámot adja vissza. A prefab gyökerére való.
+/// </summary>
+public class DialogueChoiceButton : MonoBehaviour
+{
+    [Tooltip("A gomb Button componente (ugyanezen az objektumon).")]
+    [SerializeField] private Button _button;
+
+    [Tooltip("A gomb felirata (a gyerekobjektum szövege).")]
+    [SerializeField] private TMP_Text _label;
+
+    private DialogueUI _owner;
+    private int _index;
+
+    public void Setup(DialogueUI owner, int index, string label)
+    {
+        _owner = owner;
+        _index = index;
+        _label.text = label;
+    }
+
+    /// <summary>A kijelölést erre a gombra teszi (billentyűzethez és kontrollerhez).</summary>
+    public void Select()
+    {
+        _button.Select();
+    }
+
+    /// <summary>A prefabban a gomb On Click () eseménye hívja.</summary>
+    public void Click()
+    {
+        _owner.Choose(_index);
+    }
+}
+```
+
+```csharp
+using System;
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+
+/// <summary>
+/// A párbeszéd panelje: kiírja a csomópont szövegét, gombot készít minden most választható válaszból,
+/// és végrehajtja, amit a játékos választott. Hogy közben áll-e a játék, azt nem ő dönti el: az a GameFlow dolga.
+/// A HUD DialoguePanel objektumára való.
+/// </summary>
+public class DialogueUI : MonoBehaviour
+{
+    [Tooltip("A beszélő neve.")]
+    [SerializeField] private TMP_Text _speakerLabel;
+
+    [Tooltip("Amit a beszélő mond.")]
+    [SerializeField] private TMP_Text _textLabel;
+
+    [Tooltip("Ez alá kerülnek a válaszgombok (Vertical Layout Group van rajta).")]
+    [SerializeField] private Transform _choiceParent;
+
+    [Tooltip("Ebből a prefabból készül minden válaszgomb.")]
+    [SerializeField] private DialogueChoiceButton _choiceButtonPrefab;
+
+    [Tooltip("A felület hangjait megszólaltató AudioSource (a HUD vásznon van).")]
+    [SerializeField] private AudioSource _uiSource;
+
+    [Tooltip("Továbblépéskor szól.")]
+    [SerializeField] private AudioClip _clickSound;
+
+    // Az éppen látható válaszok, a gombok sorrendjében. A csomópont választ is tartalmazhat, amely most nem választható.
+    private readonly List<DialogueChoice> _visibleChoices = new List<DialogueChoice>();
+
+    private Npc _npc;
+    private Inventory _inventory;
+
+    /// <summary>Akkor szól, amikor a beszélgetés véget ért.</summary>
+    public event Action Finished;
+
+    /// <summary>Elindítja a beszélgetést. Az actor a hős: az ő táskája dönti el, mit mondhat.</summary>
+    public void Show(Npc npc, GameObject actor)
+    {
+        _npc = npc;
+        _inventory = actor.GetComponent<Inventory>();
+        ShowNode(npc.StartNode);
+    }
+
+    /// <summary>A válaszgombok hívják.</summary>
+    public void Choose(int index)
+    {
+        DialogueChoice choice = _visibleChoices[index];
+
+        if (choice.HandsOver)
+        {
+            _npc.Receive(choice.RequiredItem, _inventory);
+        }
+
+        if (choice.Next == null)
+        {
+            OnFinished();
+            return;
+        }
+
+        PlaySound(_clickSound);
+        ShowNode(choice.Next);
+    }
+
+    private void ShowNode(DialogueNode node)
+    {
+        _speakerLabel.text = node.Speaker;
+        _textLabel.text = node.Text;
+        _visibleChoices.Clear();
+
+        // Az előző csomópont gombjai mennek, az újéi jönnek.
+        foreach (Transform child in _choiceParent)
+        {
+            Destroy(child.gameObject);
+        }
+
+        foreach (DialogueChoice choice in node.Choices)
+        {
+            if (choice.IsAvailable(_inventory))
+            {
+                AddButton(choice);
+            }
+        }
+    }
+
+    private void AddButton(DialogueChoice choice)
+    {
+        DialogueChoiceButton button = Instantiate(_choiceButtonPrefab, _choiceParent);
+
+        // A sorszám a látható válaszok között értendő, nem a csomópont tömbjében.
+        button.Setup(this, _visibleChoices.Count, choice.Label);
+        _visibleChoices.Add(choice);
+
+        if (_visibleChoices.Count == 1)
+        {
+            button.Select();
+        }
+    }
+
+    private void PlaySound(AudioClip clip)
+    {
+        if (_uiSource != null && clip != null)
+        {
+            _uiSource.PlayOneShot(clip);
+        }
+    }
+
+    private void OnFinished()
+    {
+        Finished?.Invoke();
+    }
+}
+```
+
+- **`_visibleChoices`:** a csomópontnak négy válasza van, de lehet, hogy most csak kettő látszik. A gomb sorszáma a **látható** válaszok között értendő. Ha a csomópont tömbjéből vennéd elő, a második gomb megnyomása egy olyan választ adna, amely nincs is a képernyőn. Ez a hiba csak akkor jönne elő, ha egy feltételes válasz nem az utolsó helyen áll: könnyű nem észrevenni.
+- **`Destroy` és utána `Instantiate`:** a `Destroy` nem azonnal töröl, hanem a képkocka végén (8. fejezet). Egy pillanatig a régi és az új gombok együtt vannak a `Choices` alatt. A játékos ezt nem látja, de ha a gyerekeket számolnád meg, meglepődnél.
+- **A panel nem állítja meg a játékot,** csak szól, ha vége (`Finished`). Megállítani a `GameFlow` joga.
+
+A `DialogueUI` a `DialoguePanel` objektumra kerül. Kösd be a mezőit, a `GameManager` objektum **Game Flow** componentjében pedig a **Dialogue** mezőt.
+
+<p class="figure"><img class="shot" src="img/ch29-dialogue.png" alt="A párbeszédpanel a játékban: felül az Old Ranger szövege és négy válasz, alatta a varázsló és az erdőkerülő" width="640"></p>
+
+Play. Állj az erdőkerülő mellé: a 26. fejezet gombjelzése magától megjelenik (`[W] Talk`), mert az `Npc` is `IInteractable`. Kérdezd ki, és figyeld meg, hogy a szilánkos válasz csak akkor jön elő, ha van nálad. Közben minden áll, az erdőkerülő lélegzése is. Ha zavar, az Animatorán az **Update Mode** legyen *Unscaled Time*; cserébe a szünetpanel mögött is lélegezni fog.
+
+## 29.7 A lámpás
+
+A küldetéshez már csak a tárgy hiányzik, és abban nincs semmi új.
+
+1. **Create > Cinderwood > Item**, a neve `Lantern`: **Id** `lantern`, **Display Name** `Lantern`, **Description** `Someone in the woods must be missing this.`, **Icon** a `Lantern` kép, **Type** *Quest*, **Max Stack** `1`. Vedd fel az `ItemCatalog` listájába is, különben a mentésből nem jön vissza (24.4. pont).
+2. Másold le a `RuneShardPickup` prefabot `LanternPickup` néven, és cseréld ki benne az **Item** mezőt. A lámpája maradhat, a színe legyen `FFC857`.
+3. Tedd a táborba, a kunyhó elé, a `Level/Pickups` alá: (39.8, 1.75). A két őr között van: aki kéri, az meg is dolgozik érte.
+4. A `Ranger_Greeting` harmadik válasza: **Required Item** `Lantern`, **Hands Over** bepipálva, **Next** `Ranger_Thanks`.
+
+Menj el érte, és hozd vissza.
+
+<p class="figure"><img class="shot" src="img/ch29-before-after.png" alt="Az erdőkerülő üres oszlop mellett, majd ugyanott égő lámpással" width="640"></p>
+
+Balra a lámpás nélkül, jobbra vele. A küldetés jutalma két bájital; az igazi jutalom az, hogy a világ egy darabja megváltozott, és úgy is marad.
+
+## 29.8 Mi történik, ha…?
+
+A 27. fejezet óta tudod, hogy a kérdéseket érdemes végigkérdezni, mielőtt a játékos teszi fel őket.
+
+| Mi történik, ha… | Válasz |
+|---|---|
+| a hős előbb találja meg a lámpást, mint az erdőkerülőt? | az első beszélgetésben már ott a válasz; az ígéret kimarad, semmi nem romlik el |
+| átadja, és a tűz előtt meghal, vagy kilép a menübe? | minden visszavonódik, a lámpás újra a táborban van |
+| átadja, meggyújtja a tüzet, és meghal? | az erdőkerülő emlékszik, a lámpása ég |
+| **előbb** gyújtja meg a tüzet, és csak utána viszi vissza a lámpást, aztán meghal? | a tűz egyszer ment, tehát az átadás már nem véglegesedik: a lámpás megint a **táskában** van, és újra oda lehet adni. Semmi nem veszik el, de vissza kell menni érte |
+| a lámpással a táskában megy tovább a következő pályára? | nála marad, és visszaadni már nem tudja; egy rekesz foglalt (5. feladat) |
+| beszélgetés közben Esc-et nyom? | a beszélgetés véget ér, nem szünet lesz belőle |
+| beszélgetés közben a táska gombját nyomja meg? | semmi: a táska csak játék közben nyílik |
+| a goblin éppen odaér? | az idő áll; a beszélgetés végén ott folytatódik, ahol abbamaradt |
+| kétszer akarja odaadni? | nem tudja: a második beszélgetés a `Ranger_After` csomóponttal indul |
+
+A sorok közül hármat próbálj ki a sajátodon is, mert ezek a legkönnyebben elrontható esetek:
+
+1. **Teli táska.** Mind a nyolc rekesz foglalt, az egyikben a lámpás. A két bájital a lámpás helyére kerül.
+2. **Tűz, átadás, halál.** A tűznél a lámpás a táskádban volt, tehát ott van újra, és az öreg nem emlékszik. Odaadhatod még egyszer; a bájitalból így is csak kettő lesz.
+3. **Lámpás van, szilánk nincs.** A három látható válasz közül a második a lámpásé, pedig a csomópont listájában a harmadik. Ha nem ezt kapod, a gomb a rossz tömbből veszi elő a választ (`_visibleChoices`).
+
+## 29.9 A teljes kép és a commit
+
+```
+Npc ──────► PlayerTalk ──────► GameFlow ──────► DialogueUI
+(Level01)    (a hősön)          (UI jelenet)     (UI jelenet)
+   ▲                                                  │
+   └───────────── Receive (a tárgy átadása) ◄─────────┘
+```
+
+| Kérdés | Hol a válasz? |
+|---|---|
+| Mit mond, és mit lehet rá felelni? | a `DialogueNode` adatlapokon |
+| Honnan indul a beszélgetés? | az `Npc` dönti el, a `LevelProgress` listája alapján |
+| Mit mondhat a hős? | a `DialogueChoice.IsAvailable`, a táskája alapján |
+| Áll-e közben a játék? | a `GameFlow` |
+| Mi változott a világban? | az `Npc` kapcsolja, a `LevelProgress` jegyzi meg |
+
+Új szereplőhöz mostantól nem kell kód: egy kép, egy `Npc` component és néhány csomópont.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 29: dialogue (nodes, choices, npc, lantern quest)"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.29` címkén.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Útjelző tábla.** Tegyél a `Level02` elejére egy táblát, amelyet el lehet olvasni. Hány csomópont kell hozzá, és hány új script?
+2. **Két lámpás.** Mi történik, ha a `Ranger_Greeting` első válaszának is bepipálod a **Hands Over** mezőjét, de a **Required Item** üres? Hogyan védenéd meg a szerkesztőt az ilyen beállítástól? (Segít az `OnValidate`, 19. fejezet.)
+3. **Betűnként.** A szöveg ne egyszerre jelenjen meg, hanem betűnként. Melyik óra szerint számolsz, ha a játék ideje áll? Mit tegyen a gomb, ha a játékos nem akarja kivárni?
+4. **Ha nincs nála.** Legyen olyan válasz is, amely csak akkor látszik, ha a tárgy **nincs** a hősnél (*What does a rune shard look like?*). Új mező, vagy elég a meglévőt átalakítani?
+5. **Elkésett ajándék.** A lámpás a következő pályán már csak a helyet foglalja. Mit tennél: eltűnik a kapuban, a kapu nem enged át vele, vagy a második pályán is lesz, aki örül neki? Írd le mindhárom következményét a játékos szemével.
+6. **Nehezebb: árus.** Egy szereplő bájitalt ad érméért. A válasz feltétele most nem tárgy, hanem ár. A `Wallet` scriptnek kell egy `TrySpend` metódus; a sorrend a 19. fejezet zárt kapujáé: előbb nézd meg, elfér-e az áru, és csak utána vedd el a pénzt. Hová kerül az ár: a válaszba, a tárgy adatlapjára vagy egy harmadik helyre?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Az erdőkerülő mellett megjelenik a gombjelzés, és az Interact gomb megnyitja a panelt. |
+| ☐ | Beszélgetés közben áll a játék; az Esc és az utolsó válasz is folytatja. |
+| ☐ | A panel egérrel, billentyűzettel és kontrollerrel is kezelhető, az első válasz ki van jelölve. |
+| ☐ | A szilánkról szóló válasz csak akkor látszik, ha van nálad szilánk. |
+| ☐ | A lámpás átadása után kigyullad a fény, megvan a két bájital, és az erdőkerülő mást mond. |
+| ☐ | Ha az átadás után, de a tűz előtt halsz meg, minden visszaáll; ha az átadás után gyújtod meg a tüzet, minden megmarad. |
+| ☐ | A tűz meggyújtása után a főmenüből folytatva is ég a lámpás. |
+| ☐ | A tűzgolyó átrepül az erdőkerülőn. |
+| ☐ | A harcossal is lehet beszélgetni. |
+| ☐ | El tudod mondani, miért kell a `PlayerTalk`, és mi történne nélküle. |
+| ☐ | El tudod mondani, miért asset a csomópont, és miért nem az a válasz. |
+| ☐ | A GDD párbeszédről szóló mondata átírva, a verziószám nőtt. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok és megoldás |
+|---|---|
+| Nincs gombjelzés az erdőkerülő mellett | nincs rajta trigger collider, vagy a **Player Interact** **Layers** mezőjéből kimaradt a `Pickup` |
+| A tűzgolyó felrobban rajta | a layere `Default` maradt |
+| `NullReferenceException` a pálya indulásakor, a `GameFlow` scriptben | a **Dialogue** mező üres, vagy a hősön nincs `PlayerTalk` |
+| `NullReferenceException`, amikor megszólítom | a **Start Node** vagy a **Helped Node** üres |
+| Megjelenik a panel, de nincs rajta gomb | hiba nélkül: minden válasz feltételes, és egyik sem teljesül; piros hibaüzenet mellett: a **Choice Button Prefab** üres |
+| A válaszok egymáson vannak | a `Choices` objektumon nincs **Vertical Layout Group** |
+| A gomb mást csinál, mint ami rá van írva | a sorszámot a csomópont tömbjéből vetted, nem a látható válaszokból |
+| A lámpás az elejétől ég | a **Helped Visual** mező üres, és a gyerek bekapcsolva maradt |
+| Folytatás után a lámpás eltűnt a táskából | a `Lantern` nincs az `ItemCatalog` listájában |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.29` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.29).

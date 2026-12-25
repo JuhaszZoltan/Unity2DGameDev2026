@@ -4,6 +4,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.29] – 2026-12-25
+
+### Hozzáadva
+
+- 29. fejezet: párbeszéd. Az első barátságos szereplő, az öreg erdőkerülő: a beszélgetés papíron, csomópontok és válaszok adatlapként (`DialogueNode`, `DialogueChoice`), feltételes válasz, tárgy átadása, jutalom, emlékezet a mentésben (`Npc`); közvetítő két jelenet között (`PlayerTalk`), futás közben épülő gombok (`DialogueUI`), egy kis küldetés a lámpással. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
 ## [0.28] – 2026-12-25
 
 ### Hozzáadva
