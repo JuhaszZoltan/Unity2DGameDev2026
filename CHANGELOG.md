@@ -4,6 +4,17 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.38] – 2026-12-25
+
+### Hozzáadva
+
+- 38. fejezet: az íjász, a harmadik hős (új rész: **VI. Utómunka**). Nyomva tartással erősödő lövés (`PlayerBow`: `IsPressed`, `Mathf.InverseLerp`, `Mathf.Lerp`), ívben repülő és beleálló nyíl (`Arrow`), nyílzápor (`PlayerVolley`), hátraugrás új kód nélkül, Bool paraméterrel tartott Animator-állapot, a három szabálya; harcidők és a főellenség mérése. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+- A főellenség lövedékei átmennek az egyirányú platformokon (`EnemyProjectile`): az íjász eső nyilával a 32.10. pont biztonságos helye kihasználható lett volna (38.13. pont). A folyosóra harmadik életital került; a csata mindhárom hőssel újramérve.
+
+### Javítva
+
+- 32. fejezet: honnan és mikor a legbiztosabb elugrani a főellenség lövései elől.
+
 ## [0.37] – 2026-12-25
 
 ### Hozzáadva
@@ -12,8 +23,11 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ### Változott
 
-- 35. fejezet: rövid út a webes mentéshez a gyári sablon másolatával, a saját sablon idézőjeles cégnévvel is működik.
 - `gdd-template.md`: a 13.1. pont táblázata új sort kapott (*Not in this game*).
+
+### Javítva
+
+- 17. fejezet: a CC BY sorában mi kötelező, és mi nem. 35. fejezet: a `v0.35` címke mindkét eltérése a szövegtől.
 
 ## [0.36] – 2026-12-25
 
@@ -342,7 +356,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.37...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.38...HEAD
+[0.38]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.37...v0.38
 [0.37]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.36...v0.37
 [0.36]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.35...v0.36
 [0.35]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.34...v0.35

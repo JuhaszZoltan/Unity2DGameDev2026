@@ -93,7 +93,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 35 | Build és közzététel (Windows, Web) | gépen futtatva, képekkel |
 | | 36 | Ráadás: a játék átvitele Androidra | gépen futtatva, képekkel |
 | V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | Git-próbák lefuttatva |
-| VI. Utómunka | 38 | Az íjász, a harmadik hős: felhúzott lövés, ívben repülő nyíl | készül |
+| VI. Utómunka | 38 | Az íjász, a harmadik hős: felhúzott lövés, ívben repülő nyíl | gépen futtatva, képekkel |
 | | 39 | Guggolás: alacsony járat, szinkronizált Animator-rétegek | készül |
 
 ---
@@ -22366,7 +22366,7 @@ Utána ugyanez valódi életponttal, egy életitallal és olyan hőssel, amely m
 | **6 egység** | **13** | **8** |
 | 10 egység | 3 | 3 |
 
-Oldalra lépni soha nem elég, ugrani kell, többnyire a varázslótól elfelé. Hat egységről a legkönnyebb, közelebbről is, távolabbról is nehezebb. A jó távolságot a játékos magától megtalálja, ha a csata elég hosszú hozzá.
+Oldalra lépni soha nem elég, ugrani kell, többnyire a varázslótól elfelé. Hat egységről vezet ki a legtöbb út, közelebbről is, távolabbról is kevesebb. A legegyszerűbb mozdulat viszont (állsz, és a lövés *után egy pillanattal* elugrasz tőle) 4–4,5 egységről a legbiztosabb. A lövéssel egyszerre ugrani korai. A jó távolságot és a jó pillanatot a játékos magától megtalálja, ha a csata elég hosszú hozzá.
 
 <p class="figure"><img class="shot" src="img/ch32-fight.png" alt="Két pillanat a csatából: fent az első szakasz három lövedéke, lent a második szakasz öt lövedéke és a két goblin" width="620"></p>
 
@@ -22385,7 +22385,7 @@ Fent az első, lent a második szakasz. A csík felénél öt lövedék jön, é
 
 Három dolog, amelyet csak a próba mutatott meg:
 
-1. **Van egy biztonságos hely.** A felső platform közepén, a jelzőtűz előtt egyetlen lövedék sem éri el a hőst: 85 másodpercig álltunk ott, 132 lövés ment el mellette. Így hagytuk, mert onnan a varázslót sem lehet eltalálni, tehát nyerni nem lehet, csak pihenni. Ha onnan támadni is lehetne, az hiba volna.
+1. **Van egy biztonságos hely.** A felső platform közepén, a jelzőtűz előtt egyetlen lövedék sem éri el a hőst: 85 másodpercig álltunk ott, 132 lövés ment el mellette. Így hagytuk, mert onnan a varázslót sem lehet eltalálni, tehát nyerni nem lehet, csak pihenni. Ha onnan támadni is lehetne, az hiba volna. (A 38. fejezet hősével az lesz, és ott ki is javítjuk.)
 2. **A kapu bent tart.** Belépés után azonnal visszafordulva, futva és vetődve is, mindkét hőssel: a kapu 0,36 másodperc alatt csukódik, a hős a belső oldalán áll meg.
 3. **A varázsló bármikor meghalhat.** Hat pillanatban öltük meg: várakozás, varázslás, repülő lövedék, eltűnés, hívás közben, és goblinokkal a teremben. Mindegyiknél leállt minden, és a hős nem sérült meg utána. Ha éppen eltűnve hal meg, a teste nem látszik; ez a legfurcsább, ami történhet, és nem baj.
 
@@ -24587,3 +24587,750 @@ Az utolsó héten **új dolog már nem kerül bele**. A csapatok többsége az u
 | A feltöltést a GitHub visszautasítja egy túl nagy fájl miatt | 100 MB-nál nagyobb fájl került a commitba (sokszor egy build vagy egy videó) | ha az utolsó commitban van: `git rm --cached <fájl>`, majd `git commit --amend`, és a fájl kerüljön a `.gitignore` listájára; ha régebbiben: `git reset --soft HEAD~3` (annyi, ahány commit óta benne van), `git rm --cached <fájl>`, `.gitignore`, és egy új commit. Szabad, mert a visszautasított commitok még csak a te gépeden vannak |
 | „Nálam működik” | nem töltöttél fel mindent | klónozd le a repót egy üres mappába, és indítsd el onnan |
 | Beolvasztás után duplán van egy objektum | mindketten feltettétek ugyanazt | töröljétek az egyiket, és beszéljétek meg, ki a jelenet gazdája |
+
+---
+
+# 38. fejezet: Az íjász, a harmadik hős
+
+A 28. fejezetben sokat dolgoztunk azért, hogy a második hős elférjen a játékban: adatlap, kezdőpont, közös ősosztály, Override Controller. Akkor ez drágának tűnt egyetlen karakterért. Most kiderül, megérte-e. Jön a harmadik hős, az **íjász** (a játékban *Huntress*), aki távolról harcol: minél tovább húzza az íjat, annál erősebbet lő.
+
+**Új fogalmak:** a képesség **felhúzása** (charge), a gomb állapota és pillanata (`IsPressed`, `WasPressedThisFrame`), arányszámítás két érték között (`Mathf.InverseLerp`, `Mathf.Lerp`), ívben repülő lövedék, irány elforgatása (`Quaternion` × `Vector2`), Bool paraméterrel tartott állapot, a három szabálya (rule of three), hiányzó component kezelése (`TryGetComponent`).
+
+**Kiindulóállapot:** a mintaprojekt a 36. fejezet végén: [Unity2DCinderwood2026, `v0.36` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.36). A 37. fejezet a saját projektedről szólt, ahhoz nincs külön állapot. Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.36 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+> **Miért a jegyzet végén?** A 38. és a 39. fejezet **utómunka**: a játék nélkülük is kész. Ilyen egy igazi játék élete is. A megjelenés után jönnek a bővítések, és ilyenkor látszik meg, mennyire volt jó az alap.
+
+## 38.1 Mennyi új kód kell hozzá?
+
+Mielőtt nekiállsz, becsüld meg te is! Írd fel egy lapra, hány új scriptet és hány átírt scriptet vársz. A fejezet végén összevetjük.
+
+| Mi kell egy hőshöz? | Megvan? |
+|---|---|
+| adatlap, katalógus, kártya a választópanelen | ✓ (28.2, 28.5), csak ki kell tölteni |
+| kezdőpont, kamera, HUD, mentés | ✓, hozzájuk sem kell nyúlni |
+| mozgás, ugrás, sérülés, halál, tárgyak | ✓, a `Player` prefabon |
+| erőforrás, árak, ikonok | ✓ (`Mana`, `Ability`), csak számok |
+| mozdulatok | Override Controller (28.10), **két új állapottal** |
+| íjlövés | **új** |
+| kitérés | ✓ (`PlayerDash`), lásd a 38.7. pontot |
+| nyílzápor | **új** |
+
+**A terv.** A GDD 3.4. pontja az íjásznak gyűjthető nyilakat adott (*Arrows, collected, limited*) és tőrt közelre. Mindkettőt elvetettük, mielőtt egy sor kód készült volna. A gyűjthető nyíl új tárgy, új számláló, új elem a HUD-on, és egy új hiba: aki elfogyasztotta az összeset, az a pálya közepén megáll. A tőr pedig épp azt venné el, ami az íjászban más. A végleges terv:
+
+| | Varázsló | Harcos | Íjász |
+|---|---|---|---|
+| Szerep | kiegyensúlyozott | közelre megy | távol marad |
+| Élet, sebesség | 10; 7 | 14; 6,5 | 8; 7,5 |
+| 1. képesség | botütés | háromütéses sorozat | **íj**, felhúzással |
+| 2. képesség | tűzgolyó | vetődés előre | **hátraugrás** |
+| 3. képesség | parázsrobbanás | földcsapás | **nyílzápor** |
+
+A `Ranger` név foglalt: az öreg erdőkerülőé (29. fejezet). Az új hős ezért mindenhol `Huntress`.
+
+## 38.2 A képek
+
+| | |
+|---|---|
+| Csomag | **Huntress 2** |
+| Szerző | LuizMelo |
+| Honnan | `luizmelo.itch.io/huntress-2` |
+| Licenc | CC0 (közkincs) |
+
+Harmadszor dolgozunk ugyanazzal a rajzolóval, ezért a menet ismerős. A nyolc kép a `ThirdParty/LuizMeloHuntress` mappába megy. Import: **Point (no filter)**, **None**, **Multiple**, rács `100` × `100`, **Pivot** `50` × `33` képpont, **Pixels Per Unit** `22`. Az `Arrow.png` egyetlen kép (**Single**), a pivotja középen van.
+
+A 22-es számot ugyanúgy kapod, mint a harcosnál a 25-öt: a cél az, hogy a hősök egymás mellett egyforma magasak legyenek, nem az, hogy a képpontjaik egyformák.
+
+<p class="figure"><img class="shot" src="img/ch38-size-compare.png" alt="A varázsló, a harcos és az íjász egymás mellett a talajon állnak, a fejük nagyjából egy magasságban van" width="620"></p>
+
+**Két kocka hiányzott.** Az *Attack* lapon az íj a felhúzás végén is ugyanolyan, mint a közepén, a játékosnak viszont látnia kell, mikor van teljesen felhúzva. A negyedik kockából rajzoltunk kettőt, amelyen a nyílhegy felvillan (`HuntressDrawn.png`).
+
+**A nyíl szárát átszíneztük.** A csomagban majdnem fekete, és a sötét erdő előtt csak a két fehér vége látszott: mintha két pont repülne egymás után. Egy lövedéknél az a legfontosabb, hogy látszódjon. A `HuntressArrow.png` ugyanaz a rajz, világosbarna szárral. Előbb mindig a játékban nézd meg a képet, a saját háttered előtt; a szerkesztő egyszínű háttere becsap.
+
+A CC0 licenc mindkettőt megengedi; a `CREDITS.md` sorában ott áll, hogy saját munka is van benne:
+
+```
+| Huntress 2, two extra frames and a recoloured arrow by us | LuizMelo | https://luizmelo.itch.io/huntress-2 | CC0 |
+```
+
+A 35. fejezet óta a játék **Credits** képernyője is teljes. Innentől új csomagnál a kettő együtt frissül.
+
+## 38.3 A mozdulatok
+
+A clipek az `Animations/Huntress` mappába kerülnek. A nagy részük a harcoséval azonos módon készül; három sor más:
+
+| Clip | Képkockák | Samples | Miért ilyen? |
+|---|---|---|---|
+| `Huntress_Draw` | *Attack* 0–3, aztán a két villanó kocka 0,8 és 0,9 másodpercnél | 20 | 0,15 másodperc után **megáll**, és tartja az íjat. A villanás ott van, ahol a húzás eléri a teljes erőt |
+| `Huntress_Release` | *Attack* 4–5 | 10 | az elengedés |
+| `Huntress_Volley` | *Attack* 1, 2, 3, 3, 4, 5 | 14 | a nyílzápor; a 4. kockán van a `ReleaseVolley` esemény |
+
+A `Player_Attack` és a két társa mellé az Override Controllerben a `Huntress_Volley`, a `Player_Cast` mellé a `Huntress_Backstep` kerül (a *Fall* lap első kockája, 0,2 másodpercig).
+
+**Az íjhúzás viszont egyik meglévő állapotba sem fér bele.** Az ütésnek és a varázslásnak fix a hossza: elindul, lejátszódik, visszatér. A húzás addig tart, amíg a játékos fogja a gombot. Ezért a közös `Player` Controller `Actions` rétege két állapottal bővül (a varázslónál és a harcosnál ezek sosem futnak le):
+
+1. Új paraméter: `IsDrawing`, **Bool**.
+2. Két új állapot: `Player_Draw` és `Player_Release`. Helyfoglaló clipet kapnak (a `Player_Cast` másolata, esemény nélkül), hogy legyen mit lecserélni.
+3. A nyilak, mind `0` hosszúsággal:
+
+| Honnan | Hová | Conditions | Has Exit Time |
+|---|---|---|---|
+| `Empty` | `Player_Draw` | `IsDrawing` `true` | üres |
+| `Player_Draw` | `Player_Release` | `IsDrawing` `false` | üres |
+| `Player_Release` | `Empty` | nincs | **bepipálva**, Exit Time `1` |
+
+<p class="figure"><img class="shot" src="img/ch38-draw-graph.png" alt="Az Actions réteg: az Empty állapotból a Player_Draw, onnan a Player_Release, onnan vissza az Empty állapotba vezet nyíl" width="500"></p>
+
+> **Trigger vagy Bool?** A Trigger egy *pillanat*: „most kezdj ütni”. A Bool egy *állapot*: „most épp húz”. Ha a húzást Triggerrel indítanád és egy másikkal fejeznéd be, a kettő elcsúszhatna egymástól: egy félbeszakadt lövés Triggere ott maradna a sorban (18. fejezet). A Bool mindig azt mondja, ami igaz.
+
+## 38.4 Harmadszorra közös
+
+Az íjnak tudnia kell, hol jelenjen meg a nyíl: a hős előtt, arra, amerre néz. Ezt már kétszer megírtuk: a `PlayerMelee` az ütés középpontját, a `PlayerCaster` a tűzgolyó helyét számolja így. A 28. fejezetben az `IsFree` metódusnál ugyanez volt a helyzet, és ugyanaz a válasz: ami közös, az az ősosztályba megy.
+
+```csharp
+    // Egy pont a hős előtt, világkoordinátában: az eltolás a talpához képest értendő, és arra tükröződik, amerre néz.
+    protected Vector2 GetFrontPoint(Vector2 offset)
+    {
+        Vector2 point = transform.position;
+        point.x += Direction * offset.x;
+        point.y += offset.y;
+        return point;
+    }
+```
+
+A `PlayerMelee` a saját metódusa helyett ezt hívja, a `PlayerCaster` négy sora egy lesz:
+
+```csharp
+Vector2 center = GetFrontPoint(_attackOffset);
+// …
+Instantiate(_fireboltPrefab, GetFrontPoint(_castOffset), rotation);
+```
+
+**Miért nem előbb?** Mert két hasonló sor még lehet véletlen. A szakmában ezt a **három szabályának** (rule of three) hívják: egyszer megírod, másodszor összehúzod a szemöldököd, harmadszorra kiemeled. Aki az elsőnél általánosít, az találgat; aki az ötödiknél, az már öt helyen javít.
+
+Mielőtt továbbmész, próbáld ki a másik két hőst: jobbra és balra nézve is ott üt és lő, ahol eddig? A mi mérésünkben az ütés és a lövés helye, a sebzés, a vetődés és a futás sebessége a csere előtt és után mindenben egyezett.
+
+## 38.5 A nyíl
+
+A tűzgolyó egyenes vonalban, állandó sebességgel repül. A nyíl más:
+
+| | Tűzgolyó | Nyíl |
+|---|---|---|
+| Gravitáció | nincs | **van** (`Gravity Scale` `1`) |
+| Sebesség, sebzés | a prefabon áll | **kívülről kapja**, lövésenként más |
+| Merre néz a képe? | amerre kilőtték | **amerre éppen halad** |
+| Falnál | szétrobban | **beleáll**, és ott marad |
+
+A script első fele a repülés:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Egy kilőtt nyíl. Az irányát, a sebességét és az erejét kívülről kapja: aki létrehozta, az hívja meg a Launch metódusát.
+/// Hat rá a gravitáció, ezért ívben repül, és mindig arra fordul, amerre halad.
+/// Ha sebezhetőt talál el, megsebzi, és megszűnik. A falba, a földbe beleáll, és egy ideig ott marad.
+/// A teljes erővel kilőtt nyilat a pajzs sem állítja meg.
+/// Arra a GameObjectre való, amelyen Dynamic Rigidbody 2D és trigger módú collider van.
+/// Hogy mivel ütközhet, azt a layere (PlayerAttack) és a Layer Collision Matrix dönti el.
+/// </summary>
+public class Arrow : MonoBehaviour
+{
+    [Tooltip("Ennyi másodperc után magától megszűnik, ha addig semmit sem talált el.")]
+    [SerializeField] private float _lifetime = 4f;
+
+    [Tooltip("A falba vagy földbe állt nyíl ennyi másodpercig látszik.")]
+    [SerializeField] private float _stuckTime = 3f;
+
+    [Tooltip("A becsapódás hangja.")]
+    [SerializeField] private AudioClip _hitSound;
+
+    [Tooltip("A hangot megszólaltató prefab (OneShotSound).")]
+    [SerializeField] private OneShotSound _soundPrefab;
+
+    private Rigidbody2D _body;
+    private int _damage;
+    private bool _isPiercing;
+
+    // Igaz, ha a nyíl már eltalált valamit: onnantól nem fordul, és nem sebez újra.
+    private bool _hasHit;
+
+    // Awake, nem Start: a Launch hívásakor a Start még nem futott le, az Awake már igen.
+    private void Awake()
+    {
+        _body = GetComponent<Rigidbody2D>();
+    }
+
+    /// <summary>
+    /// Elindítja a nyilat.
+    /// </summary>
+    /// <param name="velocity">A kezdősebesség: az iránya és a nagysága is számít (unit/másodperc).</param>
+    /// <param name="damage">Ennyi életpontot vesz le a találat.</param>
+    /// <param name="isPiercing">Igaz, ha a pajzs sem állítja meg.</param>
+    public void Launch(Vector2 velocity, int damage, bool isPiercing)
+    {
+        _damage = damage;
+        _isPiercing = isPiercing;
+        _body.linearVelocity = velocity;
+
+        // Az első képkockán is jó irányba nézzen: a FixedUpdate csak később fut le.
+        transform.rotation = Quaternion.Euler(0f, 0f, GetAngle());
+
+        Destroy(gameObject, _lifetime);
+    }
+
+    private void FixedUpdate()
+    {
+        if (!_hasHit)
+        {
+            _body.MoveRotation(GetAngle());
+        }
+    }
+
+    // … (ide jön a becsapódás, a következő kódrészlet)
+
+    // Hány fokkal tér el a repülés iránya a jobbra mutató iránytól: a nyíl képe jobbra néz.
+    private float GetAngle()
+    {
+        return Vector2.SignedAngle(Vector2.right, _body.linearVelocity);
+    }
+}
+```
+
+- **A `Launch` azonnal elfordítja.** A `FixedUpdate` csak a fizika következő lépésében fut le, addig viszont a kép már kikerülhet a képernyőre. Enélkül a balra lőtt nyíl egy pillanatra jobbra nézne.
+- **A forgatás a `MoveRotation` dolga**, nem a `transform.rotation` mezőé: a Rigidbody 2D így tud róla, és a collider vele fordul (4. fejezet). A kivétel a `Launch`: ott a test még nem mozdult semerre.
+
+A második fele a becsapódás:
+
+```csharp
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (_hasHit)
+        {
+            return;
+        }
+
+        _hasHit = true;
+
+        if (other.TryGetComponent(out IDamageable target))
+        {
+            Hit(other, target);
+        }
+        else
+        {
+            StickInto(other);
+        }
+    }
+
+    private void Hit(Collider2D other, IDamageable target)
+    {
+        // A teljes erejű nyíl meg sem kérdezi, van-e pajzs.
+        bool isBlocked = !_isPiercing
+            && other.TryGetComponent(out IProjectileBlocker blocker)
+            && blocker.TryBlock(transform.position);
+
+        if (!isBlocked)
+        {
+            target.TakeDamage(_damage, transform.position);
+            PlayHitSound();
+        }
+
+        Destroy(gameObject);
+    }
+
+    private void StickInto(Collider2D other)
+    {
+        // A fizika elengedi a nyilat: ott marad, ahol becsapódott, és többé semmivel nem ütközik.
+        _body.simulated = false;
+
+        // Ha a mozgó platformba állt bele, vele együtt mozogjon.
+        transform.SetParent(other.transform);
+
+        PlayHitSound();
+        Destroy(gameObject, _stuckTime);
+    }
+
+    private void PlayHitSound()
+    {
+        OneShotSound sound = Instantiate(_soundPrefab, transform.position, Quaternion.identity);
+        sound.Play(_hitSound);
+    }
+```
+
+- **A `_hasHit` mező nem fölösleges.** Egy nyíl ugyanabban a lépésben két collidert is érhet: egy goblint a fal tövében. Ilyenkor az esemény kétszer jön, és a `Destroy` csak a képkocka végén tünteti el az objektumot.
+- **A `simulated = false` a beleállás.** A test onnantól nem mozog és nem ütközik, de a képe marad. A 17. fejezet széttört ládája ugyanígy tűnt el a fizika elől.
+- **A pajzs.** A csontváz pajzsa megállítja a lövedékeket (`IProjectileBlocker`, 31.5. pont). A teljesen felhúzott nyíl meg sem kérdezi tőle.
+
+A prefab (`Prefabs/Arrow`):
+
+| Component | Beállítás |
+|---|---|
+| **Layer**, **Sorting Layer** | `PlayerAttack`, és ugyanaz a sorting layer, mint a tűzgolyóé |
+| **Rigidbody 2D** | Dynamic, **Gravity Scale** `1`, **Interpolate**, **Collision Detection** `Continuous`; a forgás **ne** legyen befagyasztva |
+| **Box Collider 2D** | **Is Trigger**; vékony téglalap a nyíl hegyénél: **Offset** `(0.22; 0)`, **Size** `(0.6; 0.16)` |
+| **Arrow** | **Lifetime** `4`, **Stuck Time** `3`, **Hit Sound** `impactWood_light_002` (Kenney Impact Sounds), **Sound Prefab** `OneShotSound` |
+
+<p class="figure"><img class="shot" src="img/ch38-arrow-prefab.png" alt="Az Arrow prefab: a nyíl képe a Scene nézetben, a hegyénél a zöld colliderkerettel, mellette az Inspector" width="560"></p>
+
+A `Continuous` itt nem dísz. A teljesen felhúzott nyíl másodpercenként 24 unitot tesz meg, egy fizikai lépésben majdnem fél unitot. Félunitostól egészen 0,05 unit vastag falig lőttünk rá, falanként negyven nyíllal: egy sem ment át.
+
+**Mibe áll bele?** Mindenbe, ami nem sebezhető:
+
+| Mibe lőttünk? | Mi lett a nyíllal? |
+|---|---|
+| talaj, kapu, csapóajtó, kötélhíd, tüske | beleállt |
+| mozgó platform, lengő rönk | beleállt, és vele együtt mozog |
+| egyirányú platform, **alulról** | abba is beleállt: a trigger nem ismeri az egyirányút |
+| láda, ellenség | sebez, és eltűnik: náluk van `IDamageable` |
+| érme, ital, ellenőrzőpont, portál, az öreg | átrepül rajtuk: a `Pickup` layer csak a hőssel találkozik |
+
+A mozgó platformnál a `SetParent` csak azért ilyen egyszerű, mert a platform méretaránya `1`. Megnyújtott szülő alatt a nyíl is megnyúlna.
+
+## 38.6 Húzás és elengedés
+
+Eddig minden képesség egy gombnyomás volt. Az íjnál a **nyomva tartás ideje** a lényeg:
+
+| Mikor? | Mi történik? |
+|---|---|
+| lenyomás | kifizeti az árát, elindul a húzás, a hős megáll |
+| nyomva tartja | telik az idő; 0,8 másodpercnél megvillan a nyílhegy |
+| elengedi | lő; a sebesség és a sebzés a húzás idejétől függ |
+| közben megsebzik | a lövés elmarad, a mana elveszett |
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Az íj: az Attack gomb lenyomására a hős felhúzza, az elengedésére lő. Minél tovább húzza, annál gyorsabb
+/// és erősebb a nyíl. Húzás közben a talajon áll, a levegőben megtartja a lendületét; ha megsebzik, a lövés elmarad.
+/// A mozdulat az Animator IsDrawing paraméterét követi (Draw és Release állapot az Actions rétegen).
+/// A hős GameObjectjére való, a PlayerMelee helyett.
+/// </summary>
+[RequireComponent(typeof(PlayerMovement))]
+[RequireComponent(typeof(Health))]
+public class PlayerBow : HeroAction
+{
+    [Tooltip("A kilőtt nyíl prefabja.")]
+    [SerializeField] private Arrow _arrowPrefab;
+
+    [Tooltip("Hol jelenik meg a nyíl a hős talpához képest, ha a hős jobbra néz (unit). Balra nézve az X tükröződik.")]
+    [SerializeField] private Vector2 _arrowOffset = new Vector2(1f, 1.2f);
+
+    [Header("Felhúzás")]
+    [Tooltip("Ennyi másodpercnél hamarabb nem indul el a nyíl: ennyi, amíg a hős az ideghez illeszti.")]
+    [SerializeField] private float _minDrawTime = 0.2f;
+
+    [Tooltip("Ennyi másodperc alatt húzza fel egészen. A Draw clipen ekkor villan meg a nyílhegy.")]
+    [SerializeField] private float _fullDrawTime = 0.8f;
+
+    [Header("A leggyengébb és a legerősebb lövés")]
+    [Tooltip("A nyíl kezdősebessége unit/másodpercben: X a leggyengébb, Y a legerősebb lövésnél.")]
+    [SerializeField] private Vector2 _speedRange = new Vector2(12f, 24f);
+
+    [Tooltip("A nyíl sebzése: X a leggyengébb, Y a legerősebb lövésnél.")]
+    [SerializeField] private Vector2Int _damageRange = new Vector2Int(1, 4);
+
+    private PlayerMovement _movement;
+    private Health _health;
+    private InputAction _attackAction;
+
+    private bool _isDrawing;
+
+    // Hány másodperce húzza.
+    private float _drawTime;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        _movement = GetComponent<PlayerMovement>();
+        _health = GetComponent<Health>();
+        _attackAction = InputSystem.actions.FindAction("Attack");
+    }
+
+    private void OnEnable()
+    {
+        _health.Damaged += Health_Damaged;
+    }
+
+    private void OnDisable()
+    {
+        _health.Damaged -= Health_Damaged;
+        StopDrawing();
+    }
+
+    private void Update()
+    {
+        if (_isDrawing)
+        {
+            ContinueDrawing();
+        }
+        else if (_attackAction.WasPressedThisFrame() && IsFree() && TryPay())
+        {
+            StartDrawing();
+        }
+    }
+
+    private void StartDrawing()
+    {
+        _isDrawing = true;
+        _drawTime = 0f;
+        _movement.GroundSpeedFactor = 0f;
+        Animator.SetBool("IsDrawing", true);
+    }
+
+    private void ContinueDrawing()
+    {
+        _drawTime += Time.deltaTime;
+
+        // Szünetben a Player akciócsoport ki van kapcsolva, ezért a gomb elengedettnek látszik.
+        // Ilyenkor nem döntünk semmiről: a hős tovább tartja az íjat.
+        if (!_attackAction.enabled)
+        {
+            return;
+        }
+
+        // Az IsPressed azt nézi, le van-e nyomva a gomb MOST, nem azt, hogy ebben a képkockában engedték-e el.
+        // Így az a játékos is lő, aki a legrövidebb idő letelte előtt elengedte.
+        if (!_attackAction.IsPressed() && _drawTime >= _minDrawTime)
+        {
+            Shoot();
+            StopDrawing();
+        }
+    }
+
+    private void Shoot()
+    {
+        // 0: éppen csak felhúzta, 1: egészen. A kettő között arányosan.
+        float power = Mathf.InverseLerp(_minDrawTime, _fullDrawTime, _drawTime);
+        float speed = Mathf.Lerp(_speedRange.x, _speedRange.y, power);
+        int damage = Mathf.RoundToInt(Mathf.Lerp(_damageRange.x, _damageRange.y, power));
+
+        Arrow arrow = Instantiate(_arrowPrefab, GetFrontPoint(_arrowOffset), Quaternion.identity);
+        arrow.Launch(new Vector2(Direction * speed, 0f), damage, power >= 1f);
+    }
+
+    // Lövés, sérülés és halál után is ez fut le: a hős újra szabadon mozoghat.
+    private void StopDrawing()
+    {
+        if (!_isDrawing)
+        {
+            return;
+        }
+
+        _isDrawing = false;
+        _movement.GroundSpeedFactor = 1f;
+        Animator.SetBool("IsDrawing", false);
+    }
+
+    private void Health_Damaged(Vector2 sourcePosition)
+    {
+        StopDrawing();
+    }
+
+    // A Scene nézetben megmutatja, hol jelenik meg a nyíl.
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(GetFrontPoint(_arrowOffset), 0.1f);
+    }
+}
+```
+
+**A gomb pillanata és állapota.** A húzást a `WasPressedThisFrame` indítja: ez egyetlen képkockáig igaz. A befejezésnél viszont **nem** a `WasReleasedThisFrame` áll, hanem az `IsPressed` tagadása. Miért? A hősnek 0,2 másodperc kell, amíg az ideghez illeszti a nyilat. Aki csak koppint a gombon, az 0,08 másodpercnél elengedi: a pillanat elmúlt, mielőtt lőni lehetne, és a hős örökre húzva maradna. Az `IsPressed` a 0,2. másodpercben is meg tudja mondani, hogy a gomb már nincs lenyomva.
+
+**Két arány.** A `Mathf.InverseLerp(0.2f, 0.8f, idő)` azt mondja meg, *hol tart* az idő a két szám között: 0,2-nél `0`, 0,5-nél `0.5`, 0,8-tól `1`, és ennél több sosem lesz. A `Mathf.Lerp(12f, 24f, arány)` a fordítottja: az arányból csinál értéket. Egymás után a kettő az időt sebességre fordítja:
+
+| Húzás | Arány | Sebesség | Sebzés |
+|---|---|---|---|
+| 0,2 s | 0 | 12 | 1 |
+| 0,4 s | 0,33 | 16 | 2 |
+| 0,5 s | 0,5 | 18 | itt vált 2-ről 3-ra |
+| 0,6 s | 0,67 | 20 | 3 |
+| 0,8 s vagy több | 1 | 24 | 4, és átüti a pajzsot |
+
+A sebzés egész szám, ezért lépcsőben nő (`Mathf.RoundToInt`); a sebesség folyamatosan.
+
+<p class="figure"><img src="img/ch38-bow-arc.png" alt="Három röppálya egy talajvonal fölött: a leggyengébb lövés 5,6, a közepes 8,2, a legerősebb 10,9 uniton ér földet" width="700"></p>
+
+Az ábra képletből készült, a pontok a nyíl közepét mutatják, amikor a hegye a talajba áll. Játék közben a koppintás nyila 5,8, a teljes húzásé 10,8 uniton állt bele a talajba, a hős közepétől mérve.
+
+**Minden lövés ugyanannyi ideig repül.** Az 1,05 unit magasról vízszintesen indított nyíl nagyjából 0,4 másodperc alatt ér földet, akármilyen gyors. Kétszeres sebességgel ezalatt kétszer akkora utat tesz meg. Ha messzebbre akarsz lőni, nem kell erősebb íj: elég feljebb állni, vagy ugrás közben elengedni.
+
+**Engedd el a villanásra, ne számolj.** Az idő képkockánként nő. A pontosan 0,80 másodpercnél elengedett nyíl a mi mérésünkben már a legnagyobb sebességgel repült, a pajzsot mégsem ütötte át: a `power` egy hajszállal `1` alatt maradt. A villanó kocka azt mutatja, amikor már elég.
+
+**Aki céloz, az áll.** A `PlayerMovement` kap egy szorzót, amelyet kívülről lehet állítani:
+
+```csharp
+    /// <summary>
+    /// A futás sebességének szorzója a talajon: 1 a teljes sebesség, 0-nál a hős áll (például amíg felhúzza az íját).
+    /// A levegőben nem hat: aki ugrás közben céloz, megtartja a lendületét.
+    /// </summary>
+    public float GroundSpeedFactor { get; set; } = 1f;
+
+    // …
+
+        float speed = _moveSpeed;
+
+        if (_isGrounded)
+        {
+            speed *= GroundSpeedFactor;
+        }
+
+        _rigidbody.linearVelocityX = _moveInput * speed + _groundVelocity.x;
+```
+
+A `FixedUpdate` csak a **talajon** számol vele. Ha a levegőben is hatna, az ugrás közben meghúzott íj egy pillanat alatt megállítaná a hőst a semmi fölött.
+
+- **Ki állítja vissza?** A `StopDrawing`, és minden út ide vezet: a lövés, a sérülés (`Health_Damaged`) és a kikapcsolás is (`OnDisable`, ezt halálkor a `PlayerDeath` váltja ki). Egyetlen kihagyott út, és a hős örökre lelassul. Az ilyen „kölcsönvett” értéknél mindig sorold fel, hányféleképpen érhet véget, ami kölcsönvette.
+- **A szünet nem elengedés.** Amikor a játék áll, a `Player` akciócsoport ki van kapcsolva, és a kikapcsolt akció gombja mindig elengedettnek látszik. Az `enabled` vizsgálata nélkül a szünet megnyomása kilőné a nyilat.
+- **Gyenge lövés ugyanannyiba kerül.** Az ára 8 mana, akármennyit húzta. Így a türelem megéri, a kapkodás viszont nem ingyenes.
+
+<p class="figure"><img class="shot" src="img/ch38-bow-draw.png" alt="Az íjász teljesen felhúzott íjjal, a nyílhegy villan; zöld erőforráscsík, a képességsávon íj, hátraugrás és nyílzápor" width="700"></p>
+
+## 38.7 Hátraugrás, új kód nélkül
+
+Aki távolról harcol, annak akkor van baja, ha odaérnek hozzá. Kell egy mozdulat, amely eltávolít az ellenségtől, de közben nem fordul el tőle. Nézd meg a harcos vetődésének egyetlen fontos sorát:
+
+```csharp
+_movement.Push(new Vector2(Direction * _speed, 0f), _duration);
+```
+
+Mi történik, ha a **Speed** `-14`? A hős arra repül, amerre **nem** néz. A képet a `PlayerMovement` csak akkor fordítja meg, ha a játékos irányt nyom, tehát végig előrenéz. A védettség, az ár, a várakozás mind működik. Kész a hátraugrás; a scriptben csak a megjegyzés és a Tooltip változott, hogy a következő olvasó is tudjon róla.
+
+Mérve: a hátraugrás 2,8 unitot visz, végig előrenézve, és átjut egy goblinon sérülés nélkül. (A harcos vetődése 3,5 unit.) Húzás közben nem indul el, mert az `IsFree` ilyenkor hamisat ad: előbb engedd el a nyilat.
+
+> Az ilyen ajándék nem szerencse. A `PlayerDash` egy *számot* kapott, nem egy „előre” feltevést. Ha a `Mathf.Abs` ott lenne benne, most új scriptet írnánk.
+
+## 38.8 Nyílzápor
+
+A harmadik képesség töltetbe kerül, és öt nyilat lő ki legyezőszerűen. A metódus, amelyet a mozdulat eseménye hív:
+
+```csharp
+    /// <summary>
+    /// Kilövi a nyilakat. Nem a kód hívja, hanem a mozdulat clipjének Animation Eventje.
+    /// </summary>
+    public void ReleaseVolley()
+    {
+        Vector2 position = GetFrontPoint(_arrowOffset);
+
+        // A legalsó nyíl szöge, és két szomszédos nyíl között a különbség.
+        float angle = _tilt - _spread / 2f;
+        float step = _spread / (_arrowCount - 1);
+
+        for (int i = 0; i < _arrowCount; i++)
+        {
+            // Az elforgatás és a vektor szorzata: a jobbra mutató irány, ennyi fokkal elfordítva.
+            Vector2 direction = Quaternion.Euler(0f, 0f, angle) * Vector2.right;
+            direction.x *= Direction;
+
+            Arrow arrow = Instantiate(_arrowPrefab, position, Quaternion.identity);
+            arrow.Launch(direction * _speed, _damage, false);
+
+            angle += step;
+        }
+    }
+```
+
+A `Quaternion.Euler(0f, 0f, angle) * Vector2.right` a jobbra mutató irány, `angle` fokkal elfordítva. Balra néző hősnél csak az `x` vált előjelet: a legyező tükröződik, nem átfordul. Öt nyíl között négy köz van, ezért osztunk `_arrowCount - 1`-gyel. Ha az **Arrow Count** `1` lenne, nullával osztanánk: a mezőn ezért van `[Min(2)]`.
+
+<p class="figure"><img class="shot" src="img/ch38-volley.png" alt="Öt nyíl legyezőszerűen repül az íjász előtt" width="700"></p>
+
+A teljes script a mintaprojektben van; az eleje (`Awake`, `Update`) szóról szóra a `PlayerBurst` mintája.
+
+## 38.9 A prefab
+
+**Create > Prefab Variant** a `Player` prefabon, a neve `PlayerHuntress`:
+
+| Hol? | Mit? |
+|---|---|
+| **Sprite Renderer**, **Animator** | az `Idle_0` kép; a `Huntress` Override Controller |
+| **Player Caster**, **Player Melee**, **Player Burst** | **⋮ > Remove Component** |
+| **Player Bow** (új) | **Ability**: `BowAbility`, **Arrow Prefab**: `Arrow`, **Arrow Offset** `(0.7; 1.05)` |
+| **Player Dash** (új) | **Ability**: `BackstepAbility`, **Speed** `-14`, **Duration** `0.18` |
+| **Player Volley** (új) | **Ability**: `VolleyAbility`, **Arrow Prefab**: `Arrow`, **Arrow Offset** `(0.7; 1.05)`, **Damage** `2` |
+| **Player Movement** | **Move Speed** `7.5` |
+| **Health** | **Max Health** `8` |
+| **Mana** | **Max Mana** `40`, **Regen Per Second** `6`, **Bar Color** `7DC45A` |
+| **Player Sounds** | **Swing** `BowDraw`, **Cast** `BowRelease` (saját hangok) |
+| a három `Ability` gyerek | `BowAbility`: ára 8, várakozás nincs; `BackstepAbility`: ára 10, várakozás `0.8`; `VolleyAbility`: egy töltet, várakozás `1`; mindhárom **Icon** mezője a saját képével |
+
+**Miért 1,05 a nyíl magassága?** A rajzon a nyíl 1,3 uniton áll. Onnan indítva a leggyengébb lövés is átmenne a láda fölött, amelynek a teteje 1,0 uniton van. A repülő nyilat a szem az első képkockákban követni sem tudja, a mellélőtt ládát viszont mindenki észreveszi.
+
+<p class="figure"><img class="shot" src="img/ch38-huntress-variant.png" alt="A PlayerHuntress variant az Inspectorban: Player Bow, Player Dash és Player Volley, zöld plusz jellel" width="747"></p>
+
+## 38.10 Akire nem gondoltunk
+
+Tedd be az íjászt a katalógusba, indíts vele új játékot, és nézd a Console-t.
+
+Pályára lépéskor ezt kapod:
+
+```
+NullReferenceException: Object reference not set to an instance of an object
+GameFlow.Bind (…) (at Assets/_Project/Scripts/GameFlow.cs:108)
+```
+
+A 34. fejezetben a `GameFlow` a hős ütésére figyel, hogy találatkor egy pillanatra megállítsa a képet. Akkor két hős volt, és mindkettő ütött. Az íjászon nincs `PlayerMelee`:
+
+```csharp
+        // Nem minden hős harcol közelről: az íjászon nincs PlayerMelee, a mező nála üres marad.
+        if (player.TryGetComponent(out _playerMelee))
+        {
+            _playerMelee.HitLanded += PlayerMelee_HitLanded;
+        }
+```
+
+A `TryGetComponent` igazat ad vissza, ha megtalálta. A `GameFlow` végén a leiratkozás már eddig is megnézte, van-e mit elengedni (`_playerMelee != null`), ott nincs teendő.
+
+Ez ugyanaz a hiba, mint a 28.8. pontban a halálnál: egy script **feltételezte**, mit tud a hős. Ott a közös ősosztály volt a válasz, itt nem lehet az, mert a megállított pillanat tényleg csak a közelharcé. Ilyenkor az a jó kérdés, hogy *van-e*, és nem az, hogy *ki ez*. A `if (hero.Id == "huntress")` is működne, a negyedik hősig.
+
+## 38.11 A harmadik kártya
+
+Adatlap: `Huntress` a `Heroes` mappában, **Id** `huntress`, **Description** `A bow that rewards patience. Keep your distance.`, a katalógus harmadik sora.
+
+A választópanelen a harmadik kártya a meglévő kettő közé nem fér be, ezért átrendezzük: a három kártya mindegyike 400 széles, az **X** értékük `-430`, `0` és `430`. A kézi lépkedést is ki kell egészíteni (**Navigation: Explicit**, 33. fejezet): balra és jobbra a szomszéd kártya, lefelé a nehézség.
+
+<p class="figure"><img class="shot" src="img/ch38-hero-panel.png" alt="A hősválasztó három kártyával: Wizard, Warrior, Huntress" width="700"></p>
+
+A `HeroPanel` script **nem változott**: a kártyák listáját eddig is az Inspectorból kapta.
+
+## 38.12 Végigjátszható vele?
+
+A 28.15. pont kérdése megint: minden pályán végigér-e? Az íjásznál két hely gyanús. Az egyik a **közel**: nincs ütése, tehát testközelből is lőnie kell, és a nyíl vállmagasságban indul. A másik a **magas**: a lövedék most esik.
+
+**Közel.** Testközelből, jobbra és balra, gyenge és teljes húzással is eltalálta a ládát, a goblint, a gombát és a csontvázat. Az 1,05-ös magasság tehát jó.
+
+**Magas.** A párkányon álló gombát ugrásból mindkét pályán eltalálja. A repülő szem a kemény dió: 4,5 unittal a talaj fölött lebeg, a nyíl pedig onnan, ahol a hős áll, csak lefelé esik. A földről **soha** nem éri el, a nyílzáporral sem. Ugrásból, teljes húzással viszont háromból háromszor, egyetlen nyíllal. A recept: a talajon kezdd el húzni, ugorj, és a csúcson engedd el. Ezért maradhatott a szorzó a levegőben `1`.
+
+A harcok, teljesen felhúzott nyilakkal, három-három próbából:
+
+| Ellenség | Életpont | Lövés | Idő |
+|---|---|---|---|
+| goblin | 6 | 2 | 2,3 mp |
+| gomba | 4 | 1 | 1,1 mp |
+| csontváz | 10 | 3 | 3,4 mp |
+| repülő szem, ugrásból | 3 | 1 | 2,8–3,1 mp |
+
+A hős egyikben sem sérült meg, és a talajon vívott harcokban a csík a 40-ből sosem ment 30 alá. Aki mindig teljesen felhúzza az íjat, annak nem fogy el az ereje: a visszatöltődés gyorsabb, mint a húzás.
+
+A végigjátszó script a `Level01` kapujától, illetve a `Level02` elejétől a kijáratig jutott vele. Az első pálya kulcsos részét egyik hőssel sem tudja megoldani: azt te próbáld ki.
+
+## 38.13 Amit az új hős elrontott
+
+A 32.10. pontban találtunk egy biztonságos helyet: a felső platformon, a jelzőtűz előtt a varázsló egyetlen lövedéke sem éri el a hőst. Meghagytuk, mert onnan a varázslót sem lehetett eltalálni, és odaírtuk: ha onnan támadni is lehetne, az hiba volna.
+
+Most lehet. A tűzgolyó egyenesen repül, el a varázsló feje fölött, a kard pedig nem ér odáig. A nyíl viszont **esik**.
+
+<p class="figure"><img class="shot" src="img/ch38-safe-spot.png" alt="Az íjász a felső platformon áll, a nyila lefelé ívelve repül a bal oldali platformon álló varázsló felé" width="640"></p>
+
+A jelzőtűztől egy lépésre állva egy koppintás nyila 1-et, a nyílzápor 2-t sebez az oldalsó platformon álló varázslón, és közben semmi nem találja el a hőst. Az íjász ereje magától visszatöltődik: csak türelem kérdése, és a főellenség legyőzhető anélkül, hogy a játékosnak egyszer is mozdulnia kellene.
+
+Gyengíthetnénk az íjat, de nem ő a hibás. Keresd meg inkább azt a szabályt, amelyik eddig csak véletlenül működött: az egyirányú platform a hősnek átjárható, a varázsló lövedékének viszont **fal**. Egyetlen feltétel kell az `EnemyProjectile` scriptbe, a `_hasHit` vizsgálata után:
+
+```csharp
+        // Az egyirányú platform a hősnek átjárható, legyen az a lövedéknek is: így nem lehet mögé bújni.
+        if (other.usedByEffector)
+        {
+            return;
+        }
+```
+
+A **Used By Effector** pipa pont azt jelzi, amire kíváncsiak vagyunk: ezt a collidert egy effektor teszi egyirányúvá (25. fejezet). Mostantól minden varázslásból a középső lövedék átjön a platformon, és eltalálja, aki ott áll. A gombák spóráin ez nem változtat, mert egyik közelében sincs egyirányú platform; a termet viszont mindenkinek nehezebbé teszi, mert a platformok nem fedeznek többé.
+
+**Megnyerhető még?** Egy szabály megváltozott, tehát újra kell mérni, mindhárom hőssel. *Normal* szint, három-három csata, két életital a folyosón; a hőst script vezeti, a lövések elől elugrik, fél élet alatt iszik.
+
+Az első eredmény ijesztő volt: a harcos, aki a 32.10. pontban háromból háromszor nyert, most egyszer sem. Kézenfekvő lett volna gyengíteni a főellenséget. Előbb viszont megnéztük, *mikor* ugrik a script: a lövéssel egyszerre, tehát túl korán. Ugyanaz a harcos ugyanabban a teremben, egy pillanattal később ugorva háromból háromszor nyert. A jó időzítésű script eredménye:
+
+| Hős | Két életital | Három életital |
+|---|---|---|
+| Harcos | **3** győzelem (84–109 mp) | **3** (114–151 mp) |
+| Varázsló | **3** (47–68 mp) | **3** (50–58 mp) |
+| Íjász | **1** (a győzelem 123 mp) | **2** (94 és 114 mp) |
+
+Az íjásszal a legnehezebb, és meg is van az oka: a húzás közben **áll**, a főellenség pedig az álló célpontra lő. Ezért a folyosóra egy harmadik `HealthPotionPickup` került (`HealthPotion_C`, a `(10, 0.6)` helyre). Három csatánál az egy és a kettő különbsége szerencse is lehet, ezt nem hallgatjuk el. Az ital mégis marad: akinek nehezen megy, annak kell, akinek könnyen, azt nem zavarja.
+
+> **A mérőeszközt is mérni kell.** Ha a mérés mást mond, mint tegnap, három dolog változhatott: a játék, a szerencse vagy az, aki mér. Az utolsóra gondolunk legritkábban. Egy rossz időzítésű script miatt majdnem elrontottunk egy jó csatát.
+
+**Hogyan érdemes játszani?** Az első szakaszban állj 4–4,5 egységre a varázslótól, várd meg a lövést, és egy pillanattal utána ugorj el tőle: a script így 97 lövésből 96-ot került ki. A második szakaszban, öt lövedék között erre alig van idő. Ott ne várj, támadj, és akkor idd meg az italokat.
+
+> **Miért írtuk le annak idején az okot is?** Mert különben most nem jut eszünkbe. „Van egy biztonságos hely, így hagytuk”: ezt az íjász után is nyugodtan elolvasod. „Így hagytuk, *mert* onnan nem lehet támadni”: ez viszont rögtön kérdez. Ha egy döntésnek feltétele van, a feltételt is írd a tervbe.
+
+## 38.14 A teljes kép és a commit
+
+Vedd elő a papírt a 38.1. pontból!
+
+| | A mi listánk |
+|---|---|
+| Új script | **3**: `Arrow`, `PlayerBow`, `PlayerVolley` |
+| Átírt script | **6**: `HeroAction`, `PlayerMelee`, `PlayerCaster` (a közös pont), `PlayerMovement` (a szorzó), `GameFlow` (a hiányzó ütés), `EnemyProjectile` (az átjárható platform) |
+| Hozzá sem nyúltunk | HUD, képességsáv, mentés, ellenőrzőpont, táska, bolt, kamera, az ellenségek viselkedése, `HeroPanel`, `HeroSpawner` |
+| Új képesség nulla kódsorral | a hátraugrás |
+
+A 28. fejezetben egyetlen hős miatt kellett az egész játékot megmozgatni. Most a munka nagy része képek vágása és számok beírása volt. Ez a különbség az, amit az előkészítés ér.
+
+**A terv is változott:** a GDD 3.4., 9.2. és A.4. pontja a megépült íjászt írja le, a gyűjthető nyilak és a tőr elhagyásának indoklásával (0.19-es változat).
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 38: huntress (charged bow, arrows, backstep, volley)"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.38` címkén.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Más íj.** Legyen a **Full Draw Time** `0.3`, aztán `2`. Melyikkel marad értelme a húzásnak, és melyikkel lesz kényelmetlen? Írd le, melyik szám változtatta meg jobban a játékot: ez vagy a sebzés.
+2. **Koppintás.** Írd át a `ContinueDrawing` feltételét `WasReleasedThisFrame` hívásra, és koppints röviden a gombra. Mit csinál a hős, és hogyan szabadul ki belőle?
+3. **Egyenes nyíl.** Legyen a nyíl **Gravity Scale** értéke `0`. Mit veszít vele a játék? Nézd meg a gombát a magas párkányon.
+4. **Mutasd az erőt.** A húzás közben egy kis csík jelenjen meg a hős feje fölött. Mit kell kiadnia magából a `PlayerBow` scriptnek, hogy a csíknak ne kelljen az időket ismernie?
+5. **Páros legyező.** Állítsd az **Arrow Count** mezőt `4`-re, és nézd meg, mi hiányzik a legyező közepéről. Mikor zavar ez, és mikor nem?
+6. **Nyíl a vállban.** A nyíl jelenleg eltűnik, ha ellenséget ér. Álljon bele, és mozogjon vele! Mit teszel, amikor az ellenség meghal, és mi lesz a nyíllal, ha közben megfordul?
+7. **Vissza az ötlethez.** Vezesd be mégis a gyűjthető nyilakat: a táska már tud halmozni (19. fejezet). Mit csinál a hős, amikor elfogyott? Írd le a szabályt, mielőtt kódolnál.
+8. **A negyedik hős.** Tervezz egyet papíron: három képesség, egy erőforrás, négy szám. Jelöld meg, melyikhez kell új script, és melyikhez elég egy meglévő más számokkal.
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | A választópanelen három kártya van, billentyűzettel is végigjárható. |
+| ☐ | Rövid koppintásra gyenge lövés jön, és a hős nem marad húzva. |
+| ☐ | Teljes húzásnál megvillan a nyílhegy, és a nyíl átüti a csontváz pajzsát. |
+| ☐ | A nyíl a repülés irányába fordul, balra lőve is, az első képkockától. |
+| ☐ | Sérülés húzás közben: nincs lövés, és a hős utána rendesen fut. |
+| ☐ | Szünet húzás közben: a nyíl nem indul el magától. |
+| ☐ | A falba lőtt nyíl beleáll, a mozgó platformon lévő vele megy, és pár másodperc múlva eltűnik. |
+| ☐ | A hátraugrás előrenézve visz hátra, és átvisz az ellenségen. |
+| ☐ | A nyílzápor egy töltetbe kerül, és balra nézve tükröződik. |
+| ☐ | A felső platformon, a jelzőtűz előtt állva a varázsló középső lövedéke eltalál. |
+| ☐ | A varázsló és a harcos pontosan úgy üt és lő, mint a fejezet előtt. |
+| ☐ | El tudod mondani, miért `IsPressed` áll a lövésnél, és nem `WasReleasedThisFrame`. |
+| ☐ | El tudod mondani, mit ad vissza az `InverseLerp`, és mit a `Lerp`. |
+| ☐ | A `CREDITS.md` és a **Credits** képernyő is tartalmazza az új csomagot. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok és megoldás |
+|---|---|
+| `Parameter 'IsDrawing' does not exist.` | a paraméter nincs a `Player` Controllerben, vagy Trigger lett Bool helyett |
+| A hős húzás közben varázsol, nem íjaz | a `Huntress` Override Controllerben a `Player_Draw` és a `Player_Release` sora üres |
+| A húzás mozdulata újra meg újra elindul | a `Huntress_Draw` clip **Loop Time** pipája |
+| A hős a lövés után sem mozdul | a `GroundSpeedFactor` nem állt vissza: a `StopDrawing` valamelyik úton kimarad |
+| A nyíl rögtön a hős előtt eltűnik | a layere nem `PlayerAttack`, ezért a hős saját colliderét találja el |
+| A nyíl keresztben repül | a `Launch` nem állította be a forgást, vagy a képe nem jobbra néz |
+| A nyíl átrepül a vékony platformon | a **Collision Detection** mezője `Discrete` |
+| A nyíl a célpont fölött megy el | az **Arrow Offset** Y értéke túl nagy a célhoz képest |
+| Egy lövés kétszer sebez | hiányzik a `_hasHit` vizsgálata |
+| A legyező a hős mögé megy, ha balra néz | az irány `x` értéke nincs szorozva a `Direction` értékével |
+| Induláskor `NullReferenceException` a `GameFlow` scriptben | a régi sor `GetComponent` hívása: az íjászon nincs `PlayerMelee` (38.10. pont) |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.38` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.38).
