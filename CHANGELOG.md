@@ -9,6 +9,21 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 ### Hozzáadva
 
 - 39. fejezet: guggolás. Alacsonyabb kapszula, a fejtér vizsgálata (`PlayerCrouch`), küszöb a bemeneten, két egymástól független sebességszorzó, szinkronizált Animator-rétegek, guggoló képkockák a meglévő lapokból átszabva; két hely a pályákon (kidőlt fa felirattal, rejtett járat); mérések. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+- A függelék: hol találom? 62 kérdés a pontok számával, a mintaprojekt mind a 112 scriptje (hol születik, hol változik, mi kell hozzá), és mit érdemes átvinni a saját játékodba.
+- B függelék: hibakereső. A Console és a fordító üzenetei magyarázattal, töréspont a Visual Studióban, tünet szerinti mutató.
+- C függelék: gyorsbillentyűk, a szerkesztő saját listájával egyeztetve.
+- D függelék: tizenöt C#-minta a játékból, mindegyiknél a szokásos csapdával.
+- E függelék: régi Unity-anyagok olvasása. Mire cseréld a régi hívásokat és menüpontokat, és egy teljes átírás.
+- K kiegészítő: a játék a saját weboldaladon (`iframe`, ASP.NET Core és Apache beállítása, letöltési méretek).
+
+### Változott
+
+- A táblázatok első oszlopában a scriptnevek és a hibakódok nem törnek ketté.
+
+### Javítva
+
+- 38. fejezet: ha íjhúzás közben szünetet tartottál, és a gombot nyomva tartottad, a nyíl a folytatáskor magától elindult. Az `Attack` akción az **Initial State Check** kell hozzá.
+- 39. fejezet: a falhoz vagy zárt kapuhoz simulva guggoló hős nem állt fel (`WallGap` a `PlayerCrouch` scriptben); a harcos guggoló kombójában a második vágás nem látszott.
 
 ## [0.38] – 2026-12-25
 

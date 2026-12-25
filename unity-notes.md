@@ -42,6 +42,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 - A jegyzet Unity 6.7 LTS-re (6000.7) készült, a képernyőképek is ezen a verzión. A te gépeden apróságok eltérhetnek. Ahol kép helyett szürke, szaggatott keretes doboz áll, ott a kép később kerül be: a doboz leírja, mit kell látnod.
 - A **Próbáld ki** feladatoknál változtass meg valamit, és figyeld meg, mi történik. Itt tanulsz a legtöbbet.
 - A fejezet végi **Ellenőrizd** listán menj végig, mielőtt továbblépsz.
+- Ha keresel valamit, és nem tudod, melyik fejezetben van: **A függelék**. Ha hibaüzenetet kaptál, vagy üzenet nélkül nem működik valami: **B függelék**.
 - Ha elakadsz: a fejezetek végén ott a link a projekt **akkori állapotára**, a mintaprojekt repójának egy címkéjére (`v0.N` az N. fejezet vége). A link a böngészőben nyílik meg, ott megnézheted, mit írtál másképp.
 - Ha később csatlakozol, vagy hiányoztál: a 2. fejezettől minden fejezet elején ott a **kiindulóállapot**, vagyis az előző fejezet végi címke, és a parancs, amellyel letöltheted. Git nélkül ugyanez zipként is letölthető a mintaprojekt README-jének táblázatából. A letöltött mappát a Unity Hub **Projects** lapján az **Add** gombbal add hozzá, és nyisd meg. Az első megnyitás percekig tart: a Unity ekkor építi fel a `Library` mappát, amely szándékosan nincs a repóban. Ha a megnyitás után üres jelenetet látsz, nyisd meg a jelenetet az `Assets/_Project/Scenes` mappából (1. fejezet, hibatábla). A fejezet közben behozandó grafikai csomagokat mindig a fejezet írja le.
 
@@ -95,6 +96,12 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | Git-próbák lefuttatva |
 | VI. Utómunka | 38 | Az íjász, a harmadik hős: felhúzott lövés, ívben repülő nyíl | gépen futtatva, képekkel |
 | | 39 | Guggolás: alacsony járat, szinkronizált Animator-rétegek | gépen futtatva, képekkel |
+| Függelékek | A | Hol találom? Kérdés és script szerint | kész |
+| | B | Hibakereső: üzenetek, töréspont, tünetek | kész |
+| | C | Gyorsbillentyűk | kész |
+| | D | C#-minták a játékból | kész |
+| | E | Régi Unity-anyagok olvasása | kész |
+| | K | Kiegészítő: a játék a saját weboldaladon | böngészőben kipróbálva, képekkel |
 
 ---
 
@@ -24660,15 +24667,18 @@ A 35. fejezet óta a játék **Credits** képernyője is teljes. Innentől új c
 
 ## 38.3 A mozdulatok
 
-A clipek az `Animations/Huntress` mappába kerülnek. A nagy részük a harcoséval azonos módon készül; három sor más:
+A clipek az `Animations/Huntress` mappába kerülnek. A nagy részük a harcoséval azonos módon készül (a `Huntress_Run` két `PlayFootstep` eseményével együtt); négy sor más:
 
-| Clip | Képkockák | Samples | Miért ilyen? |
-|---|---|---|---|
-| `Huntress_Draw` | *Attack* 0–3, aztán a két villanó kocka 0,8 és 0,9 másodpercnél | 20 | 0,15 másodperc után **megáll**, és tartja az íjat. A villanás ott van, ahol a húzás eléri a teljes erőt |
-| `Huntress_Release` | *Attack* 4–5 | 10 | az elengedés |
-| `Huntress_Volley` | *Attack* 1, 2, 3, 3, 4, 5 | 14 | a nyílzápor; a 4. kockán van a `ReleaseVolley` esemény |
+| Clip | Képkockák | Samples | Események | Miért ilyen? |
+|---|---|---|---|---|
+| `Huntress_Draw` | *Attack* 0–3, aztán a két villanó kocka 0,8 és 0,9 másodpercnél | 20 | 0,05 mp: `PlaySwing` | 0,15 másodperc után **megáll**, és tartja az íjat. A villanás ott van, ahol a húzás eléri a teljes erőt |
+| `Huntress_Release` | *Attack* 4–5 | 10 | az elején: `PlayCast` | az elengedés |
+| `Huntress_Volley` | *Attack* 1, 2, 3, 3, 4, 5 | 14 | az elején: `PlaySwing`; a 4-es kockán (0,29 mp): `ReleaseVolley` és `PlayCast` | a nyílzápor |
+| `Huntress_Backstep` | *Fall* 0, két kockányi ideig | 10 | az elején: `PlayFootstep` | a hátraugrás, 0,2 mp |
 
-A `Player_Attack` és a két társa mellé az Override Controllerben a `Huntress_Volley`, a `Player_Cast` mellé a `Huntress_Backstep` kerül (a *Fall* lap első kockája, 0,2 másodpercig).
+A hangokat tehát az íjásznál is a clipek szólaltatják meg, a 16. fejezet három metódusával: a húzás a „suhintás”, az elengedés a „varázslat” hangját kéri. Hogy ez itt az ideg feszülése és pendülése, azt a prefab dönti el (38.9. pont).
+
+A `Player_Attack` és a két társa mellé az Override Controllerben a `Huntress_Volley`, a `Player_Cast` mellé a `Huntress_Backstep` kerül.
 
 **Az íjhúzás viszont egyik meglévő állapotba sem fér bele.** Az ütésnek és a varázslásnak fix a hossza: elindul, lejátszódik, visszatér. A húzás addig tart, amíg a játékos fogja a gombot. Ezért a közös `Player` Controller `Actions` rétege két állapottal bővül (a varázslónál és a harcosnál ezek sosem futnak le):
 
@@ -25087,6 +25097,7 @@ A `FixedUpdate` csak a **talajon** számol vele. Ha a levegőben is hatna, az ug
 
 - **Ki állítja vissza?** A `StopDrawing`, és minden út ide vezet: a lövés, a sérülés (`Health_Damaged`) és a kikapcsolás is (`OnDisable`, ezt halálkor a `PlayerDeath` váltja ki). Egyetlen kihagyott út, és a hős örökre lelassul. Az ilyen „kölcsönvett” értéknél mindig sorold fel, hányféleképpen érhet véget, ami kölcsönvette.
 - **A szünet nem elengedés.** Amikor a játék áll, a `Player` akciócsoport ki van kapcsolva, és a kikapcsolt akció gombja mindig elengedettnek látszik. Az `enabled` vizsgálata nélkül a szünet megnyomása kilőné a nyilat.
+- **A folytatás sem az.** A szünet végén az akció visszakapcsol, de a gomb közben végig nyomva volt. Az Input System alapesetben csak a *következő* változásra figyel, addig elengedettnek mondja a gombot, és a nyíl a folytatás első képkockáján elindul. Nyisd meg az **Input Actions Editor** ablakot, a `Player / Attack` akció tulajdonságai között pipáld be az **Initial State Check** mezőt, és **Save Asset**. Ettől az akció a bekapcsoláskor megnézi, mi a gomb állapota: aki nyomva tartja, az tovább húz, aki a szünetben elengedte, annak a nyila folytatáskor kirepül.
 - **Gyenge lövés ugyanannyiba kerül.** Az ára 8 mana, akármennyit húzta. Így a türelem megéri, a kapkodás viszont nem ingyenes.
 
 <p class="figure"><img class="shot" src="img/ch38-bow-draw.png" alt="Az íjász teljesen felhúzott íjjal, a nyílhegy villan; zöld erőforráscsík, a képességsávon íj, hátraugrás és nyílzápor" width="700"></p>
@@ -25214,7 +25225,7 @@ A harcok, teljesen felhúzott nyilakkal, három-három próbából:
 | csontváz | 10 | 3 | 3,4 mp |
 | repülő szem, ugrásból | 3 | 1 | 2,8–3,1 mp |
 
-A hős egyikben sem sérült meg, és a talajon vívott harcokban a csík a 40-ből sosem ment 30 alá. Aki mindig teljesen felhúzza az íjat, annak nem fogy el az ereje: a visszatöltődés gyorsabb, mint a húzás.
+A hős egyikben sem sérült meg, és a talajon vívott harcokban a csík a 40-ből sosem ment 30 alá. Aki mindig teljesen felhúzza az íjat, annak alig fogy az ereje: egy lövés 8-ba kerül, és mire a következő elindul, majdnem 7 visszajön.
 
 A végigjátszó script a `Level01` kapujától, illetve a `Level02` elejétől a kijáratig jutott vele. Az első pálya kulcsos részét egyik hőssel sem tudja megoldani: azt te próbáld ki.
 
@@ -25305,7 +25316,7 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | ☐ | Teljes húzásnál megvillan a nyílhegy, és a nyíl átüti a csontváz pajzsát. |
 | ☐ | A nyíl a repülés irányába fordul, balra lőve is, az első képkockától. |
 | ☐ | Sérülés húzás közben: nincs lövés, és a hős utána rendesen fut. |
-| ☐ | Szünet húzás közben: a nyíl nem indul el magától. |
+| ☐ | Szünet húzás közben, végig nyomva tartott gombbal: a nyíl sem a szünetkor, sem a folytatáskor nem indul el magától. |
 | ☐ | A falba lőtt nyíl beleáll, a mozgó platformon lévő vele megy, és pár másodperc múlva eltűnik. |
 | ☐ | A hátraugrás előrenézve visz hátra, és átvisz az ellenségen. |
 | ☐ | A nyílzápor egy töltetbe kerül, és balra nézve tükröződik. |
@@ -25322,9 +25333,11 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | Tünet | Valószínű ok és megoldás |
 |---|---|
 | `Parameter 'IsDrawing' does not exist.` | a paraméter nincs a `Player` Controllerben, vagy Trigger lett Bool helyett |
+| Szünet után a nyíl magától elindul, pedig a gomb nyomva van | az `Attack` akción nincs bepipálva az **Initial State Check**, vagy kimaradt a **Save Asset** (38.6. pont) |
 | A hős húzás közben varázsol, nem íjaz | a `Huntress` Override Controllerben a `Player_Draw` és a `Player_Release` sora üres |
 | A húzás mozdulata újra meg újra elindul | a `Huntress_Draw` clip **Loop Time** pipája |
 | A hős a lövés után sem mozdul | a `GroundSpeedFactor` nem állt vissza: a `StopDrawing` valamelyik úton kimarad |
+| Az íj néma | a `Huntress_Draw` és a `Huntress_Release` clipről hiányzik a `PlaySwing`, illetve a `PlayCast` esemény (38.3. pont) |
 | A nyíl rögtön a hős előtt eltűnik | a layere nem `PlayerAttack`, ezért a hős saját colliderét találja el |
 | A nyíl keresztben repül | a `Launch` nem állította be a forgást, vagy a képe nem jobbra néz |
 | A nyíl átrepül a vékony platformon | a **Collision Detection** mezője `Discrete` |
@@ -25402,6 +25415,9 @@ public class PlayerCrouch : MonoBehaviour
     // Az Animator két guggoló rétegének sorszáma (0: Base Layer, 1: Actions).
     private const int CrouchLayer = 2;
     private const int CrouchActionsLayer = 3;
+
+    // A fej fölött vizsgált téglalap ennyivel keskenyebb a kapszulánál (unit), hogy a fal ne számítson mennyezetnek.
+    private const float WallGap = 0.1f;
 
     [Tooltip("A kapszula magassága guggolva (unit). Állva annyi, amennyi a Capsule Collider 2D-n be van állítva.")]
     [SerializeField] private float _height = 1.3f;
@@ -25505,7 +25521,7 @@ public class PlayerCrouch : MonoBehaviour
         float bottom = _collider.offset.y + _height / 2f;
         Vector2 center = transform.position;
         center.y += bottom + HeightLoss / 2f;
-        Vector2 size = new Vector2(_standingSize.x, HeightLoss);
+        Vector2 size = new Vector2(_standingSize.x - WallGap, HeightLoss);
 
         Physics2D.OverlapBox(center, size, 0f, _ceilingFilter, _ceilingHits);
 
@@ -25563,6 +25579,7 @@ Aki csak a magasságot írja át, annál a kapszula a közepe felé húzódik ö
 <p class="figure"><img src="img/ch39-can-stand.png" alt="Oldalnézet egy fatörzs alatt: a guggoló kapszula kitöltve, az álló kapszula szaggatott vonallal, a kettő közötti téglalap piros, mert belelóg a törzsbe" width="620"></p>
 
 - **A `HeightLoss` a kulcs.** Ennyit veszít a kapszula, ilyen magas a vizsgált téglalap, és ennyivel kerülnek lejjebb a támadások. Egy szám, három helyen.
+- **Keskenyebb, mint a hős.** A `WallGap` miatt a téglalap 0,1 unittal keskenyebb a kapszulánál. Aki a falnak támaszkodva guggol, annak a kapszulája hozzáér a falhoz; egy ugyanolyan széles téglalap is beleérne, és a script a *falat* nézné mennyezetnek. Ugyanezért keskenyebb a talajérzékelő téglalapja is (7.4. pont). A mi első változatunkból ez kimaradt: zárt kapu, magas fal vagy két egymásra tett láda mellett a hős guggolva ragadt, és ugrani sem tudott. Próbajátékon senkinek nem tűnt fel, mert a faltól egy lépést téve elmúlt.
 - **Az egyirányú platform nem mennyezet.** Alulról át lehet rajta ugrani, tehát fel is lehet állni alatta. Az ilyen collideren be van pipálva a **Used By Effector**, ezt nézi a script.
 - **Aki áll, annak mindig van helye.** A metódus eleje ezzel tér vissza, így az ugrás előtt a `PlayerMovement` is nyugodtan megkérdezheti.
 
@@ -25670,7 +25687,13 @@ A szinkronizált réteg sorában egy **S** betű áll. A sorrend számít: a ké
 
 **Az események az álló clipeken maradnak.** A `Strike` és a `ReleaseFirebolt` a `Player_Attack` és a `Player_Cast` clipen van. Guggolva ezek a clipek is futnak, csak nem látszanak, és az eseményük ugyanúgy elsül. A guggoló clipekre ezért **ne** tegyél eseményt, különben minden ütés kétszer sebezne. Mi mind a hét eseményt megszámoltuk állva is, guggolva is: mindegyik egyszer fut le.
 
-Két dolgod van a clipek készítésekor: a guggoló változat ugyanolyan hosszú legyen, mint az álló, és a csapás kockája ott legyen, ahol az álló clip eseménye. A harcos és az íjász Override Controllerében is megjelentek az új sorok: töltsd ki mindet.
+**Mikor látszik a csapás?** A guggoló clipnek nem kell ugyanolyan hosszúnak lennie, mint az állónak: a **Timing** pipa nélkül az Animator az eredeti réteg clipjének hosszára nyújtja vagy rövidíti. Ami számít, az az **arány**: ha az álló ütés a clip 37%-ánál sebez, a guggolón is ott legyen a csapás kockája.
+
+A varázslónál ez egyszerű, mert mindhárom ütése ugyanott sebez. A harcos három ütése viszont a clip 57, 29 és 50%-ánál, és guggolva mindhárom ugyanazt az egy clipet kapja. A megoldás egy kitartott kocka: a `Warrior_CrouchAttack` vágása 29%-nál jelenik meg, és 71%-ig marad, tehát bármelyik ütés sebez, éppen az látszik. (Az első változatban rövidebb volt, és a második ütés vágásából a játékos semmit nem látott.)
+
+<p class="figure"><img class="shot" src="img/ch39-warrior-strike.png" alt="A harcos guggolva üt: a kard kék íve a földtől a feje fölé ér" width="440"></p>
+
+A harcos és az íjász Override Controllerében is megjelentek az új sorok: töltsd ki mindet.
 
 ## 39.6 Két hely a pályán
 
@@ -25732,6 +25755,7 @@ Egyvalamit viszont át kellett rendezni: a `Level01` végén egy előtérben ál
 | Alacsony helyen ugrik? | nem, 0,000 unitot emelkedik |
 | Vetődés és hátraugrás a gerenda alatt? | végig guggolva marad, csak túloldalt áll fel |
 | Húzás közben leguggol az íjász? | igen, és a húzás nem szakad meg; lövés után a sebesség a helyén van |
+| Falhoz, kapuhoz vagy magas ládaoszlophoz simulva feláll? | igen, 0,04 másodperc alatt; 24 falnál próbáltuk |
 | Villog a mozgó platformon, a lengő rönkön, a kötélhídon? | 30 másodperc alatt egyszer sem váltott magától |
 
 **Kibúvó a főellenség elől?** Egy új védekező mozdulatnál ez a legfontosabb kérdés. Ötven másodpercig álltunk egy helyben a főellenség előtt: állva 12, guggolva 13 lövedék talált. A varázsló a kapszula *közepére* céloz, és az guggoláskor lejjebb megy. Ha a guggolás megvédene, az egész csatát le lehetne térdelni.
@@ -25795,6 +25819,7 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | ☐ | El tudod mondani, miért olvashatja itt a `FixedUpdate` a bemenetet. |
 | ☐ | A GDD új mozdulata és a két új hely bekerült a tervbe, a verziószám nőtt. |
 | ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A falnak támaszkodva is feláll, ha elengeded a gombot. |
 | ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
 
 ## Ha valami nem megy
@@ -25807,6 +25832,7 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | Minden ütés kétszer sebez guggolva | a guggoló clipre is került esemény |
 | Leguggoláskor zuhan egy kicsit | az `offset` nem változik a mérettel együtt |
 | Sosem áll fel | a **Ceiling Layer** mezőben a hős saját layere is be van pipálva |
+| A fal mellett nem áll fel, és ugrani sem tud | a vizsgált téglalap olyan széles, mint a kapszula: a falat nézi mennyezetnek (`WallGap`) |
 | A mennyezet alatt is feláll | a **Ceiling Layer** üres, vagy a gerenda nem a `Ground` layeren van |
 | Az első ütésnél `NullReferenceException` | a `Player` prefabon nincs **Player Crouch** |
 | Halálkor guggolva marad | a `Crouch Actions` réteg `Player_Death` állapota üres |
@@ -25814,3 +25840,1277 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | A telefon karjával nem guggol | a kar nem ér le a küszöbig: a **Movement Range** kicsi (36.3. pont) |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.39` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.39).
+
+---
+
+# A függelék: Hol találom?
+
+A jegyzet sorban halad, mert a játék is sorban épült. A saját projektedhez viszont nem sorban kell belőle: egyik nap egy ugrás, másnap egy életcsík. Ez a függelék ehhez való. Három irányból kereshetsz: aszerint, hogy mit szeretnél (A.1), hogy melyik scriptet láttad a mintaprojektben (A.2), és hogy mit érdemes átvinned a saját játékodba (A.3).
+
+## A.1 Kérdés szerint
+
+A szám a pontot jelenti: a 7.4 a 7. fejezet negyedik pontja.
+
+**Kép és animáció**
+
+| Mit szeretnél? | Hol van? |
+|---|---|
+| Letöltött képet behozni úgy, hogy éles maradjon | 2.2, 4.2 |
+| Eldönteni, szabad-e használni egy letöltött képet vagy hangot | 2.1, 17.9 |
+| Egy lapon lévő képkockákat szétvágni | 4.3 |
+| Megmondani, mi takar mit | 2.4 |
+| Egy képből tetszőleges méretű platformot, panelt nyújtani | 3.3, 15.4 |
+| Háttérrétegeket mozgatni, hogy mélysége legyen | 2.5, 9.6, 17.13 |
+| Mozdulatot készíteni képkockákból | 5.2 |
+| Váltani a mozdulatok között | 5.4, 12.4 |
+| Ütni futás közben | 12.2 |
+| Kódot futtatni a mozdulat egy adott képkockáján | 12.8 |
+| Ugyanazt az Animator Controllert más képekkel használni | 28.10 |
+| Másik testtartást (guggolás, sérült járás) minden mozdulatnak | 39.5 |
+| Szikrát, füstöt, robbanást | 8.6, 8.7 |
+| Fényeket, éjszakát, izzást | 26.2–26.8 |
+
+**Mozgás és fizika**
+
+| Mit szeretnél? | Hol van? |
+|---|---|
+| Futást, ugrást | 6.2, 7.2–7.6 |
+| Tudni, hogy a hős a talajon áll-e | 7.4 |
+| Megszüntetni, hogy a hős a falra tapad | 6.6 |
+| Megmondani, mi mivel ütközhet | 8.3, 14.3 |
+| Észrevenni, ha valami belép egy zónába | 8.5, 10.3 |
+| Platformot, amelyre alulról fel lehet ugrani | 25.2 |
+| Mozgó platformot, kötélhidat, lengő akadályt | 25.3–25.6 |
+| Ugrasztót | 25.7 |
+| Vetődést, guggolást | 28.12, 39.3 |
+
+**Harc és ellenségek**
+
+| Mit szeretnél? | Hol van? |
+|---|---|
+| Lövedéket | 8.4, 14.4 |
+| Ívben repülő lövedéket, felhúzott lövést | 38.5, 38.6 |
+| Életerőt, amelyet bármi kaphat | 11.2, 11.3 |
+| Rövid védettséget a sérülés után | 11.5 |
+| Közelharci ütést | 12.6, 12.7 |
+| Összefűzött ütéseket | 28.11 |
+| Manát, várakozási időt | 18.2, 18.3 |
+| Járőröző ellenséget | 13.5, 13.6 |
+| Lövő ellenséget | 14.6, 14.7 |
+| Pajzsot, amely megfogja a lövedéket | 31.5 |
+| Főellenséget | 32.4–32.8 |
+| Nehézségi szinteket | 33.2–33.5 |
+
+**Pálya, kamera, hangulat**
+
+| Mit szeretnél? | Hol van? |
+|---|---|
+| Csempékből festeni a pályát | 17.3–17.7 |
+| A kész pályát más képekre cserélni | 30.2–30.5 |
+| Kamerát, amely követi a hőst, és nem lóg ki a pályáról | 9.4–9.7 |
+| Másik kamerára váltani egy teremben | 32.3 |
+| Átlépni a következő pályára | 20.4, 20.6 |
+| Ellenőrzőpontot | 27.2–27.6 |
+| Zenét, effekteket, külön hangerővel | 16.3–16.5, 23.3 |
+| Zenét, amely pályaváltáskor sem szakad meg | 20.9 |
+| Képernyőrázkódást, megállított pillanatot | 34.2, 34.4 |
+
+**Tárgyak, felület, mentés**
+
+| Mit szeretnél? | Hol van? |
+|---|---|
+| Felvehető tárgyat, érmét | 19.4, 19.7 |
+| Táskát, rekeszeket | 19.3, 22.6, 22.7 |
+| Ládát, amelyből kiesik valami | 17.11, 19.8 |
+| Kaput, amely kulcsra nyílik | 19.9, 19.10 |
+| Szereplőt, akivel beszélgetni lehet | 29.2–29.6 |
+| Életcsíkot | 15.4, 15.5 |
+| Feliratot vagy gombot, amely minden képernyőn a helyén marad | 15.2, 15.3 |
+| Szünetet, vereséget, főmenüt | 21.2–21.6 |
+| Menüt, amely egér nélkül is kezelhető | 21.9 |
+| Hangerőt, átköthető billentyűket | 23.4, 23.6 |
+| Mentést | 24.2–24.5 |
+| Választható hőst | 28.2–28.6 |
+
+**A projekt körül**
+
+| Mit szeretnél? | Hol van? |
+|---|---|
+| Játéktervet írni | 10.7, 17.15 |
+| Ketten-hárman dolgozni egy projekten | 37.2–37.4 |
+| Megtudni, jó-e a játék | 37.5 |
+| Futtatható programot, böngészős változatot | 35.4, 35.7 |
+| Telefonos változatot | 36.2, 36.3 |
+| Megkeresni egy hibát | B függelék |
+
+## A.2 Script szerint
+
+A mintaprojekt 112 scriptje. A **Fejezet** oszlopban az első szám az, ahol a script született; zárójelben azok, ahol később változott. A kész alakja tehát az **utolsó** felsorolt fejezetben van. A **Kell hozzá** oszlop a projekt többi scriptje közül azokat sorolja fel, amelyeket név szerint használ.
+
+**A hős**
+
+| Script | Fejezet | Mire való? | Kell hozzá |
+|------------------------|---------------|----------------------------------|----------------------------------|
+| `PlayerMovement` | 6 (7, 11, 16, 25, 26, 28, 38, 39) | Futás, ugrás, talajérzékelés, fordulás | `PlayerCrouch` |
+| `PlayerCrouch` | 39 | Guggolás: alacsonyabb kapszula, felállás csak szabad hely alatt | – |
+| `PlayerDash` | 28 (38) | Vetődés vagy hátraugrás, közben sebezhetetlen | `Health`, `HeroAction`, `PlayerMovement` |
+| `HeroAction` | 28 (38, 39) | A képességek közös alapja | `Ability`, `PlayerCrouch` |
+| `PlayerCaster` | 8 (12, 18, 28, 38) | Varázslás: lövedék az Animation Event pillanatában | `HeroAction` |
+| `PlayerMelee` | 12 (18, 28, 34, 38) | Közelharc, egy vagy több összefűzött ütés | `HeroAction`, `IDamageable` |
+| `PlayerBurst` | 18 (28) | Mindenkit sebez a hős körül | `HeroAction`, `IDamageable` |
+| `PlayerBow` | 38 | Íj: minél tovább húzod, annál erősebb | `Arrow`, `Health`, `HeroAction`, `PlayerMovement` |
+| `PlayerVolley` | 38 | Több nyíl egyszerre, legyezőben | `Arrow`, `HeroAction` |
+| `Ability` | 18 (28) | Egy képesség ára és várakozási ideje | `Embers`, `Mana` |
+| `Mana` | 18 (19, 28) | Magától visszatöltődő erőforrás | – |
+| `Embers` | 18 (20) | Töltetek: harccal szerezhető erőforrás | – |
+| `PlayerHurt` | 11 (12, 28, 34) | Reakció a sérülésre: mozdulat, hátralökés, villogás | `Health`, `PlayerMovement`, `ScreenShake` |
+| `PlayerDeath` | 11 (12, 18, 19, 21, 28) | A hős halála: az irányítás kikapcsol | `Health`, `HeroAction`, `PlayerInteract`, `PlayerItems`, `PlayerMovement` |
+| `PlayerSounds` | 16 | A mozgás és a támadás hangjai | `PlayerMovement` |
+
+**Élet és sebzés**
+
+| Script | Fejezet | Mire való? | Kell hozzá |
+|------------------------|---------------|----------------------------------|----------------------------------|
+| `IDamageable` | 11 | Szerződés: amit meg lehet sebezni | – |
+| `Health` | 11 (15, 19, 28, 33) | Életerő, védett idő, események | `IDamageable` |
+| `HealthSounds` | 16 | Hang sérüléskor és halálkor | `Health`, `OneShotSound` |
+| `DamageOnTouch` | 11 | Sebzi, aki hozzáér (tüske) | `IDamageable` |
+| `KillZone` | 10 (11) | Azonnali halál a pálya alatt | `Health` |
+| `IProjectileBlocker` | 31 | Szerződés: ami meg tudja állítani a lövedéket | – |
+| `Firebolt` | 8 (11, 31) | A hős egyenesen repülő lövedéke | `IDamageable`, `IProjectileBlocker` |
+| `Arrow` | 38 | Ívben repülő nyíl | `IDamageable`, `IProjectileBlocker`, `OneShotSound` |
+| `EnemyProjectile` | 14 (32, 38) | Egy ellenség lövedéke | `IDamageable` |
+| `BreakOnDeath` | 17 | Halálkor törött képre vált (láda) | `Health` |
+
+**Ellenségek**
+
+| Script | Fejezet | Mire való? | Kell hozzá |
+|------------------------|---------------|----------------------------------|----------------------------------|
+| `Enemy` | 31 (33) | Minden ellenség közös alapja | `GameSession`, `Health` |
+| `WalkingEnemy` | 31 | A talajon járók közös alapja: járőr, perem, fal | `Enemy` |
+| `Goblin` | 13 (17, 31, 33) | Üldöz és üt | `WalkingEnemy` |
+| `SporeMushroom` | 14 (31, 32, 33) | Egy helyben áll és lő | `Enemy`, `EnemyProjectile`, `Health` |
+| `FlyingEye` | 31 (33) | Lebeg és lecsap | `Enemy` |
+| `Skeleton` | 31 (33) | Kard és pajzs | `Health`, `IDamageable`, `IProjectileBlocker`, `OneShotSound`, `WalkingEnemy` |
+| `EvilWizard` | 32 (33) | A főellenség: coroutine-forgatókönyv | `BossPhase`, `Enemy`, `EnemyProjectile`, `Health` |
+| `BossPhase` | 32 | A főellenség egy szakaszának számai | – |
+| `BossFight` | 32 | A csata rendezője: kapu, kamera, zene | `ArenaGate`, `Beacon`, `EvilWizard`, `Health`, `PersistentMusic` |
+| `ArenaGate` | 32 | A küzdőtér kapuja | – |
+| `Beacon` | 32 | A jelzőtűz, a játék vége | `IInteractable`, `LevelProgress`, `PlayerSession` |
+| `EmberReward` | 18 (19, 33) | Töltetet ad a hősnek, ha meghal | `Embers`, `GameSession`, `Health` |
+| `LootDrop` | 19 (27, 33) | Zsákmány a listából, eséllyel | `GameSession`, `Health`, `LevelObject`, `LevelProgress` |
+
+**Tárgyak és beszélgetés**
+
+| Script | Fejezet | Mire való? | Kell hozzá |
+|------------------------|---------------|----------------------------------|----------------------------------|
+| `ItemData` | 19 (22, 24) | Egy tárgyfajta adatlapja (ScriptableObject) | `ItemType` |
+| `ItemType` | 19 | A tárgyak fajtái (enum) | – |
+| `ItemStack` | 19 | Egy rekesz tartalma: tárgy és darabszám | `ItemData` |
+| `Inventory` | 19 (20, 22, 26) | A táska rekeszei | `ItemData`, `ItemStack` |
+| `ItemCatalog` | 24 | Az összes tárgy listája, a mentéshez | `ItemData` |
+| `ItemPickup` | 19 (27) | Felvehető tárgy | `Inventory`, `ItemData`, `LevelObject`, `OneShotSound` |
+| `PlayerItems` | 19 (22) | Tárgyhasználat a gyorssávról | `Health`, `Inventory`, `ItemData`, `ItemStack`, `ItemType`, `Mana` |
+| `Wallet` | 19 (20) | Erszény | – |
+| `CoinPickup` | 19 (27) | Felvehető érme | `LevelObject`, `OneShotSound`, `Wallet` |
+| `IInteractable` | 19 (26, 29) | Szerződés: amivel az Interact gombra történik valami | – |
+| `PlayerInteract` | 19 (26) | Megkeresi, mi van a hős közelében | `IInteractable` |
+| `LockedDoor` | 19 (26, 27) | Kulccsal nyíló kapu | `IInteractable`, `Inventory`, `ItemData`, `LevelObject` |
+| `Npc` | 29 | Beszélő szereplő, kéréssel és jutalommal | `DialogueNode`, `IInteractable`, `Inventory`, `ItemData`, `LevelProgress`, `PlayerTalk` |
+| `PlayerTalk` | 29 | Közvetít a szereplő és a panel között | `Npc` |
+| `DialogueNode` | 29 | A beszélgetés egy csomópontja (ScriptableObject) | `DialogueChoice` |
+| `DialogueChoice` | 29 | Egy válasz: felirat, feltétel, folytatás | `DialogueNode`, `Inventory`, `ItemData` |
+| `DialogueUI` | 29 | A párbeszéd panelje | `DialogueChoice`, `DialogueChoiceButton`, `DialogueNode`, `Inventory`, `Npc` |
+| `DialogueChoiceButton` | 29 | Egy válasz gombja | `DialogueUI` |
+
+**A pálya**
+
+| Script | Fejezet | Mire való? | Kell hozzá |
+|------------------------|---------------|----------------------------------|----------------------------------|
+| `ParallaxLayer` | 2 (9, 17) | Háttérréteg, amely a kamerával részben együtt mozog | – |
+| `MovingPlatform` | 25 | Két pont között ingázó platform | – |
+| `SwingingLog` | 25 | Életben tartja a rönk lengését | – |
+| `BounceMushroom` | 25 | Ugrasztó gomba | – |
+| `LightFlicker` | 26 | Lobogó fény | – |
+| `LightFade` | 26 | Kialvó felvillanás | – |
+| `LevelObject` | 27 | Olyan tárgy, amellyel egyszer történhet valami | `Health`, `LevelProgress`, `LootDrop` |
+| `LevelProgress` | 27 | Mi történt már meg ezen a pályán | `SaveData` |
+| `Checkpoint` | 27 | Ellenőrzőpont | `Autosave`, `Health`, `LevelProgress`, `PlayerSession` |
+| `ExitPortal` | 20 (26, 27, 28) | A pálya kijárata | `Health`, `IPlayerBindable`, `Inventory`, `ItemData`, `LevelProgress`, `PlayerSession` |
+| `HintZone` | 39 | Felirat a pálya egy pontján | `PlayerMovement` |
+| `HeroSpawner` | 28 | Kezdőpont: ide kerül a választott hős | `GameSession`, `HeroData` |
+
+**HUD és panelek**
+
+| Script | Fejezet | Mire való? | Kell hozzá |
+|------------------------|---------------|----------------------------------|----------------------------------|
+| `IPlayerBindable` | 22 | Szerződés: amelyik felületelemnek a hősre van szüksége | – |
+| `PlayerBinder` | 22 | Megkeresi a hőst, és szétosztja a felületnek | `IPlayerBindable` |
+| `UISceneLoader` | 22 | A pálya mellé betölti a felület jelenetét | – |
+| `HealthBar` | 15 (22) | Életcsík (a hősé és az ellenségeké) | `Health`, `IPlayerBindable` |
+| `ManaBar` | 18 (22, 28) | Manacsík | `IPlayerBindable`, `Mana` |
+| `EmberPips` | 18 (22) | Töltetjelző | `Embers`, `IPlayerBindable` |
+| `ShardPips` | 20 (22) | Szilánkjelző | `IPlayerBindable`, `Inventory`, `ItemData` |
+| `CoinCounter` | 19 (22) | Érmeszámláló | `IPlayerBindable`, `Wallet` |
+| `AbilityIcon` | 18 (22, 28) | Egy képesség ikonja a várakozással | `Ability`, `IPlayerBindable` |
+| `DamageFlash` | 15 (22, 34) | Vörös képernyőszél | `Health`, `IPlayerBindable` |
+| `ItemSlotView` | 19 (22) | Egy rekesz képe és darabszáma | `IPlayerBindable`, `Inventory`, `ItemStack` |
+| `InventoryPanel` | 22 | A táska panelje | `IPlayerBindable`, `Inventory`, `InventorySlotButton`, `ItemStack`, `ItemType`, `PlayerItems` |
+| `InventorySlotButton` | 22 | A táskapanel egy rekesze | `InventoryPanel`, `ItemSlotView` |
+| `PickupNotice` | 26 | Üzenet az új tárgyról | `IPlayerBindable`, `Inventory`, `ItemData` |
+| `InteractPrompt` | 26 (36) | Gombjelzés a hős feje fölött | `IPlayerBindable`, `PlayerInteract` |
+| `SafeArea` | 36 | A telefon kivágásait kikerülő terület | – |
+| `PlatformSwitch` | 36 | Más objektumok telefonon és számítógépen | – |
+
+**Menük, beállítások, mentés**
+
+| Script | Fejezet | Mire való? | Kell hozzá |
+|------------------------|---------------|----------------------------------|----------------------------------|
+| `GameFlow` | 21 (22, 23, 29, 34, 35, 36, 38) | A játék állapotai: ki állítja meg az időt | `DialogueUI`, `GameSession`, `Health`, `IPlayerBindable`, `Inventory`, `InventoryPanel`, `Npc`, `OptionsPanel`, `PlayerMelee`, `PlayerTalk` |
+| `MainMenu` | 21 (23, 24, 28) | A főmenü gombjai | `OptionsPanel`, `SavesPanel` |
+| `VictoryScreen` | 21 (24, 33) | A győzelem képernyője | – |
+| `HeroPanel` | 28 (33) | A hősválasztó | `DifficultyPicker`, `HeroCard`, `HeroData`, `SavesPanel` |
+| `HeroCard` | 28 | Egy hős kártyája | `HeroData`, `HeroPanel` |
+| `HeroData` | 28 | Egy hős adatlapja (ScriptableObject) | – |
+| `HeroCatalog` | 28 | A választható hősök listája | `HeroData` |
+| `DifficultyPicker` | 33 | A nehézség gombja | `DifficultyCatalog`, `DifficultyData` |
+| `DifficultyData` | 33 | Egy szint adatlapja: három szorzó | – |
+| `DifficultyCatalog` | 33 | A nehézségi szintek listája | `DifficultyData` |
+| `OptionsPanel` | 23 (34, 36) | A beállítások panelje | `GameSettings`, `RebindButton` |
+| `VolumeSlider` | 23 | Egy hangerő csúszkája | `GameSettings` |
+| `RebindButton` | 23 (34) | Billentyű átkötése | `GameSettings`, `OptionsPanel` |
+| `GameSettings` | 23 (34) | A beállítások a PlayerPrefsben | – |
+| `SettingsLoader` | 23 (36) | Induláskor érvényre juttatja őket | `GameSettings` |
+| `GameSession` | 20 (21, 24, 27, 28, 33) | Amit a hős a pályák között visz | `DifficultyCatalog`, `DifficultyData`, `Embers`, `HeroCatalog`, `HeroData`, `ItemCatalog`, `ItemData`, `ItemStack`, `LevelProgress`, `SaveData` |
+| `PlayerSession` | 20 (27, 33) | Híd a hős és a megőrzött adatok között | `Embers`, `GameSession`, `Health`, `Inventory`, `LevelProgress`, `Wallet` |
+| `SaveData` | 24 (27, 28, 33) | A mentés dokumentuma | – |
+| `SaveStore` | 24 (27) | A mentések JSON-fájljai | `SaveData` |
+| `Autosave` | 24 (27) | Automatikus mentés | `GameSession`, `SaveStore` |
+| `SavesPanel` | 24 (28, 33) | A mentések panelje | `DifficultyCatalog`, `DifficultyData`, `GameSession`, `HeroCatalog`, `HeroData`, `HeroPanel`, `ItemCatalog`, `SaveData`, `SaveSlotRow`, `SaveStore` |
+| `SaveSlotRow` | 24 | Egy mentés sora | `SaveData`, `SaveStore`, `SavesPanel` |
+
+**Hang, kép, eszközök**
+
+| Script | Fejezet | Mire való? | Kell hozzá |
+|------------------------|---------------|----------------------------------|----------------------------------|
+| `OneShotSound` | 16 | Hang, amely túléli a gazdáját | – |
+| `PersistentMusic` | 20 (30, 32) | Zene, amely nem szakad meg | – |
+| `ScreenShake` | 34 | Képernyőrázkódás | `GameSettings` |
+| `Spinner` | 1 | Az első script: forgás | – |
+| `TileSwapWizard` | 30 | Szerkesztőablak: csempék cseréje | – |
+
+## A.3 Mit vigyél át a saját játékodba?
+
+A mintaprojekt kódja szabadon felhasználható (MIT licenc): a `LICENSE` fájl szövegét kell mellé tenned, és a `CREDITS.md` fájlodban megemlítened, honnan van. A képek és a hangok más licencűek; azokat a mintaprojekt `CREDITS.md` fájlja sorolja fel, egyenként.
+
+Mielőtt másolsz, nézd meg a **Kell hozzá** oszlopot, és menj végig a láncon. A `PlayerCaster` a `HeroAction` scriptet kéri, az az `Ability` és a `PlayerCrouch` scriptet, az `Ability` pedig a `Mana` és az `Embers` scriptet. Ez hat fájl egy tűzgolyóért. Kétféleképpen járhatsz el:
+
+- **Az egész láncot átviszed.** Akkor jó, ha a te játékodban is lesz mana, várakozási idő, és több képesség.
+- **A script korábbi állapotát viszed át.** Ha neked csak egy lövedék kell, a `PlayerCaster` a `v0.8` címkénél még egyetlen, önálló fájl. A mintaprojekt minden fejezet végén kapott címkét, és a GitHubon az ágválasztó (**main**) **Tags** lapján bármelyiket megnyithatod.
+
+A második út többnyire jobb. Egy script mindig arra a játékra van szabva, amelyikben él; a korábbi, egyszerűbb alakját te szabod a sajátodra.
+
+Amit szinte minden 2D játék változtatás nélkül használhat, mert nem kérnek semmit a többitől, vagy csak egymást:
+
+| Mire? | Scriptek |
+|---|---|
+| Életerő és sebzés | `IDamageable`, `Health`, `DamageOnTouch` |
+| Hang, amely túléli a gazdáját | `OneShotSound`, `HealthSounds` |
+| Háttér mélysége | `ParallaxLayer` |
+| Pályaelemek | `MovingPlatform`, `BounceMushroom`, `SwingingLog` |
+| Fények | `LightFlicker`, `LightFade` |
+| Mana | `Mana` |
+
+> **Másolni vagy megérteni?** Egy átmásolt script, amelyet nem értesz, az első hibánál megállít. A próba egyszerű: el tudod-e mondani a társadnak, mit csinál az `Update` vagy a `FixedUpdate` metódusa? Ha igen, vidd. Ha nem, a táblázat megmondja, melyik fejezetben van leírva.
+
+---
+
+# B függelék: Hibakereső
+
+Minden fejezet végén ott a **Ha valami nem megy** táblázat, a fejezet saját hibáival. Ez a függelék azokra az esetekre való, amikor nem tudod, melyik fejezetben keresd: hogyan olvasd a hibaüzenetet, mit kérdezz magadtól, ha nincs üzenet, és hogyan állítsd meg a játékot a gyanús sornál.
+
+## B.1 Az első perc
+
+Ha valami elromlik, a Console az első hely, ahová nézel, és mindig ugyanabban a sorrendben:
+
+1. **Clear**, aztán ismételd meg azt, amitől elromlott. Így csak a mostani hiba üzenetei látszanak, nem a tegnapiak.
+2. **Az első piros sort** olvasd el, ne az utolsót. Az első a hiba, a többi sokszor csak a következménye.
+3. Kattints rá: alul megjelenik a teljes szöveg, alatta a hívások sora. **Dupla kattintás**, és a Visual Studio a hibás sornál nyílik meg.
+
+A Console három kapcsolója, amelyet érdemes ismerni:
+
+| Kapcsoló | Mire való? |
+|---|---|
+| **Collapse** | az egyforma sorokat összevonja, és kiírja, hány volt belőlük: a képkockánként ismétlődő hiba nem sodorja el a többit |
+| **Error Pause** | hibánál megállítja a játékot, így megnézheted az Inspectorban, mi volt a mezőkben abban a pillanatban |
+| **Clear > Clear on Play** | minden indításkor tiszta lappal kezd |
+
+A piros, a sárga és a fehér sorokat a Console jobb felső sarkában lévő három számláló külön ki is kapcsolja. Ha „eltűntek” az üzenetek, először ezeket nézd meg.
+
+## B.2 Hogyan olvass egy hibaüzenetet?
+
+```
+NullReferenceException: Object reference not set to an instance of an object
+PlayerCaster.Update () (at Assets/_Project/Scripts/Player/PlayerCaster.cs:47)
+```
+
+Három dolgot mond meg:
+
+- **mi történt:** a script egy olyan változón keresztül akart elérni valamit, amelyben `null` van;
+- **hol:** a `PlayerCaster` osztály `Update` metódusában;
+- **melyik sorban:** a 47.-ben.
+
+Amit **nem** mond meg: hogy *melyik* változó volt üres, és hogy *miért*. Az elsőre a sor maga válaszol. Nézd meg, mi áll benne a pontok előtt: `_castAction.WasPressedThisFrame()` sorban csak a `_castAction` lehet `null`. Ha több jelölt van, írj a sor elé egy próbát:
+
+```csharp
+Debug.Log($"akció: {_castAction}, prefab: {_fireboltPrefab}", this);
+```
+
+A második paraméter (`this`) miatt a Console-ban a sorra kattintva a Hierarchy megmutatja, **melyik objektumról** jött az üzenet. Ha húsz goblin van a pályán, ez a különbség egy perc és egy óra között.
+
+A miértre a B.3 táblázata ad ötletet: az üres változónak a Unityben négy szokásos oka van.
+
+## B.3 Futás közbeni hibák
+
+| Az üzenet eleje | Mit jelent? | Első kérdésed |
+|---|---|---|
+| `NullReferenceException`: *Object reference not set to an instance of an object* | egy üres változón keresztül akarsz elérni valamit | melyik változó üres a sorban, és kinek kellett volna kitöltenie? |
+| `UnassignedReferenceException`: *The variable \_effectPrefab of … has not been assigned* | egy Inspector-mező üres; az üzenet a mezőt is megnevezi | **melyik objektumon** üres? Lehet, hogy a kijelölten nem az |
+| `MissingComponentException`: *There is no 'Rigidbody2D' attached to the "Crate" game object* | a script olyan componentet keres, amely nincs ezen a GameObjecten | jó objektumra tetted a scriptet? |
+| `MissingReferenceException`: *The object of type … has been destroyed but you are still trying to access it* | az objektum megszűnt, de valaki még emlékszik rá | leiratkozott az eseményről az `OnDisable` metódusban (11.6. pont)? |
+| `IndexOutOfRangeException`: *Index was outside the bounds of the array* | a tömbnek nincs ilyen sorszámú eleme | kitöltötted a tömböt az Inspectorban? `Length` helyett `Length - 1` az utolsó |
+| `ArgumentOutOfRangeException`: *Index was out of range* | ugyanez, listánál | üres a lista? |
+| `DivideByZeroException` | egész számot osztasz nullával | melyik tömb hossza vagy melyik mező 0? |
+| `InvalidOperationException`: *Collection was modified* | egy `foreach` közben ugyanabból a listából törölsz | gyűjtsd ki előbb, mit törölsz, vagy menj hátulról előre egy `for` ciklussal |
+| `InvalidOperationException`: *You are trying to read Input using the UnityEngine.Input class…* | a kód a régi `Input` osztályt használja | E függelék |
+| *Scene '…' couldn't be loaded because it has not been added to the active build profile* | a jelenet nincs a Scene Listben, vagy elírtad a nevét | **File > Build Profiles** (2.3. pont) |
+| *Tag: … is not defined* | nincs ilyen tag, vagy más a kis- és nagybetű | **Tags & Layers** |
+| *A game object can only be in one layer. The layer needs to be in the range [0...31]* | a `LayerMask.NameToLayer` nem ismeri a nevet, és -1 értéket adott | elírtad a layer nevét? |
+| *'Player' AnimationEvent '…' … has no receiver!* | a clip eseménye olyan metódust hív, amely nincs a GameObjecten | 12.8. pont |
+| *Parameter '…' does not exist* | az Animatorban nincs ilyen nevű paraméter | a kis- és nagybetű is számít (6.5. pont) |
+| *Coroutine couldn't be started because the the game object '…' is inactive!* | kikapcsolt objektumon indítanál coroutine-t | melyik mindig aktív objektum indíthatná helyette? |
+| *Destroying assets is not permitted to avoid data loss* | a `Destroy` a prefabot kapta, nem a példányát | az `Instantiate` visszatérési értékét add neki |
+| *The referenced script (Unknown) on this Behaviour is missing!* | egy component scriptje eltűnt: átnevezted a szerkesztőn kívül, vagy a `.meta` fájlja nem jött át | 1.7., 37.3. pont |
+
+**Ami nem piros, mégis számít.** Három üzenet, amelyet könnyű nem észrevenni, mert fehér vagy sárga:
+
+| Üzenet | Mit jelent? |
+|---|---|
+| *Trying to Invoke method: … couldn't be called* | az `Invoke` nem talált ilyen nevű metódust. **Fehér** sor, hibajelzés nélkül. A `nameof` ezt kizárja |
+| *There are 2 audio listeners in the scene* | két jelenet van egyszerre betöltve, és mindkettőben van kamera hallgatóval (22.4. pont) |
+| *There are 2 event systems in the scene* | ugyanez a felület `EventSystem` objektumával: a gombok kiszámíthatatlanul működnek |
+
+> **Hosszú hívássor.** Az üres mezős hibáknál a hívások listájának első sora a Unity belsejébe mutat (`UnityEngine.Object+MarshalledUnityObject…`). Azt ugord át: az **első olyan sor** kell, amelyben `Assets/` áll. Az a tiéd.
+
+### A négy ok, amiért üres egy változó
+
+1. **Az Inspectorban üres a mező.** Ha a változón `[SerializeField]` van, jelöld ki az objektumot, és nézd meg. Ha a mező a prefabon ki van töltve, de a jelenetben lévő példányon nem, a példányon írta felül valami.
+2. **A `GetComponent` nem talált semmit.** Az a component nem *ezen* a GameObjecten van, hanem a szülőn vagy egy gyereken.
+3. **A név el van írva.** A `FindAction("Cats")` nem hibázik, csak `null` értéket ad vissza; a hiba egy másik sorban, később jelentkezik.
+4. **Túl korán kérdezed.** Az egyik script `Awake` metódusa olyat olvas, amit a másik a saját `Awake` vagy `Start` metódusában tölt ki. Amit magadnak készítesz, az az `Awake`-be való; amit mástól kérsz, a `Start`-ba (0.4. pont).
+
+## B.4 Fordítási hibák
+
+Amíg egyetlen piros fordítási hiba is van, a Unity a **régi** kódot futtatja, vagy el sem indul: *All compiler errors have to be fixed before you can enter playmode!* Ilyenkor az új mezők sem jelennek meg az Inspectorban. Itt is az elsővel kezdd; egy hiányzó pontosvessző tíz másik hibát húzhat maga után.
+
+| Kód | Az üzenet lényege | Mit jelent általában? |
+|---|---|---|
+| `CS1002` | *; expected* | hiányzik egy pontosvessző, többnyire az **előző** sor végéről |
+| `CS1513` | *} expected* | hiányzik egy záró kapcsos zárójel; a jelzett hely a fájl vége, a hiba ott van, ahol a behúzás elcsúszik |
+| `CS0103` | *The name '\_sped' does not exist in the current context* | elírtad a nevet, vagy a változó egy másik metódusban él |
+| `CS0246` | *The type or namespace name 'InputAction' could not be found* | hiányzik a `using` sor, vagy elírtad a típust. Visual Studióban: a kurzor a néven, **Ctrl+.** |
+| `CS1061` | *'Rigidbody2D' does not contain a definition for 'linearVelocty'* | elírtad a tag nevét, vagy egy régi leírásból másoltad (E függelék) |
+| `CS0664` | *Literal of type double cannot be implicitly converted to type 'float'* | hiányzik az `f`: `2.5f` |
+| `CS0266` | *Cannot implicitly convert type 'float' to 'int'* | törtből egész lenne; döntsd el, hogyan kerekítesz (`Mathf.RoundToInt`, `Mathf.FloorToInt`) |
+| `CS0029` | *Cannot implicitly convert type 'string' to 'bool'* | feltételben `=` áll `==` helyett, vagy nem az a típus van a másik oldalon |
+| `CS1612` | *Cannot modify the return value of 'Transform.position'* | a `position` másolatot ad vissza. Vedd ki egy változóba, írd át, tedd vissza |
+| `CS0428` | *Cannot convert method group 'GetComponent' to non-delegate type* | lemaradt a zárójelpár a metódushívás végéről |
+| `CS0120` | *An object reference is required for the non-static field, method…* | az osztály nevén hívod, ami csak egy példányon hívható |
+| `CS0122` | *'….\_hp' is inaccessible due to its protection level* | `private` tagot érsz el kívülről; ne tedd `public`-ká, adj hozzá metódust |
+| `CS0104` | *'Random' is an ambiguous reference between 'UnityEngine.Random' and 'System.Random'* | két névtérben is van ilyen név; töröld a fölösleges `using System;` sort, vagy írd ki: `UnityEngine.Random` |
+| `CS0101` | *already contains a definition for 'Goblin'* | két fájlban van ugyanaz az osztály, többnyire egy lemásolt script miatt |
+| `CS0535` | *does not implement interface member 'IDamageable.TakeDamage(int)'* | az interface egy metódusa hiányzik, vagy más a paramétere |
+| `CS0534` | *does not implement inherited abstract member* | az ősosztály `abstract` metódusát kötelező megírni a leszármazottban |
+| `CS0115` | *no suitable method found to override* | az ősben nincs ilyen nevű `virtual` vagy `abstract` metódus |
+
+## B.5 Sárga sorok
+
+A figyelmeztetés nem állítja meg a játékot, de jobb, ha a Console üres: egy új sárga sort csak akkor veszel észre, ha nem harminc közé érkezik.
+
+| Kód vagy üzenet | Mit jelent? | Mit tegyél? |
+|---|---|---|
+| `CS0114` *… hides inherited member 'Enemy.Awake()'* | a leszármazott `Awake` metódusa **eltakarja** az ősét, ezért az ősé nem fut le | `protected override void Awake()`, az elején `base.Awake();` Ez a sárga sor valódi hiba |
+| `CS0649` *… is never assigned to* | a mezőnek semmi nem ad értéket | többnyire lemaradt a `[SerializeField]` |
+| `CS0414`, `CS0169` *… never used* | kapott értéket, de senki nem olvassa | töröld, vagy fejezd be, amihez kellett volna |
+| `CS0618` *… is obsolete* | régi hívás; az üzenet megmondja az újat | E függelék |
+| `UAL0010`, `UAL0012` | statikus tagról nincs döntés | 20.8. pont |
+| *… doesn't have an Exit Time or any condition* | feltétel nélküli nyíl az Animatorban | 5.4. pont |
+
+## B.6 Nincs hibaüzenet, mégsem történik semmi
+
+Ez a nehezebb eset, mert a Unity szerint minden rendben van. A módszer: **keresd meg, hol szakad meg a lánc.** Egy lövésnél a lánc így néz ki: gombnyomás, feltétel, metódushívás, prefab létrejön, prefab mozog, trigger talál, sebzés. Írj a közepére egy `Debug.Log` sort. Ha megjelenik, a hiba utána van; ha nem, előtte. Három-négy lépésben megtalálod.
+
+Közben ezeket nézd végig:
+
+| Kérdés | Hol látszik? |
+|---|---|
+| Rajta van a script az objektumon, és be van kapcsolva? | az Inspectorban a component neve melletti pipa |
+| Aktív az objektum és **minden szülője**? | a Hierarchyben halvány név: nem aktív |
+| Mentetted a scriptet, és lefordult? | a Visual Studio fülén nincs csillag; a Console-ban nincs piros sor |
+| A jelenetben lévő példányt nézed, vagy a prefabot? | a Hierarchyben átírt érték nem kerül be a prefabba (3.5., 3.6. pont) |
+| Play **közben** írtad át az értéket? | a leállításkor minden visszaáll |
+| Jól írtad a metódus nevét? `OnTriggerEnter` helyett `OnTriggerEnter2D` | a Visual Studio a Unity által hívott metódusokat halványabb felirattal jelöli fölöttük; ha nincs ott, a Unity nem hívja |
+| Áll az idő? | `Time.timeScale` 0: panel, szünet, beragadt megállított pillanat |
+| Mentetted az akciókészletet? | Input Actions Editor: **Save Asset** |
+
+**Ha egy trigger vagy ütközés nem szólal meg,** négy dolog kell hozzá egyszerre:
+
+1. mindkét objektumon van **2D** collider (a sima, 3D-s collider nem találkozik vele);
+2. legalább az egyiken van **Rigidbody 2D**;
+3. trigger esetén legalább az egyik collideren pipa van az **Is Trigger** mellett;
+4. a két layer párja be van pipálva a **Layer Collision Matrix**ban (8.3. pont).
+
+**Ha egy mozdulat nem indul,** nyisd meg az Animator ablakot, jelöld ki a hőst **Play közben**, és nézd, mi történik: melyik állapot kék, változik-e a paraméter, amikor kell. Ha a paraméter változik, de a nyíl nem indul el, a feltétel rossz. Ha nem változik, a script.
+
+## B.7 Állítsd meg a játékot: töréspont
+
+A `Debug.Log` azt mutatja meg, amire előre gondoltál. A **töréspont** (breakpoint) megállítja a programot egy sornál, és ott mindent megnézhetsz.
+
+1. Visual Studióban kattints a sor száma melletti szürke sávra, vagy nyomd meg az **F9** billentyűt: megjelenik egy piros pont.
+2. Az eszköztár zöld háromszöge mellett ez áll: **Attach to Unity**. Kattints rá, vagy nyomd meg az **F5** billentyűt.
+3. A Unity az első alkalommal szól, hogy a szerkesztő gyors (*Release*) módban fut, és átvált hibakereső (*Debug*) módba. Engedd meg. Ugyanez a kapcsoló a szerkesztő jobb alsó sarkában lévő bogár ikon.
+4. Indítsd el a játékot. Amikor a program a piros ponthoz ér, a Visual Studio előrejön, a sor sárga lesz, a Unity pedig **nem válaszol**: ez nem lefagyás, a töréspontnál vár.
+
+| Billentyű | Mit csinál? |
+|---|---|
+| **F10** | végrehajtja a sort, és megáll a következőnél |
+| **F11** | belép a metódusba, amelyet a sor hív |
+| **F5** | továbbengedi a játékot a következő töréspontig |
+| **Shift+F5** | leválasztja a Visual Studiót a szerkesztőről |
+
+Vidd az egeret egy változó fölé, és látod az értékét. A `this` lenyitva az objektum összes mezőjét mutatja, a `private` mezőket is.
+
+> **Töréspont az `Update` metódusban?** Minden képkockánál megállna. Tedd inkább az `if` belsejébe, vagy kattints jobb gombbal a piros pontra, és adj hozzá feltételt (**Conditions**), például `_health <= 0`.
+
+Ha csak egy mező értékére vagy kíváncsi, töréspont sem kell. Az Inspector jobb felső sarkában a három pont menüjében válaszd a **Debug** módot: ilyenkor a `private` mezők is látszanak, élőben. A végén állítsd vissza **Normal** módba.
+
+## B.8 Tünet szerint
+
+| Mi a baj? | Melyik fejezet táblázatában keresd? |
+|---|---|
+| Nem látszik valami, vagy rossz sorrendben takar | 2, 4, 8, 17 |
+| Elmosódott, túl nagy vagy túl kicsi kép | 2, 4 |
+| A hős vagy egy ellenség átesik a talajon, lebeg, fennakad | 3, 4, 6, 7, 17, 39 |
+| Az ugrás megbízhatatlan | 7, 25 |
+| A mozdulat nem indul, beragad vagy késik | 5, 7, 12, 28, 38 |
+| A lövedék nem talál, vagy a saját gazdáját találja el | 8, 14, 31, 38 |
+| Az ellenség megáll, remeg, vagy átlép a peremen | 13, 17, 31 |
+| A kamera rángat, vagy kilát a pályáról | 9, 32 |
+| Nincs hang, vagy túl hangos | 16, 23 |
+| A felület elcsúszik, vagy nem kattintható | 15, 21, 22, 36 |
+| A jelenet nem töltődik be | 10, 20, 21, 35 |
+| Pályaváltáskor elvész vagy megduplázódik valami | 20, 22, 27 |
+| A mentés nem jön vissza | 24, 27, 35 |
+| A szerkesztőben jó, a kész játékban nem | 35, 36 |
+| Két ember munkája ütközött a Gitben | 37 |
+
+## B.9 Ha segítséget kérsz
+
+A jó kérdésre gyorsan jön válasz, a „nem működik” üzenetre nem. Négy dolgot írj le:
+
+1. **mit csináltál**, lépésről lépésre;
+2. **mit vártál**, és **mi történt** helyette;
+3. **az első piros sort**, szövegként, ne fényképen;
+4. **a commit linkjét**, amelyikben a hiba benne van.
+
+Mire a negyedikhez érsz, sokszor már tudod a választ (gumikacsa-módszer). Ha tegnap még működött, azt nézd, **mi változott**: a Visual Studio **Git Changes** ablaka megmutatja.
+
+---
+
+# C függelék: Gyorsbillentyűk
+
+Nem kell mindet tudni. Amelyik mozdulatot naponta húszszor csinálod, annak a billentyűjét tanuld meg; a többit elég megtalálni. A táblázatok a Unity 6.7 Windows-os alapbeállításai, a szerkesztő saját listájából.
+
+## C.1 A tíz leghasznosabb
+
+| Billentyű | Mit csinál? |
+|---|---|
+| **Ctrl+P** | Play és Stop |
+| **Ctrl+S** | menti a jelenetet. Játék közben nem lehet menteni |
+| **F** | a kijelölt objektumra ugrik; oda, ahol éppen az egér van: a Scene nézetre vidd előbb |
+| **Ctrl+D** | megduplázza a kijelölt objektumot, ugyanarra a helyre |
+| **Ctrl+Z**, **Ctrl+Y** | visszavonás, mégis |
+| **W**, **T** | mozgatás, téglalap (méretezés a sarkainál) |
+| **Ctrl+Shift+N** | új üres GameObject; a Project ablakban új mappa |
+| **F2** | átnevezés |
+| **P** | megnyitja a kijelölt példány prefabját |
+| **Shift+Space** | teljes méretűre nyitja azt az ablakot, amelyik fölött az egér van, és vissza |
+
+## C.2 A Scene nézet
+
+| Billentyű, egér | Mit csinál? |
+|---|---|
+| görgő | nagyítás |
+| középső gomb húzva, 2D módban a jobb gomb is | a nézet eltolása |
+| **Q** | kéz: a bal gomb is eltol |
+| **E**, **R**, **Y** | forgatás, méretezés, mindhárom egyszerre |
+| **2** | 2D és 3D nézet között vált. Ha a jelenet hirtelen ferdén áll, ez az oka |
+| **Shift+F** | követi a kijelölt objektumot, Play módban is |
+| **V** nyomva tartva | a sarkánál fogva húzod, és más objektum sarkához tapad |
+| **H** | elrejti a kijelöltet és a gyerekeit, csak a Scene nézetben |
+| **Shift+H** | mindent elrejt, *kivéve* a kijelöltet; még egyszer: vissza |
+| **L** | a kijelölt nem kattintható többé (2.7. pont), még egyszer: vissza |
+| **Alt+Shift+A** | ki- és bekapcsolja a GameObjectet |
+| **Ctrl+Shift+F** | a kijelöltet (például a kamerát) oda teszi, ahonnan te nézed |
+
+## C.3 Ablakok és keresés
+
+| Billentyű | Ablak | Billentyű | Ablak |
+|---|---|---|---|
+| **Ctrl+1** | Scene | **Ctrl+6** | Animation |
+| **Ctrl+2** | Game | **Ctrl+7** | Profiler |
+| **Ctrl+3** | Inspector | **Ctrl+8** | Audio Mixer |
+| **Ctrl+4** | Hierarchy | **Ctrl+Shift+C** | Console |
+| **Ctrl+5** | Project | **Ctrl+Shift+B** | Build Profiles |
+
+| Billentyű | Mit csinál? |
+|---|---|
+| **Ctrl+F** | az éppen aktív ablak keresőmezője |
+| **Ctrl+K** | keresés mindenben: asset, objektum, menüpont, beállítás |
+| **Ctrl+U** | Undo History: a visszavonható lépések listája, bármelyikre visszaugorhatsz |
+| **Alt+P** | külön ablakban nyitja meg a kijelölt dolog tulajdonságait, így kettőt egymás mellé tehetsz |
+| **Ctrl+Shift+A** | Add Component a kijelölt objektumra |
+
+## C.4 Tile Palette
+
+A paletta és a Scene nézet fölött is működik, ha a paletta eszközei aktívak (17.5. pont).
+
+| Billentyű | Eszköz | Billentyű | Eszköz |
+|---|---|---|---|
+| **B** | ecset | **D** | radír |
+| **U** | téglalap | **G** | kitöltés |
+| **I** | csempe felvétele a pályáról | **S**, **M** | kijelölés, a kijelölt terület mozgatása |
+| **[**, **]** | az ecset elforgatása | **Shift+[**, **Shift+]** | tükrözés |
+
+## C.5 Animation ablak
+
+| Billentyű | Mit csinál? |
+|---|---|
+| **Space** | lejátszás, megállítás |
+| **,** és **.** | egy képkockával vissza, előre |
+| **Alt+,** és **Alt+.** | az előző, a következő kulcsra ugrik |
+| **K** | kulcsot tesz a kijelölt tulajdonságra |
+| **A** | az egész clip látszik |
+
+## C.6 Visual Studio
+
+| Billentyű | Mit csinál? |
+|---|---|
+| **Ctrl+.** | javaslatok a kurzornál: hiányzó `using`, hiányzó metódus, átnevezés |
+| **Ctrl+K, Ctrl+D** | rendbe teszi a fájl behúzásait |
+| **Ctrl+R, Ctrl+R** | átnevez egy azonosítót, mindenhol. A `[SerializeField]` mezőkkel vigyázz: az Inspectorban beállított érték a régi néven marad, és elvész |
+| **F12**, majd **Ctrl+-** | odaugrik, ahol a dolog meg van írva, majd vissza |
+| **Shift+F12** | ki használja ezt? |
+| **Ctrl+K, Ctrl+C** és **Ctrl+K, Ctrl+U** | megjegyzéssé teszi a kijelölt sorokat, és vissza |
+| **Alt+↑**, **Alt+↓** | a sort feljebb, lejjebb viszi |
+| **Ctrl+Shift+M** | a Unity által hívott metódusok listája; amit kipipálsz, azt helyes névvel és paraméterrel beírja |
+| **F9**, **F5**, **F10**, **F11** | töréspont és léptetés (B.7) |
+
+## C.7 Sajátot
+
+Az **Edit > Shortcuts…** ablakban minden parancshoz tartozik egy sor, és a legtöbbhöz nincs billentyű. Az ablak a billentyűzet képét is mutatja: ami színes, az foglalt.
+
+Két eset, amikor érdemes átírni valamit:
+
+- **A magyar billentyűzet.** A `[`, a `]` és a `;` a mi kiosztásunkon AltGr mögött van. Ha sokat festesz csempét, a forgatást tedd át olyan billentyűre, amelyet egy kézzel elérsz.
+- **Amit naponta használsz, és nincs billentyűje.** Írd be a parancs nevének egy részét a keresőbe, kattints a sorára, és nyomd le a kívánt billentyűket.
+
+Az alapbeállítást nem lehet felülírni: az első változtatáskor az ablak új profilt készít, és a bal felső listából bármikor visszaválthatsz a **Default** profilra.
+
+---
+
+# D függelék: C#-minták a játékból
+
+A mintaprojekt 112 scriptje kevés ötletből épül fel. Ugyanaz a húsz sor jön elő más-más ruhában: aki egyszer megértette, az új scriptet már nem olvassa, hanem felismeri. Itt a visszatérő mintákat gyűjtöttük össze, a legrövidebb alakjukban.
+
+Mindegyiknél ott van, mikor való, hol találod a játékban, és hol szokás elrontani.
+
+## D.1 Mező az Inspectorban, társ az `Awake`-ben
+
+```csharp
+[Tooltip("Futási sebesség (unit/másodperc).")]
+[SerializeField] private float _moveSpeed = 7f;
+
+private Rigidbody2D _body;
+
+private void Awake()
+{
+    _body = GetComponent<Rigidbody2D>();
+}
+```
+
+**Mikor?** Szinte minden scriptben. Amit a tervező állít, az Inspector-mező; amit a script a saját GameObjectjén talál, azt az `Awake` keresi meg, egyszer.
+
+**Hol?** 0.5., 0.6. és 6.2. pont.
+
+**Csapda:** a mező kezdőértéke (`= 7f`) csak az újonnan feltett componentre hat. Ha később átírod a kódban, a prefabon marad a régi.
+
+## D.2 Időzítés háromféleképpen
+
+```csharp
+// 1. Visszaszámláló: akkor jó, ha közben is tudni akarod, mennyi van hátra.
+_cooldownTimer -= Time.deltaTime;
+
+if (_cooldownTimer <= 0f)
+{
+    // letelt
+}
+
+// 2. Egyszeri késleltetés: akkor jó, ha csak a végén történik valami.
+Invoke(nameof(ResetColor), _hurtTime);
+
+// 3. Coroutine: akkor jó, ha több lépés követi egymást.
+yield return new WaitForSeconds(_vanishTime);
+```
+
+| | Leállítható? | Áll a szünetben? | Hol? |
+|---|---|---|---|
+| visszaszámláló | írd át a számot | igen | 7.6., 18.3. pont |
+| `Invoke` | `CancelInvoke` | igen | 10.5., 14.8. pont |
+| coroutine | `StopCoroutine` | igen (`WaitForSecondsRealtime`: nem) | 32.4., 34.4. pont |
+
+**Csapda:** ha az objektum közben megszűnik, az `Invoke` és a coroutine vele együtt eltűnik. Ezért ragadhat bent egy lassítás, ha az lassított, aki épp meghalt (34.4. pont).
+
+## D.3 Egyszerre csak egyszer: a korai kilépés
+
+```csharp
+private void OnTriggerEnter2D(Collider2D other)
+{
+    if (_hasHit)
+    {
+        return;
+    }
+
+    _hasHit = true;
+    // innentől az első találat
+}
+```
+
+**Mikor?** Ahol egy fizikai lépésben több ütközés is jöhet: lövedék, felvehető tárgy, kijárat.
+
+**Hol?** 8.7. pont (egy tűzgolyó, két lobbanás), 38.5. pont.
+
+**Csapda:** a `Destroy` nem azonnal töröl, hanem a képkocka végén. Addig az objektum még él, és újra megszólalhat a triggere.
+
+## D.4 Kérdezd meg, mit tud, ne azt, hogy kicsoda
+
+```csharp
+if (other.TryGetComponent(out IDamageable target))
+{
+    target.TakeDamage(_damage, transform.position);
+}
+```
+
+**Mikor?** Ha többféle dolog reagálhat ugyanarra. A tüskének mindegy, hogy a hős, a goblin vagy egy láda ér hozzá.
+
+**Hol?** `IDamageable` (11.2. pont), `IInteractable` (19.9. pont), `IPlayerBindable` (22.3. pont), `IProjectileBlocker` (31.5. pont).
+
+**Csapda:** ha a collider egy gyerekobjektumon van, a component pedig a szülőn, a `TryGetComponent` nem találja. Ilyenkor `GetComponentInParent`.
+
+## D.5 Aki csinálja, szól; akit érdekel, feliratkozik
+
+```csharp
+// Health: nem tudja, ki figyeli.
+public event Action Died;
+
+Died?.Invoke();
+
+// PlayerDeath: a Healthre figyel.
+private void OnEnable()
+{
+    _health.Died += Health_Died;
+}
+
+private void OnDisable()
+{
+    _health.Died -= Health_Died;
+}
+```
+
+**Mikor?** Ha egy történésre több, egymástól független dolog reagál: hang, felület, zsákmány.
+
+**Hol?** 11.6. pont; azóta majdnem minden fejezetben.
+
+**Csapda:** a feliratkozás és a leiratkozás mindig párban jár. Ha a leiratkozás elmarad, a megszűnt objektumot is meghívja az esemény: `MissingReferenceException`.
+
+## D.6 Állapotgép
+
+```csharp
+private enum State
+{
+    Patrol,
+    Alert,
+    Attack
+}
+
+private void Update()
+{
+    _stateTimer -= Time.deltaTime;
+
+    switch (_state)
+    {
+        case State.Patrol:
+            UpdatePatrol();
+            break;
+
+        case State.Alert:
+            UpdateAlert();
+            break;
+    }
+}
+
+private void ChangeState(State newState, float duration)
+{
+    _state = newState;
+    _stateTimer = duration;
+}
+```
+
+**Mikor?** Ha a viselkedés több `bool` változóval már nem követhető. Négy `bool` tizenhat kombináció, ebből tizenkettő értelmetlen; négy állapot az négy.
+
+**Hol?** `Goblin` (13.6. pont), `FlyingEye`, `Skeleton` (31.3., 31.4. pont), `GameFlow` (21.3. pont).
+
+**Csapda:** a váltás mindig a `ChangeState` metóduson át menjen. Ha egy helyen kézzel írod át a `_state` mezőt, az időzítő a régi marad.
+
+## D.7 Közös alap
+
+```csharp
+public abstract class Enemy : MonoBehaviour
+{
+    protected virtual void Awake()
+    {
+        Health = GetComponent<Health>();
+    }
+
+    protected abstract void ReactToDeath();
+}
+
+public class Goblin : Enemy
+{
+    protected override void Awake()
+    {
+        base.Awake();
+        // a goblin saját dolgai
+    }
+}
+```
+
+**Mikor?** Ha a **harmadik** scriptbe másolnád át ugyanazt. A másodiknál még várj: két példából nem látszik, mi a közös (31.2. pont).
+
+**Hol?** `HeroAction` (28.8. pont), `Enemy`, `WalkingEnemy` (31.2. pont).
+
+**Csapda:** ha a leszármazott `Awake` metódusából kimarad a `base.Awake()`, minden közös mező üres marad.
+
+## D.8 Adatlap a kódon kívül
+
+```csharp
+[CreateAssetMenu(menuName = "Cinderwood/Item")]
+public class ItemData : ScriptableObject
+{
+    [SerializeField] private string _displayName;
+    [SerializeField] private Sprite _icon;
+
+    public string DisplayName => _displayName;
+    public Sprite Icon => _icon;
+}
+```
+
+**Mikor?** Ha egy dologból sokféle van, és csak az adataikban különböznek: tárgy, hős, nehézségi szint, egy mondat a párbeszédben.
+
+**Hol?** `ItemData` (19.2. pont), `HeroData` (28.2. pont), `DialogueNode` (29.3. pont), `DifficultyData` (33.3. pont).
+
+**Csapda:** az asset közös. Ha játék közben írsz bele, minden példány látja, és a szerkesztőben a leállítás után is úgy marad. Ezért nincs rajta írható tulajdonság.
+
+## D.9 Forgatókönyv: coroutine
+
+```csharp
+private IEnumerator Fight()
+{
+    while (true)
+    {
+        yield return Teleport();
+        yield return new WaitForSeconds(phase.Pause);
+        yield return Cast(phase.BoltCount);
+        yield return new WaitForSeconds(phase.Rest);
+    }
+}
+```
+
+**Mikor?** Ha a viselkedés egymás után következő lépésekből áll, és felülről lefelé akarod olvasni, mint egy receptet.
+
+**Hol?** `EvilWizard`, `BossFight`, `Beacon` (32.4., 32.7–32.9. pont).
+
+**Csapda:** a `while (true)` belsejében **mindig** legyen `yield`. Enélkül a ciklus egyetlen képkockán belül forog örökké, és a szerkesztő lefagy.
+
+## D.10 Lövedék: hozd létre, és mondd meg neki, merre
+
+```csharp
+Arrow arrow = Instantiate(_arrowPrefab, GetFrontPoint(_offset), Quaternion.identity);
+arrow.Launch(direction, speed, damage);
+```
+
+**Mikor?** Ha a létrehozott dolognak a létrehozó adja az adatait. A prefab mezőjének a típusa `Arrow`, nem `GameObject`: így az `Instantiate` is `Arrow` típust ad vissza, és nem kell `GetComponent`.
+
+**Hol?** 14.7., 32.6. és 38.5. pont.
+
+**Csapda:** az `Instantiate` alatt lefut az új objektum `Awake` metódusa, a `Start` viszont csak később. Amire a `Launch` metódusnak szüksége van, az az `Awake`-be való.
+
+## D.11 Véletlen
+
+```csharp
+// Egész számnál a felső határ NEM esik bele: ez egy érvényes sorszám.
+AudioClip clip = _footsteps[Random.Range(0, _footsteps.Length)];
+
+// Törtnél mindkét határ beleesik.
+_source.pitch = Random.Range(0.95f, 1.05f);
+
+// Esély: 0.3 azt jelenti, tízből háromszor.
+if (Random.value <= _chance)
+{
+    // most jár
+}
+```
+
+**Hol?** 16.6. pont (lépéshang), 19.8. pont (zsákmány), 32.7. pont (a varázsló sosem ugyanoda ugrik).
+
+**Csapda:** ha a script elején `using System;` áll, a `Random` név kétértelmű: `CS0104` (B.4).
+
+## D.12 Fokozatos közelítés
+
+```csharp
+// Állandó sebességgel, és pontosan odaér.
+_alpha = Mathf.MoveTowards(_alpha, _restAlpha, _speed * Time.deltaTime);
+```
+
+**Mikor?** Halványítás, gyorsulás, egy csík feltöltése.
+
+**Hol?** 15.6. pont (vörös villanás), 19.10. pont (a nyíló kapu), 31.3. pont (a szem visszatérése), 32.8. pont (a lezuhanó rács).
+
+**Csapda:** a neten sokszor `Mathf.Lerp(a, b, 5f * Time.deltaTime)` áll. Az minden képkockán a **maradék** egy részét teszi meg: gyorsan indul, a végén vánszorog, soha nem ér oda egészen, és más képkockasebességnél más a tempója.
+
+## D.13 Merre van az a?
+
+```csharp
+Vector2 direction = ((Vector2)target.position - (Vector2)transform.position).normalized;
+float angle = Vector2.SignedAngle(Vector2.right, direction);
+transform.rotation = Quaternion.Euler(0f, 0f, angle);
+```
+
+**Mikor?** Célzás, elfordulás a cél felé. **Cél mínusz honnan**: ez a sorrend mindig a cél felé mutat.
+
+**Hol?** 14.7. pont (a gomba célzása), 32.7. pont (legyező), 38.5. pont (a nyíl a repülése irányába néz).
+
+**Csapda:** `normalized` nélkül a távoli cél felé gyorsabb a lövedék, mert a különbség hossza a távolság.
+
+## D.14 Láthatóvá teszem
+
+```csharp
+private void OnDrawGizmosSelected()
+{
+    Gizmos.color = Color.yellow;
+    Gizmos.DrawWireSphere(transform.position, _range);
+}
+```
+
+**Mikor?** Minden olyan számnál, amely egy hely vagy egy távolság: talajérzékelés, észlelés, ütés köre. Amíg nem látszik, tippelsz.
+
+**Hol?** 7.4., 12.7., 13.5. pont.
+
+**Csapda:** ez a metódus a szerkesztőben Play mód nélkül is fut, amikor az `Awake` még nem. Amit az `Awake` tölt ki, az itt még `null`.
+
+## D.15 Biztonságos mentés
+
+```csharp
+string temporaryPath = path + ".tmp";
+File.WriteAllText(temporaryPath, json);
+
+if (File.Exists(path))
+{
+    File.Replace(temporaryPath, path, null);
+}
+else
+{
+    File.Move(temporaryPath, path);
+}
+```
+
+**Mikor?** Ha egy fájlt felülírsz, és a régi tartalma is számít. Ha írás közben megszakad valami, a régi fájl ép marad.
+
+**Hol?** 24.4. pont.
+
+**Csapda:** a `File.Move` hibát dob, ha a cél már létezik, a `File.Replace` pedig akkor, ha **nem**. Ezért kell a feltétel.
+
+---
+
+# E függelék: Régi Unity-anyagok olvasása
+
+A legtöbb videó, fórumválasz és könyv, amelyet találni fogsz, régebbi Unityvel készült. Nem kell eldobni őket: a fizika, a prefabok, az Animator, a coroutine-ok és a `MonoBehaviour` életciklusa ugyanaz, mint tíz éve. Ami változott, az jól behatárolható, és ez a függelék megmondja, mire kell cserélni.
+
+## E.1 Honnan látszik, hogy régi?
+
+Mielőtt másolsz belőle, keresd meg benne ezeket. Egyik sem hiba, csak annak a jele, hogy közben fordítanod kell.
+
+| Ha ezt látod | Akkor ez kell hozzá |
+|---|---|
+| `Input.GetAxis("Horizontal")`, `Input.GetKeyDown(…)` | más bemeneti rendszer: E.2 |
+| `rb.velocity`, `drag` | átnevezett tagok: E.2 |
+| *File > Build Settings* | más menü: E.3 |
+| *Virtual Camera*, `using Cinemachine;` | Cinemachine 2: E.2, E.3 |
+| `public Text scoreText;` | a régi feliratkomponens: E.2 |
+| a kódban `function Update () {` áll | UnityScript, egy 2018-ban kivezetett nyelv. Az ötletet viheted, a kódot nem |
+
+A dátum önmagában nem mond sokat. Egy 2015-ös videó az ugrás matekjáról ma is jó; egy 2022-es a bemenetről már nem.
+
+## E.2 Kódban
+
+A táblázat a szerkesztő fordítójával készült: minden régi hívást lefordíttattunk vele. **Sárga** jelentése: még működik, de figyelmeztet. **Piros**: nem fordul le.
+
+| Régi | Mit mond rá a Unity 6.7? | Most |
+|---|---|---|
+| `Input.GetAxis("Horizontal")` | lefordul, **futáskor** piros (B.3) | `_moveAction.ReadValue<Vector2>().x` (6.2. pont) |
+| `Input.GetKeyDown(KeyCode.Space)`, `Input.GetButtonDown("Jump")` | ugyanaz | `_jumpAction.WasPressedThisFrame()` (7.2. pont) |
+| `rb.velocity` | sárga | `linearVelocity` |
+| `rb.drag`, `rb.angularDrag` | sárga | `linearDamping`, `angularDamping` |
+| `rb.isKinematic = true` | sárga | `bodyType = RigidbodyType2D.Kinematic` |
+| `rb.fixedAngle = true` | piros | `freezeRotation = true`, vagy az Inspectorban **Freeze Rotation Z** |
+| `rigidbody2D`, `renderer`, `audio`, `collider2D`, `camera` | piros (`CS0103`) | `GetComponent<…>()` az `Awake`-ben (D.1) |
+| `Application.LoadLevel(…)` | sárga | `SceneManager.LoadScene(…)` (10.4. pont) |
+| `Application.loadedLevel` | sárga | `SceneManager.GetActiveScene().buildIndex` |
+| `FindObjectOfType<T>()` és `FindFirstObjectByType<T>()` | sárga | `FindAnyObjectByType<T>()` |
+| `FindObjectsOfType<T>()` és a `FindObjectsSortMode` paraméter | sárga | `FindObjectsByType<T>()`, paraméter nélkül |
+| `Physics2D.OverlapCircleNonAlloc`, `RaycastNonAlloc` | sárga | `OverlapCircle`, `Raycast`, `ContactFilter2D` paraméterrel |
+| `gameObject.active` | piros | `SetActive(…)`, `activeSelf` |
+| `transform.FindChild("…")` | sárga | `transform.Find("…")`; jobb: egy `[SerializeField]` mező |
+| `GetInstanceID()` | piros | `GetEntityId()` |
+| `particleSystem.startColor`, `.loop`, `.duration` | sárga | előbb `ParticleSystem.MainModule main = _particles.main;`, aztán `main.startColor` |
+| `Screen.lockCursor`, `Screen.showCursor` | sárga, illetve piros | `Cursor.lockState`, `Cursor.visible` |
+| `Random.seed` | sárga | `Random.InitState(…)` |
+| `new WWW(…)` | sárga | `UnityWebRequest` |
+| `public Text label;` | lefordul, de a mező üres marad | `[SerializeField] private TMP_Text _label;` (15.4. pont) |
+| `GUIText`, `GUITexture` | piros | felirat és kép a vásznon (15. fejezet) |
+| `using Cinemachine;`, `CinemachineVirtualCamera` | piros (`CS0246`) | `using Unity.Cinemachine;`, `CinemachineCamera` (9.4. pont) |
+| `using UnityEngine.Rendering.PostProcessing;` | piros | Volume componentek (26.8. pont) |
+
+A két legveszélyesebb sor az első és a `Text`. Az első csak akkor hibázik, amikor elindítod; a második akkor sem szól, de a mai feliratot nem lehet belehúzni a mezőbe.
+
+## E.3 A szerkesztőben
+
+| Régen | Most | Hol a jegyzetben? |
+|---|---|---|
+| *File > Build Settings*, *Scenes In Build* | **File > Build Profiles**, **Scene List** | 2.3., 35.2. pont |
+| *Edit > Project Settings > Input* (tengelyek listája) | **Input System Package**, Input Actions Editor | 6.2., 8.2. pont |
+| Rigidbody 2D: *Is Kinematic* | **Body Type: Kinematic** | 25.3. pont |
+| Rigidbody 2D: *Linear Drag* | **Linear Damping** | 25.4. pont |
+| Collider: *Used By Composite* | **Composite Operation: Merge** | 17.7. pont |
+| *UI > Text*, *UI > Button* | **UI (Canvas)** menü, TextMeshPro felirattal | 15.4. pont |
+| *Cinemachine > Create 2D Camera*, *Framing Transposer* | **Cinemachine > Targeted Cameras > 2D Camera**, **Position Composer** | 9.4., 9.5. pont |
+| *2D Extras* letöltése a GitHubról | **2D Tilemap Extras** csomag, a 2D sablonban benne van | 17.6. pont |
+| *Asset Store > Standard Assets* | megszűnt; a saját scripted kell | 6. fejezet |
+| platform: *WebGL*, még régebben *Web Player* | **Web** | 35.7. pont |
+
+## E.4 Egy átírás, elejétől a végéig
+
+Ilyen kódot százával találsz. Egy futó és ugró hős, 2019-ből:
+
+```csharp
+public class PlayerController : MonoBehaviour
+{
+    public float speed = 10f;
+    public float jumpForce = 300f;
+    private Rigidbody2D rb;
+
+    void Start()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
+    void Update()
+    {
+        float move = Input.GetAxis("Horizontal");
+        rb.velocity = new Vector2(move * speed, rb.velocity.y);
+
+        if (Input.GetButtonDown("Jump"))
+        {
+            rb.AddForce(new Vector2(0f, jumpForce));
+        }
+    }
+}
+```
+
+**1. lépés: ne a kódot olvasd, hanem a szándékot.** Vízszintesen a bemenet dönt, függőlegesen a fizika; a gomb egy lökést ad. Ez ma is jó terv.
+
+**2. lépés: cseréld ki, ami átköltözött.** Két hely: a bemenet és a `velocity`.
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class PlayerController : MonoBehaviour
+{
+    [SerializeField] private float _speed = 10f;
+    [SerializeField] private float _jumpForce = 300f;
+
+    private Rigidbody2D _body;
+    private InputAction _moveAction;
+    private InputAction _jumpAction;
+
+    private void Awake()
+    {
+        _body = GetComponent<Rigidbody2D>();
+        _moveAction = InputSystem.actions.FindAction("Move");
+        _jumpAction = InputSystem.actions.FindAction("Jump");
+    }
+
+    private void Update()
+    {
+        Vector2 move = _moveAction.ReadValue<Vector2>();
+        _body.linearVelocity = new Vector2(move.x * _speed, _body.linearVelocity.y);
+
+        if (_jumpAction.WasPressedThisFrame())
+        {
+            _body.AddForce(new Vector2(0f, _jumpForce));
+        }
+    }
+}
+```
+
+**3. lépés: most nézd meg, jó-e.** A szintaxis friss, de a kód még a régi: a levegőben is ugrik, mert semmi nem nézi, hogy a hős a talajon áll-e. Ez nem a kora miatt van, hanem mert a példa rövid akart lenni. A 7. fejezet mondja meg, mi hiányzik belőle.
+
+**4. lépés: ami nem hiba, csak más.** A `GetAxis` fokozatosan futott fel 1-ig, ezért a hős lendületet vett; a `ReadValue` billentyűn azonnal 0 vagy 1. Ha a régi, csúszós mozgás tetszett, azt most neked kell megírni (D.12).
+
+## E.5 A Unity segít az átírásban
+
+Ha olyan scriptet vagy csomagot hozol be, amelyben átnevezett hívások vannak, a szerkesztő megkérdezheti, átírja-e őket helyetted. Mielőtt igent mondasz, commitolj: így a `git diff` megmutatja, pontosan mihez nyúlt.
+
+Amit magától nem tud, azt a figyelmeztetés szövege mondja meg. A `CS0618` üzenet vége szinte mindig így szól: *Use … instead.* Olvasd végig, a megoldás benne van.
+
+> **Csak azt vidd át, amit használsz.** Egy régi projekt egészének frissítése napokig tarthat, és a végén ugyanott vagy. A legtöbbször elég az az egy script, amelyikért megnyitottad.
+
+---
+
+# K kiegészítő: A játék a saját weboldaladon
+
+A 35. fejezetben a játék eljutott a böngészőig. Ha van saját oldalad (bemutatkozó oldal, a vizsgamunkád webes része), a játékot oda is beteheted, úgy, hogy a látogató ott helyben játszhat vele.
+
+A lépéseket a mintaprojekt Web buildjével próbáltuk végig, Chromium böngészőben, ASP.NET Core 10 és Apache kiszolgálóval. Ahol nem, azt odaírjuk.
+
+**Amire szükséged van:** egy kész Web build (35.7. pont) és a HTML, a CSS meg a JavaScript alapjai.
+
+## K.1 Két út
+
+| | Keretben (`iframe`) | Közvetlenül a lapon |
+|---|---|---|
+| Mi kerül az oldaladra? | egyetlen elem, amely a build saját `index.html` lapját mutatja | a `canvas` és a betöltő script |
+| Mit kell írni? | néhány sor HTML | mindent, amit a sablon tud: betöltés, hibák, leállítás |
+| Ki kapja a billentyűket? | az, amire legutóbb kattintottál: a játék vagy az oldal | alapból **mindig a játék**, az oldal szövegmezői nem |
+| Új build után | fájlcsere, az oldalad nem változik | a fájlnevek változhatnak, az oldalt is át kell írni |
+
+**A keretet ajánljuk.** A harmadik sor miatt: a Unity a lap minden billentyűjét elkapja. Kipróbáltuk egy lapon, amelyen a játék alatt egy hozzászólás mező volt. A játék indítása után a mezőbe kattintva egyetlen betű sem jelent meg. Keretben ugyanez hibátlan, mert a játék a keret saját lapján fut.
+
+## K.2 A lap
+
+A build mappájának tartalmát tedd az oldalad mellé, egy `cinderwood` nevű mappába. Az oldal:
+
+```html
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cinderwood</title>
+  <style>
+    body { max-width: 960px; margin: 0 auto; padding: 24px; font-family: sans-serif; line-height: 1.6; }
+
+    /* A keret mindig 16 : 9, és olyan széles, amennyi hely van. */
+    .game { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #0b1416; }
+  </style>
+</head>
+<body>
+  <h1>Cinderwood</h1>
+  <p>Kétdimenziós platformjáték. Mozgás: <kbd>A</kbd>, <kbd>D</kbd>, ugrás: <kbd>Space</kbd>, szünet: <kbd>P</kbd>.</p>
+
+  <iframe class="game" id="game" data-src="cinderwood/index.html" title="Cinderwood" allow="fullscreen; autoplay"></iframe>
+
+  <p>
+    <button id="start">Játék indítása (69 MB)</button>
+    <button id="full">Teljes képernyő</button>
+  </p>
+
+  <script src="game.js"></script>
+</body>
+</html>
+```
+
+A két gomb dolga külön fájlba kerül, a neve `game.js`:
+
+```javascript
+const frame = document.getElementById("game");
+
+// A játék csak kérésre töltődik le.
+function startGame() {
+  frame.src = frame.dataset.src;
+}
+
+// Betöltés után a billentyűk rögtön a játékhoz mennek.
+function focusGame() {
+  frame.contentWindow.focus();
+}
+
+function showFullscreen() {
+  frame.requestFullscreen();
+}
+
+document.getElementById("start").addEventListener("click", startGame);
+document.getElementById("full").addEventListener("click", showFullscreen);
+frame.addEventListener("load", focusGame);
+```
+
+<p class="figure"><img class="shot" src="img/appk-embed.jpg" alt="Weboldal Cinderwood címmel, egymondatos leírással, alatta a játék főmenüje keretben, legalul a Játék indítása és a Teljes képernyő gomb" width="560"></p>
+
+Ami nem magától értetődő:
+
+- **`data-src` a `src` helyett.** Ha a `src` már az elején ki van töltve, a játék minden látogatónak letöltődik, annak is, aki csak a leírást olvasná. Telefonon, mobilneten ez hetven megabájt a semmiért. Így csak a gombnyomásra indul.
+- **A gomb a hangot is megoldja.** A böngésző az első kattintásig nem enged hangot (35.7. pont). Itt a játék eleve egy kattintásra indul, és az `allow="autoplay"` továbbadja ezt az engedélyt a keretnek: a zene azonnal szól.
+- **`allow="fullscreen"`:** enélkül a keret tartalma nem kérhet teljes képernyőt.
+- **`focusGame`:** amíg a keret nem kapja meg a fókuszt, a billentyűk az oldalhoz mennek, és a szóköz görget. Ezzel a sorral a főmenüben rögtön működnek a nyilak, kattintás nélkül.
+- **`aspect-ratio`:** a magasság a szélességből adódik, ezért keskeny ablakban is 16 : 9 marad.
+
+A gombra írd oda a méretet. Udvariasság, és magadnak is emlékeztető, hogy tömörítsd.
+
+## K.3 Miért nem indul el?
+
+A build fájljai közül kettő-három olyan, amilyet a webkiszolgálók ritkán látnak. A leggyakoribb eredmény ez:
+
+<p class="figure"><img class="shot" src="img/appk-no-header.png" alt="A gyári Unity-lap piros hibadobozzal: Unable to parse Build/fw-brotli.framework.js.br! If using custom web server, verify that web server is sending .br files with HTTP Response Header Content-Encoding: br" width="460"></p>
+
+Az üzenet pontos: a fájl megérkezett, de a kiszolgáló nem mondta meg a böngészőnek, hogy ki kell csomagolnia. Nyisd meg a böngésző fejlesztői eszközeit (**F12**), a **Network** lapon töltsd újra az oldalt, és nézd meg a `Build` mappa fájljait:
+
+| Mit látsz? | Mi a baj? | Megoldás |
+|---|---|---|
+| 404 a `.data` vagy a `.br` fájlnál, pedig a fájl ott van | a kiszolgáló nem ismeri a kiterjesztést, és biztonságból letagadja | K.4 |
+| 200, de a válasz fejlécei között nincs `Content-Encoding` | nem tudja a böngésző, hogy tömörített | K.4, K.5 |
+| `ERR_CONTENT_DECODING_FAILED` a `.br` fájloknál | az oldal címe `http://`, és a Brotlit a böngésző csak `https://` oldalon (vagy a saját gépeden, a `localhost` címen) érti | https, vagy **Gzip** tömörítés |
+
+## K.4 ASP.NET Core
+
+A build mappáját tedd a `wwwroot` alá. Hogy ezután mi a teendő, azon múlik, melyik sor szolgálja ki a fájlokat a `Program.cs` fájlban.
+
+**Ha `app.MapStaticAssets();` van benne** (az új MVC- és Razor-sablonok ezt használják): a Unityben a **Compression Format** legyen **Disabled**, és kész. A `dotnet publish` magától tömöríti a kódot tartalmazó fájlokat, és a fejléceket is elküldi hozzájuk. A `.data` fájlt nem tömöríti. Előre tömörített buildet ezzel a sorral ne használj: a `Content-Encoding` fejlécet nem teszi hozzá.
+
+**Ha `app.UseStaticFiles();` van benne**, két dolgot kell megtanítani neki: az ismeretlen kiterjesztéseket és a fejlécet. Cserébe a legkisebb, Brotli build is használható.
+
+```csharp
+using Microsoft.AspNetCore.StaticFiles;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+WebApplication app = builder.Build();
+
+FileExtensionContentTypeProvider contentTypes = new FileExtensionContentTypeProvider();
+contentTypes.Mappings[".data"] = "application/octet-stream";
+contentTypes.Mappings[".br"] = "application/octet-stream";
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    ContentTypeProvider = contentTypes,
+    OnPrepareResponse = SetGameHeaders
+});
+
+app.Run();
+
+// A tömörített játékfájlokhoz odaírja, hogy mivel csomagolja ki őket a böngésző, és mi van bennük.
+static void SetGameHeaders(StaticFileResponseContext context)
+{
+    string name = context.File.Name;
+    IHeaderDictionary headers = context.Context.Response.Headers;
+
+    if (name.EndsWith(".br"))
+    {
+        headers.ContentEncoding = "br";
+    }
+
+    if (name.EndsWith(".gz"))
+    {
+        headers.ContentEncoding = "gzip";
+    }
+
+    if (name.Contains(".wasm"))
+    {
+        headers.ContentType = "application/wasm";
+    }
+
+    if (name.Contains(".framework.js"))
+    {
+        headers.ContentType = "text/javascript";
+    }
+}
+```
+
+Mennyit tölt le a látogató? A mintajátékkal mértük:
+
+| Tömörítés a Unityben | Kiszolgálás | Letöltés |
+|---|---|---|
+| **Disabled** | `UseStaticFiles` a fenti kóddal | 69,1 MB |
+| **Disabled** | `MapStaticAssets`, `dotnet publish` után | 30,8 MB |
+| **Brotli** | `UseStaticFiles` a fenti kóddal | 22,8 MB |
+
+A középső sor a legkevesebb munka, a harmadik a legkisebb letöltés. A `dotnet publish` a tömörítés miatt két percig is eltarthat; fejlesztés közben (`dotnet run`) a fájlok lényegében tömörítetlenül mennek.
+
+> **A repóba ne tedd be.** A Web build generált kimenet, akárcsak a `bin` mappa. A GitHub 100 MB fölötti fájlt nem fogad el, de a kisebbek is örökre a történetben maradnak: minden új build újabb húsz-hetven megabájt. Írd a mappát a `.gitignore` fájlba, és a `dotnet publish` **előtt** másold a helyére: a `MapStaticAssets` csak azokat a fájlokat ismeri, amelyek a fordításkor már ott voltak. (Kivétel a GitHub Pages: ott maga a repó a tárhely.)
+
+## K.5 Más tárhelyek
+
+**Apache** (sok ingyenes és iskolai tárhely ilyen). Brotli buildnél a `Build` mappa mellé egy `.htaccess` nevű fájl kell, két sorral:
+
+```
+RemoveLanguage .br
+AddEncoding br .br
+```
+
+Az első sor azért kell, mert az Apache a `.br` végződést eredetileg **nyelvnek** nézi: a breton nyelv kódja. Enélkül a fájl `Content-Language: br` fejléccel megy ki, és a böngésző nem csomagolja ki. Gzip buildnél egyetlen sor elég: `AddEncoding gzip .gz`. A tárhelynek engedélyeznie kell a `.htaccess` használatát; ha nem teszi, marad a **Decompression Fallback** (35.7. pont). Más kiszolgálókhoz a Unity leírásában van kész beállítás: [Server configuration code samples](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/webgl/building-distribution/server-configuration-code-samples).
+
+**GitHub Pages.** Fejléceket nem lehet beállítani, ezért itt **Disabled**, vagy **Gzip** és **Decompression Fallback** a járható út. A [korlátai](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits): a kész oldal legfeljebb 1 GB, a forgalom havi 100 GB. Egy 70 MB-os játéknál az utóbbi bő 1400 letöltés. Ezt az utat nem próbáltuk ki.
+
+**itch.io, a te oldaladba ágyazva.** Ha a játék már fent van az itch.io oldalon (35.8. pont), a szerkesztőfelület **Distribute** lapján az **Embed game** ad egy kész `iframe` sort, amelyet csak be kell másolnod. Tárhely és fejléc az ő dolguk. Ezt sem próbáltuk ki.
+
+## K.6 Az oldal szól a játéknak
+
+Az oldal egy gombja is elindíthat valamit a játékban. A `createUnityInstance` egy példányt ad vissza, annak pedig van `SendMessage` metódusa: egy GameObject **neve**, egy metódus neve, és ha kell, egyetlen szám vagy szöveg.
+
+```javascript
+let game = null;
+
+function keepInstance(instance) {
+  game = instance;
+}
+
+function showCredits() {
+  game.SendMessage("MenuCanvas", "ShowCredits");
+}
+
+createUnityInstance(canvas, config, showProgress).then(keepInstance);
+```
+
+A mintajátékkal kipróbálva: a `showCredits` hívására a főmenü helyén megjelent a közreműködők listája. Ha nincs ilyen nevű objektum a betöltött jelenetekben, a böngésző konzoljában ez áll: *SendMessage: object … not found!*
+
+Ha a játék közvetlenül a lapon fut, a leállítása is a te dolgod: a `game.Quit()` felszabadítja a memóriát, és visszaadja a billentyűzetet az oldalnak. Kereteknél elég eltüntetni a keretet.
+
+Az ellenkező irányhoz (a játék szól az oldalnak) egy kis JavaScript-fájl kell a Unity-projektben, `.jslib` végződéssel. A leírása: [Interaction with browser scripting](https://docs.unity.com/en-us/engine/6000.7/manual/platform-specific/webgl/develop/interactingwithbrowserscripting).
+
+## Ellenőrizd
+
+- [ ] Az oldal megnyitásakor a játék fájljai nem töltődnek le, csak a gombra (**F12 > Network**).
+- [ ] A gomb után a billentyűk kattintás nélkül működnek, és szól a zene.
+- [ ] Az oldal szövegmezőibe lehet írni, miközben a játék fut.
+- [ ] Új játék, tábortűz, az oldal újratöltése: megvan a mentés.
+- [ ] Teljes képernyő, és vissza.
+- [ ] Idegen gépen, más böngészőben is elindul.

@@ -1,5 +1,7 @@
 /* Unity-jegyzet: hosszú szövegközi kód törhet. */
 p code, li code, td code, blockquote code { white-space: normal; overflow-wrap: anywhere; }
+/* Táblázat első oszlopa: a scriptnév és a hibakód ne törjön ketté. */
+td:first-child > code:only-child { white-space: nowrap; }
 .cover-school a { color: inherit; text-decoration-thickness: 0.6pt; text-underline-offset: 1.5pt; }
 .figure-block { break-inside: avoid; }
 p.figure img.shot { max-width: 100%; border: 1px solid #c8c8c8; }
