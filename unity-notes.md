@@ -86,7 +86,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | gépen futtatva, képekkel |
 | | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | gépen futtatva, képekkel |
 | | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | gépen futtatva, képekkel |
-| | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | készül |
+| | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | gépen futtatva, képekkel |
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | készül |
 | | 33 | Nehézségi szintek | készül |
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | készül |
@@ -20721,3 +20721,822 @@ Commit üzenet: `Chapter 30: watchtower look for level 2`.
 | Két zene szól egyszerre | a `Level02` `Music` objektumán nincs `PersistentMusic` |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.30` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.30).
+
+---
+
+# 31. fejezet: Repülő szem és csontváz
+
+A torony kész, de ugyanaz a két goblin járkál benne, akit az erdőben már kiismertél. A terv szerint itt lakik a játék másik két ellensége. Mindkettő olyasmit kér a játékostól, amit eddig senki:
+
+- a **repülő szem** (Flying Eye) fölülről jön, és oda csap le, ahol megállsz;
+- a **csontváz** (Skeleton) a legkeményebb közönséges ellenfél, és pajzsa van: a tűzgolyó lepattan róla.
+
+Két új ellenség két új scriptet jelent. Mielőtt nekiállunk, megnézzük azt a kettőt, amelyik már van, mert jó ötven soruk ugyanaz.
+
+**Új fogalmak:** a „három a szabály” (rule of three), kétszintű öröklés, `virtual` és `abstract` különbsége a gyakorlatban, sablonmetódus (template method), kinematikus repülés, lecsapás, zónán alapuló észlelés lefelé, lövedék megállítása interface-szel, képkockához kötött védekezés.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.30` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.30). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.30 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 31.1 Mit kér a terv?
+
+| | Repülő szem | Csontváz |
+|---|---|---|
+| Életpont | 3 (egy tűzgolyó) | 8 → **10** |
+| Sebzés | 1, érintésre | 3, karddal |
+| Mozgás | rövid pályán lebeg, átrepül a platformokon | a talajon jár, a hős felé megy |
+| Támadás | ha a hős alatta van, megáll, lecsap, visszaszáll | kardtávolságban megáll, és üt |
+| Különlegessége | ott ér el, ahol nem lehet megállni | találat után 1 másodpercig pajzsot tart: a tűzgolyót szemből megállítja, a botot és a parázsrobbanást nem |
+
+A csontváz életpontja nyolcról tízre nőtt. A terv még egyetlen hősre készült; a harcos háromütéses sorozata viszont pontosan 2 + 2 + 4 = 8, tehát a „legkeményebb” ellenfél egyetlen sorozattól összeesne. A GDD 0.13-as változatában már a 10 áll, mellette az indok.
+
+> **A számok összefüggnek.** Ha új hőst, fegyvert vagy képességet adsz a játékhoz, nézd végig az ellenségek táblázatát is. A nyolc pont jó szám volt, amíg a harcos nem létezett.
+
+## 31.2 Három a szabály
+
+Nyisd meg egymás mellett a `Goblin` és a `SporeMushroom` scriptet. Mindkettőben megvan: az Animator, a Sprite Renderer és a `Health` elkérése, a fel- és leiratkozás két eseményre, a piros szín és a visszaállítása, a `Die` trigger, a holttest eltüntetése. Szóról szóra.
+
+Miért nem emeltük ki ezt már a 14. fejezetben? Mert **két hasonló dologból még nem látszik, mi a közös.** Lehet, hogy csak véletlenül egyformák. Aki túl korán általánosít, az olyan közös alapot épít, amelyet a harmadik eset szétfeszít. A programozók ökölszabálya: az első kettőt megírod, a harmadiknál emeled ki (rule of three). Most jön a harmadik és a negyedik.
+
+A módszert a 28. fejezetből ismered: absztrakt ősosztály, a refaktorálás külön commitban, működésváltozás nélkül. Az új benne az, hogy itt **két szint** lesz:
+
+<p class="figure"><img src="img/ch31-classes.png" alt="Osztálydiagram: az absztrakt Enemy leszármazottja a SporeMushroom, a FlyingEye és az absztrakt WalkingEnemy; a WalkingEnemy leszármazottja a Goblin és a Skeleton, amely megvalósítja az IProjectileBlocker interface-t" width="620"></p>
+
+Aki a talajon jár, annak kell perem- és falérzékelés, fordulás, észlelési téglalap. A gomba egy helyben áll, a szem repül: nekik ez csak teher volna. Ezért a járás nem az `Enemy` része, hanem egy köztes osztályé.
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Az ellenségek közös alapja: ismeri a saját életerejét és mozdulatait, tudja, hol keresse a hőst,
+/// és mindenkinél ugyanúgy jelzi a sérülést (szín) és a halált (Die trigger, eltűnés).
+/// Hogy az ellenség mit tesz még, amikor eltalálják, és hogyan áll meg holtan, azt a leszármazottak írják le
+/// (Goblin, SporeMushroom, FlyingEye, Skeleton). Önmagában nem tehető objektumra.
+/// </summary>
+[RequireComponent(typeof(Health))]
+[RequireComponent(typeof(Animator))]
+[RequireComponent(typeof(SpriteRenderer))]
+public abstract class Enemy : MonoBehaviour
+{
+    [Header("Minden ellenségnél")]
+    [Tooltip("Ezen a layeren keresi a hőst (Player).")]
+    [SerializeField] private LayerMask _playerLayer;
+
+    [Tooltip("Sérülés után ennyi másodpercig marad elszíneződve.")]
+    [SerializeField] private float _hurtTime = 0.3f;
+
+    [Tooltip("Sérülés közben erre a színre vált.")]
+    [SerializeField] private Color _hurtColor = new Color(1f, 0.5f, 0.5f);
+
+    [Tooltip("Halál után ennyi másodperccel tűnik el a pályáról.")]
+    [SerializeField] private float _corpseTime = 1.5f;
+
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
+    private Health _health;
+
+    protected SpriteRenderer SpriteRenderer => _spriteRenderer;
+    protected Animator Animator => _animator;
+    protected Health Health => _health;
+    protected LayerMask PlayerLayer => _playerLayer;
+    protected float HurtTime => _hurtTime;
+
+    // A leszármazott felülírhatja, de akkor meg kell hívnia: base.Awake().
+    protected virtual void Awake()
+    {
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
+        _health = GetComponent<Health>();
+    }
+
+    private void OnEnable()
+    {
+        _health.Damaged += Health_Damaged;
+        _health.Died += Health_Died;
+    }
+
+    private void OnDisable()
+    {
+        _health.Damaged -= Health_Damaged;
+        _health.Died -= Health_Died;
+    }
+```
+
+Eddig csupa ismerős sor. A lényeg a másik fele: két kérdés a leszármazotthoz, és a két eseménykezelő, amely felteszi őket.
+
+```csharp
+    /// <summary>
+    /// Mit tesz az ellenség, amikor eltalálják. Alapesetben lejátssza a sérülés mozdulatát; akinek ennyi elég,
+    /// az nem írja felül. Aki felülírja, eldöntheti, meghívja-e ezt is: base.ReactToHit(sourcePosition).
+    /// </summary>
+    protected virtual void ReactToHit(Vector2 sourcePosition)
+    {
+        _animator.SetTrigger("Hurt");
+    }
+
+    /// <summary>
+    /// Hogyan áll meg az ellenség, amikor meghal. A mozdulat már elindult. Erre mindenkinek válaszolnia kell.
+    /// </summary>
+    protected abstract void ReactToDeath();
+
+    private void Health_Damaged(Vector2 sourcePosition)
+    {
+        _spriteRenderer.color = _hurtColor;
+
+        // Ha közben újabb találat éri, az előző visszaszámlálást eldobjuk, és újat indítunk.
+        CancelInvoke(nameof(ResetColor));
+        Invoke(nameof(ResetColor), _hurtTime);
+
+        ReactToHit(sourcePosition);
+    }
+
+    private void Health_Died()
+    {
+        CancelInvoke(nameof(ResetColor));
+        ResetColor();
+
+        _animator.SetTrigger("Die");
+        Destroy(gameObject, _corpseTime);
+
+        ReactToDeath();
+    }
+
+    private void ResetColor()
+    {
+        _spriteRenderer.color = Color.white;
+    }
+}
+```
+
+- **`ReactToDeath`: `abstract`.** Az ős nem tudja, hogyan kell meghalni: a goblin megáll, a gomba collidere kikapcsol, a szem lezuhan. Aki nem felel rá, annak a scriptje le sem fordul.
+- **`ReactToHit`: `virtual`.** Itt van értelmes alapeset: játszd le a sérülés mozdulatát. A gombának ennyi elég, meg sem említi. A goblin felülírja, és **előtte** meghívja az eredetit is (`base.ReactToHit`). A csontváz felülírja, és szándékosan nem hívja meg.
+- **A sorrendet az ős tartja kézben.** Halálkor mindig ugyanaz történik: szín vissza, mozdulat, időzített eltűnés, és közben egyetlen kérdés a leszármazotthoz. Ezt a mintát *sablonmetódusnak* (template method) hívják: a váz fent van, a hiányzó darab lent.
+
+A középső szint, a `WalkingEnemy`, a `Goblin` scriptből szinte változtatás nélkül kiemelt rész: `FindPlayer`, `IsBlocked`, `Move`, `Turn`, `DirectionTo`, és a halál (a test szimulációja leáll). A teljes fájl a mintaprojektben van, új sor nincs benne.
+
+A `Goblin` ettől a felére fogyott. Ami maradt, az csak a goblinról szól:
+
+```csharp
+    protected override void ReactToHit(Vector2 sourcePosition)
+    {
+        base.ReactToHit(sourcePosition);
+
+        // Arra néz, ahonnan a találat jött, és a másik irányba csúszik.
+        Turn(DirectionTo(sourcePosition));
+        Move(-_hurtKnockback);
+        ChangeState(State.Hurt, HurtTime);
+    }
+
+    protected override void ReactToDeath()
+    {
+        base.ReactToDeath();
+        ChangeState(State.Dead, 0f);
+    }
+```
+
+> **A beállított értékek megmaradnak.** A Unity a mezőket a **nevük** alapján menti, és nem érdekli, hogy a mező az osztályban vagy az ősében van. Ha a `_groundLayer` ugyanezen a néven költözik át a `WalkingEnemy` osztályba, a goblin prefabján minden marad a helyén. Ha közben át is nevezed, elveszik; arra való a `[FormerlySerializedAs]` attribútum.
+
+> **Meddig jó az öröklés?** Két szint még áttekinthető. Ha egyszer azon kapod magad, hogy `ShieldedWalkingShootingEnemy` nevű osztályt írnál, állj meg: a pajzs, a járás és a lövés egymástól független tulajdonság, és azokból **component** lesz, nem ős. A hős képességeinél és a `Health` scriptnél is ezt tettük.
+
+Játszd végig az első pályát. Ha a goblin és a gomba pontosan ugyanúgy viselkedik, mint eddig, jöhet a commit: `Chapter 31: enemy base classes`.
+
+<p class="figure"><img class="shot" src="img/ch31-goblin-inspector.png" alt="A Goblin script mezői az Inspectorban: Minden ellenségnél, Észlelés, Talaj és fal, Mozgás fejléc alatt, mindegyik a régi értékével" width="420"></p>
+
+A `Goblin` a refaktorálás után. Az első fejléc az `Enemy`, a következő kettő a `WalkingEnemy`, az utolsó a `Goblin` mezője: az Inspector az őstől halad lefelé. Az értékek mind a régiek.
+
+## 31.3 A repülő szem
+
+### Képek és mozdulatok
+
+A képek a már használt **Monsters Creatures Fantasy** csomagban vannak (LuizMelo, CC0), a `Flying eye` mappában: `Flight`, `Attack`, `Take Hit`, `Death`. Beállításuk a gobliné (13.2. pont: 32-es **Pixels Per Unit**, 150 × 150-es rács), egyetlen különbséggel, a pivottal:
+
+| Lap | Custom Pivot (Pixels) | Miért? |
+|---|---|---|
+| `Flight`, `Attack`, `Take Hit` | 77, 74 | a test közepe: repülő lénynek nincs talpa |
+| `Death` | 77, 63 | úgy, hogy a földön elterülő kép alja a collider aljára essen |
+
+| Clip | Kockák | Minta/s | Loop Time |
+|---|---|---|---|
+| `FlyingEye_Flight` | `Flight` mind a 8 | 12 | igen |
+| `FlyingEye_Attack` | `Attack` mind a 8 | 12 | nem |
+| `FlyingEye_Hit` | `Take Hit` mind a 4 | 12 | nem |
+| `FlyingEye_Fall` | `Death` 2. kockája | 12 | nem |
+| `FlyingEye_Splat` | `Death` 3. és 4. kockája | 6 | nem |
+
+Az `Attack` hat kockán át tátja a száját, és a hetediken harap: 12 minta/másodpercnél ez éppen fél másodperc, ugyanannyi, mint a **Wind Up Time**. A harapás így a lecsapás elejére esik.
+
+Az Animator Controller négy triggert kap: `Attack`, `Hurt`, `Die`, `Land`. Az alapállapot a `FlyingEye_Flight`.
+
+| Átmenet | Feltétel | Beállítás |
+|---|---|---|
+| `FlyingEye_Flight` → `FlyingEye_Attack` | `Attack` | **Has Exit Time** üres |
+| `FlyingEye_Attack` → `FlyingEye_Flight`, `FlyingEye_Hit` → `FlyingEye_Flight` | – | **Has Exit Time** bepipálva, **Exit Time** `1` |
+| **Any State** → `FlyingEye_Hit` | `Hurt` | **Can Transition To Self** üres |
+| **Any State** → `FlyingEye_Fall` | `Die` | **Can Transition To Self** üres |
+| `FlyingEye_Fall` → `FlyingEye_Splat` | `Land` | **Has Exit Time** üres |
+
+<p class="figure"><img class="shot" src="img/ch31-eye-animator.png" alt="A FlyingEye Animator Controller állapotai: Entry a Flight állapotba visz, Flight és Attack között oda-vissza átmenet, Any State a Hit és a Fall felé, Hit a Flight, Fall a Splat felé" width="560"></p>
+
+A **Transition Duration** mindenhol `0`: képpontrajznál nincs mit átúsztatni. A halál két lépésből áll: `FlyingEye_Fall` (egyetlen kocka, zuhanás közben), és a `Land` triggerre `FlyingEye_Splat` (a földön). Azért kell kettő, mert nem tudjuk előre, milyen magasról esik.
+
+### A prefab
+
+| Objektum | Component | Beállítás |
+|---|---|---|
+| `FlyingEye` | layer `Enemy` | |
+| | **Sprite Renderer** | `Characters`, `-1` |
+| | **Rigidbody 2D** | **Body Type** *Kinematic*, **Interpolate** *Interpolate* |
+| | **Circle Collider 2D** | **Is Trigger** bepipálva, **Offset** `0`, `0`, **Radius** `0.42` |
+| | **Health** | **Max Health** `3`, **Destroy On Death** üres |
+| | **Flying Eye** | az alapértékek; **Player Layer** `Player`, **Touch Damage** a gyerekobjektum |
+| | **Health Sounds**, **Ember Reward** | **Chance** `1`: a szem mindig ad egy töltetet |
+| – `TouchDamage` | layer `EnemyAttack`, **Circle Collider 2D** (trigger, `0.35`), **Damage On Touch** | **Damage** `1` |
+| – `EnemyHealthBar` | a kész prefab | **Pos Y** `0.9` |
+
+**Ha a goblin prefabját másolod le kiindulásnak,** két dologra figyelj. A **Sprite Renderer** képe a gobliné marad: a játékban az Animator azonnal lecseréli, a szerkesztőben viszont egy goblin lóg a levegőben, ezért állítsd át a `Flight` lap első kockájára. Az új **Circle Collider 2D** pedig a képhez igazítja magát, és az **Offset** Y értéke 0,8 körüli lesz. Nálunk így a tűzgolyók háromnegyede átrepült a szem **alatt**, pedig a képen eltalálta. Az **Offset** legyen nulla.
+
+**Miért nincs rajta `LootDrop`?** Mert a zsákmány ott jelenik meg, ahol a gazdája meghalt, és a szem négy egységgel a talaj fölött hal meg. Az érmék elérhetetlenül lógnának a levegőben. A töltetet viszont az `EmberReward` egyenesen a hősnek adja. (Az 5. feladat megoldja másképp.)
+
+### A script
+
+<p class="figure"><img src="img/ch31-eye-path.png" alt="A repülő szem pályája: fekvő nyolcas a levegőben, alatta sárga észlelési téglalap, a szemtől ferde nyíl a hősig, és szaggatott ív vissza" width="560"></p>
+
+① a lebegés pályája: fekvő nyolcas · ② az észlelési téglalap, a szemtől lefelé · ③ lecsapás oda, ahol a hős a felvezetés végén állt · ④ vissza, pontosan oda, ahonnan indult
+
+A mezők. A sorrend a kör sorrendje: lebeg, észrevesz, lecsap, meghal.
+
+```csharp
+[RequireComponent(typeof(Rigidbody2D))]
+[RequireComponent(typeof(Collider2D))]
+public class FlyingEye : Enemy
+{
+    private enum State
+    {
+        Hover,
+        WindUp,
+        Dive,
+        Return,
+        Dead
+    }
+
+    [Header("Lebegés")]
+    [Tooltip("A kezdőhelyétől ennyi unitra távolodik el jobbra és balra.")]
+    [SerializeField] private float _hoverRange = 2f;
+
+    [Tooltip("Lebegés közben ennyi unitot emelkedik és süllyed.")]
+    [SerializeField] private float _hoverHeight = 0.3f;
+
+    [Tooltip("Egy teljes oda-vissza út ideje másodpercben.")]
+    [SerializeField] private float _hoverTime = 4f;
+
+    [Header("Észlelés")]
+    [Tooltip("A hőst egy ekkora téglalapban veszi észre, közvetlenül maga alatt: szélesség és mélység unitban.")]
+    [SerializeField] private Vector2 _detectionSize = new Vector2(3f, 6f);
+
+    [Header("Lecsapás")]
+    [Tooltip("Ennyi másodpercig áll tátott szájjal, mielőtt lecsap.")]
+    [SerializeField] private float _windUpTime = 0.5f;
+
+    [Tooltip("A lecsapás sebessége unit/másodpercben.")]
+    [SerializeField] private float _diveSpeed = 11f;
+
+    [Tooltip("A visszatérés sebessége unit/másodpercben.")]
+    [SerializeField] private float _returnSpeed = 3f;
+
+    [Tooltip("Visszatérés után ennyi másodpercig csak lebeg, nem figyel a hősre.")]
+    [SerializeField] private float _restTime = 1.5f;
+
+    [Header("Halál")]
+    [Tooltip("Az érintésre sebző gyerekobjektum: halálkor kikapcsoljuk.")]
+    [SerializeField] private GameObject _touchDamage;
+
+    [Tooltip("Ekkora gravitációval zuhan le holtan.")]
+    [SerializeField] private float _fallGravity = 3f;
+
+    private Rigidbody2D _body;
+    private Collider2D _collider;
+    private State _state = State.Hover;
+
+    // Visszaszámláló: felvezetésnél az állapot hossza, lebegésnél a pihenő.
+    private float _stateTimer;
+
+    // A lebegés közepe, és hogy hol tart a pályáján (másodpercben).
+    private Vector2 _home;
+    private float _hoverClock;
+
+    // Ide csap le.
+    private Vector2 _target;
+```
+
+A `FixedUpdate` viszi a testet, az `Update` dönt arról, mikor váltson:
+
+```csharp
+    protected override void Awake()
+    {
+        base.Awake();
+        _body = GetComponent<Rigidbody2D>();
+        _collider = GetComponent<Collider2D>();
+        _home = transform.position;
+    }
+
+    private void Update()
+    {
+        _stateTimer -= Time.deltaTime;
+
+        if (_state == State.Hover)
+        {
+            UpdateHover();
+        }
+        else if (_state == State.WindUp)
+        {
+            UpdateWindUp();
+        }
+    }
+
+    // A kinematikus testet a fizika ütemében visszük: minden lépésben megmondjuk, hol legyen.
+    private void FixedUpdate()
+    {
+        switch (_state)
+        {
+            case State.Hover:
+                _hoverClock += Time.fixedDeltaTime;
+                FlyTo(GetHoverPoint(), _diveSpeed);
+                break;
+            case State.Dive:
+                if (FlyTo(_target, _diveSpeed))
+                {
+                    ChangeState(State.Return, 0f);
+                }
+
+                break;
+            case State.Return:
+                // A lebegés órája közben állt, ezért pontosan oda tér vissza, ahonnan elindult.
+                if (FlyTo(GetHoverPoint(), _returnSpeed))
+                {
+                    ChangeState(State.Hover, _restTime);
+                }
+
+                break;
+        }
+    }
+```
+
+- **Kinematikus test, `MovePosition`.** A szemet nem erő és nem sebesség viszi, hanem mi mondjuk meg minden fizikai lépésben, hol legyen, mint a mozgó platformnál (25.3. pont). A kinematikus testet a talaj nem állítja meg, ezért átrepül a platformokon. A terv pont ezt kéri.
+- **A lebegés órája lecsapás közben áll.** A `_hoverClock` csak a `Hover` állapotban megy, így a visszatérés célja ugyanaz a pont, ahonnan elindult. Nem kell külön eltenni.
+
+A döntések és a repülés:
+
+```csharp
+    private void UpdateHover()
+    {
+        if (_stateTimer <= 0f && FindPlayer() != null)
+        {
+            Animator.SetTrigger("Attack");
+            ChangeState(State.WindUp, _windUpTime);
+        }
+    }
+
+    private void UpdateWindUp()
+    {
+        if (_stateTimer > 0f)
+        {
+            return;
+        }
+
+        Collider2D player = FindPlayer();
+
+        // Aki a felvezetés alatt kilépett alóla, azt nem üldözi.
+        if (player == null)
+        {
+            ChangeState(State.Hover, _restTime);
+            return;
+        }
+
+        _target = player.bounds.center;
+        ChangeState(State.Dive, 0f);
+    }
+
+    // Egy lépés a megadott pont felé. Igaz, ha odaért.
+    private bool FlyTo(Vector2 point, float speed)
+    {
+        Vector2 position = _body.position;
+        Vector2 next = Vector2.MoveTowards(position, point, speed * Time.fixedDeltaTime);
+        _body.MovePosition(next);
+
+        // Függőleges útnál nem fordul: a pici eltéréstől ide-oda kapkodná a fejét.
+        if (Mathf.Abs(next.x - position.x) > 0.001f)
+        {
+            SpriteRenderer.flipX = next.x < position.x;
+        }
+
+        return next == point;
+    }
+
+    // A lebegés pályája egy fekvő nyolcas: amíg egyszer oda-vissza megy, kétszer emelkedik és süllyed.
+    private Vector2 GetHoverPoint()
+    {
+        float angle = _hoverClock / _hoverTime * 2f * Mathf.PI;
+        return _home + new Vector2(Mathf.Sin(angle) * _hoverRange, Mathf.Sin(angle * 2f) * _hoverHeight);
+    }
+```
+
+- **Hová céloz?** A felvezetés **végén** nézi meg, hol a hős, és ezután már nem változtat rajta. Fél másodperc figyelmeztetés, aztán 0,3–0,4 másodperc zuhanás. A mérésben az álló hőst mindig eltalálta, a futót egyszer sem.
+- **`GetHoverPoint`: hely az idő függvényében.** Nem lépésről lépésre toljuk ide-oda, hanem egy képletbe tesszük az eltelt időt. A szinusz magától fordul vissza. A függőleges rész **kétszer** olyan gyors, ettől lesz a pálya fekvő nyolcas, és nem ferde vonal.
+
+Végül az észlelés, a sérülés és a halál. (A fájl végén még egy `OnDrawGizmosSelected` is van: sárga az észlelési téglalap, zöld a lebegés két széle.)
+
+```csharp
+    private Collider2D FindPlayer()
+    {
+        return Physics2D.OverlapBox(GetDetectionCenter(), _detectionSize, 0f, PlayerLayer);
+    }
+
+    // A téglalap teteje a szemnél van, onnan lóg lefelé.
+    private Vector2 GetDetectionCenter()
+    {
+        return (Vector2)transform.position + Vector2.down * (_detectionSize.y / 2f);
+    }
+
+    private void ChangeState(State newState, float duration)
+    {
+        _state = newState;
+        _stateTimer = duration;
+    }
+
+    protected override void ReactToHit(Vector2 sourcePosition)
+    {
+        base.ReactToHit(sourcePosition);
+
+        // A találat megtöri a lendületét: visszafordul.
+        ChangeState(State.Return, 0f);
+    }
+
+    protected override void ReactToDeath()
+    {
+        ChangeState(State.Dead, 0f);
+        _touchDamage.SetActive(false);
+
+        // Eddig a script vitte, innentől a gravitáció: a triggerből igazi test lesz, hogy ne essen át a talajon.
+        _body.bodyType = RigidbodyType2D.Dynamic;
+        _body.gravityScale = _fallGravity;
+        _collider.isTrigger = false;
+
+        // Az élő ellenségeken essen át: különben egy goblin fején érne földet.
+        _collider.excludeLayers = LayerMask.GetMask("Enemy");
+    }
+
+    // Élve a teste trigger és kinematikus, ezért ide csak a holttest jut el, amikor földet ér.
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        Animator.SetTrigger("Land");
+        _body.simulated = false;
+    }
+```
+
+- **Halálkor a kinematikus testből dinamikus lesz.** Addig a script vitte, most a gravitáció. A colliderről is le kell venni a trigger pipát, különben a holttest átesne a talajon. Az `excludeLayers` egyetlen collidernek mondja meg, melyik layerrel **ne** ütközzön: a holttest az élő ellenségeken átesik.
+- **`OnCollisionEnter2D`:** élve soha nem fut le, mert egy trigger nem ütközik. Nem kell ellenőrizni benne, hogy halott-e; a fizika garantálja.
+
+<p class="figure"><img class="shot" src="img/ch31-eye-dive.png" alt="A repülő szem a hős fölött, lecsapás közben a torony kezdőpontjánál" width="560"></p>
+
+Az első szem lecsap. A hős itt szándékosan áll egy helyben.
+
+> **A letiltott script is megkapja a trigger üzenetet.** Kézenfekvő volna halálkor a `DamageOnTouch` componentet kikapcsolni (`enabled = false`). Nem elég: az `OnTriggerStay2D` a kikapcsolt scripten is lefut. Az egész gyerekobjektumot kell kikapcsolni, `SetActive(false)` hívással.
+
+### A szem nem fal
+
+Tedd be a szemet egy goblin fölé, és nézd meg, mi történik lecsapáskor: a goblin megfordul előle, vagy roham közben megtorpan. A 17. fejezetben a **Ground Layer** maszkjába az `Enemy` is bekerült, hogy két goblin ne menjen egymásnak. A szem is ezen a layeren van, a `Physics2D.OverlapCircle` pedig a trigger collidereket is megtalálja.
+
+A hős talajérzékelőjénél ezt már megoldottuk (26. fejezet): egy szűrő kell, amely a triggereket kihagyja. A `WalkingEnemy` osztályba:
+
+```csharp
+    // Mit keresünk a figyelő pontoknál: a Ground Layer layereit, de a triggereket nem. A repülő szem az Enemy layeren
+    // van, és a teste trigger: át lehet menni rajta, tehát nem fal.
+    private ContactFilter2D _groundFilter;
+    private readonly List<Collider2D> _groundHits = new List<Collider2D>();
+```
+
+```csharp
+        _groundFilter.SetLayerMask(_groundLayer);
+        _groundFilter.useTriggers = false;
+```
+
+```csharp
+    private bool IsSolidAt(Vector2 point)
+    {
+        return Physics2D.OverlapCircle(point, _checkRadius, _groundFilter, _groundHits) > 0;
+    }
+```
+
+Az `IsBlocked` három sora ezután az `IsSolidAt(feetPoint)`, `IsSolidAt(ledgePoint)` és `IsSolidAt(wallPoint)` hívást kapja. A 26.11. pontban azt írtuk: ha egy hibát megtalálsz, keresd meg a testvéreit is. Itt van a testvére. A javítás egy helyen készült, és a goblin is, a hamarosan érkező csontváz is megkapta. Refaktorálás nélkül most két fájlban kellene megcsinálni, és az egyikben el lehetne felejteni.
+
+## 31.4 A csontváz
+
+### A mozdulat, amely figyelmeztet
+
+A `Skeleton` mappából öt lap kell: `Idle`, `Walk`, `Attack`, `Shield`, `Death`. A `Take Hit` nem: hamarosan kiderül, miért. A pivot a gobliné (75, 49), a **Pixels Per Unit** viszont `28`: így a csontváz a hőssel egyforma magas.
+
+<p class="figure"><img src="img/ch31-skeleton-attack.png" alt="A csontváz ütésének nyolc képkockája: az első hatban a kard a feje fölé kerül, a hetediken megjelenik a fehér ív, a nyolcadikon eltűnik" width="640"></p>
+
+Az ütés nyolc képkocka. Az első hat a felvezetés: a kard a háta mögé kerül, és ott marad. A hetediken jelenik meg a kard íve. Tíz minta/másodpercnél ez **0,6 másodperc figyelmeztetés**, utána egyetlen kockányi ütés. A `Strike` nevű Animation Event a hetedik kockán áll (12.8. pont).
+
+| Clip | Kockák | Minta/s | Loop Time |
+|---|---|---|---|
+| `Skeleton_Idle` | `Idle` mind a 4 | 6 | igen |
+| `Skeleton_Walk` | `Walk` mind a 4 | 6 | igen |
+| `Skeleton_Attack` | `Attack` mind a 8 | 10 | nem |
+| `Skeleton_Shield` | `Shield` mind a 4 | 8 | igen |
+| `Skeleton_Death` | `Death` mind a 4 | 8 | nem |
+
+Az Animator Controller paraméterei: `Speed` (float), `Guard` (bool), `Attack` és `Die` (trigger).
+
+| Átmenet | Feltétel | Beállítás |
+|---|---|---|
+| `Skeleton_Idle` ↔ `Skeleton_Walk` | `Speed` nagyobb / kisebb, mint `0.1` | **Has Exit Time** üres, **Transition Duration** `0` |
+| `Skeleton_Idle` → `Skeleton_Attack`, `Skeleton_Walk` → `Skeleton_Attack` | `Attack` | ugyanígy |
+| `Skeleton_Attack` → `Skeleton_Idle` | – | **Has Exit Time** bepipálva, **Exit Time** `1`, **Transition Duration** `0` |
+| **Any State** → `Skeleton_Shield` | `Guard` igaz | **Transition Duration** `0`, **Can Transition To Self** üres |
+| `Skeleton_Shield` → `Skeleton_Idle` | `Guard` hamis | **Has Exit Time** üres, **Transition Duration** `0` |
+| **Any State** → `Skeleton_Death` | `Die` | **Transition Duration** `0`, **Can Transition To Self** üres |
+
+<p class="figure"><img class="shot" src="img/ch31-skeleton-animator.png" alt="A Skeleton Animator Controller állapotai: Entry az Idle állapotba visz, Idle és Walk között oda-vissza átmenet, mindkettőből nyíl az Attack felé, onnan vissza az Idle felé, Any State a Shield és a Death felé, Shield az Idle felé" width="560"></p>
+
+A nulla itt nem csak a kép miatt fontos. A pajzs leeresztése után azonnal jöhet az ütés; ha az átmenet negyed másodpercig tartana, a mozdulat is ennyivel később kezdődne, a kard pedig akkor csapna le, amikor az állapotgép szerint az ütésnek már vége.
+
+### Az állapotgép
+
+<p class="figure"><img src="img/ch31-skeleton-states.png" alt="A csontváz állapotgépe: Patrol és Chase között az észlelés vált, Chase-ből Attack, onnan 0,8 másodperc után vissza; találatra Guard, onnan 1 másodperc után Chase; bármelyikből Dead" width="600"></p>
+
+| Állapot | Mit csinál? | Meddig? |
+|---|---|---|
+| `Patrol` | 1,2-es sebességgel sétál, a peremnél megfordul | amíg a hős be nem lép az észlelési téglalapba |
+| `Chase` | a hős felé megy, kardtávolságban vagy a peremnél megáll | amíg ütni nem tud, vagy szem elől nem téveszti |
+| `Attack` | áll, a mozdulat fut, a hetedik kockán sebez | 0,8 másodperc |
+| `Guard` | áll, maga elé tartja a pajzsot | 1 másodperc |
+| `Dead` | – | – |
+
+A két legfontosabb metódus; a teljes script a mintaprojektben, a `v0.31` címkén.
+
+```csharp
+    private void UpdateChase()
+    {
+        Collider2D player = FindPlayer();
+
+        if (player == null)
+        {
+            ChangeState(State.Patrol, 0f);
+            return;
+        }
+
+        float distance = Mathf.Abs(player.transform.position.x - transform.position.x);
+
+        if (distance > TurnDeadZone)
+        {
+            Turn(DirectionTo(player.transform.position));
+        }
+
+        if (distance <= _attackDistance && _attackTimer <= 0f)
+        {
+            _attackTimer = _attackInterval;
+            Animator.SetTrigger("Attack");
+            ChangeState(State.Attack, _attackTime);
+        }
+    }
+```
+
+```csharp
+    protected override void ReactToHit(Vector2 sourcePosition)
+    {
+        // A sérülés mozdulatát nem kérjük az ősosztálytól: a csontváz arra a pajzsával felel.
+        // Az elindult ütést végigviszi, a már felemelt pajzsot pedig nem tartja tovább minden újabb találattól,
+        // különben sűrű ütésekkel örökre védekezésbe lehetne szorítani.
+        if (_state == State.Attack || _state == State.Guard)
+        {
+            return;
+        }
+
+        Turn(DirectionTo(sourcePosition));
+        ChangeState(State.Guard, _guardTime);
+    }
+```
+
+<p class="figure"><img class="shot" src="img/ch31-skeleton-strike.png" alt="A csontváz kardjának fehér íve körbeöleli a varázslót" width="520"></p>
+
+A hetedik kocka: egy tizedmásodpercig látszik a kard íve, és ekkor sebez.
+
+- **Az ütést nem lehet megszakítani.** A goblin minden találattól hátracsúszik; a csontváz, ha elkezdte az ütést, be is fejezi. Aki nem lép el, azt a felvezetés közben kapott ütések után is eltalálja. A kitérésre 0,4 másodperc van: aki fél másodpercnél indul, az már elkésett. Ettől érződik nehéznek, nem a tíz életponttól.
+- **Ütés közben viszont nem véd.** A játékos két dolgot tanul meg: mikor kell ellépni, és hogy pontosan ugyanakkor lehet büntetlenül lőni rá.
+- **A pajzs nem hosszabbodik.** Ha minden találat újraindítaná az egy másodpercet, egy gyors ütéssorozat örökre védekezésbe szorítaná, és a csontváz soha nem ütne vissza. Próbáld ki: vedd ki a feltételből a `Guard` részt, és menj neki a harcossal.
+- **`TurnDeadZone`:** amikor a hős átugorja, egy pillanatra pontosan fölötte van. Holtsáv nélkül ilyenkor minden képkockában megfordulna.
+- **A sérülés mozdulata hiányzik,** mert a pajzs felemelése **maga** a válasz. Ha előbb megrándulna, és csak utána emelné fel, a játékos egyharmad másodpercig mást látna, mint ami történik: a pajzs már véd, de nem látszik.
+
+### A prefab
+
+| Objektum | Component | Beállítás |
+|---|---|---|
+| `Skeleton` | layer `Enemy` | |
+| | **Sprite Renderer** | `Characters`, `-1` |
+| | **Rigidbody 2D** | mint a gobliné: *Dynamic*, **Gravity Scale** `3`, *Continuous*, *Interpolate*, **Freeze Rotation Z** |
+| | **Capsule Collider 2D** | **Offset** (0, 0.85), **Size** (0.75, 1.6); az anyaga ugyanaz, mint a gobliné |
+| | **Health** | **Max Health** `10`, **Destroy On Death** üres |
+| | **Skeleton** | **Detection Offset** (0, 1), **Detection Size** (10, 2.5), **Player Layer** `Player`, **Ground Layer** mint a gobliné; a többi az alapérték |
+| | **Health Sounds**, **Ember Reward**, **Loot Drop** (kettő) | mint a gobliné, saját hangokkal |
+| – `EnemyHealthBar` | a kész prefab | **Pos Y** `2.05` |
+
+Érintésre sebző gyerekobjektuma nincs. A terv szerint a kardja sebez, nem a teste: aki átugorja, és a háta mögött ér földet, annak nem esik baja.
+
+<p class="figure"><img class="shot" src="img/ch31-skeleton-gizmos.png" alt="A Skeleton_A kijelölve a Scene ablakban: sárga észlelési téglalap körülötte, piros kör a kard helyén, három kék pont a talpánál és előtte, a lépcső a jobb oldalon" width="560"></p>
+
+A `Skeleton_A` a helyén, kijelölve. Sárga: ahol észreveszi a hőst. Piros: ahol a kardja ér. Kék: a talaj, a perem és a fal vizsgálata. A gizmók csak akkor látszanak, ha a script az Inspectorban le van nyitva.
+
+## 31.5 A pajzs
+
+A tűzgolyó eddig így gondolkodott: *„Van rajta `IDamageable`? Akkor megsebzem.”* A csontváznak most bele kell szólnia. Három megoldás kínálkozik:
+
+| Megoldás | Előny | Hátrány |
+|---|---|---|
+| **A `Health` kérdezi meg a csontvázat**, mielőtt levonja az életet | a tűzgolyóhoz nem nyúlunk | a `Health` nem tudja, mivel sebeznek: botütés is, lövedék is ugyanaz a szám |
+| **A `TakeDamage` kap egy harmadik paramétert:** a sebzés fajtája (`Melee`, `Magic`, `Projectile`) | általános; később jöhet tűzálló, jégre érzékeny ellenség | minden hívót és minden megvalósítót át kell írni, ma egyetlen szabály kedvéért |
+| **A lövedék megkérdezi: megállítasz?** | két sor, és csak a lövedéket érinti | csak lövedékre jó |
+
+A terv egyetlen szabályt mond: *a tűzgolyót szemből megállítja.* Ez a lövedékről szól, ezért a harmadik a legkisebb elég jó megoldás. Ha a saját játékodban ötféle sebzés lesz, a másodikat válaszd, és **most**, ne a huszadik ellenségnél.
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Aki ezt megvalósítja, az meg tud állítani egy lövedéket, mielőtt az sebezne (pajzs, később varázsfal).
+/// A lövedék kérdez, a célpont dönt: a lövedéknek nem kell tudnia, ki az, és mitől függ a válasza.
+/// </summary>
+public interface IProjectileBlocker
+{
+    /// <summary>Igaz, ha a lövedéket megállította: ilyenkor nem jár sebzés.</summary>
+    /// <param name="hitPosition">A lövedék helye a találat pillanatában (világkoordináta).</param>
+    bool TryBlock(Vector2 hitPosition);
+}
+```
+
+A `Firebolt` két sorral bővül:
+
+```csharp
+        // Előbb megkérdezzük, megállít-e valami (pajzs). Ha nem, és a célpont sebezhető, megsebezzük.
+        // Hogy láda, ellenség vagy más, az itt nem számít.
+        bool isBlocked = other.TryGetComponent(out IProjectileBlocker blocker) && blocker.TryBlock(transform.position);
+
+        if (!isBlocked && other.TryGetComponent(out IDamageable target))
+        {
+            target.TakeDamage(_damage, transform.position);
+        }
+```
+
+A `&&` balról jobbra halad, és megáll az első hamisnál. A `TryBlock` tehát csak akkor fut le, ha van kit megkérdezni; a sebzés pedig csak akkor, ha senki nem állította meg. A robbanás látványa mindkét esetben ugyanaz, a hang viszont más: a `TryBlock` a csontváz oldalán szólaltatja meg a fém csattanását. Ebből érti meg a játékos, hogy nem mellélőtt.
+
+```csharp
+    public bool TryBlock(Vector2 hitPosition)
+    {
+        // Csak felemelt pajzzsal, és csak szemből.
+        if (_state != State.Guard || DirectionTo(hitPosition) != Direction)
+        {
+            return false;
+        }
+
+        OneShotSound sound = Instantiate(_soundPrefab, transform.position, Quaternion.identity);
+        sound.Play(_blockSound);
+        return true;
+    }
+```
+
+**Mi számít szemből?** Ha a lövedék azon az oldalon van, amerre a csontváz néz. Aki a pajzs egy másodperce alatt átugorja, az hátba lőheti.
+
+<p class="figure"><img class="shot" src="img/ch31-skeleton-block.png" alt="A varázsló tűzgolyója sárga robbanással szétpattan a csontváz felemelt pajzsán" width="520"></p>
+
+A tűzgolyó ugyanúgy felrobban, mint máskor, de az életcsík nem fogy.
+
+> **`Try…`: kérdés és cselekvés egyszerre.** A `TryBlock` nem csak válaszol, hanem hangot is ad. A neve ezért nem `IsBlocking`: egy kérdésnek nem szabad, hogy hatása legyen. Ugyanez a szabály volt a `TrySpend`, a `TryAdd` és a `TryUse` mögött is.
+
+A két hősnek ez két külön feladvány. A varázslónak várnia kell a lövések között, vagy közel mennie a bottal. A harcosnak nincs lövedéke, neki a pajzs semmit nem jelent; ő viszont mindig kardtávolságban van.
+
+## 31.6 Hová kerülnek?
+
+| Objektum | Hely a `Level02` pályán | Mi van ott? |
+|---|---|---|
+| `FlyingEye_A` | (10.5, 4.4) | a kezdőpont utáni sík talaj |
+| `Skeleton_A` | (48.5, 2) | a gomba utáni párkány, a `Goblin_B` helyén |
+| `FlyingEye_B` | (66, 7.4) | a mozgó platform fölött |
+| `FlyingEye_C` | (94, 10.2) | az egyirányú platformok fölött, a kapu előtti kapaszkodón |
+| `Skeleton_B` | (101, 8) | a kijárati kapu előtt |
+
+- **Az első szem magában áll, sík talajon.** Itt nincs más veszély, és van hely kitérni. Aki itt megtanulta, hogy mozogni kell alatta, az a mozgó platform fölött már tudja.
+- **A második ott van, ahol nem lehet elmenni alóla.** A mozgó platformon állni kell. Itt a jó válasz a tűzgolyó: egy elég hozzá.
+- **Az első csontváz csere, nem ráadás.** A `Goblin_B` lekerül a pályáról, és az ő párkányán jár a `Skeleton_A`. Ha minden új ellenséget a régiek **mellé** teszel, a pálya fejezetről fejezetre nehezebb lesz, pedig senki nem döntötte el, hogy nehezebb legyen. (A `Goblin_A` marad: nála van a szilánk.)
+- **Egy életital a rönkök elé.** A csontváz kardja hárommal sebez, a goblin csak kettővel. Tegyél egy `HealthPotionPickup` prefabot a (71.5, 3.6) pontra, a neve `HealthPotion_B`: a mozgó platform után jár, a két lengő rönk előtt kell.
+- **A második csontváz a kijárat előtt áll.** Mögötte nincs semmi, amitől félni kellene; aki legyőzte, az a pályát győzte le.
+
+**Két hely, amely papíron jó volt.** A `Skeleton_A` először a lengő rönkök előtti folyosóra került, a (74, 3) pontra. Másfél másodpercig élt: belesétált a rönkbe, mert a rönk nem válogat (25. fejezet). A második jelölt az (57, 3) volt, a mozgó platform előtti domb. Ott viszont az ellenőrzőpont ég, és az újraéledő hőst a csontváz azonnal meglátta. A 27. fejezet szabálya visszafelé is igaz: ha a tűz biztonságos helyen van, akkor mellé nem kerülhet ellenség. Új ellenséget mindig úgy próbálj ki, hogy a tűznél újraéledsz, és tizenöt másodpercig nem nyúlsz a billentyűzethez.
+
+> **Tanítsd, próbáld, csavard meg.** Egy új elem először veszélytelen helyen jelenik meg, másodszor igazi helyzetben, harmadszor valami mással együtt. A pályatervezés legrégebbi receptje, és a saját pályádon is működik.
+
+## 31.7 Mérjük le
+
+Egy ellenség akkor jó, ha a csata addig tart, ameddig a terv akarja. Ezt ki lehet számolni, és aztán le kell mérni, mert a kettő ritkán egyezik:
+
+Az első találattól a halálig, másodpercben, három mérés átlaga:
+
+| Ellenség | Élet | Varázsló, csak tűzgolyó | Varázsló, csak bot | Varázsló, felváltva | Harcos, sorozat |
+|---|---|---|---|---|---|
+| Goblin | 6 | 0,6 | 1,0 | 1,1 | 0,6 |
+| Gomba | 4 | 0,6 | 0,5 | 0,6 | 0,2 |
+| Repülő szem | 3 | egy találat | 3,5 | – | 3,5 |
+| Csontváz | 10 | 3,9 | 1,9 | **1,6** | **1,3** |
+
+- **Csak tűzgolyóval a csontváz a leghosszabb csata.** Négy találat kell, és a négy között három pajzs van, egyenként egy másodperc. A maradék a varázslás ideje. Aki csak lő, az vár.
+- **Felváltva a leggyorsabb:** tűzgolyó, és amíg a pajzs fent van, bot. Két fegyver együtt többet ér, mint a jobbik egyedül. Pont ezt akartuk a pajzzsal elérni.
+- **A harcosnak a pajzs semmi.** A sorozat 2 + 2 + 4, és még egy ütés: négy találat. Nyolc életponttal a harmadik már megölte volna.
+- **A szemnél a 3,5 másodperc nem harc, hanem várakozás:** a bot csak akkor éri el, amikor lecsap, és két botütés két lecsapás.
+
+## 31.8 Mi történik, ha…?
+
+| Helyzet | Mi történik? |
+|---|---|
+| a szem lecsap, de a hős közben ellépett | a régi helyre csap le, onnan visszaszáll |
+| a hős a felvezetés alatt kilép alóla | nem csap le, másfél másodpercig csak lebeg |
+| lecsapás közben kap egy botütést (2 pont) | egy életpontja marad, visszafordul |
+| a szem egy szakadék fölött hal meg | lezuhan, és másfél másodperc múlva eltűnik |
+| a csontváz a peremnél áll, a hős a túloldalon | megáll, nem ugrik utána, és nem is fordul el |
+| hátulról kap találatot, és éppen nem üt | megfordul, és **arra** emeli fel a pajzsot |
+| pajzs mögött kap botütést | sebződik, de a pajzs ideje nem indul újra |
+| parázsrobbanás a pajzsra | sebez: nem lövedék |
+| az ütés közben hal meg | a `Strike` esemény már nem fut le, vagy ha igen, az első sora visszafordítja |
+
+Négy eset, amelyet a táblázat nem mond el, de a gépen kijött:
+
+1. **A zuhanó tetem még útban van.** Ha a szem esés közben kap egy második tűzgolyót, az felrobban rajta. A földön fekvőn már átrepül. Zavarni nem zavar, de aki két szemet lő egyszerre, annál egy golyó elveszhet.
+2. **A tetem nem utazik.** A mozgó platformra eső szem a helyén marad, a platform kicsúszik alóla. Egy másodpercig látszik, aztán eltűnik; nem ért meg egy új sort.
+3. **A szem a platformról le is lökhet.** Aki végig egy helyben áll a mozgó platformon, azt nyolc próbából háromszor a szakadékba lökte. Fél másodperc van ellépni vagy lőni. Ha neked ez túl szigorú, tedd a szemet a túlsó párkány fölé.
+4. **A mozdulat és az állapotgép együtt jár.** Egy percen át ütöttük a csontvázat háromnegyed másodpercenként, és kard egyszer sem lendült olyankor, amikor az állapotgép mást csinált. Ha nálad igen, egy `Attack` trigger maradt sorban állva (18. fejezet).
+
+## 31.9 A teljes kép és a commit
+
+| Osztály | Őse | Dolga |
+|---|---|---|
+| `Enemy` | `MonoBehaviour` | sérülés és halál jelzése, a hős layere |
+| `WalkingEnemy` | `Enemy` | észlelés, járás, perem és fal |
+| `Goblin` | `WalkingEnemy` | roham |
+| `Skeleton` | `WalkingEnemy`, és `IProjectileBlocker` | kard és pajzs |
+| `SporeMushroom` | `Enemy` | célzott lövés |
+| `FlyingEye` | `Enemy` | lebegés, lecsapás |
+
+<p class="figure"><img class="shot" src="img/ch31-game.png" alt="A torony vége: a hős a parázstartó mellett áll, előtte a csontváz a lezárt kapunál, balra fent a repülő szem a kőemelvény fölött" width="560"></p>
+
+A kapu előtt mindkettő egyszerre van jelen.
+
+**A `CREDITS.md` új sora:**
+
+```
+| Impact Sounds | Kenney | https://kenney.nl/assets/impact-sounds | CC0 |
+```
+
+Commit üzenet: `Chapter 31: flying eye and skeleton`.
+
+## Próbáld ki
+
+1. **Más pálya.** Írd át a `GetHoverPoint` képletét úgy, hogy a szem körbe repüljön. Mit kell tenni a két szinusszal? És ha nyolcas helyett függőleges ingát szeretnél?
+2. **Igazságtalan szem.** A `_target` értékét a felvezetés vége helyett minden fizikai lépésben frissítsd. Játssz így egy kört. Miért rosszabb, ha az ellenség mindig talál?
+3. **Két pajzs.** Adj a goblinnak is pajzsot: melyik osztályba kerülne a közös kód? Írd le a két lehetőséget (köztes osztály vagy component), és hogy melyiket választanád.
+4. **Lepattanó tűzgolyó.** A pajzsról a tűzgolyó ne robbanjon fel, hanem repüljön vissza, és sebezze meg a hőst. Mi mindent kell megváltoztatni rajta? (Layer, irány, forgatás.)
+5. **Zsákmány a földön.** A szem adjon érmét is, de ott, ahol leesik. Hogyan tudja meg a `LootDrop`, hogy most már jöhet? Olyan megoldást keress, amelyben a `LootDrop` nem tud a szemről.
+6. **Saját ellenség.** Tervezz egyet papíron a saját játékodhoz, három sorban: mit csinál, mivel figyelmeztet, mi rá a jó válasz. Ha a harmadik sor ugyanaz, mint egy meglévő ellenségednél, akkor még csak új rajzod van, nem új ellenséged.
+
+## Ellenőrizd
+
+| | Kérdés |
+|---|---|
+| ☐ | Miért `abstract` a `ReactToDeath`, és miért `virtual` a `ReactToHit`? |
+| ☐ | Mi kellett ahhoz, hogy a goblin prefabján a beállított értékek a refaktorálás után is megmaradjanak? |
+| ☐ | Miért repül át a szem a platformon, és miért esik mégis a földre, amikor meghal? |
+| ☐ | Miért nem elég halálkor kikapcsolni a `DamageOnTouch` componentet? |
+| ☐ | Mikor lehet büntetlenül lőni a csontvázra? |
+| ☐ | Miért kap a lövedék új interface-t, és miért nem a `TakeDamage` új paramétert? Mikor választanál fordítva? |
+
+## Ha valami nem megy
+
+| Jelenség | Ok és megoldás |
+|---|---|
+| A refaktorálás után a goblin nem veszi észre a hőst | a **Player Layer** mező kiürült: valamelyik mező neve megváltozott a költözéskor |
+| `NullReferenceException` az `Enemy` scriptben, az `OnEnable` sorban | egy leszármazott `Awake` metódusa nem hívja meg a `base.Awake()` sort |
+| A szem nem lebeg, hanem leesik | a **Rigidbody 2D** *Dynamic* maradt |
+| A tűzgolyó átrepül a szemen | a szem layere nem `Enemy` |
+| A tűzgolyók egy része átrepül a szem alatt | a **Circle Collider 2D** **Offset** értéke nem nulla |
+| A szerkesztőben goblin látszik ott, ahová szemet vagy csontvázat tettél | a **Sprite Renderer** képe a másolt prefabé maradt |
+| A halott szem átesik a talajon | az **Is Trigger** bent maradt: a script más collidert kapott, mint amelyik a testé |
+| A halott szem lebeg vagy félig a földben van | a `Death` lap pivotja nem (77, 63) |
+| A csontváz mozdulata lefut, de nem sebez | nincs **Strike** esemény a clipen, vagy a neve elgépelt |
+| A csontváz egyszer üt, és utána az utolsó kockán csúszkál | a `Skeleton_Attack` → `Skeleton_Idle` átmenet hiányzik, vagy nincs bepipálva rajta a **Has Exit Time** |
+| A csontváz kardja azután csap le, hogy a hős már elment | valamelyik átmenet **Transition Duration** értéke nem `0` |
+| A goblin megfordul a lecsapó szem előtt | a `WalkingEnemy` szűrőjén a `useTriggers` igaz maradt |
+| A pajzs a botot is megállítja | a `PlayerMelee` is a `TryBlock` metódust kérdezi: ott nem kell |
+| A pajzs látszik, de a tűzgolyó átmegy rajta | a lövedék hátulról jött, vagy a **Guard** mozdulat tovább fut, mint a **Guard Time** |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.31` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.31).

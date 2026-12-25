@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.31] – 2026-12-25
+
+### Hozzáadva
+
+- 31. fejezet: két új ellenség. A közös rész kiemelése két absztrakt ősosztályba (`Enemy`, `WalkingEnemy`), működésváltozás nélkül; a repülő szem (`FlyingEye`: kinematikus lebegés, lecsapás, zuhanó tetem) és a csontváz (`Skeleton`: állapotgép, kard, pajzs, `IProjectileBlocker`); a helyük a második pályán, és mennyi idő alatt győzhetők le. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- 30. fejezet: az egyirányú platform collidere négy unit széles lett, mint a képe.
+
 ## [0.30] – 2026-12-25
 
 ### Hozzáadva
