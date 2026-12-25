@@ -4,6 +4,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.28] – 2026-12-25
+
+### Hozzáadva
+
+- 28. fejezet: karakterválasztó és a harcos. Adatlap és katalógus (`HeroData`, `HeroCatalog`), a hőst a `HeroSpawner` teszi a pályára; közös ősosztály a hős képességeinek (`HeroAction`); hősválasztó panel; a harcos képei (Fantasy Warrior, CC0), Animator Override Controller, háromütéses sorozat, vetődés, állóképesség; a pályák ellenőrzése a második hőssel. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
 ## [0.27] – 2026-12-25
 
 ### Hozzáadva

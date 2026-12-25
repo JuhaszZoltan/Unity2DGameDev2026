@@ -42,7 +42,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | IV. Világ | 25 | Fizikai játékszerek: egyirányú és mozgó platform, kötélhíd, lengő rönk, csapóajtó, ugrasztó gomba | gépen futtatva, képekkel |
 | | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka; végigjátszás és javítás | gépen futtatva, képekkel |
 | | 27 | Ellenőrzőpont: mire emlékezzen a pálya, véglegesítés és visszavonás | gépen futtatva, képekkel |
-| | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | készül |
+| | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | gépen futtatva, képekkel |
 | | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | készül |
 | | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | készül |
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | készül |

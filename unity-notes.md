@@ -83,7 +83,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | IV. Világ | 25 | Fizikai játékszerek: egyirányú és mozgó platform, kötélhíd, lengő rönk, csapóajtó, ugrasztó gomba | gépen futtatva, képekkel |
 | | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka; végigjátszás és javítás | gépen futtatva, képekkel |
 | | 27 | Ellenőrzőpont: mire emlékezzen a pálya, véglegesítés és visszavonás | gépen futtatva, képekkel |
-| | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | készül |
+| | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | gépen futtatva, képekkel |
 | | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | készül |
 | | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | készül |
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | készül |
@@ -18650,3 +18650,1060 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | A tűz a pálya elején már ég | a variantban bekapcsolva maradt a `Light` vagy a `Flame` |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.27` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.27).
+
+---
+
+# 28. fejezet: Karakterválasztó és a harcos
+
+A játékban eddig egyetlen hős volt, és ez mindenhol ott is van a pályákon: a hős a jelenet része, kézzel tettük oda a 4. fejezetben. Ha a játékos választhat, a pálya nem tudhatja előre, ki fog rajta futni. Ebben a fejezetben a pályáról eltűnik a hős, és a helyén csak egy **kezdőpont** marad. A második felében megérkezik az új hős is: a **harcos**, aki közelről harcol, három ütést fűz össze, és átvetődik a veszélyen.
+
+**Új fogalmak:** adatlap prefabbal, kezdőpont (spawn point), futás közbeni létrehozás a pálya elején, alapértelmezett érték hiányzó adatnál, refaktorálás (refactoring), absztrakt ősosztály componentnek, **Animator Override Controller**, állapot címkéje (**Tag**), támadássorozat (combo), component eltávolítása prefab variantban.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.27` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.27). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.27 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 28.1 Mennyire ragadt bele a hős a pályába?
+
+Mielőtt bármit átírnál, nézd meg, **mi hivatkozik rá**. Jelöld ki a `Player` objektumot a `Level01` jelenetben, jobb gomb, **Find References In Scene**.
+
+| Ki hivatkozik a hősre a pályán? | Miért? |
+|---|---|
+| a kamera **Tracking Target** mezője | őt követi |
+| az `ExitPortal` **Inventory** mezője | megszámolja a szilánkokat |
+
+Kettő. A 22. fejezet előtt huszonöt lett volna: a HUD minden eleme a hősre mutatott. Akkor a közös felület miatt szoktattuk le őket róla, most látszik, mennyit ért. A goblin és a gomba réteg alapján keresi a hőst, a tárgyak azt nézik, van-e annak táskája, aki hozzájuk ért: nekik mindegy, ki az.
+
+| Lépés | Mi készül? | Új kód? |
+|---|---|---|
+| 28.2 | a hősök adatlapja és listája | két asset típus |
+| 28.3 | kezdőpont a hős helyén | egy rövid script |
+| 28.4 | a kijárat is futás közben ismeri meg a hőst | az `ExitPortal` átírva |
+| 28.5 | választópanel a főmenüben | két script, kettő kiegészítve |
+| 28.6 | a mentés is tudja, kivel játszunk | egy mező |
+| 28.7 | próba egy átszínezett hőssel | nincs |
+| 28.8 | közös alap a képességeknek | egy ősosztály, négy script egyszerűbb |
+| 28.9–28.13 | a harcos: képek, mozdulatok, kardsorozat, vetődés, prefab | két script |
+| 28.14 | a felület is a választott hőshöz igazodik | néhány sor |
+| 28.15 | végigjátszható-e vele a játék? | nincs |
+
+## 28.2 Ki választható?
+
+A tárgyaknál bevált minta: adatlap és katalógus.
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Egy választható hős adatlapja: név, leírás, arckép, és a prefab, amely a pályára kerül.
+/// A számai (élet, mana, sebesség) nem itt vannak, hanem a prefab componentjein: ott látszanak, ahol használjuk őket.
+/// </summary>
+[CreateAssetMenu(fileName = "NewHero", menuName = "Cinderwood/Hero")]
+public class HeroData : ScriptableObject
+{
+    [Tooltip("Állandó azonosító: a mentett játék ezzel hivatkozik a hősre. Soha ne írd át.")]
+    [SerializeField] private string _id;
+
+    [Tooltip("A hős neve, ahogy a játékos látja.")]
+    [SerializeField] private string _displayName;
+
+    [Tooltip("Egy-két mondat: miben más, mint a többi.")]
+    [TextArea(2, 4)]
+    [SerializeField] private string _description;
+
+    [Tooltip("A választópanelen látszó kép.")]
+    [SerializeField] private Sprite _portrait;
+
+    [Tooltip("Ez kerül a pályára. Player címkéje legyen.")]
+    [SerializeField] private GameObject _prefab;
+
+    public string Id => _id;
+    public string DisplayName => _displayName;
+    public string Description => _description;
+    public Sprite Portrait => _portrait;
+    public GameObject Prefab => _prefab;
+}
+```
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// A választható hősök listája. A mentésből ez keresi vissza az adatlapot, ahogy a tárgyaknál az ItemCatalog.
+/// </summary>
+[CreateAssetMenu(fileName = "HeroCatalog", menuName = "Cinderwood/Hero Catalog")]
+public class HeroCatalog : ScriptableObject
+{
+    [Tooltip("A választható hősök. Az első az alapértelmezett: ő jön, ha a mentésben nincs hős.")]
+    [SerializeField] private HeroData[] _heroes;
+
+    /// <summary>Megkeresi a hőst az azonosítója alapján. Ha nincs ilyen, az elsőt adja vissza.</summary>
+    public HeroData Find(string id)
+    {
+        foreach (HeroData hero in _heroes)
+        {
+            if (hero.Id == id)
+            {
+                return hero;
+            }
+        }
+
+        return _heroes[0];
+    }
+}
+```
+
+- **A számok nincsenek az adatlapon.** Csábító ide írni a sebességet és az életerőt, de azok már megvannak a prefab componentjein. Két helyen ugyanaz a szám előbb-utóbb két különböző szám lesz.
+- **A `Find` itt mindig ad valakit.** Az `ItemCatalog` ismeretlen azonosítóra `null` értéket adott, és a rekesz üres maradt. Hős nélkül viszont nincs játék: ha a mentésben nincs (vagy ismeretlen) hős áll, az első jön.
+
+A `Project` ablakban hozz létre egy `Heroes` mappát az `Assets/_Project` alatt, benne **Create > Cinderwood > Hero**, a neve `Wizard`: **Id** `wizard`, **Display Name** `Wizard`, **Portrait** a hős *Idle* képsorának első képe (`Idle_0`), **Prefab** a `Player` prefab. Írj hozzá egymondatos leírást. Aztán **Create > Cinderwood > Hero Catalog**, a listájában egyelőre egy elem.
+
+<p class="figure"><img class="shot" src="img/ch28-hero-data.png" alt="A Wizard adatlap: Id wizard, Display Name Wizard, a leírás, a Portrait és a Prefab mező" width="420"></p>
+
+## 28.3 Kezdőpont
+
+```csharp
+using Unity.Cinemachine;
+using UnityEngine;
+
+/// <summary>
+/// A pálya kezdőpontja: ide teszi a kiválasztott hőst, és ráállítja a kamerát.
+/// A pályákon a kész hős helyére kerül.
+/// </summary>
+// A többi script az Awake és a Start metódusában már keresheti a hőst, ezért ennek kell elsőként lefutnia.
+[DefaultExecutionOrder(-100)]
+public class HeroSpawner : MonoBehaviour
+{
+    [Tooltip("Ő jön, ha a pályát közvetlenül a szerkesztőből indítjuk, menü nélkül.")]
+    [SerializeField] private HeroData _defaultHero;
+
+    [Tooltip("Ez a kamera követi a hőst (FollowCamera).")]
+    [SerializeField] private CinemachineCamera _camera;
+
+    private void Awake()
+    {
+        HeroData hero = GameSession.Hero;
+
+        if (hero == null)
+        {
+            hero = _defaultHero;
+        }
+
+        GameObject player = Instantiate(hero.Prefab, transform.position, Quaternion.identity);
+        _camera.Follow = player.transform;
+    }
+
+    // A Scene nézetben is látszódjon, honnan indul a hős.
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireCube(transform.position + Vector3.up, new Vector3(1f, 2f, 0f));
+    }
+}
+```
+
+1. A `Level01` jelenetben jegyezd fel a `Player` helyét, aztán töröld az objektumot.
+2. Üres objektum a `Level` alá, a neve `HeroSpawn`, ugyanoda. Rá a `HeroSpawner`: **Default Hero** a `Wizard`, **Camera** a `FollowCamera`.
+3. Ugyanez a `Level02` jelenetben, most rögtön. Ha csak az egyik pályát alakítod át, a másikon mindig a varázsló jelenik meg, és a következő pont után a kapuja sem nyílik ki.
+
+<p class="figure"><img class="shot" src="img/ch28-hero-spawner.png" alt="A HeroSpawn objektum: Default Hero a Wizard, Camera a FollowCamera" width="420"></p>
+
+Play, és nézz a Hierarchyre: a hős neve most `Player(Clone)`. Nem te tetted oda, hanem a kezdőpont.
+
+**És az ellenőrzőpont?** Azzal nincs dolgod. A kezdőpont mindig a pálya elejére teszi a hőst, és ha a pálya emlékezetében van kigyújtott tűz, a hős saját `PlayerSession` scriptje a `Start` metódusában odébb viszi (27.5. pont). Két script, két külön kérdés: *ki* jön a pályára, és *honnan* folytatja.
+
+**Miért kell a `DefaultExecutionOrder`?** A 9. fejezet óta tudod, hogy a Unity nem ígér sorrendet a scriptek között. Ha valaki az `Awake` metódusában keresné a hőst, és a kezdőpont később futna, üres pályát látna. Ma egyetlen ilyen scriptünk sincs (a `PlayerBinder` a `Start`-ban keres), ez a sor tehát biztosíték arra, aki majd ír egyet. A szám azt mondja: ez jöjjön előbb. Csak akkor nyúlj hozzá, ha meg tudod indokolni; ha mindenki „első” akar lenni, megint nincs sorrend.
+
+**A Default Hero** a fejlesztőnek van: ha a szerkesztőben közvetlenül indítod a pályát, senki nem választott hőst.
+
+## 28.4 A kijárat
+
+Az `ExitPortal` mezője az eltűnt hősre mutatott. A megoldás kész van a 22. fejezet óta: `IPlayerBindable`. Aki ezt megvalósítja, annak a `PlayerBinder` odaadja a hőst.
+
+```csharp
+    /// <summary>A pálya PlayerBinder componente hívja, amikor a hős már a pályán van.</summary>
+    public void Bind(GameObject player)
+    {
+        _inventory = player.GetComponent<Inventory>();
+        _inventory.Changed += Inventory_Changed;
+        Refresh();
+    }
+
+    private void OnDestroy()
+    {
+        if (_inventory != null)
+        {
+            _inventory.Changed -= Inventory_Changed;
+        }
+    }
+```
+
+Az `_inventory` mezőről lekerül a `[SerializeField]`, az `OnEnable`, az `OnDisable` és a `Start` metódus pedig kikerül. Végül mindkét pályán tegyél egy `PlayerBinder` componentet a `Level` objektumra: a `UI` jelenetben a felületet köti be, itt a pályát.
+
+> **Ugyanaz a component, új helyen.** A `PlayerBinder` a 22. fejezetben a saját jelenetének gyökereit járta be, nem a HUD-ot név szerint. Ezért működik most a pályán is, egyetlen új sor nélkül. Ezt nem lehet előre megtervezni; az viszont szokássá tehető, hogy egy script csak annyit tudjon a világról, amennyit muszáj.
+
+## 28.5 Választópanel
+
+A panel a mentések után jön: üres helynél választani kell, meglévő mentésnél már eldőlt.
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Egy hős kártyája a választópanelen: arckép, név, leírás. Megnyomva ezzel a hőssel indul a játék.
+/// </summary>
+public class HeroCard : MonoBehaviour
+{
+    [Tooltip("Kit mutat ez a kártya.")]
+    [SerializeField] private HeroData _hero;
+
+    [Tooltip("A panel, amely elindítja a játékot.")]
+    [SerializeField] private HeroPanel _panel;
+
+    [SerializeField] private Button _button;
+    [SerializeField] private Image _portrait;
+    [SerializeField] private TMP_Text _nameText;
+    [SerializeField] private TMP_Text _descriptionText;
+
+    private void Awake()
+    {
+        _portrait.sprite = _hero.Portrait;
+        _nameText.text = _hero.DisplayName;
+        _descriptionText.text = _hero.Description;
+    }
+
+    public void Select()
+    {
+        _button.Select();
+    }
+
+    /// <summary>A kártya gombja hívja.</summary>
+    public void Choose()
+    {
+        _panel.Choose(_hero);
+    }
+}
+```
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// A hősválasztó a főmenüben. Akkor nyílik meg, ha a játékos üres mentési helyet választott.
+/// </summary>
+public class HeroPanel : MonoBehaviour
+{
+    [Tooltip("A mentések panelje: ő indítja a játékot.")]
+    [SerializeField] private SavesPanel _savesPanel;
+
+    [Tooltip("A hősök kártyái, balról jobbra.")]
+    [SerializeField] private HeroCard[] _cards;
+
+    private int _slot;
+
+    /// <summary>A SavesPanel hívja, miután bekapcsolta a panelt.</summary>
+    public void Open(int slot)
+    {
+        _slot = slot;
+        _cards[0].Select();
+    }
+
+    /// <summary>A kártyák hívják.</summary>
+    public void Choose(HeroData hero)
+    {
+        _savesPanel.StartNewGame(_slot, hero);
+    }
+}
+```
+
+A `SavesPanel` új játéknál nem indít, hanem továbbad:
+
+```csharp
+    /// <summary>A sorok hívják: folytatja a mentett játékot, üres helynél a hősválasztót nyitja meg.</summary>
+    public void StartGame(int slot)
+    {
+        if (SaveStore.TryLoad(slot, out SaveData data))
+        {
+            GameSession.Load(slot, data, _catalog, _heroCatalog);
+            SceneManager.LoadScene(data.Scene);
+            return;
+        }
+
+        gameObject.SetActive(false);
+        _heroPanel.gameObject.SetActive(true);
+        _heroPanel.Open(slot);
+    }
+
+    /// <summary>A hősválasztó hívja: új játék ezen a mentési helyen, ezzel a hőssel.</summary>
+    public void StartNewGame(int slot, HeroData hero)
+    {
+        GameSession.StartNew(slot, hero);
+        SceneManager.LoadScene(_firstLevel);
+    }
+```
+
+A `MainMenu` kap egy `_heroPanel` mezőt; a *Cancel* a hősválasztóból a mentésekhez visz vissza, nem a menü elejére.
+
+> **Félkész menü.** Amíg a **Hero Panel** mező üres, a főmenü induláskor `UnassignedReferenceException` hibával megáll, és minden panel egyszerre látszik. Ez nem új hiba, csak a munka közepe: építsd meg a panelt, kösd be, és utána indítsd el.
+
+**A panel**
+
+1. A `MainMenu` jelenetben másold le a `CreditsPanel` objektumot, a neve `HeroPanel`. A címe `Choose your hero` (900 széles legyen, hogy elférjen), a szövegét töröld. A *Back* gombja a **MainMenu > Play ()** metódust hívja: egyet lép vissza, a mentésekhez.
+2. Kártya: egy `MenuButton` a panel alá, jobb gomb, **Prefab > Unpack**, a neve `HeroCard`, 400 × 440. A gyerekei:
+
+| Gyerek | Pos Y | Méret | Beállítás |
+|---|---|---|---|
+| `Portrait` (**Image**) | 95 | 462 × 380 | **Preserve Aspect** bepipálva, **Raycast Target** ki |
+| `NameText` | -70 | 360 × 50 | 36-os betű |
+| `DescriptionText` | -150 | 340 × 90 | 26-os betű, felülre igazítva |
+
+3. Tedd rá a `HeroCard` scriptet, a **Button**, **Portrait**, **Name Text** és **Description Text** mezőbe húzd be a saját elemeit. A gomb eseménye **HeroCard > Choose ()**. Húzd a `Prefabs` mappába.
+4. A panelre két példány: `Card_Wizard` (**Pos X** `-230`) és `Card_Frost` (`230`). A **Hero**, a **Panel** és a kattanás hangja (a gomb eseményének második sora) jelenetbeli objektumra vagy a kártya saját adatára mutat: ezeket **a példányokon** töltsd ki, nem a prefabban.
+5. A `HeroPanel` objektumra a `HeroPanel` script: **Saves Panel**, **Cards** a két kártya. A `SavesPanel` két új mezője: **Hero Catalog**, **Hero Panel**; a `MainMenu` új mezője: **Hero Panel**. Végül kapcsold ki a panelt.
+
+<p class="figure"><img class="shot" src="img/ch28-hero-card.png" alt="A Card_Wizard példány az Inspectorban: a Hero és a Panel mező vastag, mert eltér a prefabtól" width="420"></p>
+
+<p class="figure"><img class="shot" src="img/ch28-hero-panel-inspector.png" alt="A HeroPanel a főmenü hierarchiájában, mellette a Hero Panel script: Saves Panel és a két kártya" width="747"></p>
+
+**Miért nagyobb az arckép a kártyánál?** A varázsló álló képe 231 × 190 képpont, de a hős csak a közepén áll, a többi átlátszó. Ha a kép férne bele a kártyába, a hős apró volna. A 462 × 380 pontosan kétszeres nagyítás, a pixelek tehát élesek maradnak; ami kilóg, az láthatatlan, és a kikapcsolt **Raycast Target** miatt kattintást sem fog el.
+
+<p class="figure"><img class="shot" src="img/ch28-hero-panel.png" alt="A kész hősválasztó: két kártya egymás mellett, a Wizard kijelölve, alattuk a Back gomb" width="560"></p>
+
+Próbáld ki billentyűzettel is: *Play*, üres hely, nyíllal a másik hősre, **Enter**. Az **Esc** egyszerre egy szintet lép vissza. Ha a hely nem üres, a választó meg sem jelenik.
+
+## 28.6 A mentésben
+
+A `SaveData` egy sorral bővül:
+
+```csharp
+    /// <summary>A hős azonosítója. A régi mentésekben nincs benne: ilyenkor üres marad.</summary>
+    public string HeroId = "";
+```
+
+A régi mentésekben ez a mező nincs benne, tehát üres marad, a `HeroCatalog.Find` pedig ilyenkor az első hőst adja: a régi játékok varázslóval folytatódnak. A formátum számát ezért nem is kellene emelni, mégis érdemes: egy régi játék az új mentést hibátlanul beolvasná, és szó nélkül varázslót adna a harcos helyett. A `Version` most ezt akadályozza meg: emeld eggyel.
+
+## 28.7 Próba: ugyanaz, mégis más
+
+Mielőtt bárki új képeket rajzol, a rendszert egy olcsó hőssel próbáljuk ki. **Create > Prefab Variant** a `Player` prefabon, a neve `PlayerFrost`: a **Sprite Renderer** színe kék (`R 0.45`, `G 0.75`, `B 1`), a **Health** maximuma `8`, a **Mana** visszatöltése másodpercenként `10`. Kap egy adatlapot (`frost`), egy sort a katalógusban, és egy kártyát.
+
+<p class="figure"><img class="shot" src="img/ch28-frost.png" alt="A Level01 kezdete: a kékre színezett varázsló a parázstartó mellett" width="640"></p>
+
+A színezés a varázsló meleg színeit is elszürkíti: próbának jó, végleges hősnek kevés.
+
+Ha ez végigmegy a két pályán, halállal, mentéssel és betöltéssel, akkor a rendszer kész. Az új hős ettől kezdve már csak **tartalom**: kép, mozdulat, képesség.
+
+**Itt meg lehet állni.** A karakterválasztó kész, a játék végigjátszható. Mentsd el ezt az állapotot külön commitban, és a harcost kezdd másnap, pihent fejjel:
+
+```
+git add .
+git commit -m "Chapter 28: character select (hero data, spawner, select panel)"
+git push
+```
+
+> **Ez a sorrend a csapatodban is.** Előbb a legunalmasabb második példány, aztán a szép. Ha az átszínezett hőssel derül ki, hogy a mentés elfelejti, kivel játszol, az öt perc; ha a kész harcossal, az egy elrontott hétvége.
+
+## 28.8 Közös alap a képességeknek
+
+A próbahős könnyű volt: ugyanazok a scriptek, más számok. A harcos viszont nem lő tűzgolyót, tehát a `PlayerCaster` lekerül róla. Próbáld ki előre, mi lesz ebből: a `PlayerFrost` prefabról vedd le a **Player Caster** componentet, indítsd el a játékot, és halj meg.
+
+`NullReferenceException`, a `PlayerDeath` scriptben. A halál sorra kikapcsolja a hős scriptjeit, és azt hiszi, hogy minden hős varázsló:
+
+```csharp
+_caster.enabled = false;
+_melee.enabled = false;
+_burst.enabled = false;
+```
+
+A másik jel régebbi, csak eddig nem zavart: az `IsFree` metódus szóról szóra ugyanaz a `PlayerMelee` és a `PlayerCaster` scriptben. A harcos vetődésével ez lenne a harmadik példány. Mindkét gondnak egy a gyökere: a négy script **ugyanaz a fajta dolog**, a hős egy képessége, de ezt a kód sehol nem mondja ki. Mondjuk ki:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// A hősök képességeinek közös alapja: ismeri az Animatort, tudja, merre néz a hős, szabad-e éppen,
+/// és ki tudja fizetni a képesség árát. Hogy a képesség mit csinál, azt a leszármazottak írják le
+/// (PlayerMelee, PlayerCaster, PlayerBurst, PlayerDash). Önmagában nem tehető objektumra.
+/// </summary>
+public abstract class HeroAction : MonoBehaviour
+{
+    // Az Animator Actions rétegének sorszáma (a Base Layer a 0.).
+    private const int ActionsLayer = 1;
+
+    [Tooltip("A képesség ára és üteme (a hős egyik gyerekobjektuma).")]
+    [SerializeField] private Ability _ability;
+
+    private SpriteRenderer _spriteRenderer;
+    private Animator _animator;
+
+    protected Animator Animator => _animator;
+
+    /// <summary>Merre néz a hős: 1 jobbra, -1 balra.</summary>
+    protected float Direction
+    {
+        get
+        {
+            // A szerkesztőben (Play mód nélkül) az Awake még nem futott le, ott a hős jobbra néz.
+            if (_spriteRenderer != null && _spriteRenderer.flipX)
+            {
+                return -1f;
+            }
+
+            return 1f;
+        }
+    }
+
+    // A leszármazott felülírhatja, de akkor meg kell hívnia: base.Awake().
+    protected virtual void Awake()
+    {
+        _spriteRenderer = GetComponent<SpriteRenderer>();
+        _animator = GetComponent<Animator>();
+    }
+
+    // Igaz, ha a hős éppen szabad: nem üt, nem varázsol, és nem most kapott találatot.
+    // Ilyenkor az Actions réteg az Empty állapotban áll.
+    protected bool IsFree()
+    {
+        return GetActionState().IsName("Empty") && !_animator.IsInTransition(ActionsLayer);
+    }
+
+    // Az Actions réteg mostani állapota.
+    protected AnimatorStateInfo GetActionState()
+    {
+        return _animator.GetCurrentAnimatorStateInfo(ActionsLayer);
+    }
+
+    // Megpróbálja kifizetni a képességet. Ha nem lehet, semmi nem változik, és hamisat ad vissza.
+    protected bool TryPay()
+    {
+        return _ability.TryUse();
+    }
+}
+```
+
+- **`abstract`**: ilyen component önmagában nem létezik, az **Add Component** listájában nem is jelenik meg. Csak a leszármazottai kerülhetnek objektumra.
+- **`protected virtual void Awake()`**: a Unity mindig a **legalsó** osztály `Awake` metódusát hívja. Ha a leszármazottnak is van, felülírja az ősét, és a `base.Awake()` sort neki kell leírnia. Ha elfelejted, az `Animator` mező üres marad, és az első ütésnél `NullReferenceException` jön.
+- **A `[SerializeField] private` mező öröklődik az Inspectorban.** A `PlayerCaster` Inspectorában ott lesz az **Ability** mező, pedig a kódjából kikerült. És mivel a neve nem változott, a prefabban beállított hivatkozás is megmarad.
+
+Írd át a három meglévő scriptet: az ősük `HeroAction`, kikerül belőlük az `_ability`, az `_animator`, a `_spriteRenderer` és az `IsFree`; az `_ability.TryUse()` helyén `TryPay()`, az `_animator` helyén `Animator` áll. A `PlayerCaster` így fest:
+
+```csharp
+public class PlayerCaster : HeroAction
+{
+    [Tooltip("A létrehozandó tűzgolyó prefabja (Firebolt).")]
+    [SerializeField] private GameObject _fireboltPrefab;
+
+    [Tooltip("Hol jelenik meg a tűzgolyó a hős talpához képest, ha a hős jobbra néz (unit). Balra nézve az X tükröződik.")]
+    [SerializeField] private Vector2 _castOffset = new Vector2(1.2f, 1.3f);
+
+    private InputAction _castAction;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        _castAction = InputSystem.actions.FindAction("Cast");
+    }
+
+    private void Update()
+    {
+        // A TryPay csak akkor fut le, ha a gombot megnyomták: a && a második feltételt
+        // meg sem nézi, ha az első hamis. Így a mana csak valódi varázslatért fogy.
+        if (_castAction.WasPressedThisFrame() && IsFree() && TryPay())
+        {
+            // Csak a mozdulat indul el; a tűzgolyót a clip Animation Eventje hozza létre.
+            Animator.SetTrigger("Cast");
+        }
+    }
+
+    /// <summary>
+    /// Létrehoz egy tűzgolyót a hős előtt. Nem a kód hívja, hanem a Player_Cast clip Animation Eventje,
+    /// azon a képkockán, amelyiken a varázslat elhagyja a hős kezét.
+    /// </summary>
+    public void ReleaseFirebolt()
+    {
+        Vector3 position = transform.position;
+        position.x += Direction * _castOffset.x;
+        position.y += _castOffset.y;
+
+        // Jobbra néz: nincs elforgatás (identity). Balra néz: a tűzgolyó 180 fokkal elfordul.
+        Quaternion rotation = Quaternion.identity;
+
+        if (Direction < 0f)
+        {
+            rotation = Quaternion.Euler(0f, 0f, 180f);
+        }
+
+        Instantiate(_fireboltPrefab, position, rotation);
+    }
+
+    // A szerkesztőben megmutatja, hol jelenik meg a tűzgolyó (jobbra néző hősnél).
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position + new Vector3(_castOffset.x, _castOffset.y, 0f), 0.1f);
+    }
+}
+```
+
+A `PlayerDeath` pedig már nem tudja, hány képessége van a hősnek, és mik azok:
+
+```csharp
+    private HeroAction[] _actions;
+
+    private void Awake()
+    {
+        // …
+
+        // Minden képesség, akármelyik hősé: a közös alaposztály alapján mindet megtaláljuk.
+        _actions = GetComponents<HeroAction>();
+    }
+
+    private void Health_Died()
+    {
+        // A halott hős nem fut, nem iszik bájitalt, nem nyit kaput, és egyetlen képességét sem használja.
+        _movement.enabled = false;
+        _items.enabled = false;
+        _interact.enabled = false;
+
+        foreach (HeroAction action in _actions)
+        {
+            action.enabled = false;
+        }
+
+        // Vízszintesen megáll, függőlegesen a gravitáció viszi tovább.
+        _rigidbody.linearVelocityX = 0f;
+
+        // A halál mozdulata az Actions rétegen fut, és az utolsó képkockáján megáll (a clip nem ismétlődik).
+        _animator.SetTrigger("Die");
+    }
+```
+
+> **Először az átalakítás, aztán az új.** Indítsd el a játékot a varázslóval, és próbáld végig: üt, lő, robbant, meghal. Pontosan ugyanúgy kell viselkednie, mint eddig. Az ilyen változtatást, amelytől a program **működése** nem változik, csak a szerkezete, refaktorálásnak hívják. Külön commitot érdemel: ha most elromlik valami, tudod, hogy az átalakítás a hibás, nem a harcos.
+
+**Interface vagy ősosztály?** A sebezhető dolgoknál (11. fejezet) interface-t írtunk: a ládának és a goblinnak semmi közös kódja nincs, csak ugyanazt lehet velük tenni. Itt fordítva: a négy scriptben közös **kód** van. Ha csak a „mit tud” közös, interface; ha a „hogyan” is, ősosztály.
+
+## 28.9 A harcos képei
+
+| | |
+|---|---|
+| Csomag | **Fantasy Warrior** |
+| Szerző | LuizMelo |
+| Honnan | `luizmelo.itch.io/fantasy-warrior` |
+| Fájl | `Fantasy Warrior.zip` |
+| Licenc | CC0 (közkincs) |
+
+Ugyanaz a rajzoló, mint a varázslóé, ezért a fájlok rendje is ismerős. A `CREDITS.md` új sora:
+
+```
+| Fantasy Warrior | LuizMelo | https://luizmelo.itch.io/fantasy-warrior | CC0 |
+```
+
+A játék *Credits* paneljét nem írjuk át minden új csomagnál: a kiadás előtt, a 35. fejezetben egyszerre kapja meg a hiányzó sorokat. A `CREDITS.md` viszont mindig azonnal frissül, különben két hét múlva senki nem tudja, melyik kép honnan jött.
+
+A kilenc kép a `ThirdParty/LuizMeloWarrior` mappába megy, a `License.txt` mellé. Az import a varázslóéval azonos, két szám más:
+
+| Beállítás | Érték |
+|---|---|
+| **Sprite Mode** | Multiple, **Grid By Cell Size** `162` × `162` |
+| **Pixels Per Unit** | `25` |
+| **Pivot** | Custom, **Pivot Unit Mode**: Pixels, `79` × `61` (a talpánál) |
+| **Filter Mode**, **Compression** | Point (no filter), None |
+
+**Honnan jött a 25?** A két hős rajza nem azonos léptékű. Tedd őket egymás mellé, és azt a számot keresd, amelynél a szemük nagyjából egy magasságban van: a varázslóé 1,50 uniton áll, a harcosé 25-tel 1,66-on. A harcos egy arasszal magasabb, és ez így jó: ő a nagydarab.
+
+<p class="figure"><img class="shot" src="img/ch28-size-compare.png" alt="A varázsló és a harcos egymás mellett a pályán, a harcos valamivel magasabb" width="520"></p>
+
+<p class="figure"><img class="shot" src="img/ch28-warrior-attacks.png" alt="A három ütés képkockái 0-tól számozva; sárga keretben a Strike, zöldben az OpenCombo esemény kockája" width="747"></p>
+
+A clipek ugyanúgy készülnek, mint az 5., a 7. és a 12. fejezetben, az `Assets/_Project/Animations/Warrior` mappába. Tíz kell belőlük, és a nevük legyen a varázslóé, más előtaggal: `Warrior_Idle`, `Warrior_Run` és így tovább. A következő pontban ettől lesz egy táblázat kitöltése két perc.
+
+| Clip | Képkockák | Samples | Hossz | Loop Time |
+|---|---|---|---|---|
+| `Warrior_Idle` | 10 | 10 | 1,0 s | ✓ |
+| `Warrior_Run` | 8 | 10 | 0,8 s | ✓ |
+| `Warrior_Jump`, `Warrior_Fall` | 3, 3 | 10 | 0,3 s | |
+| `Warrior_Attack`, `Warrior_Attack2` | 7, 7 | 14 | 0,5 s | |
+| `Warrior_Attack3` | 8 | 14 | 0,57 s | |
+| `Warrior_Dash` | a `Run_2` kétszer | 10 | 0,2 s | |
+| `Warrior_Hurt` | 3 | 10 | 0,3 s | |
+| `Warrior_Death` | 7 | 10 | 0,7 s | |
+
+Vetődés nincs a csomagban. A `Warrior_Dash` a futás legjobban előredőlő képkockája, 0,2 másodpercig tartva. Egyetlen kép, de ilyen rövid idő alatt a szem a mozgást látja, nem a rajzot.
+
+## 28.10 Ugyanaz a gép, más mozdulatok
+
+A varázsló Animator Controllere két réteg, kilenc állapot, tizenhárom nyíl. A harcosnak ugyanez kell, más képekkel. Lemásolhatnád: akkor viszont két gépet kellene karbantartani, és ha egyszer guggolást teszel bele, kétszer kell megcsinálni.
+
+Erre való az **Animator Override Controller**: egy meglévő Controller, amelyben csak a **clipek** vannak kicserélve. Az állapotok, a nyilak és a paraméterek az eredetiéi maradnak.
+
+**Előbb a gép tanuljon meg sorozatot ütni.** A harcos három ütése miatt a közös `Player` Controller bővül, az `Actions` rétegen:
+
+1. Új paraméter: `Combo`, Trigger.
+2. A `Player_Attack` clipet másold le kétszer (**Ctrl+D**): `Player_Attack2`, `Player_Attack3`. A varázsló ezeket nem használja; arra kellenek, hogy legyen mit lecserélni.
+3. Húzd be a két clipet az `Actions` rétegre: két új állapot. Mindhárom ütés állapotának **Tag** mezőjébe (az Inspector tetején) írd: `Attack`.
+4. A nyilak:
+
+| Honnan | Hová | Conditions | Has Exit Time | Egyéb |
+|---|---|---|---|---|
+| `Player_Attack` | `Player_Attack2` | `Combo` | üres | Transition Duration `0` |
+| `Player_Attack2` | `Player_Attack3` | `Combo` | üres | Transition Duration `0` |
+| `Player_Attack2` | `Empty` | nincs | **bepipálva**, Exit Time `1` | Transition Duration `0` |
+| `Player_Attack3` | `Empty` | nincs | **bepipálva**, Exit Time `1` | Transition Duration `0` |
+
+<p class="figure"><img class="shot" src="img/ch28-combo-graph.png" alt="Az Actions réteg: a Player_Attack, a Player_Attack2 és a Player_Attack3 láncot alkot, mindhárom visszavezet az Empty állapotba" width="700"></p>
+
+Amíg a `Combo` paraméter nincs a Controllerben, az új script minden ütésnél szól: `Parameter 'Combo' does not exist.` Ezért van a gép a script előtt.
+
+**Aztán a csere.** A Project ablakban, az `Animations/Warrior` mappában **Create > Animation > Animator Override Controller**, a neve `Warrior`. A **Controller** mezőjébe húzd a `Player` Controllert: megjelenik a clipek listája, mindegyik mellett egy üres hely. Töltsd ki a harcos clipjeivel. A `Player_Cast` mellé a `Warrior_Dash` kerül.
+
+<p class="figure"><img class="shot" src="img/ch28-override.png" alt="A Warrior Override Controller az Inspectorban: balra a Player clipjei, jobbra a harcoséi" width="560"></p>
+
+> **A Tag nem név.** A scriptnek azt kell tudnia, hogy a hős *éppen üt-e*, és nem azt, hogy melyik ütésnél tart. Három név helyett egy címke: a negyedik ütésnél sem kell a kódhoz nyúlni.
+
+## 28.11 Három ütés
+
+A botütésnek egy gombnyomás, egy mozdulat, egy találat volt a rendje. A sorozatnál a gomb **ütés közben** is jelent valamit. Mikor?
+
+| A játékos megnyomja | Mi történjen? |
+|---|---|
+| amikor a hős szabad | indul az első ütés |
+| ütés közben, a találat **előtt** | jegyezzük meg, és a találat után jöjjön a következő |
+| ütés közben, a találat **után** | azonnal jöjjön a következő |
+| az utolsó ütés közben | semmi |
+
+A második sor ismerős: a 7. fejezet jump bufferje ugyanezt tette az ugrással. A játékos ujja mindig gyorsabb, mint a mozdulat, és a jó irányítás ezt nem bünteti.
+
+A `PlayerMelee` script nem kap testvért, hanem **általánosabb** lesz. A botütés mostantól egy egyelemű sorozat:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// A hős közelharci támadása: egy vagy több összefűzött ütés. Az Attack akció az első mozdulatot indítja;
+/// ha a játékos ütés közben újra megnyomja, a sorozat a következő mozdulattal folytatódik.
+/// A sebzést és a folytatás pillanatát nem a gomb váltja ki, hanem az ütések clipjeire tett Animation Eventek
+/// (Strike, OpenCombo). A varázsló sorozata egyetlen ütés, a harcosé három.
+/// Arra a GameObjectre való, amelyen a hős Animatora és Sprite Renderere van.
+/// </summary>
+public class PlayerMelee : HeroAction
+{
+    [Tooltip("Az ütés középpontja a hős talpához képest, ha a hős jobbra néz (unit). Balra nézve az X tükröződik.")]
+    [SerializeField] private Vector2 _attackOffset = new Vector2(1.1f, 1f);
+
+    [Tooltip("Az ütés hatósugara unitban: ami ebben a körben van, azt eltalálja.")]
+    [SerializeField] private float _attackRadius = 0.7f;
+
+    [Tooltip("A sorozat ütéseinek sebzése, sorban. Ahány szám, annyi ütés fűzhető össze.")]
+    [SerializeField] private int[] _damages = { 2 };
+
+    [Tooltip("Mely layerek objektumait találhatja el az ütés. A hős saját layere (Player) ne legyen köztük.")]
+    [SerializeField] private LayerMask _hitLayers;
+
+    private InputAction _attackAction;
+
+    // Hányadik ütésnél tart a sorozat (0: az első).
+    private int _step;
+
+    // Igaz, ha a játékos már megnyomta a gombot a következő ütéshez, de a mozdulat még nem ért oda.
+    private bool _isQueued;
+
+    // Igaz, ha a mozdulat már odaért: innentől a gomb azonnal folytatja a sorozatot.
+    private bool _isComboOpen;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        _attackAction = InputSystem.actions.FindAction("Attack");
+    }
+
+    private void Update()
+    {
+        if (!_attackAction.WasPressedThisFrame())
+        {
+            return;
+        }
+
+        if (IsFree())
+        {
+            StartCombo();
+        }
+        else if (GetActionState().IsTag("Attack"))
+        {
+            if (_isComboOpen)
+            {
+                ContinueCombo();
+            }
+            else
+            {
+                _isQueued = true;
+            }
+        }
+    }
+
+    private void StartCombo()
+    {
+        if (!TryPay())
+        {
+            return;
+        }
+
+        _step = 0;
+        _isQueued = false;
+        _isComboOpen = false;
+
+        // Ha az előző sorozatot egy találat szakította félbe, a Combo trigger még a sorban állhat.
+        Animator.ResetTrigger("Combo");
+        Animator.SetTrigger("Attack");
+    }
+
+    private void ContinueCombo()
+    {
+        _isQueued = false;
+        _isComboOpen = false;
+
+        // Az utolsó ütés után nincs folytatás.
+        if (_step + 1 >= _damages.Length)
+        {
+            return;
+        }
+
+        _step++;
+        Animator.SetTrigger("Combo");
+    }
+
+    /// <summary>
+    /// A találat pillanata. Nem a kód hívja, hanem az ütés clipjének Animation Eventje,
+    /// azon a képkockán, amelyiken a fegyver lecsap.
+    /// </summary>
+    public void Strike()
+    {
+        Vector2 center = GetAttackPoint();
+
+        // Minden collider, amely az ütés körébe lóg, és a megadott layerek egyikén van.
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, _attackRadius, _hitLayers);
+
+        foreach (Collider2D hit in hits)
+        {
+            if (hit.TryGetComponent(out IDamageable target))
+            {
+                target.TakeDamage(_damages[_step], transform.position);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Innentől folytatható a sorozat. Ezt is Animation Event hívja, a találat utáni képkockán.
+    /// </summary>
+    public void OpenCombo()
+    {
+        if (_isQueued)
+        {
+            ContinueCombo();
+        }
+        else
+        {
+            _isComboOpen = true;
+        }
+    }
+
+    // Az ütés középpontja világkoordinátában: a hős előtt, arra, amerre néz.
+    private Vector2 GetAttackPoint()
+    {
+        Vector2 point = transform.position;
+        point.x += Direction * _attackOffset.x;
+        point.y += _attackOffset.y;
+        return point;
+    }
+
+    // A Scene nézetben megrajzolja az ütés körét, ha a hős ki van jelölve.
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(GetAttackPoint(), _attackRadius);
+    }
+}
+```
+
+- **`int[] _damages`**: a tömb hossza egyben a sorozat hossza. A varázslónál egy elem (`2`), a harcosnál három. A mező típusa és neve megváltozott, ezért a `Player` prefabon a régi érték elveszett: nézd meg, hogy az új mezőben egy elem van, és az `2`.
+- **`OpenCombo`**: a harcos ütéseinek clipjein ez a második Animation Event, a `Strike` utáni képkockán. A varázsló clipjén nincs ilyen, ezért nála soha nem nyílik meg a folytatás.
+- **`ResetTrigger`**: a trigger megvárja a sorát (12. és 18. fejezet). Ha a harcost a második ütés előtt találat éri, a beállított `Combo` ott marad, és a **következő** sorozat első ütése azonnal átugrana a másodikra.
+- **Az ár az elején van.** A `TryPay` csak az első ütésnél fut le, tehát a várakozási idő is onnan számít. A sorozat attól jó, hogy nem kell kivárni.
+
+A clipek eseményei:
+
+| Clip | Hang | `Strike` | `OpenCombo` |
+|---|---|---|---|
+| `Warrior_Attack` | `PlaySwing`, 3. kocka | 4. | 5. |
+| `Warrior_Attack2` | `PlaySwing`, 1. | 2. | 3. |
+| `Warrior_Attack3` | `PlaySwing`, 3. | 4. | nincs: ez az utolsó |
+| `Warrior_Dash` | `PlaySwing`, 0. | | |
+| `Warrior_Run` | `PlayFootstep`, 2. és 6. | | |
+
+A kockákat 0-tól számoljuk, ahogy az Animation ablak is. A két hangesemény a 16. fejezetből ismerős. A clipekkel együtt járnak, tehát a csere elviszi őket: ha kimaradnak, a harcos némán üt és fut, és semmi nem ír hibát.
+
+## 28.12 Vetődés
+
+A vetődéshez két dolog kell, és mindkettő megvan már, csak más néven.
+
+**A mozgás.** A sérült hőst a `PlayerMovement.Knockback` lökte hátra: adott sebességgel, rövid időre elvéve az irányítást. A vetődés ugyanez előrefelé. A metódus jó, csak a neve szűk: egy *visszalökés* nevű metódus, amely előrevisz, hazudik az olvasónak. Nevezd át: a Visual Studióban állj a nevére, **Ctrl+R, Ctrl+R**, és írd be: `Push`. Az átnevezés a `PlayerHurt` scriptben is megtörténik.
+
+**A védettség.** A `Health` tudja, mi az a védett idő, eddig csak a saját sebzése után adott ilyet. Most kérni is lehet:
+
+```csharp
+    /// <summary>
+    /// Ennyi másodpercig nem sebezhető (például vetődés közben). A már futó, hosszabb védettséget nem rövidíti le.
+    /// </summary>
+    public void Protect(float duration)
+    {
+        _invulnerableUntil = Mathf.Max(_invulnerableUntil, Time.time + duration);
+    }
+```
+
+A `Mathf.Max` miatt a rövid kérés nem rövidíthet le egy hosszabbat: aki megsérül, és utána vetődik, nem veszíti el a maradék védettségét.
+
+A script ezután már csak összehangol:
+
+```csharp
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Vetődés: a Cast akcióra a hős egy pillanat alatt előrelendül arra, amerre néz, és közben nem sebezhető.
+/// A mozgást a PlayerMovement végzi, a védettséget a Health adja: ez a script csak összehangolja őket.
+/// A hős GameObjectjére való, a PlayerCaster helyett.
+/// </summary>
+[RequireComponent(typeof(PlayerMovement))]
+[RequireComponent(typeof(Health))]
+public class PlayerDash : HeroAction
+{
+    [Tooltip("A vetődés sebessége unit/másodpercben. A futás 6.5, ennél jóval több legyen.")]
+    [SerializeField] private float _speed = 16f;
+
+    [Tooltip("Ennyi másodpercig tart. A távolság a kettő szorzata: 16 × 0.2 = 3.2 unit.")]
+    [SerializeField] private float _duration = 0.2f;
+
+    private PlayerMovement _movement;
+    private Health _health;
+    private InputAction _castAction;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        _movement = GetComponent<PlayerMovement>();
+        _health = GetComponent<Health>();
+        _castAction = InputSystem.actions.FindAction("Cast");
+    }
+
+    private void Update()
+    {
+        if (_castAction.WasPressedThisFrame() && IsFree() && TryPay())
+        {
+            // A Cast trigger a harcosnál a vetődés mozdulatát indítja: a clipet az Override Controller cseréli.
+            Animator.SetTrigger("Cast");
+
+            _movement.Push(new Vector2(Direction * _speed, 0f), _duration);
+            _health.Protect(_duration);
+        }
+    }
+}
+```
+
+Az irányítás 0,2 másodpercre megszűnik, a sebesség 16 unit/s: papíron 3,2 unit, mérve 3,5, mert a vége egy fizikai lépésnyit csúszik. A levegőben közben esik is, úgy 0,4 unitot: a `Push` a függőleges sebességet nulláról indítja, a gravitáció pedig dolgozik tovább. Aki emelkedés közben vetődik, az megtöri a saját ugrását.
+
+Próbáld ki a goblinon át. A testek nem ütköznek (13. fejezet), a sebző zóna nem hat: a harcos átcsúszik rajta. De közben **villog**, mintha megsérült volna. A `PlayerHurt` a védettségből következtetett a sérülésre, és ez addig igaz is volt, amíg a kettő mindig együtt járt. Most már külön kell választani:
+
+```csharp
+    private void Update()
+    {
+        _flashTimer -= Time.deltaTime;
+
+        if (_flashTimer > 0f)
+        {
+            // Az idő páros és páratlan szakaszai váltják egymást: látszik, nem látszik, látszik…
+            int phase = Mathf.FloorToInt(Time.time / _flashInterval);
+            _spriteRenderer.enabled = phase % 2 == 0;
+        }
+        else
+        {
+            _spriteRenderer.enabled = true;
+        }
+    }
+```
+
+A `_flashTimer` számát a sérülés állítja be, a `Health_Damaged` elején: `_flashTimer = _health.InvulnerableTime;`. Az `InvulnerableTime` a `Health` új tulajdonsága, a védett idő mezőjét adja vissza. A villogás innentől akkor sem hosszabb, ha a védettséget közben valaki meghosszabbítja.
+
+> **Két dolog, amely mindig együtt járt.** Ez a fejezet harmadik ilyen esete: „hős” és „varázsló”, „lökés” és „hátra”, „védett” és „sérült”. Amíg egy példány van valamiből, ezeket nem lehet észrevenni. A második példány nemcsak új tartalom, hanem a kód próbája is.
+
+## 28.13 A harcos prefabja
+
+**Create > Prefab Variant** a `Player` prefabon, a neve `PlayerWarrior`. A variant nemcsak értéket tud felülírni, hanem componentet elvenni és hozzáadni is:
+
+| Hol? | Mit? |
+|---|---|
+| **Sprite Renderer** | **Sprite**: a `Warrior_Idle` első képkockája |
+| **Animator** | **Controller**: a `Warrior` Override Controller |
+| **Player Caster** | **⋮ > Remove Component** |
+| **Player Dash** | **Add Component**, az **Ability** mezőbe a lenti `DashAbility` |
+| **Player Melee** | **Damages**: `2`, `2`, `4`; **Attack Offset** `(1.2; 1)`, **Attack Radius** `0.95`: a kard messzebb ér, mint a bot (2,4 unit a varázsló 2,0 unitja helyett) |
+| **Player Burst** | **Radius** `2`, **Damage** `6`: ez lesz a földcsapás, új kód nélkül |
+| **Player Movement** | **Move Speed** `6.5` |
+| **Health** | **Max Health** `14` |
+| **Mana** | **Max Mana** `30`, **Regen Per Second** `10`, **Bar Color** `E0B040` |
+| **Capsule Collider 2D** | marad, ahogy volt (`0.7` × `1.7`): a pivot és a 25-ös lépték miatt a harcosra is illik |
+| a `FireboltAbility` gyerek | a neve `DashAbility`, **Cooldown** `0.6`, **Mana Cost** `15` |
+
+<p class="figure"><img class="shot" src="img/ch28-warrior-variant.png" alt="A PlayerWarrior variant componentjei: kék csík jelzi a felülírt értékeket, a Player Caster mellett a Removed felirat, a Player Dash ikonján plusz jel" width="747"></p>
+
+Az Inspector végig mutatja, miben tér el a variant az alapjától: kék csík a felülírt értéknél, **(Removed)** az elvett, zöld plusz a hozzáadott componentnél. A `StaffLight` gyerek marad: a harcosnak is kell egy kis fény a sötétben.
+
+**Állóképesség, új script nélkül.** A `Mana` valójában nem manát számol, hanem *valamit, ami fogy és visszatöltődik*. A harcosnál ez az állóképesség: kevesebb van belőle, de az üres csík három másodperc alatt megtelik, a varázslóé tíz alatt. Két vetődés egymás után megy, a harmadikra másfél másodpercet várni kell.
+
+Az átnevezés itt is csábító (`Energy`, `Resource`), mégsem ugyanaz az eset. A `Push` névvel mindkét használója érthetőbb lett. A `Mana` helyén egy általános név a varázslónál lenne pontatlanabb, pedig a terv, a tárgyak és a játékos is manát mond. A kivételt ezért egy megjegyzés írja le az osztály fölött.
+
+Végül az adatlap: `Warrior` a `Heroes` mappában, **Id** `warrior`, a katalógus második sora, és a második kártya a választópanelen. A `Frost` próbahős mehet: vedd ki a katalógusból, a kártyáját cseréld le, az adatlapját és a prefabját töröld.
+
+Egy szám a kártyán is más. A harcos képe 162 × 162 képpont, és a figura kisebb benne, mint a varázslóé: a **Portrait** nála `648` × `648` (négyszeres nagyítás), a helye `(8; 83)`. A példányon állítsd, ne a prefabon.
+
+<p class="figure"><img class="shot" src="img/ch28-hero-panel-final.png" alt="A hősválasztó a két végleges kártyával: Wizard és Warrior" width="480"></p>
+
+## 28.14 A felület is varázslóra készült
+
+Indítsd el a harcossal. A képességsávon bot, tűzgolyó és robbanás van, a csík kék. A HUD képei a HUD prefabjában állnak, pedig a képességhez tartoznak. Az `Ability` kap egy mezőt:
+
+```csharp
+    [Tooltip("A képességsáv ikonja ehhez a képességhez.")]
+    [SerializeField] private Sprite _icon;
+
+    // …
+
+    public Sprite Icon => _icon;
+```
+
+Az `AbilityIcon` pedig bekötéskor elkéri:
+
+```csharp
+    public void Bind(GameObject player)
+    {
+        // A GetComponentsInChildren fentről lefelé járja be a hierarchiát, ezért a sorrend mindig ugyanaz.
+        Ability[] abilities = player.GetComponentsInChildren<Ability>();
+        _ability = abilities[_abilityIndex];
+        _ability.Denied += Ability_Denied;
+        _icon.sprite = _ability.Icon;
+    }
+```
+
+Ugyanez a csíknál: a `Mana` új `Bar Color` mezőjét a `ManaBar` a `Bind` metódusában olvassa ki (`_fill.color = _mana.BarColor;`). Három új ikon kell hozzá (`IconSwordCombo`, `IconDash`, `IconGroundSlam`): saját rajzok, a mintaprojekt `Sprites` mappájában vannak. A varázsló három képességénél is töltsd ki az **Icon** mezőt a régi képekkel, különben üres négyzetek lesznek a helyükön.
+
+<p class="figure"><img class="shot" src="img/ch28-warrior-hud.png" alt="A harcos ütés közben két goblin előtt: sárga csík az életcsík alatt, a képességsávon kard, vetődés és földcsapás" width="700"></p>
+
+A csík sárga, a felirata viszont továbbra is **MP**. Azt a HUD prefabja írja ki, a `Bar Color` párja lehetne egy szöveg is: ugyanaz a három sor (9. feladat).
+
+**Mi maradt varázslós?** A tárgyak. A manaital a harcosnak állóképességet ad, amiből másodpercenként tíz magától is visszajön: neki ez a legértéktelenebb tárgy a pályán. Nem hiba, de érdemes tudni róla (6. feladat).
+
+## 28.15 Végigjátszható vele a játék?
+
+Új hősnél nem az a kérdés, hogy fut-e, hanem hogy **minden pályán végigér-e**. Az akadályokat a varázslóhoz mértük ki. Menj végig a listán:
+
+| Akadály | Varázsló | Harcos |
+|---|---|---|
+| gödrök, platformok | az ugrás magassága és íve | az ugrás ugyanaz, a futás lassabb; a vetődés viszont a levegőben is megy, és 3,5 unitot visz. Távolra tehát **messzebb** jut: azt kell megnézni, nem kerül-e ki olyasmit, amit a varázslónak végig kell játszania |
+| láda | bot vagy tűzgolyó | kard |
+| goblin | távolról, tűzgolyóval | közelről; a vetődéssel mögé kerül |
+| gomba a párkányon | ugrásból lő | oda kell jutnia a spórák között, és **ugrásból üt** |
+
+Az utolsó sor a kérdéses: a párkány magasabb, mint amennyit a hős ugrani tud, és lövedéke nincs. Számoljunk, ahogy a 14. fejezetben: az ugrás tetején a talpa 3,2 unit magasan van, a kard köre onnan 0,05 és 1,95 unit között ér, vagyis 3,25 és 5,15 unit magasan. A párkány teteje 3,5 unit: a gomba benne áll a kardkörben, de csak az ugrás teteje körül.
+
+<p class="figure"><img class="shot" src="img/ch28-warrior-mushroom.png" alt="A harcos ugrás közben a párkányon álló gomba felé üt, a kard íve a párkány magasságában" width="560"></p>
+
+A számolás után jön a mérés. Húsz próbából, egyre későbbi gombnyomással, tizenkettő talált, és nem a szerencse döntött: aki az ugrás utáni első 0,4 másodpercben megnyomja az ütést, az mindig eltalálja a gombát, aki 0,48 után, az soha. A kard kockája 0,3 másodperccel a gombnyomás után jön, addigra a későn ütő hős már zuhan.
+
+| Leghosszabb ugrás azonos magasságba | |
+|---|---|
+| Varázsló | 6,0 unit |
+| Harcos | 5,6 unit |
+| Harcos, jókor indított vetődéssel | 9,1 unit |
+
+A legszélesebb gödör, amelyen mindenképp át kell jutni, 3 unit: a harcos is bőven átér. A `Level02` végén viszont van egy 8 unit széles szakadék, amelyen a mozgó platform visz át, és a harcos ezt a platform nélkül is átugorja, ha a vetődést az ugrás teteje után indítja. Kikerül vele valamit? Nem: a kapuhoz neki is kell a három szilánk. Ezért maradt így. Aki rájön, ügyesnek érzi magát, és igaza van. Ha a te pályádon a szakadék *zár*, 9,5 unit elég hozzá.
+
+Ha valamelyik sorban nem jött volna ki a szám, három megoldás van: a pályán nyílik neki egy másik út, a hős kap valamit, vagy az a hely neki egyszerűen kimarad. Az utolsó is rendben van, amíg nincs ott olyan, ami nélkül a kapu nem nyílik ki.
+
+## 28.16 A teljes kép és a commit
+
+| Kérdés | Ki felel rá? |
+|---|---|
+| Kik választhatók? | `HeroCatalog`, benne a `HeroData` adatlapok |
+| Kivel játszunk most? | `GameSession.Hero`; a mentésben az azonosítója |
+| Ki teszi a pályára? | `HeroSpawner` |
+| Honnan tud róla a kamera, a HUD és a kapu? | a kamera a `HeroSpawner`-től, a többi a `PlayerBinder`-től |
+| Mit tud a hős? | a prefabján lévő `HeroAction` componentek |
+| Hogyan mozog? | ugyanaz az Animator Controller, saját clipekkel |
+| Mennyibe kerül és hogyan néz ki egy képessége? | az `Ability` gyerekobjektumai |
+
+**A terv is változott.** A GDD 3.4. pontja pajzsos rohamot írt a harcosnak (*Shield Dash*), amely sebez is. A kiválasztott rajzokon nincs pajzs, és a szerepéhez a mozgás önmagában is elég: a varázsló a tűzgolyóval, a harcos a vetődéssel dönti el, milyen messziről harcol. A GDD 0.10-es változatában ez már így áll, az indoklással együtt. A terv akkor hasznos, ha azt a játékot írja le, amelyik elkészül.
+
+Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
+
+```
+git add .
+git commit -m "Chapter 28: character select, warrior (combo, dash, animator override controller)"
+git push
+```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.28` címkén.
+
+## Próbáld ki
+
+Minden feladat végén állítsd vissza az eredeti állapotot.
+
+1. **Kijelölés.** Nyisd meg a választót a második mentési helyről, aztán lépj vissza. Melyik sor van kijelölve? Írd át a `SavesPanel` scriptet, hogy megjegyezze az utoljára választott helyet.
+2. **Ki mentett?** A mentések sora írja ki a hős nevét is. Honnan tudod meg, ha a mentésben csak az azonosítója van?
+3. **Varázsló, két ütéssel.** Adj a varázslónak is folytatást: mi kell hozzá a prefabon, és mi a clipeken? Hány sor kódot írtál?
+4. **Nehéz utolsó ütés.** A harmadik ütés köre legyen nagyobb, mint az első kettőé. Tömb kell hozzá, vagy elég egy szorzó? Melyiket könnyebb elrontani az Inspectorban?
+5. **Vetődés, amely üt.** Az eredeti tervben a harcos pajzzsal tört előre. Sebezze meg, akit útközben elér, de mindenkit csak egyszer! Honnan tudod, kit értél már el?
+6. **Kinek mi a kincs?** A zsákmányban a manaital a harcosnak alig ér valamit. Hol döntenéd el, hogy neki más essen: a `LootDrop` scriptben, a tárgy adatlapján vagy a hősén? Írd le mindhárom megoldás hátrányát, mielőtt bármelyiket megírod.
+7. **Eltűnt hős.** Vedd ki a `Warrior` adatlapot a katalógusból, és tölts be egy vele készült mentést. Mi történik, és szólnál-e erről a játékosnak?
+8. **Nehezebb: földcsapás.** A harcos harmadik képessége levegőben ne működjön; ha ott nyomják meg, zuhanjon le gyorsan, és a földet éréskor hasson. Melyik eseményre iratkozol fel?
+9. **MP vagy SP?** A harcos csíkja mellé `SP` kerüljön. Melyik két script változik, és hány mező kell hozzá?
+
+## Ellenőrizd
+
+| ✓ | Kérdés |
+|---|---|
+| ☐ | Új játéknál a hősválasztó jön, folytatásnál a mentett hős. |
+| ☐ | Mindkét pályán a választott hős jelenik meg, és a kamera őt követi. |
+| ☐ | A varázsló pontosan úgy viselkedik, mint a fejezet előtt: üt, lő, robbant, meghal. |
+| ☐ | A harcos három ütése összefűzhető; aki egyszer nyom, az egyet üt. |
+| ☐ | Sérülés után a következő sorozat az első ütéssel kezdődik. |
+| ☐ | A vetődés átvisz a goblinon, sebzés és villogás nélkül. |
+| ☐ | Az állóképesség fogy, visszatöltődik, és a csíkja sárga. |
+| ☐ | A képességsávon a választott hős ikonjai vannak. |
+| ☐ | A harcos halála nem ír hibát a Console-ba. |
+| ☐ | Mindkét pálya végigjátszható a harcossal, az elejétől a végéig. |
+| ☐ | El tudod mondani, miért ősosztály a `HeroAction`, és miért interface az `IDamageable`. |
+| ☐ | El tudod mondani, miben más az Override Controller, mint egy lemásolt Controller. |
+| ☐ | A GDD hőstáblázata azt írja le, amit megépítettél, és a verziószám nőtt. |
+| ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
+| ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
+
+## Ha valami nem megy
+
+| Tünet | Valószínű ok és megoldás |
+|---|---|
+| A főmenü `UnassignedReferenceException` hibával megáll | a **Hero Panel** vagy a **Hero Catalog** mező üres (28.5. pont) |
+| A kapu nem nyílik ki, pedig megvan a három szilánk | a `Level` objektumon nincs `PlayerBinder` (28.4. pont) |
+| A kamera a pálya elején marad | a `HeroSpawner` **Camera** mezője üres |
+| `NullReferenceException` az első ütésnél vagy vetődésnél | a leszármazott `Awake` metódusából hiányzik a `base.Awake()` |
+| A harcos halálakor `NullReferenceException` | a `PlayerDeath` még a régi, három nevesített scripttel |
+| A harcos varázslónak látszik, amint elindul a játék | az **Animator** **Controller** mezőjében a `Player` van, nem a `Warrior` Override Controller |
+| Egy mozdulatnál felvillan a varázsló | az Override Controller egyik sora üres |
+| Mindig csak egyet üt | a clipen nincs `OpenCombo` esemény, a **Damages** egyelemű, vagy az állapot **Tag** mezője üres |
+| Egy gombnyomásra két ütés jön | hiányzik a `ResetTrigger("Combo")` |
+| A második ütés után a hős megdermed | a `Player_Attack2` → `Empty` nyíl hiányzik |
+| A varázsló ütésénél `IndexOutOfRangeException`, a `PlayerMelee` scriptben | a **Damages** mező üres a `Player` prefabon: a mező típusa változott, a régi érték nem jött át |
+| Üres négyzet a képességsávon | az `Ability` **Icon** mezője üres |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.28` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.28).
