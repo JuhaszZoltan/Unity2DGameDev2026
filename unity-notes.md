@@ -23550,6 +23550,8 @@ Az ok a **Composite Collider 2D** (17. fejezet): a kiszámolt alakját a jelenet
 
 **A javítás:** a pálya `Ground` objektumán kapcsold ki, majd vissza a **Tilemap Collider 2D** componentet, mentsd a jelenetet, és készíts új buildet. Kipróbáltuk: a hibás jelenet fájlja ettől pontosan olyan lett, mint a jó.
 
+**Ha a mintaprojektből készítesz buildet:** a javítás a [`v0.39.1` címkében](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.39.1) van benne. A `v0.20`–`v0.29` címkékben a `Level02` jelenet még a régi alakot őrzi (a `v0.25`–`v0.28` címkékben a `Level01` is), a `v0.32`–`v0.39` címkékben a `Boss`, a `v0.39`-ben újra a `Level02` is. A szerkesztőben mindegyik jól működik; build előtt végezd el rajtuk a fenti javítást.
+
 **Miért nem vettük észre?** Mert a próbát végző script a pályák egy részét átugrotta, éppen ezeket. A füstpróba azt mutatja meg, hogy a játék elindul és nem hal meg. Kiadás előtt valaki **a kész játékot** játssza végig, az első pályától az utolsóig, és ne a szerkesztőben.
 
 ### A másik gép
@@ -25803,7 +25805,7 @@ git commit -m "Chapter 39: crouch (resized collider, headroom check, synced anim
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben a `v0.39` címkén.
+A kész scriptek megnézhetők a mintaprojektben a `v0.39.1` címkén.
 
 ## Próbáld ki
 
@@ -25856,7 +25858,7 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | A felirat végig látszik | a `HintZone` **Label** mezője nem a gyerekre mutat, vagy a collider nem trigger |
 | A telefon karjával nem guggol | a kar nem ér le a küszöbig: a **Movement Range** kicsi (36.3. pont) |
 
-**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.39` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.39).
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.39.1` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.39.1). (A `v0.39` ugyanez, két jelenet hibás ütközőformájával: 35.5. pont.)
 
 ---
 

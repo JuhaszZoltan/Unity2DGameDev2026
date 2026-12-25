@@ -4,16 +4,18 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.39.1] – 2026-12-25
+
 ### Javítva
 
+- 35.5. pont: új rész arról, miért lehet a kész játékban lyukas a padló, ha a szerkesztőben ép (elavult **Composite Collider 2D**). A mintaprojektben a `Level02` és a `Boss` jelenet javítva; a pont felsorolja, melyik korábbi címkék érintettek.
+- 35.7. pont: a web sablonban `devicePixelRatio: 1`, mért képkockaszámokkal.
 - A függelék: a `VictoryScreen` és a `SaveSlotRow` a `GameSession` scriptet is kéri; egy tűzgolyó átviteléhez kilenc fájl kell, nem hat.
 - B függelék: a sárga `UAL0013` (nem az `UAL0012`), a `TakeDamage` teljes aláírása, a példa útvonala.
 - D.10. pont: a `Launch` hívása a mintaprojekt metódusához igazítva.
 - 39.3. pont: miért nem fogták meg a méréseink a falnál elakadó hőst.
 - 35.9. pont: a mintaprojekt cégneve a kiadás után.
 - K.5. pont: a GitHub Pages lépései kipróbálva; a mintajáték a böngészőben: <https://juhaszzoltan.github.io/cinderwood/>.
-- 35.5. pont: új rész arról, miért lehet a kész játékban lyukas a padló, ha a szerkesztőben ép (elavult **Composite Collider 2D**). A mintaprojektben a `Level02` és a `Boss` jelenet javítva.
-- 35.7. pont: a web sablonban `devicePixelRatio: 1`, mért képkockaszámokkal.
 - B függelék: a talajon áteső hős sorában a 35. fejezet is szerepel, ha a hiba csak a kész játékban jön elő.
 
 ## [0.39] – 2026-12-25
@@ -389,7 +391,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39.1...HEAD
+[0.39.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39...v0.39.1
 [0.39]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.38...v0.39
 [0.38]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.37...v0.38
 [0.37]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.36...v0.37
