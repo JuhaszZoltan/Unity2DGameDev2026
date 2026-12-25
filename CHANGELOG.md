@@ -10,6 +10,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 - 36. fejezet: a játék a telefonodon. Android build és aláírás; képernyőgombok az Input System **On-Screen** componentjeivel, a játék kódjának átírása nélkül; platformonként más felület (`PlatformSwitch`), biztonságos rész (`SafeArea`), 60 képkocka, háttérbe kerülés, vissza gomb; egy csak telefonon jelentkező hiba megkeresése (**Pointer Behavior**); mérések emulátoron. Ábrák, feladatok, ellenőrzőlista és hibatábla.
 
+### Változott
+
+- 35. fejezet: rövid út a webes mentéshez a gyári sablon másolatával; a saját sablon idézőjeles cégnévvel is működik; mit ér a nyitókép kikapcsolása, megmérve.
+
 ### Javítva
 
 - 34. fejezet: a megállás nélküli mérés a javított scripttel.

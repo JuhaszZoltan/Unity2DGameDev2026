@@ -23559,6 +23559,8 @@ Complete build size   144.1 mb
 
 A 144 megabájtból a miénk 48, vagyis a harmada. (A napló 1024-gyel vált, a mi táblázataink ezerrel: ami itt 144, az fent 151.) A legnagyobb kép a játékunkban a Unity saját logója az indulóképernyőn, utána rögtön a főellenség: hatalmas képkockái vannak, és egyetlen teremben szerepel.
 
+> **Kell-e a nyitókép?** A **Player > Splash Image > Show Unity Splash Screen** pipával az ingyenes változatban is kikapcsolható. Azt vártuk, hogy a csomag kisebb lesz; bájtra ugyanakkora maradt. A főmenü viszont 4,1 helyett **1,6 másodperc** alatt jelent meg. Mérés nélkül rossz okból döntöttünk volna.
+
 Olvasd így:
 
 - **Fölül a típusok** (Textures, Sounds, Shaders, Levels …), alul az egyes fájlok, méret szerint.
@@ -23657,10 +23659,17 @@ A mintaprojekten a Brotli bő másfél perccel tartott tovább, mint a tömörí
 autoSyncPersistentDataPath: true
 ```
 
-A gyári oldalban ez a sor megjegyzésként van benne, tehát ki van kapcsolva. Átírhatnád a kész `index.html` fájlban, de azt minden build felülírja. A tartós megoldás egy **saját sablon**: egy weboldal, amelybe a Unity minden buildnél beírja a fájlok nevét.
+A gyári oldalban ez a sor megjegyzésként van benne, tehát ki van kapcsolva. Átírhatnád a kész `index.html` fájlban, de azt minden build felülírja. A tartós megoldás egy **sablon** a projektben: egy weboldal, amelybe a Unity minden buildnél beírja a fájlok nevét. Két út van hozzá; mindkettőnek ugyanaz a vége.
 
-1. A projektben hozd létre az `Assets/WebGLTemplates/Cinderwood` mappát, benne egy `index.html` fájllal.
-2. **Player > Web fül > Resolution and Presentation > WebGL Template**: válaszd a `Cinderwood` képet. Ez a lépés nem hagyható ki: attól, hogy a mappa ott van, a Unity még a gyárit használja.
+**Rövid út: a gyári sablon másolata.** Webet nem kell hozzá tudni.
+
+1. A Unity telepítési mappájában keresd meg ezt: `Editor/Data/PlaybackEngines/WebGLSupport/BuildTools/WebGLTemplates/Base`. A benne lévő `Default` mappát másold a projekt `Assets/WebGLTemplates` mappájába (ha nincs ilyen, hozd létre), és nevezd át: `Cinderwood`.
+2. A másolat `index.html` fájljában keresd meg a `// config.autoSyncPersistentDataPath = true;` sort, és töröld az elejéről a két perjelet.
+3. **Player > Web fül > Resolution and Presentation > WebGL Template**: válaszd a `Cinderwood` képet. Ez a lépés nem hagyható ki: attól, hogy a mappa ott van, a Unity még a gyárit használja.
+
+Kipróbáltuk: tényleg ennyi az egész, a mentés az újratöltés után is megvan. A gyári oldalon a kép 960 × 600-as, vagyis 16 : 10, és fölötte ott a Unity fejléce. Ha ez nem zavar, itt meg is állhatsz.
+
+**Saját lap.** A mintaprojekt oldala nem másolat, hanem saját: 55 sor, sötét háttér, töltőcsík, semmi más. Ugyanott van a helye, és ugyanúgy kell kiválasztani. A fájlt Visual Studióval vagy VS Code-dal hozd létre: a Jegyzettömb szívesen ment `index.html.txt` néven, és a Windows a végét nem mutatja.
 
 <p class="figure"><img class="shot" src="img/ch35-web-loading.png" alt="A saját sablon betöltés közben: sötét háttér, alul vékony, egyharmadáig megtelt narancssárga töltőcsík" width="420"></p>
 
@@ -23722,15 +23731,15 @@ A gyári oldalban ez a sor megjegyzésként van benne, tehát ki van kapcsolva. 
 </html>
 ```
 
-Ha tanultál már weboldalt készíteni, minden sora ismerős. Ami új:
+Ha webet még nem tanultál, három helyhez nyúlj bátran: a háttér színe (`#0b1416`), a csík színe (`#f5b342`) és a `<title>`. Ha tanultál, minden sora ismerős. Ami új:
 
-- **`{{{ … }}}`:** ide a Unity ír. A fájlok nevét csak a build végén lehet tudni.
+- **`{{{ … }}}`:** ide a Unity ír. A fájlok nevét csak a build végén lehet tudni. A `JSON.stringify` a neveket idézőjelek közé teszi, és akkor is jól, ha a csapat nevében is van idézőjel.
 - **`createUnityInstance`:** a játékot elindító függvény, a `loader` fájlban van. Betöltés közben hívogatja a `showProgress` függvényt egy 0 és 1 közötti számmal; ebből lesz a töltőcsík.
 - **A `min(100vw, 177.78vh)`:** a szélesség a teljes ablak, de legfeljebb annyi, hogy a 16 : 9-es kép magassága is beleférjen (100 · 16 / 9 = 177,78).
 
 Tedd fel a füstpróbád listájára: *új játék, tábortűz, oldal újratöltése, megvan-e a mentés?*
 
-A mintajátékkal végigpróbáltuk: a mentés megmaradt, a **Play** a tábortűzhöz vitt vissza. A sablont álló és nagyon széles ablakban is megnéztük: a kép mindkettőben 16 : 9 maradt.
+A mintajátékkal a saját lapot is végigpróbáltuk: a **Play** a tábortűzhöz vitt vissza. Álló és nagyon széles ablakban is megnéztük: a kép mindkettőben 16 : 9 maradt.
 
 A `File.Replace` (24. fejezet) weben is működik: a második mentés hiba nélkül felülírta az elsőt.
 
@@ -23961,9 +23970,15 @@ A `Knob` kapja az **On-Screen Stick** componentet, a többi gomb az **On-Screen 
 
 *Ugyanazok a gombok a harcossal.*
 
-**A tárgyak gombjai.** Az `Item1`–`Item4` akció a 26. fejezet óta a D-padon is megvan. A gyorssáv négy rekeszére tedd rá az **On-Screen Button** componentet, a **Control Path** `D-Pad/Up [Gamepad]`, `D-Pad/Right [Gamepad]` és így tovább. A játékos arra az üvegcsére bök, amelyiket meg akarja inni: ez jobb, mint a billentyűzeten.
+**A tárgyak gombjai.** Az `Item1`–`Item4` akció a 26. fejezet óta a D-padon is megvan, tehát a gyorssáv rekesze is lehet gomb: a játékos arra az üvegcsére bök, amelyiket meg akarja inni. Ez jobb, mint a billentyűzeten.
 
-> **Mekkora egy gomb?** Egy hüvelykujj hegye nagyjából 9 milliméter. Ami ennél kisebb, azt eltéveszti. Ne a szerkesztőben nézd, mekkora a gomb, hanem a telefonon, a hüvelykujjad alatt. Egy 6,3 hüvelykes kijelzőn a mi ugrógombunk 10,8, a két fő képesség 8,9 milliméter. A gyorssáv rekesze csak 5,6: ezt mi is kicsinek találtuk (10. feladat).
+Az **On-Screen Button** viszont ne magára a rekeszre kerüljön. Nálunk először ott volt, és számítógépen egy kattintás a gyorssávra megitta a bájitalt, a zárt kapu felirata pedig *[RB]*-re váltott, mert a játék a gombot kontrollernek látja. A rekesz mindkét helyen kell, a gomb csak az egyiken: legyen tehát külön objektum.
+
+Mindegyik `ItemSlot` alá kerüljön egy `TouchArea` nevű gyerek, amely kitölti a rekeszt. Rajta egy **Image**, a színe teljesen átlátszó (**A** `0`), a **Raycast Target** bepipálva, és egy **On-Screen Button**: a **Control Path** `D-Pad/Up [Gamepad]`, `D-Pad/Right [Gamepad]` és így tovább. A rekesz saját képén a **Raycast Target** üres.
+
+<p class="figure"><img class="shot" src="img/ch36-touch-area.png" alt="A TouchArea: kifeszített Rect Transform, átlátszó Image bepipált Raycast Targettel, On-Screen Button a D-Pad/Up kötéssel" width="380"></p>
+
+> **Mekkora egy gomb?** Az Android ajánlása szerint egy gomb legalább 9 milliméteres. Ami ennél kisebb, azt eltéveszted. Ne a szerkesztőben nézd, mekkora a gomb, hanem a telefonon, a hüvelykujjad alatt. Egy 6,3 hüvelykes kijelzőn a mi ugrógombunk 11,6, a két fő képesség 9,5 milliméter. A gyorssáv rekesze csak 6: ezt mi is kicsinek találtuk (10. feladat).
 
 ### Két ujjal is?
 
@@ -23979,11 +23994,13 @@ Ha az egyik ujj nyomva van, és egy másik is hozzáér a képernyőhöz, az els
 | **Pointer Behavior: All Pointers As Is** | **9 / 9** | **jó** |
 | visszaállítva a gyárira | 0 / 3 | – |
 
-A megoldás tehát egyetlen mező, nem a gombokon, hanem az **EventSystem** objektum **Input System UI Input Module** componentjén: a **Pointer Behavior** értéke legyen **All Pointers As Is**. Ilyenkor minden ujj külön mutató. A gyári érték az egeret, a tollat és az érintést próbálja összehangolni, és ebben valahol elvész a felengedés; a pontos okát nem találtuk meg. Állítsd át mind a három jelenetben, ahol van `EventSystem`: `MainMenu`, `UI`, `Victory`.
+A megoldás tehát egyetlen mező, nem a gombokon, hanem az **EventSystem** objektum **Input System UI Input Module** componentjén: a **Pointer Behavior** értéke legyen **All Pointers As Is**. Ilyenkor minden ujj külön mutató. A gyári érték az egeret, a tollat és az érintést próbálja összehangolni, és ebben valahol elvész a felengedés. A pontos okát nem találtuk meg, csak egy nyomot: az emulátor minden érintéshez tollat is jelent. Állítsd át mind a három jelenetben, ahol van `EventSystem`: `MainMenu`, `UI`, `Victory`.
 
-Az `InputSystem_Actions` `UI` térképén a `Point` és a `Click` akció **[Pen]** kötését is töröltük. Az emulátor minden érintéshez tollat is jelent, és így egy koppintás kettőnek számíthatna.
+Jár hozzá még egy lépés: az `InputSystem_Actions` `UI` térképén a `Point` és a `Click` akcióból töröld a **[Pen]** kötést. Ha minden mutató külön számít, akkor a toll is: a kötésekkel tíz koppintásból **húsz** kattintás lett a **Credits** gombon. Az egérnek nem árt a beállítás, ott tíz kattintás tíz maradt, a szerkesztőben és a böngészőben is.
 
-> **Csak az emulátor hibája?** Nem tudjuk biztosan: telefonon nem próbáltuk. Mások [igazi telefonon is](https://discussions.unity.com/t/android-input-error-pressing-two-on-screen-buttons-at-the-same-time/1592772) leírtak nagyon hasonlót. Az utolsó sor a táblázatban azért van ott, mert a javítás csak akkor biztos, ha **visszavonva a hiba is visszajön**.
+Az utolsó sor a táblázatban azért van ott, mert a javítás csak akkor biztos, ha **visszavonva a hiba is visszajön**.
+
+> **Csak az emulátor hibája?** Nem tudjuk. A **hibát** mások [igazi telefonon is](https://discussions.unity.com/t/android-input-error-pressing-two-on-screen-buttons-at-the-same-time/1592772) leírták, ott is felbukkant a toll a naplóban, pedig senki nem használt tollat. A **javítást** viszont eddig csak mi próbáltuk, emulátoron. Neked van telefonod, nézd meg: fuss, közben ugorj, és engedd el a kart. Állítsd vissza a gyárira, és próbáld újra. Ha úgy is megáll a hős, a hiba csak az emulátoré volt; a beállítás akkor is maradhat.
 
 ### Csak telefonon
 
@@ -24025,7 +24042,7 @@ public class PlatformSwitch : MonoBehaviour
 
 | Hol? | **Mobile Only** | **Desktop Only** |
 |---|---|---|
-| a `HUD` gyökerén | `TouchControls` | a képességsáv |
+| a `HUD` gyökerén | `TouchControls`, a négy `TouchArea` | a képességsáv |
 | az `OptionsPanel` prefab gyökerén | üres | a teljes képernyő sora, a billentyűk sorai, a **Reset Keys** gomb |
 
 A script azért a gyökéren van, és nem a kapcsolt objektumokon, mert egy kikapcsolt objektum scriptje nem tudja visszakapcsolni magát.
@@ -24155,6 +24172,8 @@ Megmértük: a sor nélkül pontosan **30,0**, vele 59–60 képkocka másodperc
     }
 ```
 
+Számítógépen is jól jön: aki Alt+Tabbal átvált egy másik ablakra, visszatérve a szünet paneljét találja. Ehhez a **Player Settings > Run In Background** legyen kikapcsolva.
+
 **A telefonon nincs „kilépés”.** A játékos kisöpri a futó alkalmazások közül, és a játék egyszerűen nincs többé. A `PlayerPrefs` értékeit a Unity magától a szabályos kilépéskor írja ki; mi az `OptionsPanel` bezárásakor is megtesszük (23. fejezet). Aki nyitott beállításokkal söpri ki a játékot, annál egyik sem fut le. Az `OptionsPanel` ezért a háttérbe kerülésre is figyel:
 
 ```csharp
@@ -24204,15 +24223,17 @@ Egy szabály: **addig ne mondd késznek, amíg valaki más, a saját telefonján
 | Mikor kell? | próba, verseny, barátoknak | Google Play |
 | Hol kapcsolod? | alapállapot | **Build Profiles > Build App Bundle** |
 
-**Az aláírás.** Minden Android-csomagot alá kell írni; ettől tudja a telefon, hogy a frissítés ugyanattól jön, mint az eredeti. A Unity a próbacsomagot egy közös próbakulccsal írja alá: telepíteni jó, az áruházba nem. Saját kulcsot a **Player > Publishing Settings > Keystore Manager** ablakban készíthetsz.
+**Az aláírás.** Minden Android-csomagot alá kell írni; ettől tudja a telefon, hogy a frissítés ugyanattól jön, mint az eredeti. A Unity a próbacsomagot a **gépeden** lévő próbakulccsal írja alá (`debug.keystore`, a felhasználói mappád `.android` mappájában; az első build készíti el): telepíteni jó, az áruházba nem. A csapattársad gépén másik kulcs van, ezért az ő csomagja a tiédet nem frissíti: a telefonról előbb törölni kell a régit. Saját kulcsot a **Player > Publishing Settings > Keystore Manager** ablakban készíthetsz.
 
 > **A kulcs jelszó.** Aki megszerzi, a te nevedben adhat ki frissítést; ha te veszíted el, a telefonok a következő változatot már nem fogadják el frissítésnek. (Az áruházban van rá mód, hogy a **feltöltéshez** használt kulcsot újra cseréljék; a kézben továbbadott csomagnál nincs.) A kulcstár fájlja (`.keystore`) **nem kerül a repóba**, a jelszava sem. A Unity `.gitignore` fájlja erre nem figyel helyetted: írd bele te ezt a két sort, mielőtt az első kulcsot elkészíted: `*.keystore` és `*.jks`. (A mintaprojektben ettől a fejezettől benne van.)
+
+> **Jó tudni (2026. december).** Az átküldött APK telepítése változik. A Google [fejlesztői igazolást](https://developer.android.com/developer-verification/guides/faq) vezet be, 2027-től az egész világon. USB-n, a **Build And Run** gombbal továbbra is mehet a telepítés. Az átküldött, nem regisztrált csomaghoz a telefonon egyszer be kell kapcsolni egy új beállítást, újraindítással és egy nap várakozással. Diákoknak ingyenes fiók van, legfeljebb 50 készülékre. Ha versenyre vagy bemutatóra készülsz, ezt ne az utolsó napon intézd.
 
 **A csomagnév** (`com.cegnev.jateknev`) a játék személyi száma a telefonon. Ugyanaz a szabály, mint a 35.3. pontban: a kiadás után nem változhat. **Kiadás előtt mindenképp nézd meg:** a mintaprojekté `com.DefaultCompany.urp_2d`, vagyis nem a játék nevét viseli, hanem a Unity sablonjáét, amelyből az 1. fejezetben indultunk. A **Player > Other Settings > Identification** részben az **Override Default Package Name** pipa miatt van így; írd át a **Package Name** mezőt.
 
 ### Mekkora?
 
-A mintaprojekt csomagja **42 MB**. A Windows-változat zip fájlban 47, a webes Brotlival 23. Az Android mindig az IL2CPP-t használja, és alapból a fölösleges kód egy részét is kihagyja.
+A mintaprojekt csomagja **42 MB**. A Windows-változat zip fájlban 47, a webes Brotlival 23. Az ARM64-es csomaghoz IL2CPP kell, és az alapból a fölösleges kód egy részét is kihagyja.
 
 | Mi? | Mennyi? |
 |---|---|
@@ -24285,4 +24306,4 @@ git push
 | Telefonon *[RB]* áll a felirat előtt | az `InteractPrompt` elejéről hiányzik az `Application` álnév, vagy a régi sor maradt benne |
 | A játék darabosan mozog | a `targetFrameRate` sora hiányzik: a gyári érték 30 |
 | Az életerő csíkja a kameralyuk alá lóg | a csík a `SafeArea` objektumon kívül maradt |
-| *App not installed* a telefonon | már fent van ugyanez a csomagnév más aláírással: előbb töröld a régit (a mentés elvész) |
+| *App not installed* a telefonon | már fent van ugyanez a csomagnév más aláírással (például a csapattársad gépéről): előbb töröld a régit (a mentés elvész) |
