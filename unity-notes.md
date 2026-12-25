@@ -19512,7 +19512,7 @@ public class PlayerDash : HeroAction
 }
 ```
 
-Az irányítás 0,2 másodpercre megszűnik, a sebesség 16 unit/s: papíron 3,2 unit, mérve 3,5, mert a vége egy fizikai lépésnyit csúszik. A levegőben közben esik is, a számolás szerint 0,6–0,8 unitot: a `Push` a függőleges sebességet nulláról indítja, a gravitáció pedig dolgozik tovább. Aki emelkedés közben vetődik, az megtöri a saját ugrását.
+Az irányítás 0,2 másodpercre megszűnik, a sebesség 16 unit/s: papíron 3,2 unit, mérve 3,5, mert a vége egy fizikai lépésnyit csúszik. A levegőben közben esik is, közel 0,8 unitot: a `Push` a függőleges sebességet nulláról indítja, a gravitáció pedig dolgozik tovább. Aki emelkedés közben vetődik, az megtöri a saját ugrását.
 
 Próbáld ki a goblinon át. A testek nem ütköznek (13. fejezet), a sebző zóna nem hat: a harcos átcsúszik rajta. De közben **villog**, mintha megsérült volna. A `PlayerHurt` a védettségből következtetett a sérülésre, és ez addig igaz is volt, amíg a kettő mindig együtt járt. Most már külön kell választani:
 
