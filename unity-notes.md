@@ -23542,7 +23542,19 @@ A mentések sora meglepetés szokott lenni: a szerkesztőben készült próbamen
 
 A mintajáték kiadási buildjén ezt egy segédscript csinálta végig, mindkét hőssel, a menütől a győzelemig, *High* kódeltávolítással is: a `Player.log` hibátlan maradt. A hős közben sebezhetetlen volt, és a script a pályák egy részét átugrotta. Ami nem fér bele egy scriptbe, azt neked kell megnézned: jó-e a kézben, és olvasható-e minden a te monitorodon.
 
-**A másik gép.** A te gépeden minden megvan, amitől a játék elindul. Próbáld ki olyanon is, amelyiken nincs Unity: másold át a zip fájlt, csomagold ki, és indítsd el. A Windows ilyenkor figyelmeztethet, hogy a program ismeretlen kiadótól származik (*Windows protected your PC*): ez nem hiba, hanem az, hogy a programot nem írtad alá egy megvásárolt tanúsítvánnyal. A letöltőoldalon érdemes egy mondatban szólni róla.
+### Ami csak a kész játékban derült ki
+
+A mintajáték első nyilvános webes változatában a főellenség termének padlóján át lehetett esni, a bejáratnál pedig láthatatlan fal állt. A szerkesztőben ugyanez a jelenet hibátlan volt, és a Console sem szólt.
+
+Az ok a **Composite Collider 2D** (17. fejezet): a kiszámolt alakját a jelenettel együtt **elmenti**. A szerkesztő a jelenet megnyitásakor újraszámolja, a kész játék viszont az elmentett alakot tölti be. A főellenség terme a második pálya másolataként született, a csempéit egy szerkesztőscript cserélte ki, és rögtön mentett is. A képen már az új terem állt, a mentett alak még a régi pályáé volt. Kézi festésnél ez ritka, mert két kattintás között a szerkesztő frissít. Ha scriptből rakod le a csempéket, erre figyelj.
+
+**A javítás:** a pálya `Ground` objektumán kapcsold ki, majd vissza a **Tilemap Collider 2D** componentet, mentsd a jelenetet, és készíts új buildet. Kipróbáltuk: a hibás jelenet fájlja ettől pontosan olyan lett, mint a jó.
+
+**Miért nem vettük észre?** Mert a próbát végző script a pályák egy részét átugrotta, éppen ezeket. A füstpróba azt mutatja meg, hogy a játék elindul és nem hal meg. Kiadás előtt valaki **a kész játékot** játssza végig, az első pályától az utolsóig, és ne a szerkesztőben.
+
+### A másik gép
+
+A te gépeden minden megvan, amitől a játék elindul. Próbáld ki olyanon is, amelyiken nincs Unity: másold át a zip fájlt, csomagold ki, és indítsd el. A Windows ilyenkor figyelmeztethet, hogy a program ismeretlen kiadótól származik (*Windows protected your PC*): ez nem hiba, hanem az, hogy a programot nem írtad alá egy megvásárolt tanúsítvánnyal. A letöltőoldalon érdemes egy mondatban szólni róla.
 
 ## 35.6 Mennyit nyom?
 
@@ -23680,7 +23692,7 @@ A gyári oldalban ez a sor megjegyzésként van benne, tehát ki van kapcsolva. 
 
 Kipróbáltuk: tényleg ennyi az egész, a mentés az újratöltés után is megvan. A gyári oldalon a kép 960 × 600-as, vagyis 16 : 10, és fölötte ott a Unity fejléce. Ha ez nem zavar, itt meg is állhatsz.
 
-**Saját lap.** A mintaprojekt oldala nem másolat, hanem saját: 55 sor, sötét háttér, töltőcsík, semmi más. Ugyanott van a helye, és ugyanúgy kell kiválasztani. A fájlt Visual Studióval vagy VS Code-dal hozd létre: a Jegyzettömb szívesen ment `index.html.txt` néven, és a Windows a végét nem mutatja.
+**Saját lap.** A mintaprojekt oldala nem másolat, hanem saját: 58 sor, sötét háttér, töltőcsík, semmi más. Ugyanott van a helye, és ugyanúgy kell kiválasztani. A fájlt Visual Studióval vagy VS Code-dal hozd létre: a Jegyzettömb szívesen ment `index.html.txt` néven, és a Windows a végét nem mutatja.
 
 <p class="figure"><img class="shot" src="img/ch35-web-loading.png" alt="A saját sablon betöltés közben: sötét háttér, alul vékony, egyharmadáig megtelt narancssárga töltőcsík" width="420"></p>
 
@@ -23719,7 +23731,10 @@ Kipróbáltuk: tényleg ennyi az egész, a mentés az újratöltés után is meg
       productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
 
       // Enélkül a mentés az oldal újratöltésekor elvész.
-      autoSyncPersistentDataPath: true
+      autoSyncPersistentDataPath: true,
+
+      // A vászon a lap képpontjaival számol, nem a kijelzőével: nagyított, nagy felbontású kijelzőn ez a felénél is kevesebb képpont.
+      devicePixelRatio: 1
     };
 
     function showProgress(value) {
@@ -23746,6 +23761,7 @@ Ha webet még nem tanultál, három helyhez nyúlj bátran: a háttér színe (`
 
 - **`{{{ … }}}`:** ide a Unity ír. A fájlok nevét csak a build végén lehet tudni. A `JSON.stringify` a neveket idézőjelek közé teszi, és akkor is jól, ha a csapat nevében is van idézőjel.
 - **`createUnityInstance`:** a játékot elindító függvény, a `loader` fájlban van. Betöltés közben hívogatja a `showProgress` függvényt egy 0 és 1 közötti számmal; ebből lesz a töltőcsík.
+- **`devicePixelRatio: 1`:** ha a Windows 150%-ra nagyít, a böngésző alapból másfélszer annyi képpontot rajzoltat vízszintesen és függőlegesen is, vagyis összesen több mint kétszer annyit. Ezzel a sorral a játék a lap képpontjaival számol: a kép egy árnyalattal lágyabb, cserébe gyorsabb.
 - **A `min(100vw, 177.78vh)`:** a szélesség a teljes ablak, de legfeljebb annyi, hogy a 16 : 9-es kép magassága is beleférjen (100 · 16 / 9 = 177,78).
 
 Tedd fel a füstpróbád listájára: *új játék, tábortűz, oldal újratöltése, megvan-e a mentés?*
@@ -23754,7 +23770,7 @@ A mintajátékkal a saját lapot is végigpróbáltuk: a **Play** a tábortűzh�
 
 A `File.Replace` (24. fejezet) weben is működik: a második mentés hiba nélkül felülírta az elsőt.
 
-> **Mérd meg, ne reméld.** A Web build az a platform, ahol a „nálam működik” a legkevesebbet ér. A mintajáték egy laptopon a böngészőben is ugyanolyan simán futott, mint Windowson, a főellenség csatájában is. Egy régi iskolai gépről ez semmit nem mond. Próbáld ki legalább két böngészőben, és egy gyengébb gépen is. Ha akadozik, az első gyanúsítottak a fények (26. fejezet) és a részecskék.
+> **Mérd meg, ne reméld.** A Web build az a platform, ahol a „nálam működik” a legkevesebbet ér. A mintajáték egy laptop Firefoxában 1280 × 720-ban 107 képet rajzolt másodpercenként, 2560 × 1440-ben már csak 29-et. A gépben volt erős videokártya, de a böngésző a processzorba épített, gyenge grafikát használta. Próbáld ki legalább két böngészőben, teljes méretű ablakban, és egy gyengébb gépen is. Ha akadozik, előbb a képpontok számát csökkentsd, utána nézd a fényeket (26. fejezet) és a részecskéket.
 
 ## 35.8 A közzététel
 
@@ -23874,6 +23890,7 @@ git push
 | A kész játékban eltűntek a mentések | változott a **Company Name** vagy a **Product Name**: a játék másik mappában keresi őket |
 | *Unreadable save* a mentés sorában | a fájlt a játék újabb változata írta, vagy megsérült (24.7. pont) |
 | A kész játékban egy gomb nem csinál semmit, a szerkesztőben igen | a betöltendő jelenet nincs a Scene Listben; nézd meg a `Player.log` fájlt |
+| A kész játékban átesel a padlón, vagy láthatatlan falba ütközöl, a szerkesztőben viszont minden jó | a **Composite Collider 2D** elavult alakja maradt a jelenetben: a **Tilemap Collider 2D** ki- és bekapcsolása, mentés, új build (35.5. pont) |
 | A karcsúsítás óta valami hiányzik a kész játékból | túl magas a **Managed Stripping Level**: menj egy szinttel lejjebb |
 | Az `index.html` megnyitva üres vagy hibát ír | webszerver kell hozzá: **Build And Run** |
 | Feltöltve a böngésző a tömörített fájlra panaszkodik | a szerver nem küldi a `Content-Encoding` fejlécet: **Decompression Fallback** |

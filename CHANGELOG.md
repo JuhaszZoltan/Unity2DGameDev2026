@@ -12,6 +12,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 - 39.3. pont: miért nem fogták meg a méréseink a falnál elakadó hőst.
 - 35.9. pont: a mintaprojekt cégneve a kiadás után.
 - K.5. pont: a GitHub Pages lépései kipróbálva; a mintajáték a böngészőben: <https://juhaszzoltan.github.io/cinderwood/>.
+- 35.5. pont: új rész arról, miért lehet a kész játékban lyukas a padló, ha a szerkesztőben ép (elavult **Composite Collider 2D**). A mintaprojektben a `Level02` és a `Boss` jelenet javítva.
+- 35.7. pont: a web sablonban `devicePixelRatio: 1`, mért képkockaszámokkal.
 
 ## [0.39] – 2026-12-25
 
