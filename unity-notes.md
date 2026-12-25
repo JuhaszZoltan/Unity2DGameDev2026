@@ -25579,7 +25579,7 @@ Aki csak a magasságot írja át, annál a kapszula a közepe felé húzódik ö
 <p class="figure"><img src="img/ch39-can-stand.png" alt="Oldalnézet egy fatörzs alatt: a guggoló kapszula kitöltve, az álló kapszula szaggatott vonallal, a kettő közötti téglalap piros, mert belelóg a törzsbe" width="620"></p>
 
 - **A `HeightLoss` a kulcs.** Ennyit veszít a kapszula, ilyen magas a vizsgált téglalap, és ennyivel kerülnek lejjebb a támadások. Egy szám, három helyen.
-- **Keskenyebb, mint a hős.** A `WallGap` miatt a téglalap 0,1 unittal keskenyebb a kapszulánál. Aki a falnak támaszkodva guggol, annak a kapszulája hozzáér a falhoz; egy ugyanolyan széles téglalap is beleérne, és a script a *falat* nézné mennyezetnek. Ugyanezért keskenyebb a talajérzékelő téglalapja is (7.4. pont). A mi első változatunkból ez kimaradt: zárt kapu, magas fal vagy két egymásra tett láda mellett a hős guggolva ragadt, és ugrani sem tudott. Próbajátékon senkinek nem tűnt fel, mert a faltól egy lépést téve elmúlt.
+- **Keskenyebb, mint a hős.** A `WallGap` miatt a téglalap 0,1 unittal keskenyebb a kapszulánál. Aki a falnak támaszkodva guggol, annak a kapszulája hozzáér a falhoz; egy ugyanolyan széles téglalap is beleérne, és a script a *falat* nézné mennyezetnek. Ugyanezért keskenyebb a talajérzékelő téglalapja is (7.4. pont). A mi első változatunkból ez kimaradt: zárt kapu, magas fal vagy két egymásra tett láda mellett a hős guggolva ragadt, és ugrani sem tudott. A méréseink nem fogták meg: kilencven helyen próbáltuk a felállást, de a hős egyiknél sem feszült a falnak.
 - **Az egyirányú platform nem mennyezet.** Alulról át lehet rajta ugrani, tehát fel is lehet állni alatta. Az ilyen collideren be van pipálva a **Used By Effector**, ezt nézi a script.
 - **Aki áll, annak mindig van helye.** A metódus eleje ezzel tér vissza, így az ugrás előtt a `PlayerMovement` is nyugodtan megkérdezheti.
 
@@ -26068,7 +26068,7 @@ A mintaprojekt 112 scriptje. A **Fejezet** oszlopban az első szám az, ahol a s
 |------------------------|---------------|----------------------------------|----------------------------------|
 | `GameFlow` | 21 (22, 23, 29, 34, 35, 36, 38) | A játék állapotai: ki állítja meg az időt | `DialogueUI`, `GameSession`, `Health`, `IPlayerBindable`, `Inventory`, `InventoryPanel`, `Npc`, `OptionsPanel`, `PlayerMelee`, `PlayerTalk` |
 | `MainMenu` | 21 (23, 24, 28) | A főmenü gombjai | `OptionsPanel`, `SavesPanel` |
-| `VictoryScreen` | 21 (24, 33) | A győzelem képernyője | – |
+| `VictoryScreen` | 21 (24, 33) | A győzelem képernyője | `GameSession` |
 | `HeroPanel` | 28 (33) | A hősválasztó | `DifficultyPicker`, `HeroCard`, `HeroData`, `SavesPanel` |
 | `HeroCard` | 28 | Egy hős kártyája | `HeroData`, `HeroPanel` |
 | `HeroData` | 28 | Egy hős adatlapja (ScriptableObject) | – |
@@ -26087,7 +26087,7 @@ A mintaprojekt 112 scriptje. A **Fejezet** oszlopban az első szám az, ahol a s
 | `SaveStore` | 24 (27) | A mentések JSON-fájljai | `SaveData` |
 | `Autosave` | 24 (27) | Automatikus mentés | `GameSession`, `SaveStore` |
 | `SavesPanel` | 24 (28, 33) | A mentések panelje | `DifficultyCatalog`, `DifficultyData`, `GameSession`, `HeroCatalog`, `HeroData`, `HeroPanel`, `ItemCatalog`, `SaveData`, `SaveSlotRow`, `SaveStore` |
-| `SaveSlotRow` | 24 | Egy mentés sora | `SaveData`, `SaveStore`, `SavesPanel` |
+| `SaveSlotRow` | 24 | Egy mentés sora | `GameSession`, `SaveData`, `SaveStore`, `SavesPanel` |
 
 **Hang, kép, eszközök**
 
@@ -26103,10 +26103,10 @@ A mintaprojekt 112 scriptje. A **Fejezet** oszlopban az első szám az, ahol a s
 
 A mintaprojekt kódja szabadon felhasználható (MIT licenc): a `LICENSE` fájl szövegét kell mellé tenned, és a `CREDITS.md` fájlodban megemlítened, honnan van. A képek és a hangok más licencűek; azokat a mintaprojekt `CREDITS.md` fájlja sorolja fel, egyenként.
 
-Mielőtt másolsz, nézd meg a **Kell hozzá** oszlopot, és menj végig a láncon. A `PlayerCaster` a `HeroAction` scriptet kéri, az az `Ability` és a `PlayerCrouch` scriptet, az `Ability` pedig a `Mana` és az `Embers` scriptet. Ez hat fájl egy tűzgolyóért. Kétféleképpen járhatsz el:
+Mielőtt másolsz, nézd meg a **Kell hozzá** oszlopot, és menj végig a láncon. A `PlayerCaster` a `HeroAction` scriptet kéri, az az `Ability` és a `PlayerCrouch` scriptet, az `Ability` pedig a `Mana` és az `Embers` scriptet. Ez hat fájl, és a prefabon ott van még a lövedék scriptje: a `Firebolt`, az `IDamageable` és az `IProjectileBlocker`. Összesen kilenc fájl egy tűzgolyóért. Kétféleképpen járhatsz el:
 
 - **Az egész láncot átviszed.** Akkor jó, ha a te játékodban is lesz mana, várakozási idő, és több képesség.
-- **A script korábbi állapotát viszed át.** Ha neked csak egy lövedék kell, a `PlayerCaster` a `v0.8` címkénél még egyetlen, önálló fájl. A mintaprojekt minden fejezet végén kapott címkét, és a GitHubon az ágválasztó (**main**) **Tags** lapján bármelyiket megnyithatod.
+- **A script korábbi állapotát viszed át.** Ha neked csak egy lövedék kell, a `v0.8` címkénél elég két önálló fájl: a `PlayerCaster` és a `Firebolt`. A mintaprojekt minden fejezet végén kapott címkét, és a GitHubon az ágválasztó (**main**) **Tags** lapján bármelyiket megnyithatod.
 
 A második út többnyire jobb. Egy script mindig arra a játékra van szabva, amelyikben él; a korábbi, egyszerűbb alakját te szabod a sajátodra.
 
@@ -26151,7 +26151,7 @@ A piros, a sárga és a fehér sorokat a Console jobb felső sarkában lévő h�
 
 ```
 NullReferenceException: Object reference not set to an instance of an object
-PlayerCaster.Update () (at Assets/_Project/Scripts/Player/PlayerCaster.cs:47)
+PlayerCaster.Update () (at Assets/_Project/Scripts/PlayerCaster.cs:47)
 ```
 
 Három dolgot mond meg:
@@ -26229,7 +26229,7 @@ Amíg egyetlen piros fordítási hiba is van, a Unity a **régi** kódot futtatj
 | `CS0122` | *'….\_hp' is inaccessible due to its protection level* | `private` tagot érsz el kívülről; ne tedd `public`-ká, adj hozzá metódust |
 | `CS0104` | *'Random' is an ambiguous reference between 'UnityEngine.Random' and 'System.Random'* | két névtérben is van ilyen név; töröld a fölösleges `using System;` sort, vagy írd ki: `UnityEngine.Random` |
 | `CS0101` | *already contains a definition for 'Goblin'* | két fájlban van ugyanaz az osztály, többnyire egy lemásolt script miatt |
-| `CS0535` | *does not implement interface member 'IDamageable.TakeDamage(int)'* | az interface egy metódusa hiányzik, vagy más a paramétere |
+| `CS0535` | *does not implement interface member 'IDamageable.TakeDamage(int, Vector2)'* | az interface egy metódusa hiányzik, vagy más a paramétere |
 | `CS0534` | *does not implement inherited abstract member* | az ősosztály `abstract` metódusát kötelező megírni a leszármazottban |
 | `CS0115` | *no suitable method found to override* | az ősben nincs ilyen nevű `virtual` vagy `abstract` metódus |
 
@@ -26243,7 +26243,7 @@ A figyelmeztetés nem állítja meg a játékot, de jobb, ha a Console üres: eg
 | `CS0649` *… is never assigned to* | a mezőnek semmi nem ad értéket | többnyire lemaradt a `[SerializeField]` |
 | `CS0414`, `CS0169` *… never used* | kapott értéket, de senki nem olvassa | töröld, vagy fejezd be, amihez kellett volna |
 | `CS0618` *… is obsolete* | régi hívás; az üzenet megmondja az újat | E függelék |
-| `UAL0010`, `UAL0012` | statikus tagról nincs döntés | 20.8. pont |
+| `UAL0010`, `UAL0013` | statikus tagról nincs döntés | 20.8. pont |
 | *… doesn't have an Exit Time or any condition* | feltétel nélküli nyíl az Animatorban | 5.4. pont |
 
 ## B.6 Nincs hibaüzenet, mégsem történik semmi
@@ -26656,7 +26656,7 @@ private IEnumerator Fight()
 
 ```csharp
 Arrow arrow = Instantiate(_arrowPrefab, GetFrontPoint(_offset), Quaternion.identity);
-arrow.Launch(direction, speed, damage);
+arrow.Launch(direction * _speed, _damage, false);
 ```
 
 **Mikor?** Ha a létrehozott dolognak a létrehozó adja az adatait. A prefab mezőjének a típusa `Arrow`, nem `GameObject`: így az `Instantiate` is `Arrow` típust ad vissza, és nem kell `GetComponent`.

@@ -4,6 +4,13 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+### Javítva
+
+- A függelék: a `VictoryScreen` és a `SaveSlotRow` a `GameSession` scriptet is kéri; egy tűzgolyó átviteléhez kilenc fájl kell, nem hat.
+- B függelék: a sárga `UAL0013` (nem az `UAL0012`), a `TakeDamage` teljes aláírása, a példa útvonala.
+- D.10. pont: a `Launch` hívása a mintaprojekt metódusához igazítva.
+- 39.3. pont: miért nem fogták meg a méréseink a falnál elakadó hőst.
+
 ## [0.39] – 2026-12-25
 
 ### Hozzáadva
