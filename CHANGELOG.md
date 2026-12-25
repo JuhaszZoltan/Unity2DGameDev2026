@@ -4,6 +4,17 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.34] – 2026-12-25
+
+### Hozzáadva
+
+- 34. fejezet: játékérzet. Képernyőrázkódás Cinemachine Impulse componentekkel, kikapcsolható a beállításokban; megállított pillanat a `GameFlow` scriptben (`WaitForSecondsRealtime`); vörös keret kevés életerőnél; dallam a vereséghez; mérés megállással és nélküle. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
+### Javítva
+
+- A hős villogása a találattól számol, így a megállított képen mindig látszik (34.4. pont).
+- 33. fejezet: a főellenség mért idejének magyarázata, a `Victory` jelenet lépése, a nehézség gombjának hangja, két új feladat.
+
 ## [0.33] – 2026-12-25
 
 ### Hozzáadva

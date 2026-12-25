@@ -89,7 +89,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | gépen futtatva, képekkel |
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | gépen futtatva, képekkel |
 | | 33 | Nehézségi szintek | gépen futtatva, képekkel |
-| | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | készül |
+| | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | gépen futtatva, képekkel |
 | | 35 | Build és közzététel (Windows, Web) | készül |
 | | 36 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 37 | Csapatmunka, játékteszt, bemutató | készül |
@@ -22734,11 +22734,11 @@ public class DifficultyPicker : MonoBehaviour
 A `HeroPanel`, a `SavesPanel` és a `GameSession` teljes változata a mintaprojektben van, a `v0.33` címkén.
 
 1. A `HeroPanel` alatt hozz létre egy üres `DifficultyPicker` objektumot, alá egy `MenuButton` példányt és egy szöveget a leírásnak.
-2. A gomb **On Click** listájába: `DifficultyPicker`, `Next`.
+2. A gomb **On Click** listájába: `DifficultyPicker`, `Next`; alá a kattanás, mint a többi menügombnál (21. fejezet).
 3. A `HeroPanel` **Difficulty Picker** mezőjébe húzd be; a kártyák megnyomásakor ő adja a szintet (`_difficultyPicker.Current`).
 4. A `SavesPanel` **Difficulty Catalog** mezője is kér egyet: ő tölti be a mentést.
 5. Játszd végig egérhez nyúlás nélkül, nyilakkal. Nálunk a kártyáról lefelé rögtön a **Back** gomb jött, a nehézség kimaradt: a Unity a gombok helyéből találgatja, melyik van „alatta”. Ilyenkor kézzel kell megmondani. A kártyák, a `DifficultyPicker` gombja és a **Back** gomb **Button** componentjén a **Navigation** legyen *Explicit*, és töltsd ki a **Select On Up** és a **Select On Down** mezőt a kártyák, nehézség, **Back** sorrend szerint (a két kártyán a **Select On Left** és a **Select On Right** mezőt is).
-6. Kevés a hely: a két kártyát vidd 50 egységgel feljebb, a választó gombja (480 × 70) a (0, −265) pontra kerül, alá a leírás 22-es betűvel.
+6. Kevés a hely: a két kártyát vidd 50 egységgel feljebb, a `DifficultyPicker` objektum a (0, −265) pontra kerül, benne a gomb (480 × 70) felül, alatta a leírás 22-es betűvel.
 
 ## 33.6 A mentésben
 
@@ -22753,15 +22753,15 @@ A formátum száma (**Version**) marad 2. A 27. fejezetben azért kellett növel
 
 > **Az üres is válasz.** Mielőtt új mezőt teszel egy dokumentumba, döntsd el, mit jelent, ha hiányzik. Ha erre van értelmes válasz, a régi mentések maguktól működnek tovább.
 
-A `Victory` képernyőre is kikerül a szint neve: aki *Hard* fokozaton ért ide, az látni akarja.
+A `Victory` képernyőre is kikerül a szint neve: aki *Hard* fokozaton ért ide, az látni akarja. A `Victory` jelenetben másold le az érmék sorát, a neve legyen `DifficultyLabel`, és húzd be a `VictoryScreen` új **Difficulty Label** mezőjébe. A gomb lejjebb csúszik 50 egységgel.
 
 <p class="figure"><img class="shot" src="img/ch33-victory.png" alt="A Victory képernyő három sora: Time, Coins és Difficulty Hard" width="340"></p>
 
 ## 33.7 Mérjük le
 
-Tervezni papíron lehet, beállítani csak játék közben. A három szinten ugyanazt az utat járjuk végig, ugyanazzal a hőssel:
+Tervezni papíron lehet, beállítani csak játék közben. A három szinten ugyanazt az utat járjuk végig, ugyanazzal a hőssel.
 
-A `Level02` a kapu előtti kapaszkodóig, három indulással szintenként. A hőst egy script vezérelte: fut, ugrik, a közeli ellenséggel megáll harcolni, félélet alatt iszik, és ritkán tér ki.
+A `Level02` a kapu előtti kapaszkodóig, a varázslótanonccal, három indulással szintenként. A hőst egy script vezérelte: fut, ugrik, a közeli ellenséggel megáll harcolni, félélet alatt iszik, és ritkán tér ki.
 
 | `Level02` | *Easy* | *Normal* | *Hard* |
 |---|---|---|---|
@@ -22770,16 +22770,19 @@ A `Level02` a kapu előtti kapaszkodóig, három indulással szintenként. A hő
 | Megmaradt | **8–9** a 15-ből | **1–3** a 10-ből | **1** a 7-ből |
 | Halál | 0 | 0 | egyszer |
 
-És a főellenség, két életitallal, olyan hőssel, amely minden varázslásnál elugrik:
+És a főellenség, ugyanezzel a hőssel és két életitallal. Itt a script minden varázslásnál elugrik. Az időben a vesztes csaták is benne vannak:
 
 | Főellenség | *Easy* | *Normal* | *Hard* |
 |---|---|---|---|
 | Győzelem három csatából | 3 | 3 | **1** |
 | Idő | 37–54 mp | 40–60 mp | 63–66 mp |
 
-- **Az idő alig változott.** Pont ezt ígértük a 33.1. pontban: a nehezebb szint nem hosszabb, csak szűkebb. Ha az ellenségek életét szoroztuk volna, ez a sor nőtt volna meg.
+- **A pályán az idő alig változott.** Pont ezt ígértük a 33.1. pontban: a nehezebb szint nem hosszabb, csak szűkebb. Ha az ellenségek életét szoroztuk volna, ez a sor nőtt volna meg.
+- **A főellenségnél nőtt,** de nem azért, mert több életpontja van. *Hard* szinten sűrűbben kell kitérni, és aki kitér, az közben nem támad (32.10. pont).
 - **A hibák száma is hasonló.** Ugyanaz a játékos ugyanannyit hibázik. Az a különbség, hogy *Easy* szinten a végén még van mit elveszítenie.
-- **A főellenségnél jön ki igazán,** mert ott mindhárom szorzó egyszerre hat, és nincs hová visszahúzódni.
+- **A főellenségnél jön ki igazán.** Egy köre 3 helyett 2,4 másodperc: ugyanannyi idő alatt negyedével több varázslás jön, harmadával kevesebb életerőre, és útközben nincs ellenőrzőpont.
+
+Ezeket a számokat egy script játszotta, nem ember. A *Hard* szintet egyben, elejétől a végéig még senki nem vitte végig: ez a 7. feladat.
 
 <p class="figure"><img class="shot" src="img/ch33-compare.png" alt="Ugyanaz a hely és ugyanannyi elszenvedett sebzés: balra Easy szinten az életcsík kétharmadig tele, jobbra Hard szinten alig negyedig" width="640"></p>
 
@@ -22794,12 +22797,12 @@ Mindkét hős öt életpontot veszített. Balra *Easy*, 15-ből maradt 10; jobbr
 | *Hard* mentést folytatsz a menüből | *Hard*: a szint a mentésé, nem a menüé |
 | új játékot kezdesz egy *Hard* játék után | a választó újra a *Normal* szinten áll |
 | a következő pályára lépsz | az új hős is a szorzott életerővel indul |
-| játék közben átírod az asset számát | a következő pihenőtől már az új érvényes; és a változás a Play mód után is **megmarad** (19. fejezet) |
+| játék közben átírod az asset számát | a **Rest Scale** a következő pihenőtől, a **Loot Scale** azonnal, a **Health Scale** csak a következő pályán hat; és a változás a Play mód után is **megmarad** (19. fejezet) |
 
 Két mérés, amelyből a tervezés közben tanultunk:
 
-1. **A csontváz *Hard* szinten sem ér össze.** A két ütése között 1,28 másodperc telik el, ebből 0,82 a mozdulat: marad majdnem fél másodperc, amikor vissza lehet ütni. A 0,7-es szorzó épp itt ér véget. Kisebbel a játékos már csak várna.
-2. **Kétszáz dobás kevés.** Megnéztük, hány goblin ad töltetet *Hard* szinten. A várt 25 százalék helyett kétszáz goblinból 35 százalék jött ki, és elkezdtük keresni a hibát. Nem volt: ezer goblinnál 24,3 százalék lett. Mielőtt véletlent javítasz, mérd meg még egyszer, sokkal többször.
+1. **A csontváz *Hard* szinten sem ér össze.** A két ütése között 1,28 másodperc telik el, ebből 0,82 a mozdulat: marad majdnem fél másodperc, amikor vissza lehet ütni. Kisebb szorzóval ez az idő fogyna el, és a játékos már csak várna.
+2. **A véletlen néha furcsán néz ki.** Megmértük, hány goblin ad töltetet *Hard* szinten. A várt 25 százalék helyett kétszáz goblinból 35 százalék jött ki. Ekkora eltérés kétszáz dobásnál nagyjából ezerből egyszer fordul elő, ezért hibát kerestünk, és nem találtunk. Ezer goblinnál 24,3 százalék lett. Utána ötvennyolcszor megismételtük a kétszázast: az átlag 25, a legkisebb 16, a legnagyobb 32,5 százalék. Az első mérés volt az az egy az ezerből. A tanulság két részből áll: a furcsa eredménynek járj utána, de mielőtt átírod a kódot, **mérj még egyszer.**
 
 ## 33.9 A teljes kép és a commit
 
@@ -22823,6 +22826,8 @@ Commit üzenet: `Chapter 33: difficulty levels`.
 4. **Észrevétlen segítség.** Sok játék csendben segít annak, aki sokat hal meg. Számold a pályán a halálokat, és minden harmadik után adj egy plusz bájitalt a parázstartónál. Elárulnád a játékosnak? Mi szól mellette, és mi ellene?
 5. **Ablak vagy szorzó?** A csontváz szünete 1,8 másodperc, az ütése 0,8. Mekkora **Rest Scale** alatt ütne egyfolytában? Írj ellenőrzést, amely ezt nem engedi.
 6. **Generikus katalógus.** Írj egy `Catalog<T>` ősosztályt, amelyből a három katalógus egy-egy sorban leszármazik. Milyen feltételt kell tenni a `T`-re, hogy a `Find` hozzáférjen az azonosítóhoz? (`where`, és egy `IHasId` interface.)
+7. **Mérd meg te.** Hány próbálkozásból győzöd le a főellenséget *Easy*, *Normal* és *Hard* szinten? Jegyezd fel minden csata idejét is. Egyezik a mi táblázatunkkal? Ha nem, mit csináltál másképp, mint a script?
+8. **Kinek ér többet?** Az életital minden szinten öt pontot ad. A csík hányad része ez *Easy* és hányad része *Hard* szinten? A ritkább ital tehát többet ér: jó ez így?
 
 ## Ellenőrizd
 
@@ -22849,3 +22854,503 @@ Commit üzenet: `Chapter 33: difficulty levels`.
 | Play mód után a *Hard* szint számai mások | játék közben írtad át az assetet: az adatlap változása megmarad |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.33` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.33).
+
+---
+
+# 34. fejezet: Játékérzet
+
+A játék kész: végig lehet vinni, van benne két pálya, két hős és egy főellenség. Mégis hiányzik belőle valami, amit nehéz megnevezni. A bot eltalálja a goblint, a goblin életcsíkja fogy, a hang megszólal, és az egész valahogy **súlytalan**.
+
+Ebben a fejezetben egyetlen új képesség, ellenség vagy szoba sem készül. A szabályok nem változnak: ugyanannyi a sebzés, ugyanakkora az ugrás. Csak az változik, hogy a játék **mit mond** arról, ami történt. Ezt hívják játékérzetnek (*game feel*), és a visszajelzések összességét a fejlesztők egymás közt *juice*-nak, lének: ettől lesz szaftos.
+
+**Új fogalmak:** játékérzet (game feel, juice), képernyőrázkódás (screen shake), Cinemachine Impulse: **Impulse Source** és **Impulse Listener**, megállított pillanat (hit stop), `WaitForSecondsRealtime`, vignetta-kép átlátszósággal, akadálymentesség (accessibility)
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.33` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.33). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.33 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 34.1 Mit mond a játék, és milyen hangosan?
+
+Vedd sorra, mi történik most, amikor valami történik. A harmadik oszlop az, ami ebben a fejezetben készül.
+
+| Mi történik? | Mit mond most a játék? | Mi jön hozzá? |
+|---|---|---|
+| a hős ugrik, földet ér | mozdulat, halk hang | semmi |
+| a hős érmét vesz fel | hang, a számláló nő | semmi |
+| az ütés talál | hang, az ellenség elszíneződik, az életcsíkja fogy | rövid megállás |
+| parázsrobbanás | hang, fény, robbanás képe | morajló rázkódás |
+| a varázsló eltűnik, megjelenik | hang, villanás | gyenge rázkódás |
+| a hős megsérül | hang, mozdulat, villogás, visszalökés, vörös kép | hosszabb megállás és rázkódás; a vörös a kép szélére kerül |
+| kevés az élet | az életcsík rövid | halvány vörös keret, amíg meg nem gyógyul |
+| a hős meghal | mozdulat, aztán a panel | dallam |
+
+Nézd meg a táblázat alakját. A lépésnek egy halk hang jut, a sérülésnek öt jelzés egyszerre. Ez nem véletlen: **a visszajelzés ereje legyen arányos az esemény fontosságával.** Ha a lépés is megrázza a képet, akkor a sérülés már nem tud nagyobbat szólni, és a játékos fél perc múlva egyikre sem figyel. A kiabáló játék ugyanolyan unalmas, mint a néma, csak hamarabb fáraszt.
+
+A másik szabály: **egy esemény, egy pillanat.** A hang, a villanás, a rázkódás és a megállás ugyanabban a képkockában induljon. Az agy az egyszerre érkező jeleket egyetlen eseménynek veszi, és ettől lesz súlya; ha a hang három képkockát késik, két gyenge dolog történt egy erős helyett.
+
+<p class="figure"><img src="img/ch34-timeline.png" alt="Idővonal nullától egy másodpercig: a megállás 0,08 másodpercig tart; a hang azonnal szól; a kép az első képkockában kiugrik, a megállás alatt kitérve áll, és 0,28-ig visszatér; a visszalökés 0,08 és 0,28 között; a vörös keret 0,48-ig halványul; a villogás 0,88-ig tart"></p>
+
+Egy sérülés idővonala. Minden a találat pillanatában indul, de nem minden látszik ugyanakkor. A kép rögtön az első képkockában kiugrik, és a megállás alatt **kitérve áll**. A visszalökés viszont a játék óráját követi, az pedig most majdnem áll: a hős csak a megállás után repül el. Előbb az ütés, aztán a következménye.
+
+## 34.2 Megremeg a kép
+
+A kamera megrázásához az első ötlet: írjunk scriptet, amely véletlenszerűen arrébb teszi a kamerát. Nem fog menni: a kamera helyét minden képkockában a Cinemachine írja (9. fejezet), a mi értékünket azonnal felülírja. Ha pedig a követett célt rázzuk, a hős is remeg.
+
+A Cinemachine ezt maga tudja, két componenttel:
+
+| Component | Hol van? | Mit csinál? |
+|---|---|---|
+| **Cinemachine Impulse Source** | azon, **ami** a rázkódást okozza | lökést küld: iránya, alakja és hossza van |
+| **Cinemachine Impulse Listener** | a Cinemachine **kamerán** | fogadja a lökést, és eltolja vele a kamerát |
+
+Ismerős felállás: a forrás nem tudja, melyik kamera figyel, a kamera nem tudja, ki lökött. Ugyanaz, mint az esemény és a feliratkozó. Ezért fog a termében is működni, ahol másik kamera van.
+
+1. Nyisd meg a `Level01` jelenetet, és jelöld ki a `FollowCamera` objektumot. A **Cinemachine Camera** component alján, az **Add Extension** listában válaszd a **CinemachineImpulseListener** sort. (A **CinemachineConfiner2D** is innen jött.)
+2. Ugyanezt a `Level02` és a `Boss` jelenetben is, és a `Boss` jelenetben az `ArenaCamera` objektumon is. Amelyik kamerán nincs, az nem remeg.
+
+<p class="figure"><img class="shot" src="img/ch34-listener.png" alt="A FollowCamera Inspectora: a Cinemachine Impulse Listener component Apply After Noise, Channel Mask default, Gain 1 értékekkel" width="420"></p>
+
+A Listener mezői maradnak az alapértéken. Az **Apply After** *Noise* azt jelenti: minden más után, tehát a pálya szélét figyelő Confiner után is.
+
+3. Új **MonoBehaviour Script**, a neve `ScreenShake`:
+
+```csharp
+using Unity.Cinemachine;
+using UnityEngine;
+
+/// <summary>
+/// Megrázza a képet: lökést (impulse) küld a kameráknak. Hogy milyen irányú és hosszú a lökés, azt a mellette lévő
+/// Cinemachine Impulse Source írja le; itt az ereje állítható.
+/// </summary>
+[RequireComponent(typeof(CinemachineImpulseSource))]
+public class ScreenShake : MonoBehaviour
+{
+    [Tooltip("A lökés ereje; 1 a Default Velocity hosszának megfelelő.")]
+    [SerializeField] private float _force = 1f;
+
+    [Tooltip("Ha be van pipálva, a lökés magától indul, amikor az objektum megszületik (robbanás, felvillanás prefabja).")]
+    [SerializeField] private bool _onStart;
+
+    private CinemachineImpulseSource _source;
+
+    private void Awake()
+    {
+        _source = GetComponent<CinemachineImpulseSource>();
+    }
+
+    private void Start()
+    {
+        if (_onStart)
+        {
+            Shake();
+        }
+    }
+
+    public void Shake()
+    {
+        _source.GenerateImpulseWithForce(_force);
+    }
+}
+```
+
+Rövid script, és szándékosan nem tud semmit arról, mi a rázkódás oka.
+
+- **`GenerateImpulseWithForce`** az Impulse Source **Default Velocity** vektorát szorozza meg az erővel, és elindítja a lökést.
+- **`_onStart`.** Két felhasználó van. A hős `ScreenShake` componentjét valaki **meghívja**. A robbanás prefabja viszont éppen azért születik meg, mert robbanás van: annál elég, ha a `Start` indítja.
+
+4. A `Player` prefabra: **Add Component > Screen Shake**. A **RequireComponent** a Cinemachine Impulse Source componentet is felteszi mellé.
+5. Az Impulse Source beállításai:
+
+| Hol? | **Impulse Shape** | Idő (s) | **Default Velocity** | **Force** | **On Start** |
+|---|---|---|---|---|---|
+| `Player` (sérülés) | *Recoil* | `0.2` | 0.15, −0.06, 0 | `1` | nincs |
+| `EmberBurstEffect` (mindkét hősnél) | *Rumble* | `0.3` | 0.1, 0.1, 0 | `1` | bepipálva |
+| `TeleportFlash` | *Rumble* | `0.2` | 0.05, 0.05, 0 | `1` | bepipálva |
+
+Az **Impulse Type** mindenhol *Uniform*, az **Impulse Channel** *default*.
+
+A sebesség X és Y része unitban értendő: a kamera kilenc unit magas részt mutat, egy 1080 képpont magas képernyőn tehát egy unit 120 képpont, a 0,15 pedig tizennyolc. Kevésnek hangzik, de az egész kép mozdul el ennyivel. A Z marad 0: a mélység felé tolt kétdimenziós kamerán nem látszik semmi.
+
+<p class="figure"><img class="shot" src="img/ch34-source.png" alt="A Player Inspectora: Cinemachine Impulse Source Uniform, Recoil, 0.2 másodperc, Default Velocity 0.15, -0.06, 0; alatta a Screen Shake Force 1, On Start kikapcsolva" width="420"></p>
+
+Az **Impulse Shape** négy kész alak közül választ. A sor előtti kis háromszög lenyit egy grafikont, azon látszik a különbség: a *Recoil* rögtön a legnagyobb kitéréssel kezd, és visszatér, mint a puska rúgása; a *Bump* egy kerek döccenés; az *Explosion* hirtelen kezd, és lassan csillapodik; a *Rumble* sokszor rezeg ide-oda. A sérülés egyetlen ütés, a robbanás morajlik.
+
+Az **Impulse Type** *Uniform*: a lökés mindenhol egyforma. A *Dissipating* a távolsággal gyengül. Nálunk minden rázkódás a képernyőn belül történik, nincs mit gyengíteni.
+
+6. A `PlayerHurt` scriptbe egy új mező:
+
+```csharp
+    [Tooltip("A képernyőrázkódás indítója (ugyanezen a GameObjecten).")]
+    [SerializeField] private ScreenShake _shake;
+```
+
+és a `Health_Damaged` elején, a villogás elindítása után egyetlen sor: `_shake.Shake();`. A mezőbe húzd be magát a `Player` objektumot.
+
+7. Az `EmberBurstEffect` (a harcos földcsapása is ezt használja) és a `TeleportFlash` prefabra is `ScreenShake`, **On Start** bepipálva, a táblázat szerinti értékekkel. Kódot egyikhez sem kell írni.
+
+> **Mekkora legyen?** Play közben jelöld ki a `Player` objektumot, és az Impulse Source **Test with Force** gombjával lökdösd a képet. Aztán feleztesd meg, amit jónak találtál. Fejlesztés közben az ember az ötvenediket már alig érzi, a játékos viszont az elsőt kapja.
+
+## 34.3 És aki rosszul lesz tőle?
+
+A rázkódó képtől sokan szédülnek, van, akinek percekre elég belőle egy. Nem ízlés kérdése: a szem mozgást lát, az egyensúlyszerv nem érez semmit, és ez az ellentmondás okoz rosszullétet, ugyanúgy, mint könyvvel az autóban. A nagy kiadók útmutatói ezért azt kérik, hogy a rázkódást **vagy ne használd, vagy lehessen kikapcsolni** ([Xbox Accessibility Guideline 117](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/117)). A mi tervünk is ezt írja a beállításokhoz: *Screen shake on/off*.
+
+A 23. fejezet óta megvan hozzá minden. A `GameSettings` osztályba:
+
+```csharp
+    private const string ShakeKey = "ScreenShake";
+
+    /// <summary>Igaz, ha a kép megrázkódhat. Amíg a játékos nem nyúl hozzá, igen.</summary>
+    // A PlayerPrefs nem ismeri az igaz-hamis értéket: 1 az igen, 0 a nem.
+    public static bool IsShakeEnabled => PlayerPrefs.GetInt(ShakeKey, 1) == 1;
+
+    public static void SetShake(bool isEnabled)
+    {
+        int value = 0;
+
+        if (isEnabled)
+        {
+            value = 1;
+        }
+
+        PlayerPrefs.SetInt(ShakeKey, value);
+    }
+```
+
+A `PlayerPrefs` számot, törtszámot és szöveget tud tárolni, igazat és hamisat nem. Megállapodunk magunkkal, hogy az 1 jelenti az igent. A `GetInt` második paramétere az alapérték: aki még soha nem nyúlt a kapcsolóhoz, annál rázkódik a kép.
+
+A `ScreenShake` pedig megkérdezi, mielőtt lök:
+
+```csharp
+    public void Shake()
+    {
+        if (GameSettings.IsShakeEnabled)
+        {
+            _source.GenerateImpulseWithForce(_force);
+        }
+    }
+```
+
+Az `OptionsPanel` scriptbe egy mező, egy sor az `Open` metódusba, és egy metódus:
+
+```csharp
+    [Tooltip("A képernyőrázkódás kapcsolója.")]
+    [SerializeField] private Toggle _shakeToggle;
+```
+
+```csharp
+        _shakeToggle.SetIsOnWithoutNotify(GameSettings.IsShakeEnabled);
+```
+
+```csharp
+    /// <summary>A rázkódás kapcsolójának On Value Changed eseménye hívja.</summary>
+    public void ChangeShake(bool isEnabled)
+    {
+        GameSettings.SetShake(isEnabled);
+    }
+```
+
+1. Nyisd meg az `OptionsPanel` prefabot, és másold le a `FullscreenRow` sort: `ShakeRow`, a felirata `Screen Shake`.
+2. A `Toggle` **On Value Changed** listájában a függvény most a **ChangeFullscreen**, mert másoltad: cseréld a **Dynamic bool** alatti **ChangeShake** függvényre.
+3. Húzd a kapcsolót a panel **Shake Toggle** mezőjébe, és illeszd be a billentyűs lépkedés sorába (23.6. pont).
+
+A két kapcsoló egy sorban elfér, így a panel többi része nem mozdul: `FullscreenRow` a (−175, 170), `ShakeRow` a (205, 170) ponton, mindkettő 350 × 56-os. Lépkedni köztük balra és jobbra lehet, fölfelé a *Sound* csúszka, lefelé a *Jump* gomb jön.
+
+<p class="figure"><img class="shot" src="img/ch34-options.png" alt="Az Options panel: a Fullscreen és a Screen Shake kapcsoló egy sorban, alatta a billentyűk" width="400"></p>
+
+**Miért a `ScreenShake` nézi meg, és nem az, aki hívja?** Három helyről indul rázkódás, holnap hat lesz. Ha mindegyiknek eszébe kell jutnia, hogy megkérdezze a beállítást, az egyik el fogja felejteni, és pont annál a játékosnál, akinek fontos volt. Ha a kérdés ott van, ahol a lökés elindul, nem lehet megkerülni.
+
+## 34.4 A megállított pillanat
+
+Nézz meg egy verekedős játékot kockánként. Amikor az ütés talál, a két figura egy-két képkockára **megdermed**, és csak utána repül el az egyik. Futás közben nem veszed észre, csak azt érzed, hogy az az ütés *ült*. Ez a megállított pillanat (*hit stop*).
+
+A módszer egyszerű: a találat pillanatában lelassítjuk a játék óráját, és néhány század másodperc múlva visszaállítjuk. Az órát, vagyis a `Time.timeScale` értékét a 15. fejezetből ismered (szünet), és a 21. fejezet óta szabály, hogy **egyedül a `GameFlow`** nyúl hozzá. Ne is írjunk külön scriptet: ha két script állítaná, a szünet és a megállás előbb-utóbb összeveszne.
+
+### Ki szól, hogy talált?
+
+A sérülésről a `Health` szól, a `Damaged` eseménnyel. A bot találatáról eddig senki. A `PlayerMelee` kap egy eseményt:
+
+```csharp
+    /// <summary>Akkor szól, ha az ütés eltalált valami sebezhetőt. Egy ütésre legfeljebb egyszer.</summary>
+    public event Action HitLanded;
+```
+
+A sebzés ciklusa mellé egy jelző kerül:
+
+```csharp
+        bool hasLanded = false;
+
+        foreach (Collider2D hit in hits)
+        {
+            if (hit.TryGetComponent(out IDamageable target))
+            {
+                target.TakeDamage(_damages[_step], transform.position);
+                hasLanded = true;
+            }
+        }
+
+        if (hasLanded)
+        {
+            OnHitLanded();
+        }
+```
+
+A neve azért `HitLanded`, és nem egyszerűen `Landed`, mert olyan esemény már van ugyanezen az objektumon: a `PlayerMovement` a földet érést jelzi vele.
+
+Miért nem a cikluson belül szól? Mert egy csapás három ellenséget is érhet, és abból egyetlen megállás kell, nem három.
+
+### A `GameFlow` új része
+
+Két mező, egy állandó és egy változó:
+
+```csharp
+    [Header("Megállított pillanat")]
+    [Tooltip("Amikor a hős megsérül, ennyi valódi másodpercre szinte megáll a játék.")]
+    [SerializeField] private float _hurtStop = 0.08f;
+
+    [Tooltip("Amikor a hős ütése talál, ennyi valódi másodpercre szinte megáll a játék.")]
+    [SerializeField] private float _hitStop = 0.04f;
+```
+
+```csharp
+    // A megállított pillanatban ilyen gyorsan jár a játék órája. Nem nulla: az a szünet jele.
+    private const float StopTimeScale = 0.05f;
+
+    private Coroutine _stop;
+```
+
+A `Bind` metódusban feliratkozunk a két eseményre (az `OnDestroy` metódusban le is), és a kezelőik ugyanazt a metódust hívják, más idővel:
+
+```csharp
+    private void PlayerHealth_Damaged(Vector2 sourcePosition)
+    {
+        StopTime(_hurtStop);
+    }
+
+    private void PlayerMelee_HitLanded()
+    {
+        StopTime(_hitStop);
+    }
+
+    private void StopTime(float seconds)
+    {
+        if (_state != GameState.Playing)
+        {
+            return;
+        }
+
+        // Ha az előző még tart, az új váltja fel, nem adódnak össze.
+        if (_stop != null)
+        {
+            StopCoroutine(_stop);
+        }
+
+        _stop = StartCoroutine(HoldTime(seconds));
+    }
+
+    private IEnumerator HoldTime(float seconds)
+    {
+        Time.timeScale = StopTimeScale;
+
+        // Valódi időben várunk: a játék órája éppen most lassult a huszadára.
+        yield return new WaitForSecondsRealtime(seconds);
+        _stop = null;
+
+        // Ha közben szünet vagy vereség jött, az óra már nem a mi dolgunk: a SetState állította be.
+        if (_state == GameState.Playing)
+        {
+            Time.timeScale = 1f;
+        }
+    }
+```
+
+**`WaitForSecondsRealtime`.** A 32. fejezetben a `WaitForSeconds` volt a várakozás eszköze. Itt csapda volna: az a **játék óráját** nézi, amelyet éppen most lassítottunk a huszadára. A 0,08 másodpercből 1,6 lenne. A *Realtime* változat a falióránkat nézi, annak mindegy, mit csinál a játék.
+
+**Miért 0,05, és nem 0?** Nullánál is működne. De a nulla ebben a játékban már jelent valamit: szünetet. Az `InteractPrompt` (26. fejezet) például a nulláról ismeri fel, hogy áll a játék, és olyankor elrejti a gombjelzést: nullával minden találatnál felvillanna és eltűnne. És egy apró ráadás: 0,05-nél nem fagy ki a kép, csak majdnem.
+
+**Miért nézzük meg a végén az állapotot?** A játékos ebben a 0,08 másodpercben is megnyomhatja az Esc billentyűt. Akkor a `SetState` nullára állította az órát, a coroutine pedig egy pillanattal később visszaállítaná 1-re, és a szünetpanel mögött futna tovább a játék. Ezért csak akkor nyúlunk hozzá, ha még mindig játszunk.
+
+**A `StopCoroutine`.** Ha egy ütés közben a hőst is eltalálják, két megállás indulna, és az első vége a második közepén engedné el az órát. Az új váltja a régit.
+
+> **Mi az, ami közben is megy?** A hang. A keverő nem a játék óráját követi, ezért a koppanás a megállt kép alatt szólal meg. Pont ez kell: a szem és a fül egyszerre kapja a hírt.
+
+### A hős, aki eltűnt
+
+Az első kipróbálásnál a megállás néha rosszul sült el: a kép megdermedt, és **a hős nem volt rajta**. Nem mindig, csak a találatok egy részénél. A hibát a villogás okozta, amelyet a 11. fejezetben írtunk. A sora ez volt:
+
+```csharp
+            int phase = Mathf.FloorToInt(Time.time / _flashInterval);
+```
+
+Ez a játék indulása óta eltelt időt osztja szakaszokra, és minden másodikban elrejti a hőst. Hogy a találat pillanata látható vagy láthatatlan szakaszra esik-e, az a véletlenen múlt. Eddig ez nem számított: egy tizedmásodperc múlva úgyis váltott. A megállás viszont pont azt a képkockát fagyasztja ki.
+
+A javítás: a szakaszokat a **találattól** számoljuk. Az első szakasz mindig a látható.
+
+```csharp
+            // A találat óta eltelt idő páros és páratlan szakaszai váltják egymást: látszik, nem látszik, látszik…
+            // A találattól számoljuk, ezért a megállított pillanatban a hős biztosan látszik.
+            float elapsed = _health.InvulnerableTime - _flashTimer;
+            int phase = Mathf.FloorToInt(elapsed / _flashInterval);
+            _spriteRenderer.enabled = phase % 2 == 0;
+```
+
+Húsz sérülésből húszszor ott állt a hős a képen. Az új jelzés tehát nem hibát okozott, hanem megmutatott egy régit. Ilyenkor a régit javítsd, ne az újat kerüld meg.
+
+## 34.5 Kevés az élet
+
+A 15. fejezet 10. feladatában azt kértük: 30% életerő alatt a vörös jelzés halványan maradjon ott. Ha megoldottad, vesd össze; ha nem, most elkészül.
+
+Közben a jelzés képe is változik. Eddig a teljes képernyő vált vörösbe, és egy pillanatra ez jó is volt. De ami tartósan ott marad, az nem takarhatja el azt, amit nézni kell. A játékos a képernyő közepét nézi, a széle szabad: a vörös kerüljön oda.
+
+A `Vignette.png` a mintaprojekt `Sprites` mappájában van. Fehér kép: a közepe átlátszó, a széle felé egyre sűrűbb. Azért fehér, mert a színt az **Image** adja: ugyanez a kép egy másik játékban lehet kék (fagyás) vagy fekete (barlang).
+
+1. Import: **Texture Type** *Sprite (2D and UI)*, **Filter Mode** *Bilinear*. Ez kivétel: a többi képünk képpontrajz, ez viszont fény, és négyszeresére nagyítva lépcsős volna.
+2. A `HUD` prefab `DamageFlash` objektumán az **Image > Source Image** mezőbe húzd be. A színe marad.
+3. A **Damage Flash** componenten **Max Alpha** `0.4` (a szélen több kell, mint a teljes képen), **Low Health Ratio** `0.3`, **Low Health Alpha** `0.12`.
+
+A script eddig nullára halványult vissza. Most egy **nyugalmi értékre**, amely többnyire nulla:
+
+```csharp
+    private void Update()
+    {
+        if (_alpha == _restAlpha)
+        {
+            return;
+        }
+
+        // Egyenletes változás: _fadeTime másodperc alatt érne le _maxAlpha értékről 0-ra. Gyógyuláskor ugyanígy tűnik el.
+        float step = _maxAlpha / _fadeTime * Time.deltaTime;
+        SetAlpha(Mathf.MoveTowards(_alpha, _restAlpha, step));
+    }
+```
+
+```csharp
+    private void Health_HealthChanged()
+    {
+        float ratio = (float)_health.CurrentHealth / _health.MaxHealth;
+        _restAlpha = 0f;
+
+        if (ratio <= _lowHealthRatio)
+        {
+            _restAlpha = _lowHealthAlpha;
+        }
+    }
+```
+
+**Miért kell a `(float)`?** Két egész szám hányadosa C#-ban egész: 3 / 10 az 0. A jelzés minden életerőnél bekapcsolna, kivéve a telit.
+
+A bájital megivása után a keret ugyanazzal a lassú halványulással tűnik el, mint a villanás. Ehhez semmit nem kellett írni: a `HealthChanged` gyógyuláskor is szól, és a `MoveTowards` mindkét irányban tud közeledni.
+
+<p class="figure"><img class="shot" src="img/ch34-low-health.png" alt="A pálya széle halványvörös, a közepe tiszta; az életcsík harmadánál kevesebb" width="560"></p>
+
+> **Papíron 0,25 volt.** A tervben a maradó keret negyedrészben látszott, a villanás 0,6-tal. Papíron halvány, a képernyőn a pálya széle végig erős vörös volt. A sötét erdő fölött a világos szín sokkal többet számít, mint a száma. A felére vettük vissza, és még így is elsőre észreveszed.
+
+## 34.6 Egy dallam a vereséghez
+
+A győzelem a 32. fejezet óta dallammal jön: négy hang fölfelé. A vereségpanel eddig némán ugrott fel. A `GameFlow` kap egy **Game Over Sound** mezőt, és a `SetState` a vereségnél lejátssza:
+
+```csharp
+        else if (_state == GameState.GameOver)
+        {
+            _gameOverFirstButton.Select();
+            PlaySound(_gameOverSound);
+        }
+```
+
+A hang a győzelem párja ugyanabból a csomagból: `jingles_HIT11`, ugyanaz a hangszer, négy hang **lefelé**. Aki mindkettőt hallotta egyszer, többet nem kell a képernyőre néznie, hogy tudja, mi történt.
+
+## 34.7 Kapcsold ki mindet
+
+Hogyan döntöd el, jó lett-e? Nem úgy, hogy bekapcsolod, és megnézed. Mindent bekapcsolva mindig „több”. **Kapcsold ki.** Játssz öt percet, aztán vedd le egyenként: **Hit Stop** `0`, **Hurt Stop** `0`, rázkódás ki. Amelyiknek nem érzed a hiányát, az fölösleges volt. Amelyiknek a hiányát a tizedik ütésnél már fájlalod, az jó.
+
+Ha nem érzed, mérd. Mi mindkettővel és nélküle is lemértük, tíz-tíz alkalommal:
+
+| | Megállással | Megállás nélkül |
+|---|---|---|
+| a sérülés megállása | 0,083–0,084 mp | – |
+| az ütés megállása | 0,042–0,044 mp | – |
+| milyen messzire lök a goblin | 1,32 unit | 1,32 unit |
+| a harcos három ütése, a játék órája szerint | 0,94 mp | 0,94 mp |
+| a harcos három ütése, a te órád szerint | **1,05 mp** | **0,98 mp** |
+| a szem zuhanása | 0,47–0,49 mp | 0,47–0,49 mp |
+
+A 0,08-ból azért lesz 0,083, mert a coroutine csak képkockák határán tud továbblépni. A táblázat többi sora a fontosabb: **a játék szabályaiból semmi nem változott.** A visszalökés ugyanakkora, az ellenség ugyanolyan gyors, mert mindegyik a játék óráját nézi, és az a megállás alatt mindenkinek egyszerre lassul. Egyedül a játékos órája szerint lett a három ütés hét századdal hosszabb: pont ezt érzed súlynak.
+
+| Ha ezt érzed… | …valószínűleg ez az oka |
+|---|---|
+| akadozik a játék | a **Hit Stop** túl hosszú: 0,1 másodperc fölött már nem ütést érzel, hanem lassú gépet |
+| nem látom, mi történik | a rázkódás túl nagy vagy túl hosszú |
+| az első öt percben tetszett, most idegesít | túl gyakori eseményre tetted: ami percenként harmincszor történik, az legyen halk |
+| nem érzem | nem egyszerre indulnak a jelzések, vagy elnyomja valami más |
+
+### Mi történik, ha közbejön valami?
+
+| Mi jön a megállás közben? | A játék órája utána |
+|---|---|
+| Esc ugyanabban vagy a következő képkockában | 0, folytatás után 1 |
+| szünet és folytatás egyetlen megálláson belül | 1 |
+| a hős halála | 0, a panel alatt |
+| újrakezdés, pályaváltás | 1 |
+| párbeszéd nyílik | 0 |
+| ötven sérülés és ötven ütés egymás után | 1 |
+
+És két dolog, amit elfogadtunk:
+
+- **A kép szélén kilógunk.** A rázkódás a Confiner **után** hat, ezért a pálya jobb szélén a kamera legfeljebb 0,15 unittal túlnéz a határon, néhány képkockára. Ennyiért nem építettük át. Ha a te pályád széle mögött a kamera üres háttérszíne látszik, a `CameraBounds` kerüljön 0,2 unittal beljebb.
+- **A nulla nem egészen nulla.** Ha a **Hit Stop** értékét 0-ra állítod, egyetlen képkockára akkor is lelassul az óra, mert a `WaitForSecondsRealtime(0)` is vár egyet. Szemmel nem látszik.
+
+## 34.8 A teljes kép és a commit
+
+| Ki szól? | Mivel? | Kinek? | Mi történik? |
+|------|-------|------|---------|
+| `Health` (hős) | `Damaged` | `PlayerHurt` | visszalökés, villogás, `ScreenShake.Shake` |
+| `Health` (hős) | `Damaged` | `GameFlow` | 0,08 másodperc megállás |
+| `PlayerMelee` | `HitLanded` | `GameFlow` | 0,04 másodperc megállás |
+| `Health` (hős) | `HealthChanged` | `DamageFlash` | marad-e a vörös keret |
+| az effektprefabok | `Start` | `ScreenShake` | lökés |
+| az Impulse Source | lökés | az Impulse Listener | a kamera elmozdul |
+| a játékos (kapcsoló) | **On Value Changed** | `OptionsPanel` | `GameSettings.SetShake` |
+
+**A CREDITS.md** új sorai: a `Vignette.png` saját munka; a `jingles_HIT11` a Kenney *Music Jingles* csomagjából való (CC0), a csomag sora a 32. fejezet óta megvan.
+
+Commit üzenet: `Chapter 34: game feel`.
+
+## Próbáld ki
+
+1. **Túl sok.** Állítsd a rázkódás erejét ötszörösére, a két megállást 0,3-ra, és játssz két percet. Írd le, melyik mitől rossz. (Utána állítsd vissza!)
+2. **Csúszka.** A nagy játékokban a rázkódás nem kapcsoló, hanem 0 és 100% közötti csúszka. Írd át: mit tárolsz a `PlayerPrefs`-ben, és mivel szorzol a `ScreenShake` scriptben?
+3. **Por.** Földet éréskor és elrugaszkodáskor szálljon fel egy kis por a hős lábánál. A `PlayerMovement` `Jumped` és `Landed` eseménye már szól; a por egy rövid életű prefab, mint a robbanás. Mikor **ne** legyen?
+4. **A kapu dördülése.** A `Boss` jelenet kapujának becsapódásakor is remegjen meg a kép. Hol a legkevesebb munka, és miért nem a `BossFight` a jó hely?
+5. **A gomb képe.** A gombjelzés most `[W]` és `[RB]`. A TextMesh Pro szövegbe képet is lehet tenni (**Sprite Asset**, a szövegben `<sprite name="…">`). Keress CC0 gombképeket, és cseréld le a szögletes zárójelet. Mi történik, ha a játékos olyan billentyűre köti át, amelyhez nincs kép?
+6. **Lassított halál.** Amikor a főellenség meghal, a játék egy másodpercig járjon harmad sebességgel. A `GameFlow` csinálja; ki szóljon neki? Mi történik, ha közben valaki szünetet tart?
+7. **Nehezebb: fehér villanás.** A sok játékban látott fehér felvillanás szorzással nem megy (a **Color** csak sötétíteni tud). Nézz utána a **Shader Graph** *Sprite Lit* sablonjának, és készíts olyan anyagot, amelynek van egy 0 és 1 közötti `_Flash` értéke.
+
+## Ellenőrizd
+
+| | Kérdés |
+|---|---|
+| ☐ | Miért nem elég egy script, amely arrébb teszi a kamerát? |
+| ☐ | Mi a különbség az Impulse Source és az Impulse Listener között, és melyikből hány van a játékban? |
+| ☐ | Mennyi ideig tartana a megállás `WaitForSeconds(0.08f)` esetén? |
+| ☐ | Miért csak a `GameFlow` írhatja a `Time.timeScale` értékét? |
+| ☐ | Mi történne az Esc megnyomásakor, ha a coroutine a végén nem nézné meg az állapotot? |
+| ☐ | Miért a `ScreenShake` ellenőrzi a beállítást? |
+| ☐ | Kikapcsolt rázkódással is végig lehet játszani a játékot, és minden fontos dolog kiderül? |
+
+## Ha valami nem megy
+
+| Jelenség | Ok és megoldás |
+|---|---|
+| Semmi nem remeg, hiba sincs | nincs Impulse Listener azon a kamerán, amelyik éppen él; vagy a kapcsoló ki van kapcsolva |
+| A pályán remeg, a termében nem | az `ArenaCamera` objektumról hiányzik a Listener |
+| `NullReferenceException` sérüléskor | a **Player Hurt** **Shake** mezője üres |
+| A robbanás nem rázza meg a képet | a prefabon az **On Start** nincs bepipálva |
+| A játék egy találat után lassú marad | `WaitForSeconds` áll `WaitForSecondsRealtime` helyett, vagy a coroutine objektumát közben kikapcsolták |
+| Szünet közben fut tovább a játék | a coroutine végéről hiányzik az állapot vizsgálata |
+| A vörös keret mindig látszik | a hányados egész osztással készül (hiányzik a `(float)`), vagy a **Low Health Ratio** 1 |
+| A megállított képen néha nincs ott a hős | a villogás a `Time.time` szakaszait nézi, nem a találattól számol (34.4. pont) |
+| A keret szemcsés | a `Vignette` **Filter Mode** mezője *Point* |
+| A kapcsoló átállítja a teljes képernyőt | a másolt sor **On Value Changed** listájában maradt a **ChangeFullscreen** |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.34` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.34).
