@@ -3438,11 +3438,14 @@ A `public class ParallaxLayer` sor **fölé** pedig írd be ezt:
 ```csharp
 // A háttérnek a kamera UTÁN kell igazodnia. A kamerát a Cinemachine mozgatja,
 // szintén a LateUpdate-ben; ez a sor mondja meg, hogy a mi LateUpdate-ünk később fusson az övénél.
-[DefaultExecutionOrder(100)]
+// A Cinemachine Brain sorszáma 100, a miénknek ennél nagyobbnak kell lennie.
+[DefaultExecutionOrder(200)]
 public class ParallaxLayer : MonoBehaviour
 ```
 
-**Mi ez a sor?** A 9.2. pontban azt mondtuk: a `LateUpdate` azért jó a kamerának, mert a hős addigra a helyén van. Most a háttér van ugyanebben a helyzetben a kamerával: a Cinemachine Brain is a `LateUpdate`-ben teszi a helyére a kamerát, a háttér is ott igazodik hozzá. Azt viszont a Unity nem ígéri meg, hogy két különböző script `LateUpdate` metódusa közül melyik fut előbb. Ha a háttér futna előbb, a kamera **előző** képkockabeli helyéhez igazodna, és a háttér finoman remegne. Minden scriptnek van egy sorszáma, alapértelmezés szerint 0: a kisebb sorszámú fut előbb. A `[DefaultExecutionOrder(100)]` azt mondja: ez a script a többiek után jöjjön. Ugyanezt a **Edit > Project Settings > Script Execution Order** oldalon is be lehet állítani; a kódba írva az az előnye, hogy a script magával viszi.
+**Mi ez a sor?** A 9.2. pontban azt mondtuk: a `LateUpdate` azért jó a kamerának, mert a hős addigra a helyén van. Most a háttér van ugyanebben a helyzetben a kamerával: a Cinemachine Brain is a `LateUpdate`-ben teszi a helyére a kamerát, a háttér is ott igazodik hozzá. Azt viszont a Unity nem ígéri meg, hogy két különböző script `LateUpdate` metódusa közül melyik fut előbb. Ha a háttér futna előbb, a kamera **előző** képkockabeli helyéhez igazodna, és a háttér finoman remegne. Minden scriptnek van egy sorszáma, alapértelmezés szerint 0: a kisebb sorszámú fut előbb, egyenlő számoknál pedig nincs megígért sorrend. A Cinemachine Brain sorszáma 100, így állította be a csomag készítője. A `[DefaultExecutionOrder(200)]` tehát azt mondja: ez a script a többiek után jöjjön, a Brain után is. Ugyanezt a **Edit > Project Settings > Script Execution Order** oldalon is be lehet állítani; a kódba írva az az előnye, hogy a script magával viszi.
+
+> **Egy számon múlt.** A mintaprojekt korábbi állapotaiban (a `v0.9` és a `v0.25` címke között) itt még 100 áll, ugyanannyi, mint a Brainnél. A hat rétegből négy szerencsésen a kamera után futott, kettő előtte, és minden képkockában egy lépéssel lemaradt. Szemre senki nem vette észre, csak egy mérés mutatta ki. Ha a sorrend számít, ne a szerencsére bízd.
 
 Mentsd a fájlt, menj vissza a Unitybe, és várd meg a fordítást. Play: ugrás közben sem látszik sáv a háttér fölött.
 
@@ -3568,7 +3571,7 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 | A kamera rángat vagy furcsán siklik | a `MainCamera` objektumon rajta maradt a `CameraFollow` vagy a bekapcsolt `DebugCameraPan` | vedd le: **⋮ > Remove Component** |
 | Játék közben egyszínű sáv a háttér fölött | a `ParallaxLayer` a régi: nem adja hozzá a kamera magasságát | 9.6. pont |
 | Ugyanez, de csak akkor, ha a játék nem fut | így működik: a `ParallaxLayer` csak Play módban fut | nincs teendő |
-| A háttér futás közben finoman remeg | hiányzik a `[DefaultExecutionOrder(100)]` sor | 9.6. pont |
+| A háttér futás közben finoman remeg | hiányzik a `[DefaultExecutionOrder(200)]` sor, vagy a szám nem nagyobb a Brain 100-as sorszámánál | 9.6. pont |
 | A tűzgolyó a hős kezében lobban el | a `CameraBounds` a `Default` layeren maradt, vagy az oszlopában maradt pipa | 9.7. pont, 4–6. lépés |
 | A kamera nem áll meg a pálya szélén | üres a **Bounding Shape 2D** rekesz, vagy a collider nagyobb a pályánál | 9.7. pont |
 | A kamera a pálya közepén megáll, a hős kifut a képből | a `CameraBounds` kisebb a pályánál | igazítsd a **Size** és a **Position** értékét |

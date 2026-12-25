@@ -17,6 +17,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ### Javítva
 
+- 9.6. pont: a `ParallaxLayer` végrehajtási sorszáma 100 helyett 200. A Cinemachine Brain sorszáma is 100, ezért a hat háttérrétegből kettő egy képkockával a kamera mögött járt. A mintaprojektben a `v0.26` címkétől javítva; korábbi címkénél elég ezt az egy sort átírni.
 - 17. fejezet: az ütemek táblázata szerint az ellenőrzőpont a 20. fejezetben érkezett volna; a helye egyelőre üres.
 
 ## [0.25] – 2026-12-25
