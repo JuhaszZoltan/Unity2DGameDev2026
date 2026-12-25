@@ -20651,12 +20651,15 @@ Kinézetre más játék lett. A kérdés az, hogy **ugyanúgy játszik-e**, mint
 | megvan-e a rejtett szilánk | ami eddig bokor mögött volt, most a semmi közepén áll |
 | olvasható-e a felület | a HUD és a feliratok új háttéren vannak |
 
-Nálunk minden ugrás megmaradt, mindkét hőssel, és a szilánk is ott látszik, ahol kell. Két dolog viszont kilógott:
+Nálunk minden ugrás megmaradt, mindkét hőssel, és a szilánk is ott látszik, ahol kell. Három dolog viszont kilógott:
 
-- **Három platform füves maradt.** A gomba párkánya (`MushroomLedge`) és a két egyirányú platform (`PlatformOneWay_A`, `PlatformOneWay_B`) nem csempe, hanem prefab, a varázsló nem is láthatta őket. A három **példányon** cseréld a **Sprite Renderer** képét a `TowerLedge` képre. A prefabhoz ne nyúlj: a `Level01` is azt használja, ott fű kell.
+- **Három platform füves maradt.** A gomba párkánya (`MushroomLedge`) és a két egyirányú platform (`PlatformOneWay_A`, `PlatformOneWay_B`) nem csempe, hanem prefab, a csereablak nem is láthatta őket. A három **példányon** cseréld a **Sprite Renderer** képét a `TowerLedge` képre. A prefabhoz ne nyúlj: a `Level01` is azt használja, ott fű kell.
+- **A kőpárkány széle nem tart meg.** A `PlatformOneWay` képe négy kocka széles, a collidere csak három: a 25. fejezetben ennyit adtunk meg neki. A füvön nem tűnt fel, a kő éles szélén igen, és a kapu előtti ugrásnál ki is szaladhat alólad. Ez nem a kép hibája, hanem a prefabé, ezért ott javítsd: a **Box Collider 2D** **Size** értékében az X legyen `4`. (A gomba párkányán bekapcsolva maradt az **Auto Tiling**, annak a collidere magától követi a képet.)
 - **A pince zenéje hangosabb az erdőénél,** nem sokkal, 1,6 decibellel. A kapun átlépve mégis hallani. A `Music` hangforrásán a **Volume** legyen `0.83`.
 
-A kapu tövében megmaradt egy kis moha. Azon ne akadj fenn: régi torony.
+<p class="figure"><img class="shot" src="img/ch30-ledge.png" alt="A tüskés gödör a toronyban: a hős a lila kőtalajon áll, fölötte a gomba egy két kocka széles, ugyanolyan kőből készült párkányon ül" width="560"></p>
+
+A gomba párkánya már kőből van. A kapu tövében megmaradt egy kis moha. Azon ne akadj fenn: régi torony.
 
 <p class="figure"><img class="shot" src="img/ch30-before-after.png" alt="A Level02 ugyanazon pontja a csere előtt erdőként és utána toronyként" width="560"></p>
 
@@ -20684,10 +20687,10 @@ Commit üzenet: `Chapter 30: watchtower look for level 2`.
 
 ## Próbáld ki
 
-1. **Vissza és oda.** A varázslóval cseréld vissza a `Level02` talaját erdőre, nézd meg, majd **Ctrl+Z**. Mi történik, ha az **Old Tile** mezőbe olyan csempét teszel, amelyik nincs a pályán?
+1. **Vissza és oda.** A csereablakkal cseréld vissza a `Level02` talaját erdőre, nézd meg, majd **Ctrl+Z**. Mi történik, ha az **Old Tile** mezőbe olyan csempét teszel, amelyik nincs a pályán?
 2. **Harmadik ruha.** Készíts `CaveGround` néven egy harmadik felülbírálást, és rajzolj hozzá hat 32 × 32-es képet tíz perc alatt: elég hat egyszínű négyzet, más-más szélen egy világos csíkkal. Másold le a `Level02` jelenetet, és cseréld ki benne a talajt. Mennyi idő volt az egész?
 3. **Fájlcsere.** Írd felül a fájlkezelőben a `TowerRail.png` fájlt egy ugyanakkora saját rajzzal. Mit kellett a Unityben tenned? És ha a kép kétszer akkora?
-4. **Az eszköz bővítése.** A varázsló írja ki a Console-ra, hány cellát cserélt. (Segítség: a `Tilemap.cellBounds` és a `GetTile`, vagy a csere előtt egy számláló ciklus.)
+4. **Az eszköz bővítése.** Az ablak írja ki a Console-ra, hány cellát cserélt. (Segítség: a `Tilemap.cellBounds` és a `GetTile`, vagy a csere előtt egy számláló ciklus.)
 5. **Lecsengő zene.** Két zene között most éles a váltás. Írj olyan változatot, amelyben a régi egy másodperc alatt elhalkul. Mit kell eldöntened, ha a játékos közben újrakezdi a pályát?
 6. **Saját projekt.** Írd össze, a te játékodban hol lakik a képe a talajnak, a hősnek, az ellenségnek és a gomboknak. Melyiket tudnád holnap egy lépésben kicserélni? Amelyiket nem, annál mit kellene átalakítani?
 
