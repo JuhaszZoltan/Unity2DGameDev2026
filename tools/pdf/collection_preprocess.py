@@ -57,9 +57,10 @@ def keep_blocks(text):
     def only_headings(c):
         return all(l.strip() == "" or l.startswith("#") for l in c)
     for line in lines:
+        was_fence = fence   # a kódblokk záró sora még a blokkhoz tartozik: ott nem kezdődhet új blokk
         if line.lstrip("> ").startswith("```"):
             fence = not fence
-        if not fence and is_start(line) and cur and not (only_headings(cur) and not line.startswith("#") and line.strip() != "---"):
+        if not was_fence and is_start(line) and cur and not (only_headings(cur) and not line.startswith("#") and line.strip() != "---"):
             chunks.append(cur); cur = []
         cur.append(line)
         if line.strip() and not fence:

@@ -88,7 +88,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | gépen futtatva, képekkel |
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | gépen futtatva, képekkel |
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | gépen futtatva, képekkel |
-| | 33 | Nehézségi szintek | készül |
+| | 33 | Nehézségi szintek | gépen futtatva, képekkel |
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | készül |
 | | 35 | Build és közzététel (Windows, Web) | készül |
 | | 36 | Ráadás: a játék átvitele Androidra | készül |
@@ -21559,7 +21559,7 @@ git clone --branch v0.31 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.g
 
 ## 32.1 Mit kér a terv?
 
-A GDD 4.1. pontja szerint:
+A terv eddigi, 0.13-as változata szerint (4.1. és A.7. pont; a számokat a fejezet végén a mérés átírja):
 
 | Szakasz | Mikor? | Mit csinál? |
 |---|---|---|
@@ -21621,7 +21621,7 @@ A platform helye a képe **közepe**, és egy egység magas: a (19, 2) helyen á
 
 <p class="figure"><img class="shot" src="img/ch32-scene.png" alt="A Boss jelenet a Scene ablakban: balra a folyosó a parázstartóval és a két bájitallal, középen a csukott kapu, jobbra a terem három platformmal, a felsőn a jelzőtűz, mellette a varázsló" width="640"></p>
 
-A kész terem. A csata előtt a varázsló a jelzőtűznél áll, de a játékban még nem látszik.
+A kész terem. A csata előtt a varázsló a jelzőtűznél áll, de a játékban még nem látszik. (A folyosón a képen még csak egy életital áll. A második a mérés után került oda, lásd 32.10.)
 
 A `BossPoints` és a `MinionPoints` objektum alatt üres GameObjectek állnak, a képük nincs, csak a helyük számít. Így a varázsló helyeit a Scene nézetben húzogathatod, és nem számokat írsz egy tömbbe.
 
@@ -21855,6 +21855,17 @@ A szakaszok számai egy kis `[Serializable]` osztályban laknak (29.3. pont), ho
 | **Pause** | `1` | `0.5` |
 | **Bolt Count** | `3` | `5` |
 | **Rest** | `0.9` | `0.4` |
+
+A többi mezője hivatkozás. Üresen hagyva mindegyik hibát ad, ezért menj végig rajtuk:
+
+| Mező | Mi kerül bele? | Hol? |
+|---|---|---|
+| **Light** | a `Light` gyerekobjektum | a prefabon |
+| **Flash Prefab**, **Bolt Prefab** | `TeleportFlash`, `DarkBolt` | a prefabon |
+| **Minion Prefab** | `Goblin` | a prefabon |
+| **Source** | a saját **Audio Source** componentje | a prefabon |
+| **Teleport Sound**, **Cast Sound** | `BossTeleport`, `DarkCast` (saját hangok, `Assets/_Project/Audio`) | a prefabon |
+| **Points**, **Minion Points** | a `Point_1` … `Point_4`, illetve a `Point_A`, `Point_B` objektum | a **jelenetben**: prefab nem hivatkozhat a pálya objektumaira |
 
 A teljes script a mintaprojektben van, a `v0.32` címkén. A szíve a forgatókönyv:
 
@@ -22341,7 +22352,7 @@ Két baj látszik belőle. Negyven életponttal a csata véget ér, mielőtt a j
 
 A csata hosszabb lett, a lövedék gyengébb: tovább kell jól játszani, de egyetlen hiba nem dönt. Írd be mindkettőt a tervbe is.
 
-Utána ugyanez valódi életponttal, egy életitallal és olyan hőssel, amely minden varázslásnál elugrik. Aki kitér, az ritkábban támad, ezért ezek a csaták hosszabbak. A varázslótanonc kétszer nyert, 39 és 76 másodperc alatt. A harcos, aki csak közelről tud ütni, négyszer veszített, 61 és 108 másodperc között; a végén a varázslónak 4 és 16 közötti életpontja maradt. Ennyire szoros csatánál nem a főellenséget gyengítjük, hanem a hősnek segítünk: így került a folyosóra a **második életital**.
+Utána ugyanez valódi életponttal, egy életitallal és olyan hőssel, amely minden varázslásnál elugrik. Aki kitér, az ritkábban támad, ezért ezek a csaták hosszabbak. A varázslótanonc kétszer nyert, 39 és 76 másodperc alatt. A harcos, aki csak közelről tud ütni, négyszer veszített, 61 és 108 másodperc között; a végén a varázslónak 4 és 16 közötti életpontja maradt. Ennyire szoros csatánál nem a főellenséget gyengítjük, hanem a hősnek segítünk: így került a folyosóra a **második életital**. Kettővel a harcos háromból háromszor nyert.
 
 **Hogyan lehet kitérni?** Negyvenöt különböző mozdulatot próbáltunk végig (merre, mikor, mekkora ugrással), és megszámoltuk, hány kerül el **minden** lövedéket:
 
@@ -22436,3 +22447,405 @@ Commit üzenet: `Chapter 32: the Beacon Room`.
 | A győzelem után nem lehet meggyújtani a tüzet | a `Beacon` layere nem `Pickup`, vagy a rendező **Beacon** mezője üres |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.32` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.32).
+
+---
+
+# 33. fejezet: Könnyebb, nehezebb
+
+Add oda a játékodat valakinek, aki nem játszik sokat, és nézd végig szó nélkül. Aztán add oda annak, aki naponta játszik. Az egyik a harmadik goblinnál feladja, a másik elálmosodik. Mindkettőnek igaza van, és ugyanaz a játék nem lehet jó mindkettőnek, hacsak nem lehet rajta állítani.
+
+A nehézségi szint két munka. Az egyik programozás: egy választás a menüben, amely eljut minden ellenségig és a mentésbe is. Ez egy délután. A másik tervezés: **mit** állítson. Azon szokott elmúlni egy hónap.
+
+**Új fogalmak:** nehézségi szint, szorzó (multiplier), „szivacs” ellenfél (damage sponge), alapértelmezett objektum `null` helyett (null object), `ScriptableObject.CreateInstance`, tulajdonság saját `get` törzzsel, régi mentések olvashatósága.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.32` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.32). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.32 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 33.1 Mi legyen nehezebb?
+
+Az első ötlet mindenkinek ugyanaz: nehéz szinten legyen kétszer annyi életük az ellenségeknek. Számoljuk ki, mit kap ezért a játékos.
+
+A goblin 6 életpont, a bot 2-t sebez: három ütés. Kétszeres élettel hat ütés. A goblin ugyanazt csinálja, a játékos ugyanazt csinálja, csak **kétszer olyan sokáig**. Az ilyen ellenfelet *damage sponge*-nak hívják: szivacs, amely a sebzést issza. Nem nehezebb, hanem hosszabb.
+
+Nehezebb attól lesz egy játék, hogy **kevesebbet lehet hibázni**, vagy **gyorsabban kell dönteni**. A Cinderwood ezért három dolgot állít, és mindhárom más kérdésre felel:
+
+| Szorzó | Mit szoroz? | Milyen kérdés ez a játékosnak? |
+|---|---|---|
+| **Health Scale** | a hős legnagyobb életerejét | hány hibát bírsz el? |
+| **Rest Scale** | az ellenségek szüneteit két támadás között | mennyi időd van dönteni? |
+| **Loot Scale** | a véletlen zsákmány és töltet esélyét | milyen gyakran jön segítség? |
+
+És legalább ennyire fontos, amihez **nem** nyúl:
+
+- **A figyelmeztetéshez.** A goblin 0,35 másodpercig torpan meg roham előtt, a csontváz 0,6 másodpercig emeli a kardját, minden szinten. A felvezetés az, amiből a játékos tanul. Aki ezt rövidíti, az nem nehéz játékot csinál, hanem igazságtalant.
+- **A pályához és az ugráshoz.** Ha egy szakadék nehéz szinten szélesebb volna, két pályát kellene karbantartani és kipróbálni.
+- **Ahhoz, ami biztosan jár.** Az érme, a kulcs, a szilánk mindig megvan. Csak a szerencse változik.
+
+> **Kevés szám, sok hatás.** Harminc külön állítható érték mellett soha nem tudnád, melyiktől lett jobb. Hármat fejben tartasz, és minden értékpárt végig tudsz játszani.
+
+## 33.2 A három szint
+
+| | `Easy` | `Normal` | `Hard` |
+|---|---|---|---|
+| **Id** | `easy` | `normal` | `hard` |
+| **Display Name** | Easy | Normal | Hard |
+| **Description** | For the story. More health, calmer enemies, more potions. | The way it was meant to be played. | You know the way. Now prove it. |
+| **Health Scale** | `1.5` | `1` | `0.7` |
+| **Rest Scale** | `1.4` | `1` | `0.7` |
+| **Loot Scale** | `1.5` | `1` | `0.5` |
+
+<p class="figure"><img class="shot" src="img/ch33-assets.png" alt="A Project ablakban a Difficulty mappa négy assetje, mellette a Hard adatlap az Inspectorban: Health Scale 0.7, Rest Scale 0.7, Loot Scale 0.5" width="620"></p>
+
+A három adatlap és a katalógus. A kijelölt *Hard* mezői a jobb oldalon.
+
+A nevek mellett a leírás is számít. Az *Easy* leírása nem kér bocsánatot és nem gúnyolódik. („Gyáváknak” és hasonló feliratot láttál már játékban. Aki ezt olvassa, az nem bátrabb lesz, hanem kilép.) Aki a történetért jött, annak ez a jó játék, és kész.
+
+Mit jelentenek a számok a gyakorlatban?
+
+| | Easy | Normal | Hard |
+|---|---|---|---|
+| a varázslótanonc életereje | 15 | 10 | 7 |
+| a harcos életereje | 21 | 14 | 10 |
+| ennyi kardcsapást bír ki a varázslótanonc (3 sebzés) | 4 | 3 | 2 |
+| a gomba két lövése között | 2,8 mp | 2 mp | 1,4 mp |
+| a csontváz két ütése között | 2,5 mp | 1,8 mp | 1,3 mp |
+| a főellenség egy köre, 1. és 2. szakasz | 3,8 és 2,4 mp | 3 és 2 mp | 2,4 és 1,7 mp |
+| bájital a goblintól | 45% | 30% | 15% |
+| töltet a goblintól | 75% | 50% | 25% |
+
+## 33.3 Az adatlap
+
+A tárgyak és a hősök után a nehézség is adatlap (ScriptableObject): `Assets/_Project/Difficulty` mappa, három asset.
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Egy nehézségi szint adatlapja: a neve, amit a játékos lát, és három szorzó.
+/// A szorzók alapértéke 1: egy frissen létrehozott adatlap a normál játékot írja le.
+/// </summary>
+[CreateAssetMenu(fileName = "NewDifficulty", menuName = "Cinderwood/Difficulty")]
+public class DifficultyData : ScriptableObject
+{
+    [Tooltip("Állandó azonosító: a mentett játék ezzel hivatkozik a szintre. Soha ne írd át.")]
+    [SerializeField] private string _id = "";
+
+    [Tooltip("A szint neve, ahogy a játékos látja.")]
+    [SerializeField] private string _displayName = "Normal";
+
+    [Tooltip("Egy mondat: mit választ, aki ezt választja.")]
+    [TextArea(2, 3)]
+    [SerializeField] private string _description = "";
+
+    [Header("Szorzók")]
+    [Tooltip("A hős legnagyobb életerejének szorzója: hány hibát bír el.")]
+    [SerializeField] private float _healthScale = 1f;
+
+    [Tooltip("Az ellenségek szüneteinek szorzója: mennyi ideje van a játékosnak két támadás között.")]
+    [SerializeField] private float _restScale = 1f;
+
+    [Tooltip("A véletlen zsákmány esélyének szorzója: milyen gyakran jön segítség.")]
+    [SerializeField] private float _lootScale = 1f;
+
+    public string Id => _id;
+    public string DisplayName => _displayName;
+    public string Description => _description;
+    public float HealthScale => _healthScale;
+    public float RestScale => _restScale;
+
+    /// <summary>
+    /// Egy véletlen jutalom esélye ezen a szinten. Ami mindig jár (1-es esély: az érme, a repülő szem töltete),
+    /// ahhoz a nehézség nem nyúl: csak a szerencse változik.
+    /// </summary>
+    public float ScaleChance(float chance)
+    {
+        if (chance >= 1f)
+        {
+            return chance;
+        }
+
+        return chance * _lootScale;
+    }
+}
+```
+
+**A mezők alapértéke a normál játék.** A `CreateInstance` és a **Create** menü is ezekkel a számokkal hoz létre új adatlapot. Hamarosan kiderül, miért hasznos.
+
+A listájuk a `DifficultyCatalog`, a `HeroCatalog` testvére: a `Find` az azonosító alapján keres, és ha nem találja, az **alapértelmezett** szintet adja vissza. Az alapértelmezett itt nem az első, hanem a középső (**Default Index** `1`).
+
+> **Három a szabály, megint.** `ItemCatalog`, `HeroCatalog`, `DifficultyCatalog`: a harmadik majdnem ugyanolyan osztály. A 31. fejezet szerint most kellene kiemelni a közöset. Lehet is, de öröklés helyett *generikus* osztály volna a jó eszköz. A 6. feladat erről szól.
+
+## 33.4 Hogyan jut el mindenkihez?
+
+A nehézséget a menüben választják, és egy másik jelenetben, húsz ellenség használja. Ezt az utat már ismered: a `GameSession` viszi át a hőst, az érméket és a táskát is (20.7. és 28. fejezet).
+
+```csharp
+    /// <summary>
+    /// A játék nehézsége. Soha nem null: ha a pályát a menü nélkül indítottuk, egy frissen létrehozott adatlap a válasz,
+    /// amelynek minden szorzója 1.
+    /// </summary>
+    public static DifficultyData Difficulty
+    {
+        get
+        {
+            if (_difficulty == null)
+            {
+                _difficulty = ScriptableObject.CreateInstance<DifficultyData>();
+            }
+
+            return _difficulty;
+        }
+    }
+
+    private static DifficultyData _difficulty;
+```
+
+A `Hero` mezőnél elfogadtuk, hogy lehet `null`, és a `HeroSpawner` minden alkalommal megnézte. Itt húsz helyen kellene ugyanezt ellenőrizni, és elég egyetlen helyen elfelejteni. Ezért a tulajdonság **soha nem ad vissza `null` értéket**: ha a szerkesztőben közvetlenül egy pályát indítasz, létrehoz egy adatlapot, amelyben minden szorzó 1. Aki kérdezi, annak ez ugyanolyan szint, mint a többi. Ezt a mintát *null object*-nek hívják: `null` helyett egy ártalmatlan, igazi objektum.
+
+### A hős
+
+```csharp
+    /// <summary>
+    /// Megszorozza a legnagyobb életerőt, és teletölti (nehézségi szint). A pálya elején kell hívni, az első sebzés előtt.
+    /// </summary>
+    public void ScaleMaxHealth(float scale)
+    {
+        // Egész életpontok vannak: kerekítünk, és nagyon kicsi szorzónál is marad legalább egy.
+        _maxHealth = Mathf.Max(Mathf.RoundToInt(_maxHealth * scale), 1);
+        _currentHealth = _maxHealth;
+        OnHealthChanged();
+    }
+```
+
+A `PlayerSession` hívja meg, a `Start` metódusa első sorában: ő a híd a hős és a megőrzött adatok között. A prefabon továbbra is a normál játék száma áll.
+
+Miért a hős életét szorozzuk, és nem a kapott sebzést? Mert a sebzés kis egész szám. A repülő szem 1-et sebez: ennek a fele 0,5, és akár fel-, akár lefelé kerekíted, nem azt kapod, amit akartál. A 10-es életerő másfélszerese pontosan 15. A csíkon ráadásul **látszik** is: ugyanaz a találat kisebb darabot vesz le belőle.
+
+### Az ellenségek
+
+A 31. fejezet refaktorálása most térül meg. Az `Enemy` ősosztály egyetlen új metódust kap:
+
+```csharp
+    /// <summary>
+    /// Két támadás közti szünet hossza a választott nehézségen. A leszármazottak a pihenőiket ezen át kérdezik;
+    /// a figyelmeztető mozdulat (felvezetés) hosszát nem.
+    /// </summary>
+    protected float ScaleRest(float seconds)
+    {
+        return seconds * GameSession.Difficulty.RestScale;
+    }
+```
+
+és minden leszármazottban egy vagy két sor változik:
+
+| Script | Mi volt a szünet? | Mi lett belőle? |
+|---|---|---|
+| `Goblin` | `_restTime` | `ScaleRest(_restTime)` |
+| `SporeMushroom` | `_shootInterval` | `ScaleRest(_shootInterval)` |
+| `FlyingEye` | `_restTime`, két helyen | `ScaleRest(_restTime)` |
+| `Skeleton` | `_attackInterval` | `ScaleRest(_attackInterval)` |
+| `EvilWizard` | `phase.Pause` és `phase.Rest` | `ScaleRest(phase.Pause)` és `ScaleRest(phase.Rest)` |
+
+A `_windUpTime` mezők érintetlenek maradnak. Ha a szabályt („a figyelmeztetéshez nem nyúlunk”) csak fejben tartanád, a következő ellenségnél elfelejtenéd; ezért áll ott a metódus megjegyzésében.
+
+### A zsákmány
+
+Két script dob kockát: a `LootDrop` (érme, bájital) és az `EmberReward` (töltet). Ha mindkettő maga szorozna, a szabály két helyen élne. Ezért az adatlap számolja ki:
+
+```csharp
+    /// <summary>
+    /// Egy véletlen jutalom esélye ezen a szinten. Ami mindig jár (1-es esély: az érme, a repülő szem töltete),
+    /// ahhoz a nehézség nem nyúl: csak a szerencse változik.
+    /// </summary>
+    public float ScaleChance(float chance)
+    {
+        if (chance >= 1f)
+        {
+            return chance;
+        }
+
+        return chance * _lootScale;
+    }
+```
+
+A két scriptben egyetlen feltétel változik: `Random.value > GameSession.Difficulty.ScaleChance(_chance)`.
+
+A `LootDrop` ugyanaz a script a goblin érméjén és a bájitalán. Az érme esélye 1, vagyis biztos, ezért ahhoz a szorzó nem nyúl, és a repülő szem tölteténél is ez a helyzet. Ha ezt az ágat kihagynád, nehéz szinten az érmék fele is eltűnne.
+
+## 33.5 A menüben
+
+A választó a hősválasztó panelre kerül, a kártyák alá: egyetlen gomb, amely minden megnyomásra továbblép. Miért gomb, és nem legördülő lista? Mert három lehetőség van, és a menü kontrollerrel is kezelhető. Egy gombot mindenki meg tud nyomni.
+
+Minden új játék a *Normal* szintről indul, akkor is, ha az előzőt *Hard* szinten játszottad. Aki nehezebbet akar, egyszer megnyomja a gombot; aki nem akar ezzel foglalkozni, annak nem kell észrevennie, hogy ott van.
+
+<p class="figure"><img class="shot" src="img/ch33-menu.png" alt="A hősválasztó panel: két kártya, alattuk a Difficulty: Hard gomb és a szint leírása, legalul a Back gomb" width="400"></p>
+
+A gomb scriptje rövid. A katalógusban lép egyet, és kiírja, hová érkezett:
+
+```csharp
+using TMPro;
+using UnityEngine;
+
+/// <summary>
+/// A nehézség választója: egy gomb, amely minden megnyomásra a következő szintre lép, az utolsó után az elsőre.
+/// Kiírja a szint nevét és leírását. A hősválasztó panel DifficultyPicker objektumára való.
+/// </summary>
+public class DifficultyPicker : MonoBehaviour
+{
+    [Tooltip("A választható szintek.")]
+    [SerializeField] private DifficultyCatalog _catalog;
+
+    [Tooltip("A gomb felirata.")]
+    [SerializeField] private TMP_Text _nameText;
+
+    [Tooltip("A szint leírása a gomb alatt.")]
+    [SerializeField] private TMP_Text _descriptionText;
+
+    private int _index;
+
+    /// <summary>Az éppen választott szint.</summary>
+    public DifficultyData Current => _catalog.Get(_index);
+
+    /// <summary>A hősválasztó hívja, amikor megnyílik: minden új játék az alapértelmezett szintről indul.</summary>
+    public void ResetToDefault()
+    {
+        _index = _catalog.DefaultIndex;
+        Refresh();
+    }
+
+    /// <summary>A gomb hívja.</summary>
+    public void Next()
+    {
+        _index = (_index + 1) % _catalog.Count;
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        _nameText.text = $"Difficulty: {Current.DisplayName}";
+        _descriptionText.text = Current.Description;
+    }
+}
+```
+
+A `HeroPanel`, a `SavesPanel` és a `GameSession` teljes változata a mintaprojektben van, a `v0.33` címkén.
+
+1. A `HeroPanel` alatt hozz létre egy üres `DifficultyPicker` objektumot, alá egy `MenuButton` példányt és egy szöveget a leírásnak.
+2. A gomb **On Click** listájába: `DifficultyPicker`, `Next`.
+3. A `HeroPanel` **Difficulty Picker** mezőjébe húzd be; a kártyák megnyomásakor ő adja a szintet (`_difficultyPicker.Current`).
+4. A `SavesPanel` **Difficulty Catalog** mezője is kér egyet: ő tölti be a mentést.
+5. Játszd végig egérhez nyúlás nélkül, nyilakkal. Nálunk a kártyáról lefelé rögtön a **Back** gomb jött, a nehézség kimaradt: a Unity a gombok helyéből találgatja, melyik van „alatta”. Ilyenkor kézzel kell megmondani. A kártyák, a `DifficultyPicker` gombja és a **Back** gomb **Button** componentjén a **Navigation** legyen *Explicit*, és töltsd ki a **Select On Up** és a **Select On Down** mezőt a kártyák, nehézség, **Back** sorrend szerint (a két kártyán a **Select On Left** és a **Select On Right** mezőt is).
+6. Kevés a hely: a két kártyát vidd 50 egységgel feljebb, a választó gombja (480 × 70) a (0, −265) pontra kerül, alá a leírás 22-es betűvel.
+
+## 33.6 A mentésben
+
+A `SaveData` egy sorral bővül:
+
+```csharp
+    /// <summary>A nehézségi szint azonosítója. A régi mentésekben nincs benne: ilyenkor üres marad.</summary>
+    public string DifficultyId = "";
+```
+
+A formátum száma (**Version**) marad 2. A 27. fejezetben azért kellett növelni, mert a régi játék félreértette volna az új mentést. Most nincs mit félreérteni: aki nem ismeri a mezőt, kihagyja; aki egy régi mentést olvas, üres szöveget kap, és arra a `Find` a *Normal* szintet adja vissza.
+
+> **Az üres is válasz.** Mielőtt új mezőt teszel egy dokumentumba, döntsd el, mit jelent, ha hiányzik. Ha erre van értelmes válasz, a régi mentések maguktól működnek tovább.
+
+A `Victory` képernyőre is kikerül a szint neve: aki *Hard* fokozaton ért ide, az látni akarja.
+
+<p class="figure"><img class="shot" src="img/ch33-victory.png" alt="A Victory képernyő három sora: Time, Coins és Difficulty Hard" width="340"></p>
+
+## 33.7 Mérjük le
+
+Tervezni papíron lehet, beállítani csak játék közben. A három szinten ugyanazt az utat járjuk végig, ugyanazzal a hőssel:
+
+A `Level02` a kapu előtti kapaszkodóig, három indulással szintenként. A hőst egy script vezérelte: fut, ugrik, a közeli ellenséggel megáll harcolni, félélet alatt iszik, és ritkán tér ki.
+
+| `Level02` | *Easy* | *Normal* | *Hard* |
+|---|---|---|---|
+| Idő | 16–18 mp | 16–18 mp | 15–25 mp |
+| Elvesztett életpont | 11–14 | 13–16 | 12–19 |
+| Megmaradt | **8–9** a 15-ből | **1–3** a 10-ből | **1** a 7-ből |
+| Halál | 0 | 0 | egyszer |
+
+És a főellenség, két életitallal, olyan hőssel, amely minden varázslásnál elugrik:
+
+| Főellenség | *Easy* | *Normal* | *Hard* |
+|---|---|---|---|
+| Győzelem három csatából | 3 | 3 | **1** |
+| Idő | 37–54 mp | 40–60 mp | 63–66 mp |
+
+- **Az idő alig változott.** Pont ezt ígértük a 33.1. pontban: a nehezebb szint nem hosszabb, csak szűkebb. Ha az ellenségek életét szoroztuk volna, ez a sor nőtt volna meg.
+- **A hibák száma is hasonló.** Ugyanaz a játékos ugyanannyit hibázik. Az a különbség, hogy *Easy* szinten a végén még van mit elveszítenie.
+- **A főellenségnél jön ki igazán,** mert ott mindhárom szorzó egyszerre hat, és nincs hová visszahúzódni.
+
+<p class="figure"><img class="shot" src="img/ch33-compare.png" alt="Ugyanaz a hely és ugyanannyi elszenvedett sebzés: balra Easy szinten az életcsík kétharmadig tele, jobbra Hard szinten alig negyedig" width="640"></p>
+
+Mindkét hős öt életpontot veszített. Balra *Easy*, 15-ből maradt 10; jobbra *Hard*, 7-ből maradt 2.
+
+## 33.8 Mi történik, ha…?
+
+| Helyzet | Mi történik? |
+|---|---|
+| a pályát közvetlenül a szerkesztőből indítod | normál szint, minden szorzó 1 |
+| régi mentést folytatsz | *Normal* |
+| *Hard* mentést folytatsz a menüből | *Hard*: a szint a mentésé, nem a menüé |
+| új játékot kezdesz egy *Hard* játék után | a választó újra a *Normal* szinten áll |
+| a következő pályára lépsz | az új hős is a szorzott életerővel indul |
+| játék közben átírod az asset számát | a következő pihenőtől már az új érvényes; és a változás a Play mód után is **megmarad** (19. fejezet) |
+
+Két mérés, amelyből a tervezés közben tanultunk:
+
+1. **A csontváz *Hard* szinten sem ér össze.** A két ütése között 1,28 másodperc telik el, ebből 0,82 a mozdulat: marad majdnem fél másodperc, amikor vissza lehet ütni. A 0,7-es szorzó épp itt ér véget. Kisebbel a játékos már csak várna.
+2. **Kétszáz dobás kevés.** Megnéztük, hány goblin ad töltetet *Hard* szinten. A várt 25 százalék helyett kétszáz goblinból 35 százalék jött ki, és elkezdtük keresni a hibát. Nem volt: ezer goblinnál 24,3 százalék lett. Mielőtt véletlent javítasz, mérd meg még egyszer, sokkal többször.
+
+## 33.9 A teljes kép és a commit
+
+| Script | Mi változott? |
+|---|---|
+| `DifficultyData`, `DifficultyCatalog` | új: három szorzó, és a szintek listája |
+| `DifficultyPicker`, `HeroPanel`, `SavesPanel` | a választás útja a menüben |
+| `GameSession`, `SaveData` | átviszi és elmenti |
+| `PlayerSession`, `Health` | a hős életereje |
+| `Enemy` és az öt leszármazottja | a szünetek |
+| `LootDrop`, `EmberReward` | a véletlen zsákmány és töltet |
+| `VictoryScreen` | kiírja |
+
+Commit üzenet: `Chapter 33: difficulty levels`.
+
+## Próbáld ki
+
+1. **Negyedik szint.** Vegyél fel egy *Nightmare* szintet: a hősnek egyetlen életpontja van. Hány scripthez kellett hozzányúlnod?
+2. **Rossz ötlet, kipróbálva.** Írj negyedik szorzónak egy **Enemy Health Scale** mezőt, és játssz vele 2-es értékkel tíz percet. Írd le, hol kezdtél unatkozni. Utána vedd ki.
+3. **Menet közben.** Aki elakadt a főellenségnél, annak ne kelljen újrakezdenie a játékot. A *Game Over* panelre tegyél egy gombot, amely eggyel könnyebb szinten tölti újra a pályát. Mikor jelenjen meg: az első halál után, vagy a harmadik után? Miért?
+4. **Észrevétlen segítség.** Sok játék csendben segít annak, aki sokat hal meg. Számold a pályán a halálokat, és minden harmadik után adj egy plusz bájitalt a parázstartónál. Elárulnád a játékosnak? Mi szól mellette, és mi ellene?
+5. **Ablak vagy szorzó?** A csontváz szünete 1,8 másodperc, az ütése 0,8. Mekkora **Rest Scale** alatt ütne egyfolytában? Írj ellenőrzést, amely ezt nem engedi.
+6. **Generikus katalógus.** Írj egy `Catalog<T>` ősosztályt, amelyből a három katalógus egy-egy sorban leszármazik. Milyen feltételt kell tenni a `T`-re, hogy a `Find` hozzáférjen az azonosítóhoz? (`where`, és egy `IHasId` interface.)
+
+## Ellenőrizd
+
+| | Kérdés |
+|---|---|
+| ☐ | Mi a baj azzal, ha a nehéz szinten csak az ellenségek élete nő? |
+| ☐ | Miért nem változik egyik szinten sem a felvezetés hossza? |
+| ☐ | Miért a hős életerejét szorozzuk, és nem a kapott sebzést? |
+| ☐ | Mit ad vissza a `GameSession.Difficulty`, ha a pályát menü nélkül indítottad, és miért jobb ez, mint a `null`? |
+| ☐ | Miért nem kellett növelni a mentés formátumának számát? |
+| ☐ | Mi történne az érmékkel *Hard* szinten, ha a `ScaleChance` nem nézné, hogy az esély 1-e? |
+
+## Ha valami nem megy
+
+| Jelenség | Ok és megoldás |
+|---|---|
+| Billentyűzettel vagy kontrollerrel nem lehet a nehézségre lépni | a **Navigation** *Automatic* maradt, és átugorja |
+| Minden szint egyforma | a három asset szorzói mind `1`, vagy a katalógusban háromszor ugyanaz van |
+| `NullReferenceException` a kártya megnyomásakor | a `HeroPanel` **Difficulty Picker** mezője üres |
+| Folytatáskor mindig *Normal* a szint | az asset **Id** mezője üres, vagy a `SavesPanel` **Difficulty Catalog** mezője más katalógusra mutat |
+| A hős életcsíkja *Easy* szinten kétharmadig van tele | a `ScaleMaxHealth` csak a maximumot írja át, a mostani életerőt nem |
+| A hős minden pályán egyre több életet kap | a szorzás nem az új hőspéldányon történik, vagy a prefab számát írtad át |
+| A gomba *Hard* szinten sem lő sűrűbben | a `_shootTimer` nem a `ScaleRest` értékét kapja |
+| Play mód után a *Hard* szint számai mások | játék közben írtad át az assetet: az adatlap változása megmarad |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.33` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.33).

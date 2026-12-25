@@ -4,6 +4,16 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.33] – 2026-12-25
+
+### Hozzáadva
+
+- 33. fejezet: nehézségi szintek. Mit érdemes nehezíteni és mit nem; három szorzó adatlapban (`DifficultyData`, `DifficultyCatalog`), `null` helyett alapértelmezett objektum; a választó a menüben (`DifficultyPicker`), a gombok közti lépkedés kézi sorrendje; új mező a mentésben a régi mentések elrontása nélkül; a három szint mérése. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
+### Változott
+
+- 32. fejezet: az `EvilWizard` behúzandó mezőinek táblázata.
+
 ## [0.32] – 2026-12-25
 
 ### Hozzáadva

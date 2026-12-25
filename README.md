@@ -47,7 +47,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | gépen futtatva, képekkel |
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | gépen futtatva, képekkel |
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | gépen futtatva, képekkel |
-| | 33 | Nehézségi szintek | készül |
+| | 33 | Nehézségi szintek | gépen futtatva, képekkel |
 | | 34 | Játékérzet: képernyőrázkódás, megállított pillanat, vörös keret | készül |
 | | 35 | Build és közzététel (Windows, Web) | készül |
 | | 36 | Ráadás: a játék átvitele Androidra | készül |
