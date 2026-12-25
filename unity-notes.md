@@ -19512,7 +19512,7 @@ public class PlayerDash : HeroAction
 }
 ```
 
-Az irányítás 0,2 másodpercre megszűnik, a sebesség 16 unit/s: papíron 3,2 unit, mérve 3,5, mert a vége egy fizikai lépésnyit csúszik. A levegőben közben esik is, úgy 0,4 unitot: a `Push` a függőleges sebességet nulláról indítja, a gravitáció pedig dolgozik tovább. Aki emelkedés közben vetődik, az megtöri a saját ugrását.
+Az irányítás 0,2 másodpercre megszűnik, a sebesség 16 unit/s: papíron 3,2 unit, mérve 3,5, mert a vége egy fizikai lépésnyit csúszik. A levegőben közben esik is, a számolás szerint 0,6–0,8 unitot: a `Push` a függőleges sebességet nulláról indítja, a gravitáció pedig dolgozik tovább. Aki emelkedés közben vetődik, az megtöri a saját ugrását.
 
 Próbáld ki a goblinon át. A testek nem ütköznek (13. fejezet), a sebző zóna nem hat: a harcos átcsúszik rajta. De közben **villog**, mintha megsérült volna. A `PlayerHurt` a védettségből következtetett a sérülésre, és ez addig igaz is volt, amíg a kettő mindig együtt járt. Most már külön kell választani:
 
@@ -19548,7 +19548,7 @@ A `_flashTimer` számát a sérülés állítja be, a `Health_Damaged` elején: 
 | **Animator** | **Controller**: a `Warrior` Override Controller |
 | **Player Caster** | **⋮ > Remove Component** |
 | **Player Dash** | **Add Component**, az **Ability** mezőbe a lenti `DashAbility` |
-| **Player Melee** | **Damages**: `2`, `2`, `4`; **Attack Offset** `(1.2; 1)`, **Attack Radius** `0.95`: a kard messzebb ér, mint a bot (2,4 unit a varázsló 2,0 unitja helyett) |
+| **Player Melee** | **Damages**: `2`, `2`, `4`; **Attack Offset** `(1.2; 1)`, **Attack Radius** `0.95`: a kard messzebb ér, mint a bot (a hős közepétől 2,15 unit a varázsló 1,8 unitja helyett) |
 | **Player Burst** | **Radius** `2`, **Damage** `6`: ez lesz a földcsapás, új kód nélkül |
 | **Player Movement** | **Move Speed** `6.5` |
 | **Health** | **Max Health** `14` |
@@ -19560,7 +19560,7 @@ A `_flashTimer` számát a sérülés állítja be, a `Health_Damaged` elején: 
 
 Az Inspector végig mutatja, miben tér el a variant az alapjától: kék csík a felülírt értéknél, **(Removed)** az elvett, zöld plusz a hozzáadott componentnél. A `StaffLight` gyerek marad: a harcosnak is kell egy kis fény a sötétben.
 
-**Állóképesség, új script nélkül.** A `Mana` valójában nem manát számol, hanem *valamit, ami fogy és visszatöltődik*. A harcosnál ez az állóképesség: kevesebb van belőle, de az üres csík három másodperc alatt megtelik, a varázslóé tíz alatt. Két vetődés egymás után megy, a harmadikra másfél másodpercet várni kell.
+**Állóképesség, új script nélkül.** A `Mana` valójában nem manát számol, hanem *valamit, ami fogy és visszatöltődik*. A harcosnál ez az állóképesség: kevesebb van belőle, de az üres csík három másodperc alatt megtelik, a varázslóé tíz alatt. Két vetődés egymás után megy, a harmadik leghamarabb másfél másodperccel az első után jöhet.
 
 Az átnevezés itt is csábító (`Energy`, `Resource`), mégsem ugyanaz az eset. A `Push` névvel mindkét használója érthetőbb lett. A `Mana` helyén egy általános név a varázslónál lenne pontatlanabb, pedig a terv, a tárgyak és a játékos is manát mond. A kivételt ezért egy megjegyzés írja le az osztály fölött.
 
@@ -19615,7 +19615,7 @@ A csík sárga, a felirata viszont továbbra is **MP**. Azt a HUD prefabja írja
 | goblin | távolról, tűzgolyóval | közelről; a vetődéssel mögé kerül |
 | gomba a párkányon | ugrásból lő | oda kell jutnia a spórák között, és **ugrásból üt** |
 
-Az utolsó sor a kérdéses: a párkány magasabb, mint amennyit a hős ugrani tud, és lövedéke nincs. Számoljunk, ahogy a 14. fejezetben: az ugrás tetején a talpa 3,2 unit magasan van, a kard köre onnan 0,05 és 1,95 unit között ér, vagyis 3,25 és 5,15 unit magasan. A párkány teteje 3,5 unit: a gomba benne áll a kardkörben, de csak az ugrás teteje körül.
+Az utolsó sor a kérdéses: a párkány magasabb, mint amennyit a hős ugrani tud, és lövedéke nincs. Számoljunk, ahogy a 14. fejezetben: az ugrás tetején a talpa 3,2 unit magasan van, a kard köre onnan 0,05 és 1,95 unit között ér, vagyis 3,25 és 5,15 unit magasan. A párkány teteje 3,5 unit: a gomba benne áll a kardkörben. Nem is csak a tetőponton: elég, ha a hős talpa 1,55 unit fölött jár (3,5 − 1,95), és ez az ugrás idejének több mint a kétharmada. A kérdés inkább az, hogy a kard **mikor** ér oda.
 
 <p class="figure"><img class="shot" src="img/ch28-warrior-mushroom.png" alt="A harcos ugrás közben a párkányon álló gomba felé üt, a kard íve a párkány magasságában" width="560"></p>
 
