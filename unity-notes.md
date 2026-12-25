@@ -24334,7 +24334,7 @@ Egy óra papírral és három döntés. Ha ez kimarad, minden döntést munka k�
 
 **1. Mi a játék egy mondatban?** Írjátok le mindannyian egymástól függetlenül, aztán olvassátok fel. Ha a három mondat nem ugyanarról a játékról szól, jó, hogy most derült ki.
 
-**2. Mi kerül bele biztosan, és mi az, ami csak akkor, ha marad idő?** A Cinderwood tervének 13.1. pontja négy szintet használ:
+**2. Mi kerül bele biztosan, és mi az, ami csak akkor, ha marad idő?** A tervsablon 13.1. pontja szintekre osztja a tartalmat; a táblázat utolsó sorát ti írjátok hozzá:
 
 | Szint | Mit jelent? | Szabály |
 |---|---|---|
@@ -24349,7 +24349,7 @@ A negyedik sor a legfontosabb. Az új ötletek mindig jobbnak látszanak annál,
 
 | Terület | Mit jelent? |
 |---|---|
-| **Kód** | scriptek, a hibák utolsó szava |
+| **Kód** | scriptek; hiba esetén övé az utolsó szó |
 | **Pálya** | jelenetek, tempó, nehézség |
 | **Kép és hang** | egységes stílus, források, licencek, `CREDITS.md` |
 
@@ -24359,7 +24359,9 @@ Két embernél az egyik kettőt visz. A felelős nem egyedül dolgozik a terüle
 
 ## 37.2 A közös projekt
 
-1. **Egyvalaki** hozza létre a projektet és a repót, pontosan úgy, ahogy a 0. és az 1. fejezet leírta, a Unity `.gitignore` fájljával. Az első commit üres projekt legyen.
+A 17.15. pont óta lehet, hogy mindegyikőtöknek van saját projektje. Döntsétek el, melyik viszi tovább a csapatot: ha az egyikőtöké, a 2. lépéssel kezditek; ha új játék indul, az elsővel. A többi projekt sem vész el, ötletet, pályarajzot és prefabot később is át lehet hozni belőle (**Assets > Export Package**).
+
+1. **Egyvalaki** hozza létre a projektet és a repót, pontosan úgy, ahogy a 0. és az 1. fejezet leírta, a Unity `.gitignore` fájljával. Az első commitban az üres projekt és a közös terv legyen (`docs/gdd.md`).
 2. A repó oldalán **Settings > Collaborators > Add people**: meghívja a többieket.
 3. A többiek leklónozzák, és a Unity Hub **Add** gombjával nyitják meg. **Nem** hoznak létre saját projektet, amelybe aztán bemásolják a fájlokat.
 4. Mindenki **ugyanazt a Unity-verziót** használja, az utolsó számjegyig (`ProjectSettings/ProjectVersion.txt`). Ha valaki újabbal nyitja meg, a Unity átalakítja a projektet, és a többiek a következő pull után a verzióváltásról szóló figyelmeztetést látják.
@@ -24377,7 +24379,7 @@ A szabály tehát: átnevezni és mozgatni **csak a Unityben**, és a `git statu
 
 ## 37.3 Mit lehet egyszerre szerkeszteni?
 
-A Git soronként fésüli össze a szövegfájlokat. A Unity jelenetei és prefabjai is szövegfájlok, tehát ez néha sikerül, néha nem. Kipróbáltuk a mintaprojekt `Level02` jelenetén (közel tizennégyezer sor), két ágon, két ember munkáját utánozva:
+A Git soronként fésüli össze a szövegfájlokat. A Unity jelenetei és prefabjai is szövegfájlok, tehát ez néha sikerül, néha nem. Kipróbáltuk a mintaprojekt `Level02` jelenetén (több mint huszonháromezer sor), két ágon, két ember munkáját utánozva:
 
 | Egyikőtök | Másikótok | Mi lett? |
 |---|---|---|
@@ -24387,7 +24389,7 @@ A Git soronként fésüli össze a szövegfájlokat. A Unity jelenetei és prefa
 | ugyanazt az érmét **oldalra** tolja | ugyanazt az érmét **följebb** tolja | a Git összefésülte: az érme ferdén odébb áll, ahová egyikőtök sem tette |
 | új objektumot tesz a jelenetbe | ő is tesz egy újat | ütközés, pedig a két objektumnak semmi köze egymáshoz |
 
-A negyedik sor a legcsendesebb hiba: a vízszintes és a függőleges hely két külön sor a fájlban, a Git tehát nem lát ütközést, és nem is szól. Beolvasztás után ezért nézz körül a jelenetben akkor is, ha minden simán ment.
+A negyedik sor a legcsendesebb hiba: egy prefab példányánál a vízszintes és a függőleges hely két külön sor a fájlban, a Git tehát nem lát ütközést, és nem is szól. (Ha az objektum nem prefabból való, a helye egyetlen sor, és ütközést kaptok.) Beolvasztás után ezért nézz körül a jelenetben akkor is, ha minden simán ment.
 
 Az utolsó sor meglepő. Az ok a fájl végén van: ott áll a jelenet legfelső szintű objektumainak listája, és mindketten ugyanoda, a végére írtatok egy-egy új sort:
 
@@ -24405,11 +24407,12 @@ SceneRoots:
 
 Itt a jó megoldás az, hogy **mindkét sor marad**, csak a három jelölősort törlöd. De ezt tudni kell, és a jelenetfájl ritkán ennyire barátságos. A csempés pálya egyáltalán nem az: a Tilemap a csempéket sorszámmal írja ki egy közös táblázathoz képest, és azt a táblázatot mindketten átírjátok. Két festő munkáját kézzel összefésülni reménytelen.
 
-Ebből három szabály lesz:
+Ebből négy szabály lesz:
 
 1. **Egy jelenetnek egy gazdája van.** Aki szerkeszteni akarja, szól: *enyém a Level01*. Amikor feltöltötte, elengedi: *szabad a Level01*. Egy üzenet a csapat csevegőjében elég hozzá.
 2. **Ami lehet, az prefab.** A goblin sebessége, a kapu animációja, a HUD elrendezése külön fájl, tehát külön ember dolgozhat rajta, miközben a pálya másnál van. Ezért volt érdemes a jegyzetben mindent prefabbá tenni.
 3. **Mindenkinek saját próbajelenete van.** A `Sandbox` mintájára: `Sandbox_A`, `Sandbox_B`, vagy becenévvel. (Teljes név ne legyen benne: a repó nyilvános lehet.) Itt készül az új dolog, prefabként kerül a pályára, és a próbajelenet soha nem ütközik senkiével.
+4. **Az új objektumnak legyen szülője.** Az ütközés abból lett, hogy mindketten ugyanannak a listának a végére írtatok. Ha az egyikőtök az `Enemies`, a másikótok a `Decor` alá teszi az új objektumát, a két sor két külön listába kerül, és a Git magától összefésüli.
 
 ### Van rá eszköz. Mégsem ajánljuk.
 
@@ -24420,13 +24423,13 @@ A Unityhez jár egy összefésülő program, a `UnityYAMLMerge` (a kézikönyvbe
 | két új objektum a jelenetben | ütközést jelez | **jól megoldja** |
 | egy prefab két szomszédos mezője | ütközést jelez | **jól megoldja** |
 | ugyanaz az érme, két helyre téve | ütközést jelez | „kész”: az egyik változtatás **nyomtalanul elveszett** |
-| két új csempe, két távoli helyen | ütközést jelez | „kész”: az egyik festő csempéi **a másikéivá váltak** |
+| két új csempe**fajta**, két távoli helyen | ütközést jelez | „kész”: az egyik festő csempéi **a másikéivá váltak** |
 
-Az alsó két sor miatt nem ajánljuk. Az ütközés kellemetlen, de őszinte: a Git megáll, és azt mondja, nem tudja. Az eszköz ilyenkor azt mondja, minden rendben, és a hiba napokkal később derül ki, a játékban. Két ember jelenetén pont ez a két eset a leggyakoribb.
+Az alsó két sor miatt nem ajánljuk. Az ütközés kellemetlen, de őszinte: a Git megáll, és azt mondja, nem tudja. Az eszköz ebben a két esetben egyetlen ütközést sem sorolt fel, és 0-s, vagyis „minden rendben” kóddal lépett ki. A hiba napokkal később derül ki, a játékban. Két ember jelenetén pont ez a két eset a leggyakoribb.
 
 > **Ami elhallgatja a hibát, az rosszabb annál, mint ami megáll.** Ez nem csak az összefésülésre igaz: ugyanezért nem írtunk sehol üres `catch` ágat sem.
 
-Ha egyszer mégis beállítod, két dolgot tudj. Ha nem boldogul, egy *UnityYAMLMerge Error* feliratú ablakot nyit, és külső programot keres: a `-h` és a `--fallback none` kapcsoló ezt kikapcsolja. A Git `trustExitCode` beállítása pedig legyen `true`, különben a Git a sikertelen összefésülést is késznek veszi.
+Ha egyszer mégis beállítod, két dolgot tudj. Ha nem boldogul, egy *UnityYAMLMerge Error* feliratú ablakot nyit, és külső programot keres: a `-h` és a `--fallback none` kapcsoló ezt kikapcsolja. A Git `trustExitCode` beállítása pedig legyen `true` (a kézikönyv mintájában `false`), különben a Git a sikertelen összefésülést is késznek veszi.
 
 ## 37.4 A napi menet
 
@@ -24581,6 +24584,6 @@ Az utolsó héten **új dolog már nem kerül bele**. A csapatok többsége az u
 | Pull után *Missing (Mono Script)* az objektumokon | a script `.meta` fájlja nem került fel, vagy új azonosítót kapott | a készítő gépéről töltsétek fel az eredeti `.meta` fájlt |
 | A jelenet nem nyílik meg, vagy üres | ütközésjelölők (`<<<<<<<`) maradtak a `.unity` fájlban | keress rájuk szövegszerkesztőben; ha sok van, az egyik teljes változatot tartsd meg (37.4. pont) |
 | A `git status` száz változott fájlt mutat, pedig egyhez nyúltál | más Unity-verzióval nyitottad meg, vagy hiányzik a `.gitignore` | ne commitolj; ellenőrizd a verziót, és vond vissza a változásokat |
-| A feltöltést a GitHub visszautasítja egy túl nagy fájl miatt | 100 MB-nál nagyobb fájl került a commitba (sokszor egy build vagy egy videó) | ha az utolsó commitban van: `git rm --cached <fájl>`, majd `git commit --amend`, és a fájl kerüljön a `.gitignore` listájára; ha régebbiben, a GitHub-útmutató segít |
+| A feltöltést a GitHub visszautasítja egy túl nagy fájl miatt | 100 MB-nál nagyobb fájl került a commitba (sokszor egy build vagy egy videó) | ha az utolsó commitban van: `git rm --cached <fájl>`, majd `git commit --amend`, és a fájl kerüljön a `.gitignore` listájára; ha régebbiben: `git reset --soft HEAD~3` (annyi, ahány commit óta benne van), `git rm --cached <fájl>`, `.gitignore`, és egy új commit. Szabad, mert a visszautasított commitok még csak a te gépeden vannak |
 | „Nálam működik” | nem töltöttél fel mindent | klónozd le a repót egy üres mappába, és indítsd el onnan |
 | Beolvasztás után duplán van egy objektum | mindketten feltettétek ugyanazt | töröljétek az egyiket, és beszéljétek meg, ki a jelenet gazdája |

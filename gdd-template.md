@@ -164,6 +164,7 @@
 | Minimum (must ship) | |
 | Target | |
 | Stretch | |
+| Not in this game (parked ideas) | |
 
 ### 13.2 Milestones
 

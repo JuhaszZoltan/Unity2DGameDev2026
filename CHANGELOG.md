@@ -10,9 +10,10 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 - 37. fejezet: saját projekt csapatban. Mielőtt bárki megnyitja a Unityt (terjedelem, felelősök, függőleges szelet); közös repó, `.meta` fájlok; mit lehet egyszerre szerkeszteni, a mintaprojekt jelenetén kipróbálva; napi menet ágakkal és pull requesttel; ütközés feloldása; játékteszt jegyzőkönyvvel; leadandó és bemutató. Feladatok, ellenőrzőlista és hibatábla.
 
-### Javítva
+### Változott
 
-- 17. fejezet: a CC BY sorában mi kötelező, és mi nem. 35. fejezet: a `v0.35` címke mindkét eltérése a szövegtől.
+- 35. fejezet: rövid út a webes mentéshez a gyári sablon másolatával, a saját sablon idézőjeles cégnévvel is működik.
+- `gdd-template.md`: a 13.1. pont táblázata új sort kapott (*Not in this game*).
 
 ## [0.36] – 2026-12-25
 
