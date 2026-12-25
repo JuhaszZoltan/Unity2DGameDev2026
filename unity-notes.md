@@ -81,7 +81,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 23 | Beállítások: hangerő, teljes képernyő, gombkiosztás | gépen futtatva, képekkel |
 | | 24 | Mentés és betöltés: mentési helyek, JSON, állandó azonosító | gépen futtatva, képekkel |
 | IV. Világ | 25 | Fizikai játékszerek: egyirányú és mozgó platform, kötélhíd, lengő rönk, csapóajtó, ugrasztó gomba | gépen futtatva, képekkel |
-| | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka | gépen futtatva, képekkel |
+| | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka; végigjátszás és javítás | gépen futtatva, képekkel |
 | | 27–28 | Karakterválasztó, build és közzététel (Windows, Web) | készül |
 | | 29 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
@@ -651,7 +651,7 @@ Ellenőrizd a GitHubon: az `Assets`, a `Packages` és a `ProjectSettings` mappa 
 
 A jegyzet a Gitet parancssorból mutatja, mert így látszik, mi történik. Ha grafikus klienst (például GitHub Desktop) vagy a fejlesztőkörnyezeted beépített Gitjét szereted, ugyanezeket a lépéseket ott is megteheted.
 
-A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) a 30. fejezet szól. Addig elég ennyi: **minden fejezet végén commit.**
+A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) a jegyzet utolsó fejezete szól. Addig elég ennyi: **minden fejezet végén commit.**
 
 ## Próbáld ki
 
@@ -10675,7 +10675,7 @@ A terv 7. pontja szerint a gyorssáv négy rekeszét az **1–4** billentyű has
 
 <p class="figure"><img class="shot" src="img/ch19-input-actions.jpg" alt="Az Input Actions Editor: a Player action map akciói között már nincs Previous és Next; a lista végén Item1, Item2, Item3, Item4, az Item1 lenyitva, a kötése 1 [Keyboard]" width="747"></p>
 
-Gamepad-kötés most nem kerül rájuk. A terv a D-padet adja a tárgyaknak, de csak nyitott táskapanel mellett, mert játék közben a D-pad a mozgásé. A panel a 22. fejezetben készül el; kontrollerrel onnan lehet majd tárgyat használni.
+Gamepad-kötés most nem kerül rájuk: kontrollerrel majd a 22. fejezet táskapaneljéből lehet tárgyat használni. A 26. fejezetben, amikor valaki először játssza végig kontrollerrel a játékot, visszatérünk erre.
 
 > **Rendrakás menet közben.** A sablon akciói közül a `Look`, a `Crouch` és a `Sprint` is használatlan. Ezek maradnak: nem foglalnak olyan billentyűt, amely kellene, és a guggolás még jöhet. Amit viszont törölsz, azt előbb keresd meg a kódban (a Visual Studio **Find in Files** parancsa, *Ctrl+Shift+F*): ha egy script `FindAction("Previous")` hívással kérné, a törlés után `null` értéket kapna.
 
@@ -12840,7 +12840,7 @@ public class MainMenu : MonoBehaviour
 
 - **`Play`: előbb `GameSession.Clear()`, aztán a pálya.** Aki a szünetpanelről tér vissza a menübe, annak a munkamenetében ott maradt az előző játék: az érméi, a táskája, a játékideje. Az új játék tiszta lappal indul. (Az előző fejezet 5. feladata ugyanezt kérte egy gombtól.)
 - **`ShowMain` és `ShowCredits`.** A menü két panelből áll, és mindig pontosan az egyik látszik. A két metódus egymás tükörképe: az egyiket elrejti, a másikat megmutatja, és kijelöli rajta az első gombot. A `Start` is a `ShowMain` metódust hívja, így a jelenet akkor is jól indul, ha a szerkesztőben véletlenül a Credits panelt hagytad bekapcsolva.
-- **`Application.Quit()`** bezárja a játékot. A szerkesztőben **nem történik semmi**: a szerkesztőt nem akarjuk bezárni. Hogy a gomb működik, azt a kész játékban látod majd (28. fejezet).
+- **`Application.Quit()`** bezárja a játékot. A szerkesztőben **nem történik semmi**: a szerkesztőt nem akarjuk bezárni. Hogy a gomb működik, azt a kész játékban látod majd (a buildről szóló fejezetben).
 - **`Application.platform`** megmondja, min fut a játék. A böngészőben futó játék (Web build) nem tudja bezárni a böngésző lapját, ott a *Quit* gomb megtévesztő volna; a terv is azt kéri, hogy tűnjön el.
 - **`"UI/Cancel"`.** Az akció neve előtt az akciócsoporté áll: a `Cancel` a `UI` csoport tagja. Róla a 21.9. pont szól.
 
@@ -15408,7 +15408,7 @@ Az első kérdés mégsem az, hogyan, hanem az, hogy **mit**. Írd össze, mi v�
 
 A középső három sor döntés, és a döntést a **mikor** hozza meg. Ha a játék bármelyik pillanatban menthetne, a pálya minden goblinját, ládáját és lövedékét el kellene tenni, és a játékos egy ugrás közepén is menthetne, a szakadék fölött. Mi egyetlen pillanatban mentünk: **amikor a hős megérkezik egy pályára**. Ebben a pillanatban a pálya érintetlen, a hősnek pedig pontosan az van a kezében, amit a `GameSession` őriz. A mentés tehát már majdnem megvan: a 20. fejezet pillanatképét kell fájlba tenni.
 
-> **Ez a játéktervezőnek is döntés.** A pálya elejére visszadobó mentés feszesebb játékot ad, a bárhol menthető kényelmesebbet. A mi pályáink néhány percesek, itt az első a jó. Egy órás pályánál ellenőrzőpont kellene közé.
+> **Ez a játéktervezőnek is döntés.** A pálya elejére visszadobó mentés feszesebb játékot ad, a bárhol menthető kényelmesebbet. A mi pályáink néhány percesek, itt az első a jó. Egy órás pályánál ellenőrzőpont kellene közé. A 27. fejezetben kiderül, mennyivel több munka az.
 
 | Lépés | Mi készül? | Új kód? |
 |---|---|---|
@@ -15545,7 +15545,7 @@ Balra az adatlap az új **Id** mezővel, jobbra a katalógus a négy tárggyal.
 
 ## 24.4 A dokumentumok tára
 
-Hová írjunk? A játék mappájába nem lehet: telepített programnál az gyakran írásvédett. A Unity minden platformon ad egy mappát, amely a miénk, és frissítéskor is megmarad: `Application.persistentDataPath`. Windowson a felhasználó `AppData\LocalLow` mappájában van, a cég és a játék nevével. (A böngészőben futó változatnál a „mappa” a böngésző saját tárolója, és az oldal beállításán múlik, hogy a mentés egy újratöltést túlél-e. A 28. fejezet, a build visszatér rá.)
+Hová írjunk? A játék mappájába nem lehet: telepített programnál az gyakran írásvédett. A Unity minden platformon ad egy mappát, amely a miénk, és frissítéskor is megmarad: `Application.persistentDataPath`. Windowson a felhasználó `AppData\LocalLow` mappájában van, a cég és a játék nevével. (A böngészőben futó változatnál a „mappa” a böngésző saját tárolója, és az oldal beállításán múlik, hogy a mentés egy újratöltést túlél-e. A buildről szóló fejezet visszatér rá.)
 
 Új script, a neve `SaveStore`:
 
@@ -16130,7 +16130,7 @@ Minden feladat végén állítsd vissza az eredeti állapotot, és töröld a pr
 6. **Második formátum.** Vegyél fel a `SaveData` osztályba egy `Deaths` mezőt (hányszor halt meg a hős), emeld a verziót `2`-re, és oldd meg, hogy a régi mentés is betöltődjön. Mi legyen a régi mentésben a halálok száma: 0 vagy valami, ami azt jelenti, hogy nem tudjuk? A fordított eset: egy **újabb** játék ép mentésére most *Unreadable save* a felirat, és a kijelölés a törlésre ugrik. Írjon ki a sor mást, és ne ajánlja fel a törlést.
 7. **Mikor készült?** Mutasd meg a sorban a mentés dátumát. Mentsd a dokumentumba (`DateTime.UtcNow`), vagy elég a fájl módosításának ideje? Mi történik a kettővel, ha a játékos átmásolja a fájlt egy másik gépre?
 8. **Mentésjelző.** Automatikus mentéskor jelenjen meg a HUD sarkában egy pillanatra a *Saved* felirat. Melyik jelenetben él a felirat, melyikben az `Autosave`, és hogyan szólhatnak egymásnak? (Segítség: a 22. fejezet két kérdése.) És mit írjon ki, ha a mentés nem sikerült?
-9. **Ellenőrzőpont.** A terv az első pálya közepére ellenőrzőpontot kér. Írd le, mivel bővülne a dokumentum, és mi történjen a már legyőzött goblinokkal, ha a játékos onnan folytatja.
+9. **Ellenőrzőpont.** A terv az első pálya közepére ellenőrzőpontot kér. Írd le, mivel bővülne a dokumentum, és mi történjen a már legyőzött goblinokkal, ha a játékos onnan folytatja. Őrizd meg a választ: a 27. fejezetben megépítjük, és összevetheted a tiéddel.
 10. **Nehezebb: lecserélt tár.** Írd át a `SaveStore` osztályt úgy, hogy a három mentés egyetlen fájlban legyen (egy `SaveFile` osztály, benne `SaveData[]`). A többi scripthez ne nyúlj. Mit nyertél, mit vesztettél, ha a fájl megsérül?
 
 ## Ellenőrizd
@@ -16867,9 +16867,11 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 
 A játék eddig egyenletes, éles nappali fényben állt: minden képpont pontosan olyan, amilyennek megrajzolták. Ebben a fejezetben beesteledik. A háttér hátrahúzódik a szürkületbe, a parázstartók meleg foltokat vetnek az ösvényre, a tűzgolyó végigvilágítja a barlangot, amelyen átrepül. Egyetlen új kép kell hozzá.
 
+A fejezet második fele másról szól. Mostanra annyi minden készült el, hogy ideje átadni a játékot valakinek, aki még nem látta, és kijavítani, amit közben kiderült.
+
 A fény nem dísz a végén. A játékos szeme a világos felé megy, a meleg szín felé és a mozgó felé, és ezt a pálya tervezője ki tudja használni: **a fény megmutatja, merre kell menni**, mielőtt a játékos megkérdezné.
 
-**Új fogalmak:** megvilágított és önfényű anyag (lit, unlit), **Light 2D** típusai (Global, Spot, Freeform, Sprite), **Intensity**, **Falloff**, **Target Sorting Layers**, zaj (noise) és `Mathf.PerlinNoise`, `[Range]`, utómunka (post-processing), **Volume**, profil és felülírás (override), **Bloom**, **Vignette**, HDR, küszöb (threshold), fénykötegek (light batching).
+**Új fogalmak:** megvilágított és önfényű anyag (lit, unlit), **Light 2D** típusai (Global, Spot, Freeform, Sprite), **Intensity**, **Falloff**, **Target Sorting Layers**, zaj (noise) és `Mathf.PerlinNoise`, `[Range]`, utómunka (post-processing), **Volume**, profil és felülírás (override), **Bloom**, **Vignette**, HDR, küszöb (threshold), fénykötegek (light batching), próbajáték (playtest), **`ContactFilter2D`**, `GetPointVelocity`, **Surface Arc**, `GetBindingDisplayString`, `actionTriggered`, `WorldToScreenPoint`, **Content Size Fitter**.
 
 **Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.25` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.25). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
 
@@ -16897,6 +16899,8 @@ Az első mondat a legfontosabb. A sötét könnyen szép lesz, és ugyanolyan k�
 | 26.7 | a lámpák helye a pályán | nincs |
 | 26.8 | utómunka: ragyogás, sötétedő szélek | nincs |
 | 26.9 | mennyibe kerül? | nincs |
+| 26.10 | végigjátszás: mit mond, aki először látja a játékot? | nincs |
+| 26.11 – 26.14 | a lista javítása: talajérzékelés, a rönk teteje, feliratok, apróságok | két új script, hat régi módosul |
 
 ## 26.2 Hogyan világít egy 2D fény?
 
@@ -17188,7 +17192,7 @@ Húzz parázstartókat a pályákra, a `Level` alá. A mi választásunk, záró
 - **Level01:** az indulásnál (6.9, 0); a zárt kapu előtt (31.4, 0); a goblintáborban kettő (36, 1) és (42.4, 1); a fennsík után (93.2, 0); a híd előtt és után (104.7, 0) és (118.6, 0); a kijáratnál (130.7, 2).
 - **Level02:** az indulásnál (6.9, 0); a mozgó platform két partján (59.7, 3) és (70.5, 3); a két rönk között (80.9, 3); a csapóajtó előtt (87.2, 3); a fennsík szélén (98.8, 8).
 
-> **A tervben a parázstartó több is lesz ennél.** A GDD szerint ez az **ellenőrzőpont** (checkpoint): sötét, amíg a hős oda nem ér, akkor kigyullad, gyógyít, és halál után ide kerülsz vissza. Ellenőrzőpont még nincs a játékban, ezért egyelőre minden tűz ég. A 8. feladatban elindulhatsz felé.
+> **A tervben a parázstartó több is lesz ennél.** A GDD szerint ez az **ellenőrzőpont** (checkpoint): sötét, amíg a hős oda nem ér, akkor kigyullad, gyógyít, és halál után ide kerülsz vissza. Ez a 27. fejezet anyaga, ezért itt még minden tűz ég. A 8. feladatban elindulhatsz felé.
 
 <p class="figure"><img class="shot" src="img/ch26-before-after.jpg" alt="A goblintábor kétszer egymás alatt, két goblinnal és két parázstartóval: fölül a fények kikapcsolva, minden egyformán világos; alul a háttér sötétebb, a tűz ragyog, a hős és az érmék kiemelkednek" width="620"></p>
 
@@ -17261,7 +17265,636 @@ Három szabály, amelyet érdemes megjegyezni:
 
 > **És az árnyékok?** A **Light 2D** tud árnyékot vetni, ha a tárgyakon **Shadow Caster 2D** component van. Nem használjuk: oldalnézetben a fény valahol a hős és a háttér között lebeg, és a platformok hosszú, éles árnyéka inkább zavar, mint segít. Felülnézetes játékban viszont ettől lesz egy barlang igazi. A 10. feladatban kipróbálhatod.
 
-## 26.10 A teljes kép és a commit
+## 26.10 Végigjátszás
+
+Az utóbbi fejezetekben mindig csak azt próbáltuk ki, amit éppen építettünk. Egy játékot viszont elejétől a végéig játszanak, és a hibák egy része csak így jön elő. A terv ezt elő is írja: minden mérföldkő után tizenöt perc próbajáték (*playtest*), és a 13.4. pontjában ott vannak a kérdések, amelyekre a választ keressük. A harmadik: *Did the player notice the shard counter before reaching the portal?*
+
+Így csináld:
+
+1. **Ne te játssz.** Te tudod, melyik gomb mit csinál, ezért éppen azt nem látod, ami a játékból nem derül ki. Kérj meg valakit, aki még nem látta a játékot, vagy legalább nem ezt a részt.
+2. **Hallgass.** Ha segítesz, a mérés elromlott: a kész játékhoz te nem leszel odacsomagolva. Írd fel, hol áll meg, mit próbál, mit mond.
+3. **Közben ne javíts.** Előbb legyen meg a teljes lista. Két külön panasznak gyakran egy az oka.
+4. **Próbáld ki kontrollerrel is,** ha van a közeledben.
+
+A mi próbajátékosunk kontrollerrel vitte végig a két pályát. Ezt a listát hozta:
+
+| Mit mondott? | Mi az oka? | Milyen gond ez? |
+|---|---|---|
+| A ládák fölött beragad az esés mozdulata. | a talajérzékelés nem látja a ládát | hiba |
+| A kapu örvénye alatt kilátszik a háttér. | a kép két képponttal a talaj fölött ér véget | hiba |
+| A kulcsnál a *Use* gomb szürke; véletlenül jöttem rá, mi nyitja a kaput. | a gombot semmi nem írja ki | a játék nem mondta el |
+| A szilánkról nem derült ki, mire jó. Mind a hármat összeszedtem, de véletlenül. | a táskában le van írva, csak odáig nem jutott el | a játék nem mondta el |
+| A lengő rönk jobb volna, ha felülről nem sebezne. | minden oldala egyformán sebez | tervezés |
+| A gyorssáv lehetne a D-paden. | kontrollerrel most csak a táskából lehet inni | kényelem |
+| A nagy fenyők túl pixelesek. | négyszeres nagyítás | látvány |
+
+A „véletlenül” szó kétszer szerepel benne. Ez a két sor a legértékesebb: a játékos **végigjátszotta** a pályát, tehát a játék hibátlanul működött, csak éppen nem értette, mit csinál. Ilyet a Console soha nem ír ki. És a terv harmadik kérdésére is megvan a válasz: nem, nem vette észre.
+
+A listán az is rajta volt, ami jó: a gombák nehezebbek lettek, és ez tetszett neki. Azt is írd fel. Ha nem tudod, mi működik, könnyen elrontod javítás közben.
+
+> **A saját játékodnál** ugyanez a dolgod minden mérföldkőnél. Cseréljetek gépet valakivel, tizenöt percre, szó nélkül. Ennyi idő alatt többet tudsz meg a játékodról, mint egy hét egyedül töltött próbálgatásból.
+
+## 26.11 A láda fölött is zuhan a hős
+
+Állj rá egy ládára. A hős a levegőben kapálózik, és ugrani sem tud róla. Az első láda óta így van, és eddig nem vettük észre: a ládákat ütöttük és lőttük, de sosem álltunk rajtuk elég sokáig.
+
+**Keressük meg az okát.** A mozdulatot az Animator választja, az `IsGrounded` paraméter alapján (7. fejezet). Indítsd el a játékot, állj a ládára, jelöld ki a `Player` objektumot, és nézd meg az **Animator** ablak **Parameters** fülét: az `IsGrounded` pipája üres. Az Animator tehát jól dolgozik, rossz adatból. Az adat a `PlayerMovement` scripttől jön, az pedig a **Ground Layer** mezőben megadott layereken keres. A mezőben egyedül a `Ground` áll, a láda a `Default` layeren van.
+
+Ismerős? A 17.12. pontban a goblinnal ugyanez történt: nem látta a ládát. Akkor a goblint kijavítottuk, és nem kérdeztük meg, **ki hibázik még ugyanígy**. Ha egy hibát megtalálsz, keresd meg a testvéreit is.
+
+Három javítás jut az ember eszébe:
+
+| Ötlet | Mi lesz belőle? |
+|---|---|
+| A láda kerüljön a `Ground` layerre. | A hős megáll rajta, viszont a bot többé nem találja el: a **Player Melee** a `Default` és az `Enemy` layeren keres. Egy hibát kicserélünk egy másikra. |
+| A **Ground Layer** mezőbe kerüljön be a `Default` is. | A láda jó. Csakhogy a tüske, az ugrasztó gomba és a `KillZone` is a `Default` layeren van. Ezek triggerek, de a keresés azokat is megtalálja: a hős a tüskén állva „talajon” volna, és elugorhatna róla. |
+| A `Default` is, de a triggerek nélkül. | Ez kell nekünk. |
+
+A layer mellett tehát egy második feltétel is van: a talaj **szilárd**. A `Physics2D.OverlapBox` negyedik paramétere egy `LayerMask` helyett **`ContactFilter2D`** is lehet: szűrő, amelyben több feltétel fér el egymás mellett.
+
+1. Nyisd meg a `PlayerMovement` scriptet. A fájl elejére kell egy új sor, a `List` miatt:
+
+```csharp
+using System.Collections.Generic;
+```
+
+2. A mezők közé:
+
+```csharp
+    // Mi számít talajnak: a Ground Layer mező layerei, de közülük csak a szilárd colliderek.
+    private ContactFilter2D _groundFilter;
+
+    // Ide kerülnek a talp alatt talált colliderek. Egyetlen lista van, a keresés minden lépésben újratölti.
+    private readonly List<Collider2D> _groundHits = new List<Collider2D>();
+```
+
+3. Az `Awake` végére:
+
+```csharp
+        // A tüske és az ugrasztó gomba is a Default layeren van, de triggerek: azokon nem lehet megállni.
+        _groundFilter.SetLayerMask(_groundLayer);
+        _groundFilter.useTriggers = false;
+```
+
+4. A `CheckGround` metódus új változata:
+
+```csharp
+    // Megnézi, talajon áll-e a hős, és ha igen, milyen gyorsan mozog alatta a talaj.
+    private void CheckGround()
+    {
+        _isGrounded = false;
+
+        // Milyen szilárd colliderek vannak a talp körüli téglalapban? (A pivot a talpnál van.)
+        Physics2D.OverlapBox(transform.position, _groundCheckSize, 0f, _groundFilter, _groundHits);
+
+        foreach (Collider2D ground in _groundHits)
+        {
+            Vector2 velocity = Vector2.zero;
+
+            if (ground.attachedRigidbody != null)
+            {
+                // A test sebessége a talp alatti pontban: a lengő rönk forog, ezért a két vége másképp mozog, mint a közepe.
+                velocity = ground.attachedRigidbody.GetPointVelocity(transform.position);
+            }
+
+            // Aki alulról éppen átugrik egy egyirányú platformon, annak a talpa beleér a platformba, de nem áll rajta.
+            if (_rigidbody.linearVelocityY - velocity.y < _maxRisingSpeed)
+            {
+                _isGrounded = true;
+
+                // A levegőben az utolsó érték marad érvényben: aki a platformról ugrik el, megtartja a lendületét.
+                _groundVelocity = velocity;
+                return;
+            }
+        }
+    }
+```
+
+- **`SetLayerMask` és `useTriggers`.** Az első megadja a layereket, a második kihagyja a triggereket. A szűrőt egyszer állítjuk be, az `Awake` metódusban.
+- **A találatok listába kerülnek.** A keresés nem egyetlen collidert ad vissza, hanem feltölti a listát, amelyet kap. A listát mi hozzuk létre, egyetlenegyszer: ez a metódus másodpercenként ötvenszer fut, és nem kell hozzá minden alkalommal új.
+- **Miért kell a `foreach`?** Eddig egy találat volt, és azt néztük meg. Ha a hős épp átugrik egy platformon, és közben egy láda is a talpa alá ér, az első találat a platform is lehet, amelyre azt mondjuk: nem áll rajta. Most mindet sorra vesszük, és az első jónál megállunk.
+- **`GetPointVelocity`.** A `linearVelocity` a test közepének a sebessége. Egy mozgó platform minden pontja egyformán halad, ott ez elég volt. A lengő rönk viszont **forog**: a két vége másképp mozog, mint a közepe. A `GetPointVelocity` azt mondja meg, milyen gyors a test abban a pontban, ahol a hős áll. A következő pontban szükség lesz rá.
+
+5. Mentsd a scriptet, nyisd meg a `Player` prefabot, és a **Player Movement** component **Ground Layer** listájában a `Ground` mellé pipáld be a `Default` sort is.
+
+<p class="figure"><img class="shot" src="img/ch26-movement.png" alt="Az Inspector a Player Movement componenttel: a Talajérzékelés csoportban a Ground Layer értéke Default, Ground" width="520"></p>
+
+A **Ground Layer** két layert sorol fel.
+
+Play. A hős a ládán áll, ugrik róla, és az egymásra rakott ládákon is megáll. Próbáld ki azt is, ami eddig jó volt, mert **a javítás is változtatás**: ess rá egy tüskére, és közben nyomd az ugrást. A hegyéről nem szabad elrugaszkodnia. (Írd át egy percre a `useTriggers` értékét `true`-ra, és el fog.)
+
+<p class="figure"><img src="img/ch26-crate.png" alt="Két játékképernyő-részlet: balra a hős zuhanó mozdulattal lebeg a láda fölött, jobbra két lábbal áll a tetején"></p>
+
+Előtte és utána. Balra a hős ugyanúgy a ládán áll, mint jobbra, csak nem tud róla.
+
+## 26.12 A rönk teteje
+
+A próbajátékos azt kérte, hogy a lengő rönk felülről ne sebezzen. Nézd meg a rönk képét: a két végén és az alján fémtüskék vannak, a tetején egy sincs. A rajz eddig is azt ígérte, hogy fölül biztonságos, a játék pedig megszegte. **Ha a kép és a szabály mást mond, a játékos a képnek hisz.**
+
+Ha a tetején meg lehet állni, a folyosó is érdekesebb lesz: eddig ki kellett várni a jó pillanatot, most fel is lehet ugrani, és a rönk átvisz.
+
+A rönk a *Default* layeren van, tehát a talpérzékelő csak az előző pont óta látja. Két egyforma collider van rajta (25.5. pont): az egyik trigger, ez sebez; a másik szilárd, de senkivel nem ütközik, csak a súlyt adja. Ebből a másodikból lesz a rönk teteje, új collider nem kell. Nyisd meg a `SwingingLog` prefabot:
+
+1. A **szilárd** Box Collider 2D: **Layer Overrides > Exclude Layers**: vedd ki a *Player* pipáját, a többi maradjon. **Used By Effector** bepipálva. A rönk így csak a hősnek szilárd: ha két rönk egymás felé leng, nem akadnak össze.
+2. **Add Component > Platform Effector 2D.** **Use One Way** bepipálva, **Surface Arc** `90`.
+3. A **trigger** Box Collider 2D: **Size** `2.5` × `0.6`, **Offset** `0`, `-4.12`. A sebző rész teteje így 0,3 unittal a rönk teteje **alatt** van: aki fönt áll, nem ér bele.
+4. **Rigidbody 2D > Mass** `20`, és a **Hinge Joint 2D > Motor > Maximum Motor Force** `80`.
+
+**Miért 90 a Surface Arc?** Az effektor (25.2. pont) azt az ívet adja meg, amelyen belül a platform szilárd. Az egyirányú platformnál 170 volt, szinte a teljes felső félkör. A rönk viszont ferdén is áll: 40 foknál a felemelt vége oldalról érne a hőshöz, és arrébb tolná, sebzés nélkül. 90 fokkal csak az számít fölülről érkezőnek, aki tényleg fölülről jön.
+
+**Miért kell húszszoros tömeg?** A rönk tömege eddig 1 volt, a hősé is 1, és a hősre háromszoros gravitáció hat. Ha a hős ráállna a szélére, a rönk nem ingaként lengene tovább, hanem lebillenne alatta. Húszszoros tömeggel a hős súlya alig számít. A lengés közben nem változik: az inga ütemét a tömege nem befolyásolja, a motornak viszont húszszor akkora erő kell, hogy ugyanúgy hajtsa.
+
+5. Mentsd a prefabot, és próbáld ki a folyosót a `Level02` pályán.
+
+<p class="figure"><img src="img/ch26-log-top.png" alt="A hős a ferdén álló, kilengett rönk tetején áll, a rönk két végén és alján tüskék"></p>
+
+Kilengés közben, a rönk tetején. Tüske ott van, ahol a rajz mutatja.
+
+A hős a rönkkel együtt leng: a `GetPointVelocity` a rönk sebességét adja, a futás pedig ahhoz képest értendő (25.3. pont). A `SwingingLog` scripthez nem kellett hozzányúlni.
+
+Egy dolog mégis zavaró. A hős a rönkön állva fel-le kapkodja a lábát, mintha futni akarna. A mozgó platform egyenletesen halad, ott a hős és a talaj sebességének különbsége pontosan nulla. A rönk közben gyorsul, lassul és forog, ezért a hős mindig egy hajszállal le van maradva: a különbség néha 0,7-et is eléri, az Animator pedig már 0,1-nél futásra vált (5. fejezet). Tíz lengés alatt nyolcvanszor váltott oda és vissza.
+
+A küszöböt megemelni rossz ötlet volna: akkor a lassan induló hős csúszna. Kérdezzük inkább azt, amit tudunk: **aki nem nyom irányt, az nem fut.** A `PlayerMovement` `Update` metódusának végén a `"Speed"` sora helyére:
+
+```csharp
+        // A tényleges sebességet adjuk át, nem a szándékot: a falnak feszülő hős így nem fut helyben.
+        // A talajhoz képest számoljuk: aki csak áll a mozgó platformon, az nem fut.
+        // A lengő rönkön ez a különbség sosem pontosan nulla, ezért aki nem nyom irányt, annál nem is mérjük.
+        float speed = 0f;
+
+        if (_moveInput != 0f)
+        {
+            speed = Mathf.Abs(_rigidbody.linearVelocityX - _groundVelocity.x);
+        }
+
+        _animator.SetFloat("Speed", speed);
+```
+
+Megmértük, mennyit ért. Huszonnégy különböző pillanatban indultunk neki az első rönknek. A régi alakkal 13-szor jutottunk át sérülés nélkül, az újjal **23-szor**, és ebből 11-szer a rönk tetején át. A folyosó nem ürült ki, csak kétféleképpen lehet megoldani.
+
+Pihenni viszont nem lehet rajta: a két rönk szembe leng, és aki az elsőn marad, azt a második másfél másodperc múlva eltalálja. Kipróbáltuk az egyszerre lengő rönköket is (a második **Starts Reversed** mezője kikapcsolva). A tetejükön így nyugodtan lehetne állni, lent a földön viszont a jól bevált ütemmel hat átkelésből csak három sikerült, szembe lengve mind a hat. Maradt az eredeti. **Ha két változat közül választasz, mindkettőt mérd meg**, ne csak azt, amelyik jobban tetszik.
+
+## 26.13 Amit a játék nem mondott el
+
+A listán két olyan sor volt, amelynek az oka nem hiba. A kapunál a játék várta a gombnyomást, de nem szólt róla. A szilánk leírása (*Three of them wake it*) ott állt a táskában, csak épp senki nem nyitja ki a táskát azért, hogy olvasson. A megoldás mindkettőre ugyanaz: **mondd el ott és akkor, amikor a játékosnak szüksége van rá**, ne máshol és ne később.
+
+### Mit vettem fel?
+
+Felvételkor jelenjen meg a tárgy neve és leírása néhány másodpercre. A szöveget nem kell megírni: az adatlapon (19.2. pont) régóta ott van.
+
+A táska eddig egy eseményt ismert, a `Changed` nevűt. Az akkor is szól, ha elhasználsz valamit, vagy ha a mentés visszatölti a tartalmát. Nekünk most csak az kell, amikor új tárgy **érkezik**, és az is, hogy **melyik**.
+
+1. Az `Inventory` scriptbe egy új esemény a `Changed` alá:
+
+```csharp
+    /// <summary>Akkor szól, amikor a táskába új tárgy kerül. A mentés visszatöltésekor nem.</summary>
+    public event Action<ItemData> ItemAdded;
+```
+
+2. A script végére, az `OnChanged` metódus után:
+
+```csharp
+    private void OnItemAdded(ItemData item)
+    {
+        ItemAdded?.Invoke(item);
+    }
+```
+
+3. A `TryAdd` metódusban mindkét helyen, ahol az `OnChanged();` után `return true;` áll, a kettő közé kerül egy sor: `OnItemAdded(item);`. A `Restore` metódushoz **ne** nyúlj: a betöltött mentés nem zsákmány.
+
+4. Új **MonoBehaviour Script**, a neve `PickupNotice`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Felvételi üzenet: ha a hős táskájába új tárgy kerül, néhány másodpercre megmutatja a képét, a nevét és a leírását.
+/// Minden szövege a tárgy adatlapjáról (ItemData) jön. A HUD PickupNotice objektumára való.
+/// </summary>
+public class PickupNotice : MonoBehaviour, IPlayerBindable
+{
+    [Tooltip("Az üzenet háttere: ez jelenik meg és tűnik el.")]
+    [SerializeField] private GameObject _panel;
+
+    [Tooltip("A tárgy képe.")]
+    [SerializeField] private Image _icon;
+
+    [Tooltip("A tárgy neve.")]
+    [SerializeField] private TMP_Text _nameLabel;
+
+    [Tooltip("A tárgy leírása.")]
+    [SerializeField] private TMP_Text _descriptionLabel;
+
+    [Tooltip("Ennyi másodpercig látszik.")]
+    [SerializeField] private float _showTime = 4f;
+
+    private Inventory _inventory;
+    private float _timer;
+
+    private void Awake()
+    {
+        _panel.SetActive(false);
+    }
+
+    public void Bind(GameObject player)
+    {
+        _inventory = player.GetComponent<Inventory>();
+        _inventory.ItemAdded += Inventory_ItemAdded;
+    }
+
+    private void OnDestroy()
+    {
+        if (_inventory != null)
+        {
+            _inventory.ItemAdded -= Inventory_ItemAdded;
+        }
+    }
+
+    private void Update()
+    {
+        if (_timer <= 0f)
+        {
+            return;
+        }
+
+        // Szünetben a Time.deltaTime nulla: aki közben megállítja a játékot, az sem marad le az üzenetről.
+        _timer -= Time.deltaTime;
+
+        if (_timer <= 0f)
+        {
+            _panel.SetActive(false);
+        }
+    }
+
+    private void Inventory_ItemAdded(ItemData item)
+    {
+        _icon.sprite = item.Icon;
+        _nameLabel.text = item.DisplayName;
+        _descriptionLabel.text = item.Description;
+
+        // Ha az előző üzenet még látszik, az új átveszi a helyét, és újraindul az idő.
+        _timer = _showTime;
+        _panel.SetActive(true);
+    }
+}
+```
+
+Az `Action<ItemData>` olyan esemény, amely ad is valamit a feliratkozónak: itt azt a tárgyat, amelyik bekerült. (A `Health` eseményeinél láttál már ilyet.)
+
+A minta a szokásos: `Bind`, feliratkozás, leiratkozás (22.3. pont). Egyetlen új dolog van benne, a `_timer`: egy visszaszámláló, amelyet minden új tárgy újraindít.
+
+5. Nyisd meg a `HUD` prefabot, és hozd létre a `HUD` alatt:
+
+| Objektum | Horgony, hely | Méret | Beállítás |
+|---|---|---|---|
+| `PickupNotice` (**Create Empty**) | alul középen, a pivot is; Pos 0, 40 | 760 × 88 | rajta a `PickupNotice` script |
+| – `Panel` (**Image**) | kitölti a szülőt (*stretch*) | | színe `1B1622`, A `215`; **kikapcsolva** |
+| – – `Icon` (**Image**) | bal szélen középen; Pos X 16 | 56 × 56 | **Preserve Aspect** |
+| – – `Name` (szöveg) | bal szélen középen; Pos 88, 18 | 650 × 34 | 26, félkövér, színe `FFC857` |
+| – – `Description` (szöveg) | bal szélen középen; Pos 88, −18 | 650 × 34 | 22, fehér |
+
+6. A script négy mezőjébe húzd be a megfelelő objektumokat. A `PickupNotice` a Hierarchyben a `PausePanel` **elé** kerüljön, hogy a szünet panelje takarja (15.8. pont).
+
+<p class="figure"><img src="img/ch26-notice.png" alt="A képernyő alján sötét sáv: egy szilánk képe, mellette a Rune Shard név és a leírás: It hums near the portal. Three of them wake it."></p>
+
+A mondat, amelyet eddig senki nem olvasott el.
+
+### A kapu megmutatja, mi hiányzik
+
+A kijáratnál szöveg sem kell. A kapu ívében három szilánk helye van: ami megvan, világít, ami hiányzik, annak csak az árnyéka látszik. Aki odaér, egyetlen pillantással érti: ide való, amit találtam, és egy még hiányzik.
+
+Ez a `ShardPips` ötlete (20.3. pont), csak nem a HUD-on, hanem a pályán. Az `ExitPortal` script új mezői:
+
+```csharp
+    [Tooltip("A szilánkok helye a kapu ívében: annyi világít, ahány szilánk megvan. Nyitott kapunál nem látszanak.")]
+    [SerializeField] private SpriteRenderer[] _sockets;
+
+    [Tooltip("A hiányzó szilánk színe: a kép sötét árnyéka marad a helyén.")]
+    [SerializeField] private Color _emptyColor = new Color(0.25f, 0.25f, 0.3f, 0.9f);
+
+    [Tooltip("Akkor szól, amikor a hős zárt kapuba lép.")]
+    [SerializeField] private AudioClip _closedSound;
+```
+
+A `Refresh` metódus:
+
+```csharp
+    private void Refresh()
+    {
+        int count = _inventory.CountOf(_shard);
+        bool ready = count >= _required;
+
+        // A hang csak a változás pillanatában szól, nem minden frissítéskor.
+        if (ready && !_isReady)
+        {
+            Play(_readySound);
+        }
+
+        _isReady = ready;
+        _glow.SetActive(ready);
+
+        for (int i = 0; i < _sockets.Length; i++)
+        {
+            _sockets[i].enabled = !ready;
+
+            if (i < count)
+            {
+                _sockets[i].color = Color.white;
+            }
+            else
+            {
+                _sockets[i].color = _emptyColor;
+            }
+        }
+    }
+```
+
+Az `OnTriggerEnter2D` eleje, hogy a zárt kapu ne maradjon néma, és a két hang közös segédmetódusa a script végén:
+
+```csharp
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!_isReady)
+        {
+            Play(_closedSound);
+            return;
+        }
+```
+
+```csharp
+    private void Play(AudioClip clip)
+    {
+        if (clip != null)
+        {
+            _source.PlayOneShot(clip);
+        }
+    }
+```
+
+7. A `Portal` prefabban hozz létre három gyereket: `Socket1` (−0.375, 1.375), `Socket2` (0.375, 1.375) és `Socket3` (0, 2.375). Mindhárom: **Sprite Renderer**, **Sprite:** `RuneShard`, **Sorting Layer:** `Midground`, **Order in Layer:** `5`, **Material:** `PickupUnlit` (26.6. pont).
+8. Az **Exit Portal** componenten a **Sockets** listába sorban a három gyerek, a **Closed Sound** mezőbe ugyanaz a hang, amely a zárt kapunál a **Locked Sound**.
+
+<p class="figure"><img src="img/ch26-sockets.png" alt="A sötét kapu ívében három szilánk helye: az alsó kettő világít, a fölső csak sötét árnyék"></p>
+
+Két szilánkkal a kapunál. Számolni sem kell.
+
+### Melyik gombbal?
+
+A zárt kapunál két dolgot kell kiírni: **mit** tehet a hős, és **melyik gombbal**. Az elsőt a kapu tudja, a másodikat az Input System.
+
+Az `IInteractable` kap egy második metódust:
+
+```csharp
+    /// <summary>Mit tehet itt a hős? A gombjelzés írja ki. Ha most nincs mit tenni, üres szöveg.</summary>
+    string GetPrompt(GameObject actor);
+```
+
+A `LockedDoor` megvalósítja. A szöveg attól függ, ki áll előtte:
+
+```csharp
+    public string GetPrompt(GameObject actor)
+    {
+        if (_isOpen)
+        {
+            return "";
+        }
+
+        if (actor.TryGetComponent(out Inventory inventory) && inventory.CountOf(_key) > 0)
+        {
+            return "Unlock";
+        }
+
+        return $"Locked. Needs: {_key.DisplayName}";
+    }
+```
+
+A `PlayerInteract` eddig csak gombnyomáskor nézett körül. A felirathoz folyamatosan tudni kell, van-e valami a hős előtt, ezért a keresés átkerül az `Update` elejére, és az eredményt mások is lekérdezhetik. Itt is `ContactFilter2D` és egyetlen, újra megtöltött lista dolgozik, mint a talajnál. Az `OverlapCircleAll` minden hívásnál új tömböt hoz létre: gombnyomásonként egyszer ez semmi, képkockánként, az egész játék alatt már fölösleges szemét.
+
+A script a `using` sorok és az első három mező után:
+
+```csharp
+    private readonly List<Collider2D> _hits = new List<Collider2D>();
+    private ContactFilter2D _filter;
+    private InputAction _interactAction;
+    private IInteractable _target;
+
+    /// <summary>Amivel a hős most kezdhet valamit, vagy null, ha nincs ilyen a közelében.</summary>
+    public IInteractable Target => _target;
+
+    private void Awake()
+    {
+        _interactAction = InputSystem.actions.FindAction("Interact");
+
+        // Itt a trigger is számít: a megszólítható dolognak nem kell szilárdnak lennie.
+        _filter.SetLayerMask(_layers);
+        _filter.useTriggers = true;
+    }
+
+    // A halott hős nem kezdhet semmivel semmit: a PlayerDeath kikapcsolja ezt a scriptet.
+    private void OnDisable()
+    {
+        _target = null;
+    }
+
+    private void Update()
+    {
+        _target = FindTarget();
+
+        if (_target != null && _interactAction.WasPressedThisFrame())
+        {
+            _target.Interact(gameObject);
+        }
+    }
+
+    // Az első megszólítható dolog a körben: egy gombnyomás egy dolgot szólít meg.
+    private IInteractable FindTarget()
+    {
+        Physics2D.OverlapCircle(GetCenter(), _radius, _filter, _hits);
+
+        foreach (Collider2D hit in _hits)
+        {
+            if (hit.TryGetComponent(out IInteractable target))
+            {
+                return target;
+            }
+        }
+
+        return null;
+    }
+```
+
+Végül maga a felirat. Új **MonoBehaviour Script**, a neve `InteractPrompt`:
+
+```csharp
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Gombjelzés: ha a hős olyan dolog mellett áll, amellyel kezdhet valamit (IInteractable), kiírja a feje fölé,
+/// mit tehet, és melyik gombbal. A gomb neve ahhoz az eszközhöz igazodik, amelyet a játékos utoljára használt.
+/// A HUD InteractPrompt objektumára való.
+/// </summary>
+// A kamera a LateUpdate-ben áll a helyére, 100-as sorszámmal (9. fejezet): a feliratnak csak utána szabad igazodnia.
+[DefaultExecutionOrder(200)]
+public class InteractPrompt : MonoBehaviour, IPlayerBindable
+{
+    // A két control scheme neve, pontosan úgy, ahogy az Input Actions ablakban szerepel.
+    private const string KeyboardScheme = "Keyboard&Mouse";
+    private const string GamepadScheme = "Gamepad";
+
+    [Tooltip("A felirat háttere: ez jelenik meg és tűnik el.")]
+    [SerializeField] private GameObject _panel;
+
+    [Tooltip("A felirat szövege.")]
+    [SerializeField] private TMP_Text _label;
+
+    [Tooltip("A felirat helye a hős talpához képest, unitban.")]
+    [SerializeField] private Vector2 _offset = new Vector2(0f, 2.4f);
+
+    private PlayerInteract _interact;
+    private Camera _camera;
+    private InputAction _action;
+    private string _scheme = KeyboardScheme;
+
+    private void Awake()
+    {
+        _action = InputSystem.actions.FindAction("Interact");
+        _panel.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        _action.actionMap.actionTriggered += PlayerMap_ActionTriggered;
+    }
+
+    private void OnDisable()
+    {
+        _action.actionMap.actionTriggered -= PlayerMap_ActionTriggered;
+    }
+
+    public void Bind(GameObject player)
+    {
+        _interact = player.GetComponent<PlayerInteract>();
+        _camera = Camera.main;
+    }
+
+    private void LateUpdate()
+    {
+        string prompt = GetPrompt();
+
+        if (prompt == "")
+        {
+            _panel.SetActive(false);
+            return;
+        }
+
+        _panel.SetActive(true);
+        _label.text = $"[{GetButtonName()}]  {prompt}";
+
+        // A HUD képpontokban mér, a pálya unitokban: a kamera számolja át az egyiket a másikra.
+        Vector3 point = _interact.transform.position + (Vector3)_offset;
+        _panel.transform.position = _camera.WorldToScreenPoint(point);
+    }
+
+    private string GetPrompt()
+    {
+        // Álló játékban (szünet, táska, beszélgetés) nincs mit megnyomni.
+        if (Time.timeScale == 0f || _interact == null || _interact.Target == null)
+        {
+            return "";
+        }
+
+        return _interact.Target.GetPrompt(_interact.gameObject);
+    }
+
+    // Egy akciónak eszközönként van kötése: azt keressük meg, amelyik a most használt eszközé.
+    private string GetButtonName()
+    {
+        int index = _action.GetBindingIndex(InputBinding.MaskByGroup(_scheme));
+        return _action.GetBindingDisplayString(index);
+    }
+
+    // A Player akciócsoport bármelyik akciója ideszól: ebből tudjuk, melyik eszköz van a játékos kezében.
+    private void PlayerMap_ActionTriggered(InputAction.CallbackContext context)
+    {
+        // Az elengedés nem érdekes, csak a lenyomás. A Look pedig az egér minden mozdulatára szól:
+        // egy véletlen lökéstől ne váltson a felirat, amikor a játékos kezében kontroller van.
+        if (!context.started || context.action.name == "Look")
+        {
+            return;
+        }
+
+        if (context.control.device is Gamepad)
+        {
+            _scheme = GamepadScheme;
+        }
+        else
+        {
+            _scheme = KeyboardScheme;
+        }
+    }
+}
+```
+
+- **`GetBindingDisplayString`.** A kötés nevét adja vissza, úgy, ahogy az eszközön szerepel: a billentyűzeten `W`, kontrolleren `RB`. (PlayStation-kontrolleren is `RB` lesz, nem `R1`: a kötés minden gamepadre egyformán szól, és a közös nevet írja ki.) Ha a játékos az **Options** panelen átköti a billentyűt, a felirat is az újat írja ki. Ezért nem szabad a gomb nevét a szövegbe beleírni.
+- **`MaskByGroup`.** Az `Interact` akciónak három kötése van: két billentyű és egy kontrollergomb. A csoport (*control scheme*) neve dönti el, melyiket kérjük.
+- **`actionTriggered`.** Az akciócsoport eseménye: szól, ha a csoport **bármelyik** akciója megmozdul. A `context.control.device` megmondja, milyen eszközről jött. Így elég, ha a játékos kontrollerrel kezd futni, és a felirat már `RB`. A sablonból maradt `Look` akciót kihagyjuk (19.5. pont): az az egér minden mozdulatára szól, és egy meglökött asztaltól is `W`-re váltana a felirat.
+- **A felirat szövege** minden képkockában újra összeáll, pedig az imént a fölösleges szemétre panaszkodtunk. Itt vállaljuk: csak addig fut, amíg a hős a kapunál áll, cserébe az átkötött gomb neve azonnal jó.
+- **`WorldToScreenPoint`.** A HUD képpontokban mér, a pálya unitokban. A 15. fejezetben az ellenség életcsíkját a világba költöztettük; ott említettük a másik megoldást is, most az következik: a felirat a HUD-on marad, és a kamera számolja át a hős helyét képernyőpontra. A kamera a `LateUpdate` végén mozdul (9. fejezet), ezért kell a 200-as sorszám.
+
+9. A `HUD` prefabban, szintén a `PausePanel` elé:
+
+| Objektum | Méret, pivot | Beállítás |
+|---|---|---|
+| `InteractPrompt` (**Create Empty**) | mindegy | rajta az `InteractPrompt` script |
+| – `Panel` (**Image**) | **Pivot** 0.5, 0 | színe `1B1622`, A `215`; **kikapcsolva**; **Horizontal Layout Group**: Padding bal és jobb `16`, fönt és lent `6`; **Content Size Fitter**: mindkettő *Preferred Size* |
+| – – `Label` (szöveg) | | 26, fehér, középre |
+
+A **Content Size Fitter** akkorára húzza a hátteret, amekkora a szöveg. A `Unlock` rövid, a `Locked. Needs: Iron Key` hosszú, és egyik méretét sem kell beállítanod.
+
+10. A **Panel** és a **Label** mező kitöltése után nyisd meg az `IronKey` adatlapot, és a **Description** legyen: `Heavy and rusty. It works at a locked gate, not from the bag.` A szürke *Use* gomb mellett most már ott a magyarázat is.
+
+<p class="figure"><img src="img/ch26-prompt.png" alt="Három képernyőrészlet a zárt kapunál: [W] Locked. Needs: Iron Key; [W] Unlock; [RB] Locked. Needs: Iron Key"></p>
+
+① kulcs nélkül · ② kulccsal · ③ ugyanez kontrollerrel
+
+> **Tipikus hiba: a mindent elmagyarázó játék.** Ha már van hová írni, könnyű mindent kiírni. Ne tedd: az ugrást, az ütést és a tüskét a játékos magától is kitapasztalja, és ez a játék öröme. Felirat oda kell, ahol a próbajátékos **elakadt**.
+
+## 26.14 Három apróság
+
+**A kapu alja.** Az örvény képe két képponttal a talaj fölött ért véget. A `PortalGlow.png` a mintaprojektben két sorral magasabb lett: másold rá a régire (a neve ugyanaz, így minden hivatkozás megmarad), aztán a `Portal` prefabban a `Glow` **Position Y** értéke legyen `0`.
+
+<p class="figure"><img src="img/ch26-glow.png" alt="Két nagyított részlet a kapu aljáról: balra az örvény alatt kilátszik a háttér, jobbra az örvény a talajig ér"></p>
+
+Előtte és utána, kétszeres nagyításban.
+
+**A fenyők.** A 17.10. pontban a négy nagy fenyő négyszeres nagyítást kapott. Egy képpontjuk így négyszer akkora, mint a többi díszé, és ez a szemnek feltűnik. Jelöld ki mind a négyet (`Tree_B`, `Tree_G`, `Tree_I`, `Tree_L`), a **Scale** X és Y értéke legyen `3`, és mivel a gyökerüknek továbbra is egyetlen képponttal kell a fűbe süllyednie, a **Position Y** `0.0625`-tel nő: `+=0.0625`. Miért nem 2,5? Mert akkor a fenyő képpontjai nem illeszkednének a többi rajz rácsához: ahol két díszen egymás mellett kezdődik egy-egy képpont, ott a fenyőn fél lenne. **Pixelgrafikát egész számmal nagyíts.**
+
+<p class="figure"><img src="img/ch26-pine.png" alt="Két játékképernyő-részlet ugyanarról a helyről: balra négyszeres, jobbra háromszoros nagyítású fenyő a láda mellett"></p>
+
+Balra 4, jobbra 3 a nagyítás. A mellette álló láda és hős segít összevetni: a jobb oldali képen a fenyő képpontjai alig nagyobbak a láda képpontjainál. (A bal oldali képen még a láda fölött zuhanó hős is látszik.)
+
+**A D-pad.** Játék közben a D-pad eddig nem csinált semmit: a hőst a bal kar viszi. Pont négy iránya van, és pont négy rekesz van a gyorssávon. Nyisd meg az `InputSystem_Actions` ablakot, és a **Player** csoportban adj egy-egy új kötést:
+
+| Akció | Kötés (**Path**) | **Use in control scheme** |
+|---|---|---|
+| `Item1` | **D-Pad/Up [Gamepad]** | *Gamepad* |
+| `Item2` | **D-Pad/Right [Gamepad]** | *Gamepad* |
+| `Item3` | **D-Pad/Down [Gamepad]** | *Gamepad* |
+| `Item4` | **D-Pad/Left [Gamepad]** | *Gamepad* |
+
+A sorrend az óramutató járása, fölülről indulva. A táskában a D-pad továbbra is a rekeszek között lépked, és nem iszik meg közben semmit: a `GameFlow` olyankor kikapcsolja a **Player** csoportot (22.8. pont), a lépkedés pedig a **UI** csoport dolga. Ugyanaz a gomb két helyen két dolgot jelent, és nem zavarják egymást. Script nem kellett hozzá: a `PlayerItems` az akciót figyeli, nem a billentyűt.
+
+<p class="figure"><img class="shot" src="img/ch26-dpad.png" alt="Az InputSystem_Actions ablak Player csoportja: az Item1–Item4 akciók alatt egy-egy számbillentyű és egy D-Pad irány" width="640"></p>
+
+A négy akció, mindegyik alatt két kötés.
+
+**Újra végig.** A lista kész, tehát kezdődik elölről: játszd végig még egyszer az egészet, és ha tudod, add oda annak is, aki a listát írta. A javítás akkor sikerült, ha ő mondja azt.
+
+## 26.15 A teljes kép és a commit
 
 | Hol? | Milyen fény? | Mi vezérli? |
 |---|---|---|
@@ -17274,19 +17907,29 @@ Három szabály, amelyet érdemes megjegyezni:
 | rúnaszilánk, spóra | **Spot**, kicsi | semmi |
 | érme, bájital, kulcs | nincs lámpa | önfényű (unlit) anyag |
 
-A játék egyetlen régi scriptje sem változott. A fény külön réteg a játék fölött: a tűzgolyó nem tudja, hogy világít.
+A fényekhez egyetlen régi scripthez sem kellett nyúlni. A fény külön réteg a játék fölött: a tűzgolyó nem tudja, hogy világít.
 
-**A prefabok.** Új: `Brazier`. Változott: `Player`, `Firebolt`, `FireboltExplosion`, `EmberBurstEffect`, `Spore`, `Portal` és a felvehető tárgyak. **Új assetek:** `MoodForest` és `MoodTower` (Volume Profile), `PickupUnlit` (anyag). **A CREDITS.md** új sora: a parázstartó képe, saját munka.
+A próbajáték után:
+
+| Ki szól? | Mivel? | Kinek? | Mi történik? |
+|------|-------|------|---------|
+| `Inventory` | `ItemAdded` esemény, benne a tárggyal | `PickupNotice` | négy másodpercig látszik a tárgy neve és leírása |
+| `Inventory` | `Changed` esemény | `ExitPortal` | a kapu ívében annyi szilánk világít, ahány megvan |
+| `PlayerInteract` | a `Target` tulajdonság | `InteractPrompt` | tudja, van-e mit kiírni |
+| `LockedDoor` | `GetPrompt` | `InteractPrompt` | a kapu mondja meg, mit tehet a hős |
+| a **Player** akciócsoport | `actionTriggered` esemény | `InteractPrompt` | tudja, melyik eszköz van használatban |
+
+**A prefabok.** Új: `Brazier`. Változott: `Player`, `Firebolt`, `FireboltExplosion`, `EmberBurstEffect`, `Spore`, `Portal` és a felvehető tárgyak; a próbajáték után a `SwingingLog` és a `HUD` is. **Új assetek:** `MoodForest` és `MoodTower` (Volume Profile), `PickupUnlit` (anyag). **A CREDITS.md** új sora: a parázstartó képe, saját munka.
 
 Nézz a Console-ra (nincs benne hiba és figyelmeztetés), mentsd a jeleneteket, és commitolj:
 
 ```
 git add .
-git commit -m "Chapter 26: lights and mood (2D lights, braziers, post-processing)"
+git commit -m "Chapter 26: lights and mood, playtest fixes"
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben a `v0.26` címkén: [`LightFlicker.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFlicker.cs) és [`LightFade.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFade.cs).
+A kész scriptek megnézhetők a mintaprojektben a `v0.26` címkén. Újak: [`LightFlicker.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFlicker.cs), [`LightFade.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFade.cs), [`InteractPrompt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/InteractPrompt.cs) és [`PickupNotice.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PickupNotice.cs). Módosultak: [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PlayerMovement.cs), [`PlayerInteract.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PlayerInteract.cs), [`IInteractable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/IInteractable.cs), [`LockedDoor.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LockedDoor.cs), [`Inventory.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/Inventory.cs) és [`ExitPortal.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/ExitPortal.cs).
 
 ## Próbáld ki
 
@@ -17299,9 +17942,13 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 5. **Fogyó mana.** Legyen a hős fénye annál halványabb, minél kevesebb a manája. A `Mana` melyik eseményére iratkozol fel? Hogyan fér meg ez a `LightFlicker` scripttel, ha mindkettő az `intensity` értékét írja?
 6. **Freeform.** Rajzolj egy **Freeform** fénnyel holdfényes tisztást a szakadék fölé. Mennyi legyen a **Falloff**, hogy ne látsszon a széle?
 7. **A torony hangulata.** A `MoodTower` profil most ugyanazokat a számokat tartalmazza, mint a `MoodForest`. Hangold át úgy, hogy a második pálya fáradtabb, nyomasztóbb legyen, de olvasható maradjon. Legfeljebb három értékhez nyúlj, és mutasd meg valakinek a két pályát: észreveszi, hogy mi változott?
-8. **Kigyulladó tűz.** A tervben a parázstartó ellenőrzőpont: sötét, és akkor gyullad ki, amikor a hős odaér. Tedd a lángot és a lámpát egy közös, kikapcsolt gyerekobjektum alá, és írj egy scriptet, amely az első érintésre bekapcsolja. Melyik régi scriptedből indulnál ki? Mi hiányzik még ahhoz, hogy igazi ellenőrzőpont legyen?
+8. **Kigyulladó tűz.** A tervben a parázstartó ellenőrzőpont: sötét, és akkor gyullad ki, amikor a hős odaér. Tedd a lángot és a lámpát egy közös, kikapcsolt gyerekobjektum alá, és írj egy scriptet, amely az első érintésre bekapcsolja. Melyik régi scriptedből indulnál ki? Mi hiányzik még ahhoz, hogy igazi ellenőrzőpont legyen? Írd fel egy listába: a 27. fejezet elején jól jön.
 9. **Mérd meg.** Tegyél ki ötven parázstartót a `Sandbox` jelenetbe, és figyeld a Game nézet **Stats** ablakát. Mi nő, és mi nem? Mi történik, ha mindegyik **Radius Outer** értéke `20`?
 10. **Nehezebb: árnyék.** Kapcsold be egy parázstartó fényén a **Shadows** pipát, és tegyél a ládára **Shadow Caster 2D** componentet. Told el a ládát a lámpa előtt. Mikor szép, és mikor zavaró? Miért nem elég ennyi a talajhoz?
+11. **Próbajáték.** Játszasd végig a saját játékodat két emberrel, külön-külön, és írd meg a három oszlopos táblázatot (26.10. pont). Mi az, amit mindketten észrevettek? Azzal kezdd a javítást.
+12. **Csak egyszer.** A bájital leírását századszorra már senki nem olvassa el. Érd el, hogy a `PickupNotice` egy tárgyfajtáról csak az első felvételkor szóljon, a szilánkról viszont mindig. (Segítség: `HashSet<ItemData>`, és a tárgy fajtája.)
+13. **A gyorssáv is tudja.** A rekeszek sarkában `1`, `2`, `3`, `4` áll akkor is, ha a játékos kontrollert fog. Írd át kontrollernél a D-pad irányaira. Mit érdemes az `InteractPrompt` scriptből külön osztályba kiemelni, hogy ne kelljen kétszer megírni?
+14. **Két gomb, egy felirat.** Az `Interact` két billentyűn is rajta van (**W** és fel nyíl), a felirat csak az elsőt mutatja. Írd ki mindkettőt. Jobb lett így?
 
 ## Ellenőrizd
 
@@ -17317,6 +17964,12 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | ☐ | Ragyogás csak ott van, ahol lámpa világít; a HUD-on nincs. |
 | ☐ | El tudod mondani, miért lesz fekete, ami egyik fény rétegei között sem szerepel. |
 | ☐ | El tudod mondani, miért nem jó a `Random` a tűz lobogásához. |
+| ☐ | A hős a ládán áll és ugrik róla; a tüskén állva nem tud elugrani. |
+| ☐ | A lengő rönk tetején meg lehet állni, oldalról és alulról sebez. |
+| ☐ | Felvételkor megjelenik a tárgy neve és leírása, a mentés betöltésekor nem. |
+| ☐ | A zárt kapu fölött a jó gomb neve áll, billentyűzettel és kontrollerrel is. |
+| ☐ | A kijárat ívében annyi szilánk világít, ahány a táskában van. |
+| ☐ | Valaki más is végigjátszotta a játékodat, és megvan a listája. |
 | ☐ | A Console üres: nincs benne hiba és figyelmeztetés. |
 | ☐ | A fejezet állapota commitolva van, minden jelenet mentve. |
 
@@ -17337,5 +17990,14 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | A robbanás lámpája égve marad | a `LightFade` hiányzik a lámpáról | 26.5. pont |
 | A fák közti égbolt világosabb a hősnél | a kamera háttérszíne a régi | 26.3. pont, 4. lépés |
 | A `Light2D` típust nem ismeri a script | hiányzik a `using UnityEngine.Rendering.Universal;` | a script elejére |
+| A hős a ládán továbbra is esik | a prefab **Ground Layer** mezőjében nincs ott a `Default` (a script új alapértéke a meglévő prefabra nem hat) | 26.11. pont, 5. lépés |
+| A hős a tüskéről is elugrik | a szűrőn a `useTriggers` igaz, vagy a régi, `LayerMask`-os hívás maradt a kódban | 26.11. pont, 3–4. lépés |
+| A rönk megállítja a hőst oldalról, de nem sebez | a **Surface Arc** túl nagy, vagy a szilárd collideren nincs bepipálva a **Used By Effector** | `90`; 26.12. pont |
+| A rönk a hős alatt lebillen vagy megáll | a **Mass** maradt `1`, vagy csak az egyiket emelted | **Mass** `20` és **Maximum Motor Force** `80` |
+| A rönk tetején állva is fogy az élet | a trigger mérete a régi | **Size** `2.5` × `0.6`, **Offset** `0`, `-4.12` |
+| `CS0535`: *does not implement interface member 'IInteractable.GetPrompt'* | az interface új metódusát a `LockedDoor` még nem valósítja meg | 26.13. pont |
+| Folytatáskor sorra megjelenik minden tárgy üzenete | a `Restore` metódusba is bekerült az `OnItemAdded` | csak a `TryAdd` metódusban legyen |
+| A felirat a képernyő bal alsó sarkában áll | a kamera címkéje nem `MainCamera`, vagy nem a `Panel` van a **Panel** mezőben | 26.13. pont, 9–10. lépés |
+| A felirat remeg, amikor a hős mozog | hiányzik a `[DefaultExecutionOrder(200)]` | a script elejére |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.26` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.26).

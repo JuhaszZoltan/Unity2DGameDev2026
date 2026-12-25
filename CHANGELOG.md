@@ -8,7 +8,8 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ### Hozzáadva
 
-- 26. fejezet: fények és hangulat. Megvilágított és önfényű anyag, a Light 2D típusai; két általános fény (a háttér és a játéktér külön, **Target Sorting Layers**); parázstartó lobogó fénnyel (`LightFlicker`, Perlin-zaj); fény a hősnél, a tűzgolyónál, a robbanásnál (`LightFade`), a szilánknál és a kapunál; önfényű anyag a felvehető tárgyakon; a fény mint útmutató; utómunka (Bloom, Vignette); a fények költsége (Light Batching Debugger). Ábrák, tíz feladat, ellenőrzőlista és hibatábla.
+- 26. fejezet: fények és hangulat. Megvilágított és önfényű anyag, a Light 2D típusai; két általános fény (a háttér és a játéktér külön, **Target Sorting Layers**); parázstartó lobogó fénnyel (`LightFlicker`, Perlin-zaj); fény a hősnél, a tűzgolyónál, a robbanásnál (`LightFade`), a szilánknál és a kapunál; önfényű anyag a felvehető tárgyakon; a fény mint útmutató; utómunka (Bloom, Vignette); a fények költsége (Light Batching Debugger). Ábrák, tizennégy feladat, ellenőrzőlista és hibatábla.
+- 26.10–26.14. pont: végigjátszás és javítás. Egy próbajáték listája és az okok; talajérzékelés szűrővel (`ContactFilter2D`), hogy a hős a ládán is álljon; a lengő rönk teteje járható (`Platform Effector 2D`, `GetPointVelocity`); üzenet a felvett tárgyról (`PickupNotice`); a szilánkok helye a kapu ívében; gombjelzés a zárt kapunál (`InteractPrompt`, `GetBindingDisplayString`); a gyorssáv a D-paden.
 
 ### Változott
 

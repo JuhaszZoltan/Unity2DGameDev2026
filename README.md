@@ -40,7 +40,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 23 | Beállítások: hangerő, teljes képernyő, gombkiosztás | gépen futtatva, képekkel |
 | | 24 | Mentés és betöltés: mentési helyek, JSON, állandó azonosító | gépen futtatva, képekkel |
 | IV. Világ | 25 | Fizikai játékszerek: egyirányú és mozgó platform, kötélhíd, lengő rönk, csapóajtó, ugrasztó gomba | gépen futtatva, képekkel |
-| | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka | gépen futtatva, képekkel |
+| | 26 | Fények és hangulat: 2D fények, lobogó parázstartó, utómunka; végigjátszás és javítás | gépen futtatva, képekkel |
 | | 27–28 | Karakterválasztó, build és közzététel (Windows, Web) | készül |
 | | 29 | Ráadás: a játék átvitele Androidra | készül |
 | V. Saját projekt | 30 | Csapatmunka, játékteszt, bemutató | készül |
