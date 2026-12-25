@@ -85,7 +85,7 @@ A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCind
 | | 27 | Ellenőrzőpont: mire emlékezzen a pálya, véglegesítés és visszavonás | gépen futtatva, képekkel |
 | | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | gépen futtatva, képekkel |
 | | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | gépen futtatva, képekkel |
-| | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | készül |
+| | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | gépen futtatva, képekkel |
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | készül |
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | készül |
 | | 33 | Nehézségi szintek | készül |
@@ -20363,3 +20363,358 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 | Folytatás után a lámpás eltűnt a táskából | a `Lantern` nincs az `ItemCatalog` listájában |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.29` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.29).
+
+---
+
+# 30. fejezet: Más köntös
+
+A második pálya a 20. fejezetben másolással készült, és azóta is a `Level01` erdejét viseli: más a pályarajza, de ugyanaz a fű, ugyanaz a fa, ugyanaz a háttér. A terv szerint itt egy régi őrtorony áll. A végigjátszás közben ez volt az egyik első, ami feltűnt.
+
+Ebben a fejezetben a `Level02` toronnyá változik. Egyetlen csempét sem festünk újra kézzel, a pálya rajza, az ellenségek, a csapdák és a scriptek a helyükön maradnak. Közben kiderül valami, amit a saját projektedben az első naptól használhatsz: **a játékot szürke dobozokból is meg lehet építeni, mert a képet utána cserélni olcsó.**
+
+**Új fogalmak:** helykitöltő (placeholder) és szürke dobozos pálya (graybox), forrás és felülbírálás (override), **Rule Override Tile**, saját szerkesztőablak (`ScriptableWizard`), `Editor` mappa, `Undo`, pályánként más zene.
+
+**Kiindulóállapot:** a mintaprojekt az előző fejezet végén: [Unity2DCinderwood2026, `v0.29` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.29). Ha ennél a fejezetnél csatlakozol, ebből az állapotból indulj (az előszó leírja, hogyan nyitod meg):
+
+```
+git clone --branch v0.29 https://github.com/JuhaszZoltan/Unity2DCinderwood2026.git
+```
+
+## 30.1 Kezdd dobozokkal
+
+Sok saját projekt ott akad el, hogy a készítője az első héten képeket keres. Két hét múlva van tizenkét letöltött csomagja, és nincs játéka. Fordítva működik: előbb legyen meg, hogy **jó-e a pálya**, és csak utána, hogy szép-e.
+
+Amiből ehhez elindulsz, azt helykitöltőnek (placeholder) hívják: fehér négyzet a platform, piros a veszély, kapszula az ellenség. Az így épített pálya neve *graybox*. Te is így kezdted: a 2. fejezet első talaja egy megnyújtott négyzet volt, a 11. fejezet tüskéje három fehér háromszög, a láda pedig sokáig egy barna doboz.
+
+Hogy a csere később tényleg olcsó legyen, három szabályt kell betartani, amíg a dobozokkal dolgozol:
+
+1. **A méret végleges, a kép nem.** A platform fél egység vastag, az ugrás három egység magas, az ellenség másfél egység. Ezeket az elején eldöntöd (a tervben ez a *Metrics* pont), és a kép alkalmazkodik hozzájuk, nem fordítva.
+2. **A script nem tud a képről.** Az `IDamageable` a sebzést ismeri, nem a goblint. Ha egy script a sprite nevéből vagy színéből következtet valamire, a csere elrontja.
+3. **Ami ismétlődik, az egy helyen lakik.** Prefabban, csempében, adatlapon. Ha negyven platformot kézzel másoltál, negyvenszer cserélsz.
+
+> **A döntés sorrendje pénz és idő.** Egy pályát átrajzolni dobozokból öt perc. Ugyanazt átrajzolni úgy, hogy közben minden bokrot arrébb kell tenni, egy délután. Ezért nem díszítünk, amíg a pálya változik.
+
+## 30.2 Hol lakik a kép?
+
+Mielőtt cserélsz, tudnod kell, **honnan** jön az a kép, amit látsz. Három hely lehet, és a csere hatása attól függ, melyikhez nyúlsz:
+
+| Hol cseréled? | Hogyan? | Mi változik meg? | Mikor jó? |
+|---|---|---|---|
+| **a fájlban** | a képfájlt felülírod egy ugyanolyan nevű és méretű képpel | minden, ami a képet használja, minden jelenetben | jobb kép lett ugyanarról a dologról |
+| **a forrásban** | a prefabban vagy a csempében kicseréled a **Sprite** mezőt | minden, ami ebből a prefabból vagy csempéből való | végleg mást jelent a dolog |
+| **egy felülbírálásban** | új asset, amely a régire hivatkozik, és csak a képet írja át | csak az, ami az új assetet használja | ugyanaz a dolog, másik ruhában |
+
+Az elsőhöz nem is kell Unity: másold a fájlkezelőben az új képet a régi helyére. A mellette álló `.meta` fájl a helyén marad, benne az azonosítóval és az importbeállításokkal, ezért minden hivatkozás tovább él. Ha a kép szeletelt, a szeletek helye is a `.meta` fájlban van: az új képnek ugyanarra a rácsra kell illeszkednie.
+
+Nekünk most a harmadik kell. A `WoodsGround` csempét a `Level01` is használja; ha abban írjuk át a képeket, az erdő is toronnyá változik.
+
+Ezzel a gondolattal már kétszer találkoztál. A **Prefab Variant** (3. fejezet) a prefabnak, az **Animator Override Controller** (28. fejezet) az Animator Controllernek a felülbírálása. A csempéé a **Rule Override Tile**. Három különböző eszköz, egyetlen ötlet: *a szabály marad, a kép cserélődik.*
+
+## 30.3 Az új képek
+
+A torony képei a **Gothicvania Church Pack** csomagból valók (ansimuz, CC0). A csomag lapja 16 képpontos rácsra készült, a kövei viszont 32 × 32-es tömbökből állnak, és nincs külön képe a sarkoknak és a széleknek. Ez a szokásos eset: a talált csomag majdnem jó. Ilyenkor nem a pályát igazítjuk hozzá, hanem egy képszerkesztőben öt perc alatt összerakjuk belőle azt a lapot, amelyre a mi csempénknek szüksége van. A CC0 ezt megengedi.
+
+<p class="figure"><img src="img/ch30-tiles.png" alt="A TowerTiles hat csempéje egymás mellett, megszámozva: lila kőtömbök, amelyek befelé pontmintával sötétednek" width="640"></p>
+
+① bal felső sarok · ② teteje · ③ jobb felső sarok · ④ bal oldal · ⑤ jobb oldal · ⑥ belseje
+
+Hat kép, mert a `WoodsGround` öt szabályának és az alapképének ennyi kell. A kövek befelé pontmintával (dithering) sötétednek el, így a falak belseje nem lesz egyforma kövek tapétája.
+
+A mintaprojekt `Assets/_Project/Sprites/Tower` mappájában hat kép van. Mindegyik **Filter Mode**-ja *Point (no filter)*, a tömörítése *None*, mint eddig:
+
+| Kép | Méret | Sprite Mode | Pixels Per Unit | Pivot | Mi ez? |
+|---|---|---|---|---|---|
+| `TowerTiles` | 192 × 32 | Multiple, rács 32 × 32 | 32 | *Center* | a hat csempe |
+| `TowerHall` | 512 × 192 | Single | 16 | *Center* | távoli réteg: ablak, falikar, oltár, szobor |
+| `TowerColumns` | 320 × 192 | Single | 16 | *Center* | közelebbi réteg: oszlop két lámpással |
+| `TowerRail` | 80 × 52 | Single | 32 | *Bottom* | kőkorlát gyertyával |
+| `TowerArch` | 32 × 64 | Single | 16 | *Bottom* | befalazott boltív |
+| `TowerLedge` | 32 × 32 | Single | 32 | *Center* | lebegő kőpárkány |
+
+A két háttérkép **Wrap Mode**-ja *Repeat*, a **Mesh Type** *Full Rect*, mint a 2. fejezet rétegeinél: ismétlődni fognak. A `TowerLedge` **Mesh Type**-ja is *Full Rect*, mert a platformok csempézve (*Tiled*) rajzolják ki a képüket.
+
+**Miért más a Pixels Per Unit?** Mert a csomagban a hős 40 képpont magas, a mi egységünkben viszont 32 képpont fér el. A háttér így kétszer akkora képpontokból áll, mint a talaj. Ezt a távolság elfedi; a talajnál és a korlátnál, ahol a hős mellette áll, zavarna.
+
+A `CREDITS.md` két új sora:
+
+```
+| GothicVania Church Pack (tiles and backgrounds rearranged) | ansimuz | https://opengameart.org/content/gothicvania-church-pack | CC0 |
+| Castle Cellar | Bobjt | https://opengameart.org/content/castle-cellar | CC0 |
+```
+
+A második a pálya zenéje lesz (30.8. pont).
+
+## 30.4 Ugyanaz a szabály, másik kép
+
+1. Az `Assets/_Project/Tiles` mappában: **Create > 2D > Tiles > Rule Override Tile**, a neve `TowerGround`.
+2. Az Inspectorban a **Tile** mezőbe húzd be a `WoodsGround` csempét. Megjelenik a képeinek listája, mindegyik mellett egy üres hely a cserének.
+3. Húzd be a hat új képet a párjuk mellé. A bal oldali kép megmondja, melyik szerepről van szó: a füves bal sarok mellé a `TowerTiles_0` kerül, és így tovább. A sima föld (az alapkép) párja a `TowerTiles_5`.
+
+| Sor | Eredeti (`Tilesheet - WOODS`) | A párja | Szerep |
+|---|---|---|---|
+| 1. | `_75` | `TowerTiles_5` | belseje (alapkép) |
+| 2. | `_61` | `TowerTiles_0` | bal felső sarok |
+| 3. | `_63` | `TowerTiles_2` | jobb felső sarok |
+| 4. | `_62` | `TowerTiles_1` | teteje |
+| 5. | `_74` | `TowerTiles_3` | bal oldal |
+| 6. | `_76` | `TowerTiles_4` | jobb oldal |
+
+A sorrend nem a lapé, hanem a szabályoké: az alapkép után úgy jönnek, ahogy a `WoodsGround` listájában állnak. A jobb felső sarok ezért **megelőzi** a tetejét. A képek neve nem látszik, csak a képük.
+
+<p class="figure"><img class="shot" src="img/ch30-override-tile.png" alt="A TowerGround az Inspectorban: a Tile mezőben a WoodsGround, alatta hat eredeti kép és mellettük a hat kőkép" width="420"></p>
+
+A `TowerGround` nem tartalmaz szabályt. Ha holnap a `WoodsGround` kap egy hatodikat (a 17. fejezet 4. feladata), azt a torony is örökli, és csak egy új képet kér hozzá.
+
+> **Az üres hely nem hiba.** Amelyik kép mellett nem adsz meg cserét, ott az eredeti marad. Ezért látszik azonnal, ha kihagytál egyet: a lila falból kiáll egy darab fű.
+
+## 30.5 Ezer csempe egy kattintással
+
+A csempe kész, de a pályán még a régi van: 1206 cella hivatkozik a `WoodsGround` assetre. Át lehetne festeni őket. Unalmas volna, és könnyű elrontani: egyetlen kihagyott cella is lyuk a pályán.
+
+A `Tilemap` osztálynak van erre metódusa, a `SwapTile`: a régi csempe minden előfordulását az újra cseréli. Csak hát ki hívja meg? Ennek nem a játék közben kell lefutnia, hanem most, egyszer, a szerkesztőben. Ehhez **saját szerkesztőeszközt** írunk.
+
+Az `Assets/_Project` alatt hozz létre egy `Editor` nevű mappát, benne egy új scriptet, `TileSwapWizard` néven:
+
+```csharp
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+/// <summary>
+/// Saját szerkesztőablak: egy Tilemapen minden csempét kicserél, amelyik egy megadott Tile assetből való.
+/// A Tools > Swap Tiles menüpont nyitja meg. A csere visszavonható (Ctrl+Z).
+/// Az Editor mappában van, ezért csak a szerkesztőben létezik, a kész játékba nem kerül bele.
+/// </summary>
+public class TileSwapWizard : ScriptableWizard
+{
+    [Tooltip("Ezen a Tilemapen cserélünk.")]
+    [SerializeField] private Tilemap _tilemap;
+
+    [Tooltip("Ezt a csempét keressük.")]
+    [SerializeField] private TileBase _oldTile;
+
+    [Tooltip("Ez kerül a helyére.")]
+    [SerializeField] private TileBase _newTile;
+
+    [MenuItem("Tools/Swap Tiles")]
+    private static void Open()
+    {
+        TileSwapWizard wizard = DisplayWizard<TileSwapWizard>("Swap Tiles", "Swap");
+
+        // Ha egy Tilemap van kijelölve, azzal kezdünk: egy mezővel kevesebbet kell kitölteni.
+        if (Selection.activeGameObject != null)
+        {
+            wizard._tilemap = Selection.activeGameObject.GetComponent<Tilemap>();
+        }
+    }
+
+    // A Unity hívja, valahányszor az ablak valamelyik mezője megváltozik.
+    private void OnWizardUpdate()
+    {
+        helpString = "Minden Old Tile csempét New Tile csempére cserél a Tilemapen.";
+        isValid = _tilemap != null && _oldTile != null && _newTile != null;
+    }
+
+    // A Swap gomb hívja.
+    private void OnWizardCreate()
+    {
+        // Előbb elmentjük a mostani állapotot a visszavonáshoz, csak utána nyúlunk hozzá.
+        Undo.RegisterCompleteObjectUndo(_tilemap, "Swap Tiles");
+        _tilemap.SwapTile(_oldTile, _newTile);
+        Debug.Log($"Csere kész: {_oldTile.name} → {_newTile.name}", _tilemap);
+    }
+}
+```
+
+- **Az `Editor` mappa különleges név.** Ami benne van, azt a Unity csak a szerkesztőhöz fordítja le, a kész játékba nem kerül bele. Muszáj is: a `UnityEditor` névtér a kész játékban nem létezik, a build hibával állna le miatta.
+- **`ScriptableWizard`:** a legegyszerűbb saját ablak. A szerializált mezőiből magától rajzol egy űrlapot, ugyanúgy, ahogy az Inspector a componentekből, és tesz alá egy gombot.
+- **`[MenuItem("Tools/Swap Tiles")]`:** a metódus fölé írt attribútum menüpontot készít. A metódusnak statikusnak kell lennie, hiszen a menüre kattintáskor még nincs példány, amelyen hívni lehetne.
+- **`isValid`:** amíg hamis, a gomb szürke. A felhasználó nem tud hibázni, ezért a `OnWizardCreate` metódusban már nem kell ellenőrizni semmit.
+- **`Undo`:** a szerkesztő visszavonása nem magától működik. Aki scriptből nyúl egy objektumhoz, annak előre szólnia kell. Egyetlen sor, és nélküle egy rossz kattintás a pálya elvesztését jelentené.
+
+Használd:
+
+1. Mentsd a projektet, és **commitolj.** Tömeges csere előtt mindig.
+2. Nyisd meg a `Level02` jelenetet, a Hierarchyben jelöld ki a `Ground` objektumot.
+3. **Tools > Swap Tiles.** Az **Old Tile** mezőbe a `WoodsGround`, a **New Tile** mezőbe a `TowerGround` kerül. **Swap.**
+
+<p class="figure"><img class="shot" src="img/ch30-wizard.png" alt="A Swap Tiles ablak kitöltve: Tilemap Ground, Old Tile WoodsGround, New Tile TowerGround, alul a Swap gomb" width="460"></p>
+
+Az erdő talaja egy pillanat alatt kővé változott. Próbáld ki a **Ctrl+Z** és a **Ctrl+Y** billentyűket is, ha már megírtuk hozzá.
+
+Négy cella nem változott: a két lengő rönk tartója külön csempékből van ((77, 8), (78, 8), (83, 8), (84, 8)), azok nem a `WoodsGround` részei. Fesd át őket a palettán a `TowerGround` csempével. A Rule Override Tile ugyanúgy húzható a palettára, mint a Rule Tile (17.6. pont).
+
+**Mi történt az ütközőkkel?** A talaj collidere nem a tilemapből, hanem a csempék képéből jön: a **Collider Type** értéke *Sprite* (17.4. pont). A képpel tehát az ütköző alakja is cserélődött. Most szerencsénk van, mert mindkét csempekészlet kitölti a teljes cellát. Ha az új képnek ferde vagy lekerekített a széle, a pálya **másképp fog játszani**, mint előtte. Megmértük: a hős mindhárom szinten hajszálra ugyanolyan magasan áll, mint a csere előtt. Egyetlen helyen változott a körvonal, a két rönktartónál: a régi csempe jobb alsó sarka le volt vágva, az újé derékszögű. Ott fent ez senkit nem zavar.
+
+> **Írj eszközt, ha harmadszor csinálod.** Ez az ablak ötven sor, a fele megjegyzés és `Tooltip`. Egy pályára kézzel is meglett volna; a harmadik pályánál már megtérül, és minden későbbi projektedbe átviheted. A Unityben a szerkesztő ugyanazzal a C#-pal bővíthető, amellyel a játékot írod. Ezt kevesen használják ki.
+
+## 30.6 A falak mögött
+
+A háttér hat rétege (`Woods1` … `Woods4`, `Bushes`, `Vines`) mind a `Background` objektum gyereke. Kapcsold ki őket, de ne töröld, amíg nem biztos, hogy marad az új: egy pipa az Inspectorban, a név mellett.
+
+Helyettük három réteg kell, szintén a `Background` alá:
+
+| Objektum | Sprite | Sprite Renderer | Parallax Layer |
+|---|---|---|---|
+| `TowerWall` | **Square** (2D Object > Sprites > Square) | szín `272638`; `Background`, `0`; Transform **Scale** (40, 30, 1) | **Follow Factor** `1`, **Tile Width** `40`, **Vertical Follow** `1`, **Rest Height** `0` |
+| `TowerHall` | `TowerHall` | **Draw Mode** *Tiled*, **Size** (96, 12); `Background`, `1`; **Position** (0, 3, 0) | **Follow Factor** `0.6`, **Tile Width** `32`, **Vertical Follow** `0.85`, **Rest Height** `2.5` |
+| `TowerColumns` | `TowerColumns` | **Draw Mode** *Tiled*, **Size** (60, 12); `Background`, `2`; **Position** (0, 3, 0) | **Follow Factor** `0.35`, **Tile Width** `20`, **Vertical Follow** `0.85`, **Rest Height** `2.5` |
+
+- **A `Tile Width` a kép szélessége egységben:** 512 / 16 = 32, illetve 320 / 16 = 20. Ha rossz, a háttér időnként ugrik egyet; ezt a hibát a 2. fejezetből ismered.
+- **A `TowerWall` egyszínű,** és a kamerával együtt mozog. Azt a felületet adja, amelyen a másik kettő áll. A színe pontosan a csomag falának színe, ezért nem látszik a képek széle.
+- **Két réteg elég.** Az erdőben a mélységet sok réteg adta. Zárt térben az oszlopok teszik: közel vannak, és gyorsan úsznak el az ablakok előtt.
+
+<p class="figure"><img src="img/ch30-layers.png" alt="Felül a TowerHall réteg: csúcsíves ablak, falikar, oltár és szobor; alatta a TowerColumns réteg: koponyás oszlopok lámpásokkal" width="620"></p>
+
+① `TowerHall`, a távoli réteg · ② `TowerColumns`, a közelebbi: a két lámpás része a képnek, nem világít
+
+Az erdő díszei (fák, bokrok, fű, virágok, indák) a `Decor` alatt vannak. Ott is kapcsold ki, ami növény; a `TeleportStone` maradhat. Ötvenhárom darab, de nem ötvenhárom kattintás: írd a Hierarchy keresőjébe, hogy `Tree_`, jelöld ki az összes találatot, és vedd ki az Inspector pipáját; aztán ugyanez `Bush_`, `Grass_` és `Flower_` szóval. A gomba a gödörben szintén: egy régi toronyban nő gomba.
+
+Helyettük kevés dísz elég. A korlát a `Midground` rétegen a hős **mögött** áll (**Order in Layer** `2`), a boltív is (`0`):
+
+| Objektum | Hol a `Level02` pályán? |
+|---|---|
+| `Rail_A` … `Rail_E` (`TowerRail`) | (25, 2), (27.5, 2), (54.5, 3), (73.4, 3), (75.9, 3) |
+| `Arch_A` … `Arch_D` (`TowerArch`) | (10.4, 0), (30, 2), (49.8, 2), (104.8, 8) |
+
+> **A háttér dolga, hogy háttér maradjon.** Az új képek részletesebbek, mint az erdő volt. Ha játék közben a goblint keresni kell a gyertyák között, a háttér túl világos vagy túl élénk. Ezt a következő pontban a fény állítja be.
+
+## 30.7 Végre sötét van
+
+Az erdőben két általános fény dolgozik, és elég erősen: szürkület van, nem éjszaka. A parázstartók fénye ezért ott inkább hangulat. A toronyban nincs égbolt. Itt lehet sötét, és a fénynek dolga lesz.
+
+| Fény | Erdő (26. fejezet) | Torony |
+|---|---|---|
+| `GlobalLight2D` (játéktér) | `E2A6C8`, **Intensity** `0.8` | `B0A8D8`, **Intensity** `0.6` |
+| `BackgroundLight2D` (háttér) | `B57BB5`, **Intensity** `0.6` | `C0B8E8`, **Intensity** `0.7` |
+
+A háttér fénye **erősebb** lett, a kép mégis sokkal sötétebb: a torony rajzai eleve sötétek. A hangulat felét a képek adják, a fénynek ehhez kell igazodnia, nem egy táblázathoz.
+
+Ezt a két számot próbával kerestük, három változatból. Az első (0,3 és 0,4) volt a leghangulatosabb, csak a goblin alig vált el a faltól.
+
+A pályán hat parázstartó áll (26. fejezet). Most ők mutatják az utat: két tűz között a hős a saját fényében halad, és a goblint előbb hallod, mint látod.
+
+<p class="figure"><img class="shot" src="img/ch30-dark.png" alt="Ugyanaz a jelenet kétféle fénnyel: fent a goblin halványabb, lent jobban elválik a faltól" width="600"></p>
+
+Fent a legsötétebb próba, lent az, amelyik maradt. Nézd a goblint és a talaj szélét, ne azt, melyik a szebb. Papíron kicsi a különbség; játék közben, fél másodperc alatt kell észrevenned.
+
+> **Ugyanaz a hat lámpa, más hatás.** A parázstartókhoz nem nyúltunk. A fény erejét mindig a környezete adja: ha minden világos, egy lámpa nem számít. Ha a saját pályádon „nem látszik” a fény, ne a lámpát erősítsd, hanem az általános fényt vedd vissza.
+
+## 30.8 Új pálya, új zene
+
+A 20. fejezetben a zene azért maradt meg a jelenetek között, mert mindenhol ugyanaz volt. A torony mást kíván. Tedd a `himmendal_2025_cellar_-_loop.ogg` fájlt az `Assets/ThirdParty/BobjtCastleCellar` mappába, állítsd be, mint az első zenét (16.2. pont: **Load Type** *Compressed In Memory*), és húzd a `Level02` jelenet `Music` objektumának hangforrására.
+
+Play a `Level01` végéről: a kapu után **a régi zene szól tovább.** A `PersistentMusic` pontosan azt teszi, amit kértünk tőle: aki később jön, megszünteti magát. Most finomítani kell a szabályon:
+
+```csharp
+    private AudioSource _source;
+
+    private void Awake()
+    {
+        _source = GetComponent<AudioSource>();
+
+        if (_instance != null)
+        {
+            if (_instance._source.resource == _source.resource)
+            {
+                // Ugyanez a szám már szól: erre a példányra nincs szükség.
+                Destroy(gameObject);
+                return;
+            }
+
+            // Ennek a pályának más zenéje van: a régi elhallgat, és a helyére ez a példány lép.
+            Destroy(_instance.gameObject);
+        }
+
+        _instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+```
+
+- **Ugyanaz a szám:** a régi marad, az új eltűnik. Újrakezdésnél ezért nem indul elölről a zene.
+- **Más szám:** a régi tűnik el, és az új áll az `_instance` helyére.
+- **`resource` és nem `clip`:** az **Audio Source** mezőjébe a hangfájlon kívül más is kerülhet (16. fejezet), és mi csak azt akarjuk tudni, ugyanaz van-e benne.
+
+Aki a 20. fejezet 8. feladatát megoldotta, annak ez a script már megvan.
+
+A pálya neve is változzon: a `Level02` `Level` objektumán az **Autosave** **Level Name** mezője `Old Watchtower`. A régi mentésekben a régi név marad, mert azt a mentés pillanatában írtuk ki; ártani nem árt, csak a listában látszik.
+
+## 30.9 Ugyanaz a pálya?
+
+Kinézetre más játék lett. A kérdés az, hogy **ugyanúgy játszik-e**, mint előtte. A csere után mindig játszd végig, és ezt nézd:
+
+| Mit? | Mi romolhatott el? |
+|---|---|
+| minden ugrás megvan-e | az ütköző alakja a képből jön |
+| látszik-e, hol lehet állni | a háttérben lévő párkány talajnak tűnik |
+| látszik-e a veszély | a tüske, a lövedék színe beleolvad az újba |
+| megvan-e a rejtett szilánk | ami eddig bokor mögött volt, most a semmi közepén áll |
+| olvasható-e a felület | a HUD és a feliratok új háttéren vannak |
+
+Nálunk minden ugrás megmaradt, mindkét hőssel, és a szilánk is ott látszik, ahol kell. Két dolog viszont kilógott:
+
+- **Három platform füves maradt.** A gomba párkánya (`MushroomLedge`) és a két egyirányú platform (`PlatformOneWay_A`, `PlatformOneWay_B`) nem csempe, hanem prefab, a varázsló nem is láthatta őket. A három **példányon** cseréld a **Sprite Renderer** képét a `TowerLedge` képre. A prefabhoz ne nyúlj: a `Level01` is azt használja, ott fű kell.
+- **A pince zenéje hangosabb az erdőénél,** nem sokkal, 1,6 decibellel. A kapun átlépve mégis hallani. A `Music` hangforrásán a **Volume** legyen `0.83`.
+
+A kapu tövében megmaradt egy kis moha. Azon ne akadj fenn: régi torony.
+
+<p class="figure"><img class="shot" src="img/ch30-before-after.png" alt="A Level02 ugyanazon pontja a csere előtt erdőként és utána toronyként" width="560"></p>
+
+Ugyanaz a hely, ugyanaz a goblin, ugyanaz a bájital. A pálya rajzához nem nyúltunk.
+
+<p class="figure"><img class="shot" src="img/ch30-logs.png" alt="A két lengő rönk a toronyban, kőből való tartókon, két parázstartó között" width="600"></p>
+
+## 30.10 A teljes kép és a commit
+
+| Mi? | Hol lakik? | Hozzányúltunk? |
+|---|---|---|
+| a pálya rajza | a `Level02` `Ground` tilemapje | nem, csak a csempe cserélődött |
+| a talaj szabályai | `WoodsGround` | nem |
+| a talaj képe | `TowerGround` | új asset |
+| ellenségek, csapdák, tárgyak | prefabok | nem |
+| háttér | `Background` | három új réteg, a régiek kikapcsolva |
+| hangulat | a két általános fény, a zene | számok és egy hangfájl |
+
+| Új script | Hol? | Dolga |
+|---|---|---|
+| `TileSwapWizard` | `Assets/_Project/Editor` | csempék tömeges cseréje a szerkesztőben |
+| `PersistentMusic` (módosult) | a `Music` objektumon | pályánként más zenét is enged |
+
+Commit üzenet: `Chapter 30: watchtower look for level 2`.
+
+## Próbáld ki
+
+1. **Vissza és oda.** A varázslóval cseréld vissza a `Level02` talaját erdőre, nézd meg, majd **Ctrl+Z**. Mi történik, ha az **Old Tile** mezőbe olyan csempét teszel, amelyik nincs a pályán?
+2. **Harmadik ruha.** Készíts `CaveGround` néven egy harmadik felülbírálást, és rajzolj hozzá hat 32 × 32-es képet tíz perc alatt: elég hat egyszínű négyzet, más-más szélen egy világos csíkkal. Másold le a `Level02` jelenetet, és cseréld ki benne a talajt. Mennyi idő volt az egész?
+3. **Fájlcsere.** Írd felül a fájlkezelőben a `TowerRail.png` fájlt egy ugyanakkora saját rajzzal. Mit kellett a Unityben tenned? És ha a kép kétszer akkora?
+4. **Az eszköz bővítése.** A varázsló írja ki a Console-ra, hány cellát cserélt. (Segítség: a `Tilemap.cellBounds` és a `GetTile`, vagy a csere előtt egy számláló ciklus.)
+5. **Lecsengő zene.** Két zene között most éles a váltás. Írj olyan változatot, amelyben a régi egy másodperc alatt elhalkul. Mit kell eldöntened, ha a játékos közben újrakezdi a pályát?
+6. **Saját projekt.** Írd össze, a te játékodban hol lakik a képe a talajnak, a hősnek, az ellenségnek és a gomboknak. Melyiket tudnád holnap egy lépésben kicserélni? Amelyiket nem, annál mit kellene átalakítani?
+
+## Ellenőrizd
+
+| | Kérdés |
+|---|---|
+| ☐ | Mi a különbség aközött, hogy a `WoodsGround` csempében cserélsz képet, vagy a `TowerGround` felülbírálásban? |
+| ☐ | Miért kell a `TileSwapWizard` scriptnek az `Editor` mappában lennie? |
+| ☐ | Mi történne az `Undo` sor nélkül? |
+| ☐ | Miért változhat meg a pálya ütközője, ha csak képet cserélsz? |
+| ☐ | Mit jelent az, hogy a script „nem tud a képről”? Mondj egy példát a mi játékunkból. |
+| ☐ | Melyik mező mondja meg a `PersistentMusic` scriptnek, hogy maradjon-e a régi zene? |
+
+## Ha valami nem megy
+
+| Jelenség | Ok és megoldás |
+|---|---|
+| Nincs **Tools** menü | a script nem fordult le (nézd a Console-t), vagy a menüpont metódusa nem statikus |
+| A **Swap** gomb szürke | valamelyik mező üres; ha a **Tilemap** az, a `Ground` helyett a `Grid` volt kijelölve |
+| A build hibával leáll: `UnityEditor` nem található | a script nem az `Editor` nevű mappában van |
+| Az erdő is lila lett | a `WoodsGround` csempében cserélted ki a képeket, nem a `TowerGround` assetben: **Ctrl+Z** |
+| A falból kiáll egy darab fű | a felülbírálás listájában egy kép mellett üres a hely |
+| A csempék között vékony csíkok látszanak | a `TowerTiles` **Filter Mode**-ja nem *Point*, vagy tömörítve van |
+| Az oszlopok időnként ugranak egyet | a **Tile Width** nem egyezik a kép szélességével (képpont / PPU) |
+| A háttér alján vagy tetején sáv látszik | a `TowerWall` kicsi, vagy a **Follow Factor**-a nem `1` |
+| A második pályán is az erdő zenéje szól | a `Music` hangforrásában a régi hangfájl maradt, vagy a script a régi változat |
+| Két zene szól egyszerre | a `Level02` `Music` objektumán nincs `PersistentMusic` |
+
+**Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.30` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.30).

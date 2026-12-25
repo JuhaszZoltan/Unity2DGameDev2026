@@ -44,7 +44,7 @@ Legfrissebb verzió: https://github.com/JuhaszZoltan/Unity2DGameDev2026/releases
 | | 27 | Ellenőrzőpont: mire emlékezzen a pálya, véglegesítés és visszavonás | gépen futtatva, képekkel |
 | | 28 | Karakterválasztó: a második hős, közös ősosztály a képességeknek | gépen futtatva, képekkel |
 | | 29 | Párbeszéd: szereplő, akivel beszélni lehet, elágazó válaszokkal | gépen futtatva, képekkel |
-| | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | készül |
+| | 30 | Új külső: a második pálya átöltöztetése toronnyá, Rule Override Tile | gépen futtatva, képekkel |
 | | 31 | Új ellenségek: repülő szem, csontváz, közös ősosztály | készül |
 | | 32 | Főellenség: szakaszok, coroutine, zárt terem, a játék vége | készül |
 | | 33 | Nehézségi szintek | készül |

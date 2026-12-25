@@ -4,6 +4,12 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.30] – 2026-12-25
+
+### Hozzáadva
+
+- 30. fejezet: más köntös. A második pálya régi őrtorony lett, a rajza nem változott: Rule Override Tile (`TowerGround`), tömeges csempecsere saját szerkesztőablakkal (`TileSwapWizard`), új háttérrétegek, sötétebb hangulat, pályánként más zene (`PersistentMusic`); mit kell ellenőrizni egy külsőcsere után. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+
 ## [0.29] – 2026-12-25
 
 ### Hozzáadva
