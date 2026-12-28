@@ -25892,7 +25892,7 @@ Két hiba van, amit ilyenkor könnyű elkövetni. Az egyik a védekezés („de 
 
 ## 40.2 Mérd le, mielőtt hozzányúlsz
 
-Egyetlen kérdést teszünk fel: **hány unit látszik a hős talpa alatt?** Ez a képernyő alja és a talp távolsága, minden képkockában kiszámolható: a hős Y-ja mínusz (a kamera Y-ja mínusz az **Orthographic Size**). A méréshez egy rövid script elég, amely a `LateUpdate`-ben ezt a számot kiírja a Console-ra.
+Egyetlen kérdést teszünk fel: **hány unit látszik a hős talpa alatt?** Ez a képernyő alja és a talp távolsága, minden képkockában kiszámolható: a hős Y-ja mínusz (a kamera Y-ja mínusz az **Orthographic Size**).
 
 | Helyzet | A talp alatt látszik |
 |---|---|
@@ -25903,17 +25903,61 @@ Egyetlen kérdést teszünk fel: **hány unit látszik a hős talpa alatt?** Ez 
 
 A második sor a kritika második mondata, számokkal: a hős ugyanott áll, ahonnan elugrott, és mégis kevesebbet lát. Az utolsó sor pedig az első mondat: esés közben, amikor a legfontosabb volna tudni, mi van lent, a hős a kép aljához ér, a lába egy pillanatra ki is csúszik belőle (ezt jelenti a negatív szám).
 
-<!-- pdf-page-break -->
+**Így mértük.** Egy rövid script elég, a `MainCamera` objektumon:
+
+```csharp
+using UnityEngine;
+
+/// <summary>
+/// Mérőeszköz, nem a játék része: kiírja, hány unit látszik a hős talpa alatt.
+/// A MainCamera objektumra való; mérés után vedd le róla.
+/// </summary>
+// A Cinemachine Brain (100) után fusson, különben az előző képkocka kameráját mérné.
+[DefaultExecutionOrder(150)]
+public class CameraProbe : MonoBehaviour
+{
+    private Camera _camera;
+    private Transform _hero;
+    private float _lastBelow;
+
+    private void Start()
+    {
+        _camera = GetComponent<Camera>();
+        _hero = GameObject.FindWithTag("Player").transform;
+    }
+
+    private void LateUpdate()
+    {
+        float bottom = transform.position.y - _camera.orthographicSize;
+        float below = _hero.position.y - bottom;
+
+        // Csak a változást írjuk ki, hogy a Console olvasható maradjon.
+        if (Mathf.Abs(below - _lastBelow) < 0.01f)
+        {
+            return;
+        }
+
+        _lastBelow = below;
+        Debug.Log($"{Time.time:F2} s: {below:F2} unit");
+    }
+}
+```
+
+A `150` a 9.6. pont sorszámaihoz illeszkedik: a script a kamera után fut, így azt méri, ami tényleg a képernyőre kerül. Ne commitold, csak a mérés idejére kell.
 
 **Miért?** A 9.5. pontban három számot állítottunk be, és mindegyik jó volt egy sík pályán:
 
 | Beállítás | Mit csinál? | Mi lett belőle? |
 |---|---|---|
-| **Dead Zone** Y: 0.2 | 9 × 0,2 = 1,8 unit magas sávban a kamera nem mozdul | ugráskor a kamera feljebb megy, visszafelé viszont **a sáv szélén megáll**: az eredeti helyénél 0,84 unittal magasabban |
+| **Dead Zone** Y: 0.2 | 9 × 0,2 = 1,8 unit magas sávban a kamera nem mozdul | a hős a sávon belül 0,9 unittal lejjebb és feljebb is lehet, a kamera ilyenkor áll. Ugrás után ezért **a sáv szélén marad**, magasabban, mint ahonnan indult |
 | **Damping** Y: 1.5 | a kamera lustán követ függőlegesen | zuhanáskor messze lemarad |
 | **Target Offset** Y: 2.5 | a hős a kép alsó felében áll | alatta eleve csak 4,5 − 2,5 = 2 unit marad |
 
+Az utolsó sor 2 unitjából a holtsáv miatt bármi lehet 1,1 és 2,9 között, attól függően, honnan érkezett a hős. Fentről lefelé jövet 1,1, ezt mérte a script is.
+
 A holtsáv tehát nem hibás, pontosan azt teszi, amit kértünk tőle. Csak éppen a „ne mozdulj minden szökkenésre” kérésnek ára volt, és ezt addig nem vettük észre, amíg a pálya nem lett magasabb.
+
+<!-- pdf-page-break -->
 
 ## 40.3 Átírjuk a múltat, vagy új változat lesz?
 
@@ -26119,7 +26163,7 @@ public class CameraTarget : MonoBehaviour
 
 **Az első képkocka.** A hős nem mindig a pálya elején születik: *Retry* után az ellenőrzőponton kezd, akár 60 unittal odébb. Ide a célpontnak **ugrania** kell, nem odasiklania; ezt végzi a `Place` metódus. Ennyi viszont még kevés, mert a Cinemachine is emlékszik arra, hol volt a kamera az előző képkockában, és onnan kezdené a követést. A `PreviousStateIsValid = false` sorral szólunk neki: felejtse el, és számolja ki a helyét elölről. Ezért kell a scriptnek a kamera is.
 
-**A `[DefaultExecutionOrder(50)]`.** A 9.6. pont sorszámai folytatódnak: 50 a célpont, 100 a Cinemachine Brain, 200 a háttér. Mindhárom a `LateUpdate`-ben fut, és mindegyik az előző eredményéből dolgozik.
+**A `[DefaultExecutionOrder(50)]`.** A 9.6. pont sorszámai folytatódnak: 50 a célpont, 100 a Cinemachine Brain, 200 a háttér. Mindhárom a `LateUpdate`-ben fut, és mindegyik az előző eredményéből dolgozik. A sor nélkül (0) is jó volna a sorrend, így viszont le is van írva, hogy számít.
 
 ### Két régi script
 
@@ -26184,7 +26228,7 @@ A `using Unity.Cinemachine;` sor el is tűnt: a script már nem tud arról, mily
 
 Mindhárom pályán (`Level01`, `Level02`, `Boss`):
 
-1. **GameObject > Create Empty**, a neve legyen `CameraTarget`. **Add Component > Camera Target.** A számok alapértéke jó, a **Camera** mezőbe húzd a `FollowCamera` objektumot.
+1. **GameObject > Create Empty**, a neve legyen `CameraTarget`. A **Position** legyen a `HeroSpawn` helye fölött 2 unittal (`5.5`, `2`, a `Boss` jelenetben `3.5`, `2`): játék közben a script úgyis elviszi onnan, de szerkesztés közben a kamera ide néz. **Add Component > Camera Target.** A számok alapértéke jó, a **Camera** mezőbe húzd a `FollowCamera` objektumot.
 2. Jelöld ki a `HeroSpawn` objektumot, és húzd a `CameraTarget` objektumot a **Camera Target** mezőbe.
 3. Jelöld ki a `FollowCamera` objektumot, és húzd a `CameraTarget` objektumot a **Tracking Target** mezőbe.
 4. A **Cinemachine Position Composer** componentben a függőleges beállításokat kivesszük, mert erről már a script dönt:
@@ -26223,7 +26267,7 @@ képernyőpont egy képpontra =  az előző / Pixels Per Unit
 | **5.625** | **20 × 11,25** | **3** | **2** |
 | 6 | 21,3 × 12 | 2,8125 | 1,875 |
 
-A 3,75 azt jelenti, hogy a rajz egyik képpontja négy, a szomszédja három képernyőpont széles. Álló képen alig látszik, mozgás közben viszont finoman hullámzik a rajz. Az 5,625 az egyetlen szám a közelben, amelynél Full HD képernyőn **minden** képpont egyforma: a pályáé 3 × 3, a hősé 2 × 2. (Négyszeres felbontásnál 6 és 4, tehát ott is.) A játékos „egy kicsit távolabb”-at kért; ebből negyedével nagyobb látómező lett, és mellé élesebb kép.
+A 3,75 azt jelenti, hogy a rajz egyik képpontja négy, a szomszédja három képernyőpont széles. Álló képen alig látszik, mozgás közben viszont finoman hullámzik a rajz. Az 5,625 az egyetlen szám a közelben, amelynél Full HD képernyőn **minden** képpont egyforma: a pályáé 3 × 3, a hősé 2 × 2. (4K képernyőn 6 × 6 és 4 × 4, tehát ott is.) Ez csak teljes képernyőn igaz: ablakban vagy weboldalba ágyazva a játék kevesebb képpontot kap, és megint tört szám jön ki. A **Teljes képernyő** gomb ezért nem csak kényelmi kérdés. A játékos „egy kicsit távolabb”-at kért; ebből negyedével nagyobb látómező lett, és mellé élesebb kép.
 
 Írd be a `FollowCamera` **Orthographic Size** mezőjébe az `5.625`-öt mindhárom pályán. A főellenség termének külön kamerája (`ArenaCamera`) marad 6-on: az a terem méretéhez igazodik.
 
@@ -26257,11 +26301,11 @@ Ugyanazok a mérések, ugyanazokon a helyeken:
 | guggolva, egy másodperc után | 2,40 | **6,62** |
 | mennyit mozdul a kép egy ugrás alatt | 1,45 | **0** |
 
-<p class="figure"><img class="shot" src="img/ch40-graph.png" alt="Hat grafikon: fent a régi, lent az új kamera. A hős talpa és a kép alja közötti sáv a régi kameránál ugrás után 1,9-ről 1,1 unitra szűkül, az újnál végig 3,6 marad" width="670"></p>
+<p class="figure"><img class="shot" src="img/ch40-graph.png" alt="Hat grafikon: fent a régi, lent az új kamera. A hős talpa és a kép alja közötti sáv a régi kameránál ugrás után 1,9-ről 1,1 unitra szűkül, az újnál végig 3,6 marad" width="620"></p>
 
-A kék vonal a hős talpa, a narancssárga a kép alja, a számok a kettő távolsága állás közben. A régi kameránál a két vonal ugrás után közelebb marad egymáshoz, mint előtte volt; az újnál a kép alja meg sem mozdul, eséskor pedig a hőssel együtt megy.
+A kék vonal a hős talpa, a narancssárga a kép alja, a számok a kettő távolsága állás közben. A régi kameránál a két vonal ugrás után közelebb marad egymáshoz, mint előtte volt; az újnál a kép alja meg sem mozdul, eséskor pedig a hőssel együtt megy. A középső grafikonon a felső platformon 5,2 unit látszik a hős alatt, nem 3,6: ott a kép teteje már a `CameraBounds` tetejéhez ér, és a **Confiner 2D** nem engedi följebb.
 
-<p class="figure"><img class="shot" src="img/ch40-before-after.jpg" alt="Négy játékkép: balra a régi, jobbra az új kamera. A régi képen a járat a hős alatt nem látszik, az újon igen; guggoláskor az új kép lejjebb megy, és látszik a lépcső alja" width="630"></p>
+<p class="figure"><img class="shot" src="img/ch40-before-after.jpg" alt="Négy játékkép: balra a régi, jobbra az új kamera. A régi képen a járat a hős alatt nem látszik, az újon igen; guggoláskor az új kép lejjebb megy, és látszik a lépcső alja" width="585"></p>
 
 **A mérés a javításban is hibát talált.** Az első változatunkkal két baj volt, és egyiket sem vettük észre játék közben:
 
@@ -26284,6 +26328,7 @@ A 35. és a 37. fejezet menete, röviden, most már igazi javítással:
 |---|---|
 | **Teljes végigjátszás** a kész buildben | ne csak a javított helyet nézd: a kamera minden pályát érint |
 | **GDD** | 13.5., a hozzá tartozó pontok, verziószám |
+| **Version** mező | **Project Settings > Player** (35.3. pont): a játékos innen tudja, melyik változattal játszik |
 | **Változásnapló** | a játékos nyelvén: „a kamera több helyet mutat a hős alatt”, nem „új CameraTarget script” |
 | **Címke és feltöltés** | új szám, a régi marad; a webes változat címe **ne** változzon, mert a mentések a címhez tartoznak (K. kiegészítő) |
 | **Válasz annak, aki szólt** | egy mondat elég. Aki látja, hogy számított a véleménye, legközelebb is szól |
@@ -26334,15 +26379,15 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 
 | Tünet | Valószínű ok és megoldás |
 |---|---|
-| A kamera nem mozdul, a hős kifut a képből | a `FollowCamera` **Tracking Target** mezője üres, vagy a `HeroSpawn` **Camera Target** mezője üres (ilyenkor a Console-ban `NullReferenceException` is van) |
+| A kamera nem követi a hőst | a `FollowCamera` **Tracking Target** mezője üres |
+| `NullReferenceException` | a `HeroSpawn` **Camera Target**, vagy a `CameraTarget` **Camera** mezője üres |
 | A kép minden ugrásnál fel-le jár | a **Tracking Target** még mindig a hős, vagy a **Free Rise** kisebb az ugrásnál |
-| A hős a kép közepén áll, a talaj alatta túl nagy | a **Target Offset** Y nulla lett, de a `CameraTarget` **Height** mezője is nulla |
+| A hős alatt túl sok a talaj | a **Target Offset** Y nulla lett, de a `CameraTarget` **Height** mezője is nulla |
 | A hős túl alacsonyan van a képen | a **Target Offset** Y maradt 2.5, és a **Height** hozzáadódik |
 | A kép lomhán követi az esést | a Composer **Damping** Y értéke nem nulla |
 | *Retry* után a kép a pálya elejéről siklik a hőshöz | hiányzik a `PreviousStateIsValid = false` sor, vagy a `SetHero` nem állítja hamisra az `_isPlaced` mezőt |
-| `NullReferenceException` a `Place` metódusban | a `CameraTarget` **Camera** mezője üres |
-| Némelyik ugrásnál a kép egy kicsit megemelkedik | az `IsGrounded` feltételéből hiányzik az `!_isJumping` |
-| Mozgó platformon remeg a kép | hiányzik a `[DefaultExecutionOrder(50)]`, vagy nem `LateUpdate` a metódus neve |
+| Ugráskor néha megemelkedik a kép | az `IsGrounded` feltételéből hiányzik az `!_isJumping` |
+| Futás közben vagy mozgó platformon remeg a kép | a célpont `FixedUpdate`-ben mozog, nem `LateUpdate`-ben, vagy a hős **Rigidbody 2D** componentjén az **Interpolate** mező *None* (4. fejezet) |
 | Fent vagy lent sáv látszik | a `Background` **Scale** értéke nem 1.25 |
 | Futás közben megrándul a háttér | a **Tile Width** a régi maradt |
 | Lenézéskor a kép nem megy elég mélyre | a pálya aljánál jársz: a **Confiner 2D** nem engedi a `CameraBounds` alá |
@@ -26816,7 +26861,8 @@ Ha csak egy mező értékére vagy kíváncsi, töréspont sem kell. Az Inspecto
 | A mozdulat nem indul, beragad vagy késik | 5, 7, 12, 28, 38 |
 | A lövedék nem talál, vagy a saját gazdáját találja el | 8, 14, 31, 38 |
 | Az ellenség megáll, remeg, vagy átlép a peremen | 13, 17, 31 |
-| A kamera rángat, vagy kilát a pályáról | 9, 32 |
+| A kamera rángat, vagy kilát a pályáról | 9, 32, 40 |
+| Ugrás után a kamera nem áll vissza, vagy nem látszik, mi van a hős alatt | 40 |
 | Nincs hang, vagy túl hangos | 16, 23 |
 | A felület elcsúszik, vagy nem kattintható | 15, 21, 22, 36 |
 | A jelenet nem töltődik be | 10, 20, 21, 35 |
