@@ -26298,7 +26298,7 @@ Ugyanazok a mérések, ugyanazokon a helyeken:
 | egy ugrás után, ugyanott állva | 1,10 | **3,62** |
 | két platformot felmászva, majd visszatérve | 1,10 | **3,62** |
 | 4 unitos párkányról lelépve, a legkevesebb | −0,31 | **3,26** |
-| guggolva, egy másodperc után | 2,40 | **6,62** |
+| guggolva, két másodperc után | 2,40 | **6,62** |
 | mennyit mozdul a kép egy ugrás alatt | 1,45 | **0** |
 
 <p class="figure"><img class="shot" src="img/ch40-graph.png" alt="Hat grafikon: fent a régi, lent az új kamera. A hős talpa és a kép alja közötti sáv a régi kameránál ugrás után 1,9-ről 1,1 unitra szűkül, az újnál végig 3,6 marad" width="620"></p>
