@@ -180,6 +180,14 @@
 
 *3–4 questions you want answered by watching someone else play.*
 
+### 13.5 Playtest results
+
+*One line per remark. Measure before you decide: the player is right about what happened, the solution is your job. Update the design sections too, and note the version in the change log.*
+
+| What the player said | What we found | What we decided |
+|---|---|---|
+| | | |
+
 ## 14. Asset list
 
 *Everything you did not make yourselves: what, who made it, where it comes from, which licence.*

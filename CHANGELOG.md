@@ -4,6 +4,17 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.40] – 2026-12-28
+
+### Hozzáadva
+
+- 40. fejezet: az első nyilvános playteszt kritikája a kameráról. Tünet és javaslat szétválasztása, mérés javítás előtt, a talajszinthez igazodó célpont (`CameraTarget`), lefelé nézés eséskor és guggoláskor, egész számú nagyítás (20 × 11,25 unit), nagyobb háttér, új mérés és kiadás. Ábrák, feladatok, ellenőrzőlista és hibatábla.
+- A GDD új pontja (13.5. Playtest results): az első két playteszt észrevételei, amit mértünk, és amit eldöntöttünk. A GDD-sablonban is van helye.
+
+### Változott
+
+- 9.5. pont: előreutalás a 40. fejezetre. Az A és a B függelék az új témákkal és scripttel bővült.
+
 ## [0.39.1] – 2026-12-25
 
 ### Javítva
@@ -391,7 +402,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39.1...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.40...HEAD
+[0.40]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39.1...v0.40
 [0.39.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39...v0.39.1
 [0.39]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.38...v0.39
 [0.38]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.37...v0.38
