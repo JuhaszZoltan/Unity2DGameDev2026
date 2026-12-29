@@ -6,7 +6,7 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [0.40.2] – 2026-12-29
 
-Az 1–36. és a 38–40. fejezetet végigépítettük, mindegyiket a saját kiinduló állapotából, kizárólag a szöveg alapján. (A 37. fejezetben nincs szerkesztőmunka; a 35. és a 36. fejezet kész csomagjait most nem építettük meg újra.) Ami közben hiányzott vagy nem fordult le, az most a helyén van. A mintaprojekt nem változott. A PDF 696 helyett 700 oldal.
+Az 1–36. és a 38–40. fejezetet végigépítettük, mindegyiket a saját kiinduló állapotából, kizárólag a szöveg alapján. (A 37. fejezetben nincs szerkesztőmunka; a 35. és a 36. fejezet kész csomagjait most nem építettük meg újra.) Ami közben hiányzott vagy nem fordult le, az most a helyén van. A mintaprojekt nem változott. A PDF 696 helyett 699 oldal.
 
 ### Javítva
 

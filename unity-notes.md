@@ -3674,7 +3674,7 @@ Eddig a Cinderwoodot építetted, lépésről lépésre. Később saját játék
 
 A terv első változata egyetlen oldal, a neve **one-pager**. A stúdiókban is ezzel kezdődik minden játék: aki egy oldalon nem tudja elmondani, mit akar készíteni, az száz oldalon sem fogja.
 
-1. Nyisd meg a jegyzet repójában a [`gdd-template.md`](https://github.com/JuhaszZoltan/Unity2DGameDev2026/blob/v0.40.1/gdd-template.md) fájlt, és mentsd egy másolatát a saját repód `docs` mappájába `gdd.md` néven.
+1. Nyisd meg a jegyzet repójában a [`gdd-template.md`](https://github.com/JuhaszZoltan/Unity2DGameDev2026/blob/v0.40.2/gdd-template.md) fájlt, és mentsd egy másolatát a saját repód `docs` mappájába `gdd.md` néven.
 2. Töltsd ki az **1. pontját** (One-pager), a többit hagyd üresen:
 
 | Sor | Mit írj bele |
@@ -25729,12 +25729,12 @@ Minden feladat végén állítsd vissza az eredeti állapotot.
 
 | Tünet | Valószínű ok és megoldás |
 |---|---|
-| `Parameter 'IsDrawing' does not exist.` | a paraméter nincs a `Player` Controllerben, vagy Trigger lett Bool helyett |
+| `Parameter 'IsDrawing' does not exist.` | a paraméter nincs a `Player` Controllerben, vagy nem Bool |
 | Szünet után a nyíl magától elindul, pedig a gomb nyomva van | az `Attack` akción nincs bepipálva az **Initial State Check**, vagy kimaradt a **Save Asset** (38.6. pont) |
-| A hős húzás közben varázsol, nem íjaz | a `Huntress` Override Controllerben a `Player_Draw` és a `Player_Release` sora üres |
+| A hős húzás közben varázsol, nem íjaz | a Huntress Override `Player_Draw` és `Player_Release` sora üres |
 | A húzás mozdulata újra meg újra elindul | a `Huntress_Draw` clip **Loop Time** pipája |
-| A hős a lövés után sem mozdul | a `GroundSpeedFactor` nem állt vissza: a `StopDrawing` valamelyik úton kimarad |
-| Az íj néma | a `Huntress_Draw` és a `Huntress_Release` clipről hiányzik a `PlaySwing`, illetve a `PlayCast` esemény (38.3. pont) |
+| A hős a lövés után sem mozdul | a `StopDrawing` valamelyik úton kimarad (38.6. pont) |
+| Az íj néma | a két clipről hiányzik a `PlaySwing` és a `PlayCast` (38.3. pont) |
 | A nyíl rögtön a hős előtt eltűnik | a layere nem `PlayerAttack`, ezért a hős saját colliderét találja el |
 | A nyíl keresztben repül | a `Launch` nem állította be a forgást, vagy a képe nem jobbra néz |
 | A nyíl átrepül a vékony platformon | a **Collision Detection** mezője `Discrete` |
