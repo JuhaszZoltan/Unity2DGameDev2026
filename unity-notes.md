@@ -10487,7 +10487,7 @@ public class ItemPickup : MonoBehaviour
 - **`TryGetComponent(out Inventory …)`** (11. fejezet): a tárgyat az veheti fel, **akinek táskája van**. Nem kérdezzük, hogy hős-e; ha egyszer egy társ vagy egy tolvaj goblin kap táskát, ő is fel tudja venni.
 - **Ha a `TryAdd` hamis** (tele a táska), a metódus visszatér, és a tárgy a helyén marad. A játékos visszajöhet érte.
 - **A hang** a 16. fejezet `OneShotSound` prefabján szól, mert a tárgy a következő sorban megszűnik, és vele együtt elnémulna a saját hangja is.
-- **`OnValidate`** új üzenet. A Unity a **szerkesztőben** hívja meg, valahányszor a component egy mezője megváltozik az Inspectorban (és amikor a script betöltődik). Itt arra használjuk, hogy a kép kövesse az adatlapot: amint behúzol egy tárgyat az **Item** mezőbe, a Sprite Renderer képe az adatlap ikonja lesz. A kész játékban ez a metódus soha nem fut le.
+- **`OnValidate`** új üzenet. A Unity a **szerkesztőben** hívja meg, valahányszor a component egy mezője megváltozik az Inspectorban (és amikor a script betöltődik). Itt arra használjuk, hogy a kép kövesse az adatlapot: amint behúzol egy tárgyat az **Item** mezőbe, a Sprite Renderer képe az adatlap ikonja lesz. A kész játékban ez a metódus soha nem fut le. A csere közben megjelenhet a Console-on egy sárga sor: *SendMessage cannot be called during Awake, CheckConsistency, or OnValidate*. A Sprite Renderer szólna a többi componentnek, hogy új a mérete, és ebben a pillanatban nem teheti. Nem hiba, a kép így is kicserélődik.
 
 ### A prefab
 
@@ -13620,6 +13620,8 @@ A Hierarchyben most két jelenet áll egymás alatt: a `Level01` és egy *Untitl
 <p class="figure"><img class="shot" src="img/ch22-hierarchy.png" alt="A Hierarchy ablak két jelenettel: a félkövér Level01 alatt a pálya objektumai a MainCamera objektumtól a Decor objektumig, a UI alatt a HUD, a GameManager és az EventSystem" width="400"></p>
 
 Két nyitott jelenet: a pálya és a felület. Félkövér az aktív jelenet neve
+
+> **Sárga sorok a Console-on.** Mentéskor megjelenhet néhány ilyen: *Cross scene references are not supported: '' in scene…*. Nem a mostani mezőkről szólnak. A `HUD` a jelenetben egy prefab példánya, és a Unity a példány mellett megőrzi azoknak a mezőknek a régi értékét is, amelyek a 22.3. pontban kikerültek a scriptekből (*unused overrides*). Ezek mutattak a hősre. Most kimaradnak a fájlból, nincs velük teendőd: töröld a listát a **Clear** gombbal.
 
 Nézd meg a `GameManager` objektumot az új helyén: a **Pause Panel**, a **Game Over Panel** és a gombok mind be vannak kötve. A `HUD` gombjainak **On Click ()** sorai is a `GameManager` objektumra mutatnak. Ez az a tizenegy kötés, amely a felületen **belül** húzódik: együtt költöztek, tehát együtt maradtak.
 
@@ -17075,7 +17077,7 @@ A `Brazier` kép vaskosárban izzó parázs: saját rajz, a mintaprojekt [`Asset
 
 1. Húzd a `Brazier` képet a jelenetbe, **Sorting Layer** `World`, **Order in Layer** `1`. Collider nem kell rá: díszlet.
 2. Jelöld ki, majd **GameObject > Light > Spot Light 2D**. Az új lámpa a gyereke legyen, a neve `Light`, **Position** `(0, 1.2)`: a parázs magasságában.
-3. **Color** `FFB066`, **Intensity** `1.2`, **Radius** **Inner** `0.5`, **Outer** `5`, **Falloff Strength** `0.6`. A **Shadows** pipa maradjon üres.
+3. **Color** `FFB066`, **Intensity** `1.2`, **Radius** **Inner** `0.5`, **Outer** `5`, **Falloff Strength** `0.6`. A **Shadows** pipát vedd ki: új lámpán be van kapcsolva, nekünk viszont nem kell.
 4. **Target Sorting Layers:** minden, csak a `Background` nem. A tűz a mögötte álló fákat és bokrokat is megvilágítja, a távoli erdőt nem.
 
 <p class="figure"><img class="shot" src="img/ch26-brazier.png" alt="Az Inspector a parázstartó Light gyerekével: Light Type Spot, narancssárga szín, Intensity 1.2, Radius Inner 0.5, Outer 5, Falloff Strength 0.6; alatta a Light Flicker script, Amount 0.15, Speed 4" width="560"></p>
@@ -17198,7 +17200,7 @@ A lámpa is csak gyerekobjektum, tehát bármire rátehető, és vele mozog.
 | `RuneShardPickup` | `FFA94D` | `0.8` | `2` | – |
 | `Spore` | `FF6A4D` | `1.2` | `1.6` | – |
 
-A lámpa neve `Light`, a helye `(0, 0)`, két kivétellel: a hősé `StaffLight`, `(0, 1.1)`; a kapué a `Glow` gyereke, `(0, 1.4)`. A **Radius Inner** a hősnél és a kapunál `0.5`, a többinél `0`; a **Falloff Strength** mindenhol `0.6`; a **Target Sorting Layers** ugyanaz, mint a parázstartónál. Hogy miért fontos az egyformaság, az a 26.9. pontban derül ki.
+A lámpa neve `Light`, a helye `(0, 0)`, két kivétellel: a hősé `StaffLight`, `(0, 1.1)`; a kapué a `Glow` gyereke, `(0, 1.4)`. A **Radius Inner** a hősnél és a kapunál `0.5`, a többinél `0`; a **Falloff Strength** mindenhol `0.6`; a **Shadows** pipa mindenhol üres; a **Target Sorting Layers** ugyanaz, mint a parázstartónál. Hogy miért fontos az egyformaság, az a 26.9. pontban derül ki.
 
 - **A hős fénye középen van,** nem a bot végén. A bot helye képkockánként más, és a hős megfordulásakor (`flipX`) a gyerekobjektumok nem fordulnak vele. Egy négy unit sugarú, halvány fénynél fél unit eltérést senki nem lát: amit nem látni, arra ne írj scriptet.
 - **A kapu lámpája a `Glow` alatt van.** A 20. fejezet óta az `ExitPortal` kapcsolja be a `Glow` objektumot, ha megvan a három szilánk. A lámpa vele együtt gyullad ki, új sor nélkül.

@@ -16,10 +16,12 @@ A fejezeteket sorban végigépítjük a saját kiinduló címkéjükről, kizár
 - 34.4–34.6. pont: a `PlayerMelee`, a `GameFlow` és a `DamageFlash` új mezői, feliratkozásai és `using` sorai kódban.
 - 33.6. és 39.4. pont: a `VictoryScreen`, a `PlayerMovement` és a `HeroAction` új sorai kódban; a 39.6. pont a teljes `HintZone` scriptet adja.
 - 5.2. és 5.4. pont: a halál animációja a 12. fejezetben készül, nem a 11.-ben.
+- 26. fejezet: a Unity 6.7-ben az új **Light 2D** alapból árnyékot vet, ezért a **Shadows** pipáját ki kell venni; eddig a szöveg üresnek írta.
 
 ### Változott
 
 - Beállítások, amelyek eddig csak a képen látszottak: félkövér feliratok (19.5., 19.7.), az üres szilánk színe (20.3.), a beállítópanel méretei és a kijelölés színe (23.4., 23.5.), a panelek színe (26.), a hideg parázstartó pivotja és a régi törlése (27.4., 27.7.), a beszélő neve (29.3.), az új ellenségek és a kapu hangjai (31.3., 31.4., 32.2.), a teleport fénye (32.6.), a guggoló clipek táblázata (39.5.).
+- Két ártalmatlan, sárga Console-üzenet magyarázatot kapott: a `SendMessage cannot be called…` (19.4.) és a `Cross scene references are not supported` (22.4.).
 
 ## [0.40.1] – 2026-12-29
 
