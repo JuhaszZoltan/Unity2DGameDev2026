@@ -6679,7 +6679,7 @@ A **TextMeshPro** (röviden TMP) a Unity szövegmegjelenítője. Ahhoz, hogy mű
 
 2. Kattints az **Import TMP Essentials** gombra, várd meg, amíg a Unity végez, aztán zárd be az ablakot. (Az alsó, *Examples & Extras* rész nem kell.)
 
-A Project ablakban megjelent az `Assets/TextMesh Pro` mappa. Ez mostantól a projekt része: a következő commitba bekerül.
+A Project ablakban megjelent az `Assets/TextMesh Pro` mappa. Ez mostantól a projekt része: a következő commitba bekerül. A Console-on közben megjelenhet egy sárga sor a `LiberationSans.ttf.meta` fájlról (*…below the supported minimum…*). A Unity saját csomagjának egyik régi fájljáról szól, nincs vele teendőd.
 
 3. Az új objektum neve legyen `Label`. Anchor Presets, **Shift** és **Alt** lenyomva: a **stretch** sor **left** oszlopa (a felirat a csík bal széléhez tapad, és a teljes magasságát kitölti). **Pos X** `0`, **Width** `60`, **Top** `0`, **Bottom** `0`.
 4. A **TextMeshPro - Text (UI)** componenten:
@@ -25045,7 +25045,7 @@ A 35. fejezet óta a játék **Credits** képernyője is teljes. Innentől új c
 
 ## 38.3 A mozdulatok
 
-A clipek az `Animations/Huntress` mappába kerülnek. A nagy részük a harcoséval azonos módon készül (a `Huntress_Run` két `PlayFootstep` eseményével együtt); négy sor más:
+A clipek az `Animations/Huntress` mappába kerülnek. A nagy részük a harcoséval azonos módon készül (a `Huntress_Run` két `PlayFootstep` eseményével együtt, de 12-es **Samples** értékkel, mert ő gyorsabb); négy sor más:
 
 | Clip | Képkockák | Samples | Események | Miért ilyen? |
 |---|---|---|---|---|
@@ -25564,6 +25564,7 @@ A teljes script a mintaprojektben van; az eleje (`Awake`, `Update`) szóról sz�
 | **Mana** | **Max Mana** `40`, **Regen Per Second** `6`, **Bar Color** `7DC45A` |
 | **Player Sounds** | **Swing** `BowDraw`, **Cast** `BowRelease` (saját hangok) |
 | a három `Ability` gyerek | `BowAbility`: ára 8, várakozás nincs; `BackstepAbility`: ára 10, várakozás `0.8`; `VolleyAbility`: egy töltet, várakozás `1`; mindhárom **Icon** mezője a saját képével |
+| `StaffLight` gyerek | a mintaprojektben kikapcsolva: az íjásznak nincs világító botja. Ha a második pálya így túl sötét neked, hagyd bekapcsolva |
 
 **Miért 1,05 a nyíl magassága?** A rajzon a nyíl 1,3 uniton áll. Onnan indítva a leggyengébb lövés is átmenne a láda fölött, amelynek a teteje 1,0 uniton van. A repülő nyilat a szem az első képkockákban követni sem tudja, a mellélőtt ládát viszont mindenki észreveszi.
 
@@ -26201,13 +26202,14 @@ A járat két csempe magas, ebben állni is lehetne. Az elején ezért egy fél 
 | 1. pálya | `FallenTrunk` (prefab, saját kép) | (123, 0) | layer `Ground`, **Box Collider 2D** 4,4 × 0,8, **Offset** `(0; 1.9)`: csak a törzs, a két tönk dísz |
 | | `HintZone` (prefab) | (121.5, 0) | layer `Pickup`, **Box Collider 2D** 8 × 4, **Is Trigger**; a felirat a gyereke |
 | | `ManaPotion_B` | (123, 0.6) | a 120,5-ről jön át, a törzs alá |
+| | `Crate_F` | (126.9, 0.38) | a 124,5-ről megy odébb, hogy a törzs alatt szabad legyen az út |
 | 2. pálya | a `Ground` csempéi | X 90–96, Y 0–1 | kiradírozva |
 | | `LowBeam` (prefab, saját kép) | (91.5, 1.75) | layer `Ground`, **Box Collider 2D** 3 × 0,5 |
 | | `Crate`, három érme, `HealthPotionPickup`, `Brazier` | 92,6; 93,8, 94,3 és 95,7; 95; 96,4 | a parázstartó világítja meg a kamrát |
 
 **És a pálya többi része?** Egy új mozdulat olyan helyeken is használható, ahol nem gondoltál rá. A három pályán háromunitonként, összesen 90 helyen guggoltattuk le és állítottuk fel a hőst: sehol nem akadt be, és sehol nem csúszott a falba.
 
-Egyvalamit viszont át kellett rendezni: a `Level01` végén egy előtérben álló fa a rönk felét eltakarta. Arrébb tettük. Ami tanít, elé ne lógjon semmi.
+Egyvalamit viszont át kellett rendezni: a `Level01` végén egy előtérben álló fa (`Tree_K`) a rönk felét eltakarta. Arrébb tettük, a 129-es helyre. Ami tanít, elé ne lógjon semmi.
 
 ## 39.7 Mérjük le
 
