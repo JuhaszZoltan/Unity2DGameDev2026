@@ -4,6 +4,23 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+A fejezeteket sorban végigépítjük a saját kiinduló címkéjükről, kizárólag a szöveg alapján. Ami közben hiányzott vagy nem fordult le, az most a helyén van. A mintaprojekt nem változott.
+
+### Javítva
+
+- 1.7. pont: a repó `main` ággal indul (`git init -b main`), a Git neve és e-mail-címe be van állítva, és a szöveg kiírja a két feltöltő parancsot. A „Ha valami nem megy” táblázat két új sort kapott.
+- 13.6. pont: a `Goblin` elágazásából kikerült a `Hurt` ág, mert a metódusa csak a 13.7. pontban készül el; ott kerül be.
+- 24.6. pont: a `MainMenu` minden változása kódban is szerepel, a **Saves Panel** mező bekötése külön lépés, a második és a harmadik sort a jelenetben kell másolni.
+- 26.13. pont: hiányzott egy `using` sor és a **Horizontal Layout Group** két beállítása.
+- 28.3–28.6. és 28.14. pont: a `GameSession`, a `MainMenu`, a `Mana` és a `ManaBar` változásai kódban. A mentés formátumának száma marad `2`, ahogy a mintaprojektben.
+- 34.4–34.6. pont: a `PlayerMelee`, a `GameFlow` és a `DamageFlash` új mezői, feliratkozásai és `using` sorai kódban.
+- 33.6. és 39.4. pont: a `VictoryScreen`, a `PlayerMovement` és a `HeroAction` új sorai kódban; a 39.6. pont a teljes `HintZone` scriptet adja.
+- 5.2. és 5.4. pont: a halál animációja a 12. fejezetben készül, nem a 11.-ben.
+
+### Változott
+
+- Beállítások, amelyek eddig csak a képen látszottak: félkövér feliratok (19.5., 19.7.), az üres szilánk színe (20.3.), a beállítópanel méretei és a kijelölés színe (23.4., 23.5.), a panelek színe (26.), a hideg parázstartó pivotja és a régi törlése (27.4., 27.7.), a beszélő neve (29.3.), az új ellenségek és a kapu hangjai (31.3., 31.4., 32.2.), a teleport fénye (32.6.), a guggoló clipek táblázata (39.5.).
+
 ## [0.40.1] – 2026-12-29
 
 A jegyzet tartalma és a mintaprojekt nem változott; a kódok elrendezése igen. A PDF 703 helyett 696 oldal.

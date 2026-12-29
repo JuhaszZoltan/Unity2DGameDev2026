@@ -656,15 +656,31 @@ A Unity-projekt sok ezer fájlból áll, és a nagy része (a `Library`) nem val
 
 1. Zárd be a Unityt.
 2. A projekt gyökérmappájába (ahol az `Assets` mappa van, **nem** az `Assets` mappába) tedd be a GitHub hivatalos Unity-`.gitignore` fájlját. Itt találod: `github.com/github/gitignore`, a fájl neve `Unity.gitignore`. Mentés után nevezd át erre: `.gitignore`.
-3. A projekt mappájában nyiss parancssort, és add ki:
+3. A projekt mappájában nyiss parancssort. Ha ezen a gépen még nem használtad a Gitet, előbb mondd meg neki, ki vagy (elég egyszer, és minden commitodban ez a név és e-mail-cím áll majd):
 
 ```
-git init
+git config --global user.name "A neved"
+git config --global user.email "az e-mail-címed"
+```
+
+Nyilvános repóban ezt a címet bárki elolvashatja. Ha nem szeretnéd, a GitHub ad helyette egy másikat, amely a fiókodhoz tartozik, de levelet nem fogad: a GitHubon **Settings > Emails**, pipa a **Keep my email addresses private** sorba, és a kiírt, `@users.noreply.github.com` végű címet add meg a parancsban.
+
+4. Add ki:
+
+```
+git init -b main
 git add .
 git commit -m "Empty Universal 2D project with sandbox scene"
 ```
 
-4. Hozz létre egy üres repót a GitHubon, és töltsd fel a projektet a GitHub által kiírt két paranccsal (`git remote add origin …`, `git push -u origin main`).
+A `-b main` az első ág neve. Nélküle a Git alapbeállítása dönt, amely sok gépen `master`, és a következő lépés `main` nevű ágat keres.
+
+5. Hozz létre egy üres repót a GitHubon, és töltsd fel a projektet ezzel a két paranccsal (az elsőbe a saját repód címe kerül):
+
+```
+git remote add origin https://github.com/felhasznalonev/repo-neve.git
+git push -u origin main
+```
 
 Ellenőrizd a GitHubon: az `Assets`, a `Packages` és a `ProjectSettings` mappa van fent, a `Library` nincs. Ha a `Library` is felment, a `.gitignore` rossz helyen van, vagy rossz a neve.
 
@@ -703,6 +719,8 @@ A csapatmunkáról (ki mit szerkeszthet egyszerre, mi a teendő ütközésnél) 
 | A Play gombra a játék nem indul el, csak egy angol felirat jelenik meg a Scene nézetben | fordítási hiba | Console, piros sorok |
 | A doboz átesik a talajon | az egyiken nincs collider, vagy nem 2D-s component került rá | mindkettőn **Box Collider 2D** legyen, a dobozon **Rigidbody 2D** |
 | A négyzet nem látszik a Game nézetben | kívül van a kamera képén | jelöld ki, nézd meg a Position értékét; a kamera a (0, 0) körül néz |
+| `git commit`: *Please tell me who you are* | a Git nem ismeri a nevedet és az e-mail-címedet | a két `git config` parancs (1.7. pont), utána újra a commit |
+| `git push`: *src refspec main does not match any* | az első ág neve nem `main`, vagy még nincs commitod | `git branch -M main`, utána újra a push; ha nincs commitod, előbb az |
 | Megnyitottad a projektet (új gépen, újratelepítés vagy letöltés után), és a jelenet üres, a címsorban *Untitled* áll | a Unity nem tudja, melyik jelenetben dolgoztál, ezért egy új, névtelen jelenettel indult | semmi nem veszett el: a Project ablakban nyisd meg az `Assets/_Project/Scenes` mappát, és kattints duplán a jelenetedre |
 
 **Állapot a fejezet végén:** a mintaprojekt repójában minden fejezet végét egy commit rögzíti, és ez a commit címkét kap (`v0.N` az N. fejezet vége). Ennek a fejezetnek az állapota: [Unity2DCinderwood2026, `v0.1` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.1).
@@ -1702,7 +1720,7 @@ A hat rombusz széthúzódott: az idővonalon most a 0, 1 … 5 jelnél áll egy
 
 **Vigyázz a piros gombbal.** A Preview mellett van egy piros kör: ez a **felvétel (record)** mód. Amíg be van kapcsolva, minden, amit a kijelölt objektumon átállítasz (hely, méret, szín), keyframe-ként bekerül a clipbe. Hasznos eszköz, de ha véletlenül bekapcsolva marad, a clip tele lesz olyasmivel, amit nem akartál. Ha az Inspector mezői pirosak, felvétel megy: kapcsold ki.
 
-**Ismétlődik?** Kattints a Project ablakban a `Player_Idle` clipre (az `Animations/Player` mappában). Az Inspector tetején ott a hossza (**Length 0.600**, 10 FPS), alatta a **Loop Time** be van pipálva: a clip a végére érve elölről kezdődik. Az állásnak és a futásnak ez kell. Egy halálanimációnak nem: az egyszer játszódik le, és az utolsó képkockán megáll (11. fejezet).
+**Ismétlődik?** Kattints a Project ablakban a `Player_Idle` clipre (az `Animations/Player` mappában). Az Inspector tetején ott a hossza (**Length 0.600**, 10 FPS), alatta a **Loop Time** be van pipálva: a clip a végére érve elölről kezdődik. Az állásnak és a futásnak ez kell. Egy halálanimációnak nem: az egyszer játszódik le, és az utolsó képkockán megáll (12. fejezet).
 
 ## 5.3 A második clip: Run
 
@@ -1731,7 +1749,7 @@ Nálunk egy állapot egy clip lejátszását jelenti. A dobozok:
 | **Entry** (zöld) | a belépési pont; innen egy nyíl mutat az alapértelmezett állapotra |
 | `Player_Idle` (narancssárga) | az **alapértelmezett állapot**: ezzel indul a gép |
 | `Player_Run` (szürke) | egy másik állapot |
-| **Any State** (türkiz) | „bármelyik állapotból”: olyan átmenetekhez, amelyek mindenhonnan indulhatnak (például a halál; 11. fejezet) |
+| **Any State** (türkiz) | „bármelyik állapotból”: olyan átmenetekhez, amelyek mindenhonnan indulhatnak (például a halál; 12. fejezet) |
 | **Exit** (piros, jobbra, lehet, hogy görgetni kell hozzá) | kilépés; nekünk nem kell |
 
 A dobozokat az egérrel odébb húzhatod; a hátteret a középső egérgombbal (vagy Alt + bal gombbal) mozgathatod, a görgővel nagyíthatsz. Rendezd el úgy, hogy a `Player_Idle` az Entry fölött, a `Player_Run` pedig tőle jobbra legyen, és egyik se takarja az Any State dobozt: a két doboz között így jól látszanak majd a nyilak.
@@ -5372,9 +5390,6 @@ Az `Update` minden képkockában megnézi, melyik állapotban van a goblin, és 
             case State.Charge:
                 UpdateCharge();
                 break;
-            case State.Hurt:
-                UpdateHurt();
-                break;
         }
 
         _spriteRenderer.flipX = _direction < 0f;
@@ -5382,7 +5397,7 @@ Az `Update` minden képkockában megnézi, melyik állapotban van a goblin, és 
     }
 ```
 
-A `switch` a zárójelben lévő értéket nézi, és arra a `case` ágra ugrik, amelyik egyezik vele; a `break` zárja le az ágat. A `Dead` állapotnak nincs ága: a halott goblin nem dönt semmiről.
+A `switch` a zárójelben lévő értéket nézi, és arra a `case` ágra ugrik, amelyik egyezik vele; a `break` zárja le az ágat. A `Hurt` állapot ága a 13.7. pontban kerül be, a metódusával együtt. A `Dead` állapotnak nem lesz ága: a halott goblin nem dönt semmiről.
 
 A `FixedUpdate` ugyanígy, csak ott a mozgás van (6. fejezet: a döntés az `Update`, a fizika a `FixedUpdate` dolga):
 
@@ -5549,6 +5564,14 @@ A negyedik mezőcsoport:
     [SerializeField] private float _hurtKnockback = 6f;
     [SerializeField] private Color _hurtColor = new Color(1f, 0.5f, 0.5f);
     [SerializeField] private float _corpseTime = 1.5f;
+```
+
+Az `Update` elágazásába bekerül a sérülés ága, a `Charge` ága után:
+
+```csharp
+            case State.Hurt:
+                UpdateHurt();
+                break;
 ```
 
 És a két eseménykezelő, a sérülés állapotának metódusával:
@@ -10508,8 +10531,8 @@ HUD
 1. Jobb gomb a `HUD` objektumon: **Create Empty**, a neve `ItemBar`. Anchor Presets, **Shift** lenyomva: **bottom / left**. **Pos X** `40`, **Pos Y** `40`, **Width** `400`, **Height** `88`.
 2. Jobb gomb az `ItemBar` objektumon: **UI (Canvas) > Image**, a neve `ItemSlot1`. Anchor Presets, **Shift** lenyomva: **bottom / left**; **Pos X** `0`, **Pos Y** `0`, **Width** és **Height** `88`. **Source Image:** `Square`, **Color:** `39405E`, **A** `235`; a **Raycast Target** pipáját vedd ki.
 3. Jobb gomb az `ItemSlot1` objektumon: **UI (Canvas) > Image**, a neve `Icon`. Anchor Presets, **Alt** lenyomva: **stretch / stretch**; a **Left, Top, Right, Bottom** mind `12`. A **Raycast Target** pipáját vedd ki. A component neve melletti pipát vedd ki: az `Icon` **kikapcsolva** indul, mert az üres rekeszben nincs mit mutatnia.
-4. Jobb gomb az `ItemSlot1` objektumon: **UI (Canvas) > Text - TextMeshPro**, a neve `Key`. Anchor Presets, **Shift** lenyomva: **top / left**; **Pos X** `6`, **Pos Y** `-2`, **Width** `24`, **Height** `26`. A szövege `1`, **Font Size** `18`, **Alignment** bal és felső, a színe világosszürke (`CCD1E6`).
-5. Még egy szöveg, a neve `Count`. Anchor Presets, **Shift** lenyomva: **bottom / right**; **Pos X** `-6`, **Pos Y** `2`, **Width** `44`, **Height** `30`. A szövege **üres**, **Font Size** `24`, **Alignment** jobb és alsó, a színe fehér.
+4. Jobb gomb az `ItemSlot1` objektumon: **UI (Canvas) > Text - TextMeshPro**, a neve `Key`. Anchor Presets, **Shift** lenyomva: **top / left**; **Pos X** `6`, **Pos Y** `-2`, **Width** `24`, **Height** `26`. A szövege `1`, **Font Style** **B**, **Font Size** `18`, **Alignment** bal és felső, a színe világosszürke (`CCD1E6`).
+5. Még egy szöveg, a neve `Count`. Anchor Presets, **Shift** lenyomva: **bottom / right**; **Pos X** `-6`, **Pos Y** `2`, **Width** `44`, **Height** `30`. A szövege **üres**, **Font Style** **B**, **Font Size** `24`, **Alignment** jobb és alsó, a színe fehér.
 
 A script, a neve `ItemSlotView`. Az eleje:
 
@@ -10863,7 +10886,7 @@ A terv 9.1. pontjának rajzán az érmék száma a jobb felső sarokban áll.
 
 6. Jobb gomb a `HUD` objektumon: **UI (Canvas) > Image**, a neve `CoinCounter`. Anchor Presets, **Shift** lenyomva: **top / right**; **Pos X** `-40`, **Pos Y** `-40`, **Width** `150`, **Height** `44`. **Source Image:** `Square`, **Color:** `1B1522`, **A** `220` (ugyanaz a sötét lap, mint a töltetjelzőé).
 7. A gyereke egy **Image**, a neve `Icon`: Anchor Presets, **Shift** lenyomva: **middle / left**; **Pos X** `8`, **Width** és **Height** `32`; **Source Image:** `Coin`.
-8. A másik gyereke egy **Text - TextMeshPro**, a neve `Label`: Anchor Presets, **Shift** lenyomva: **middle / right**; **Pos X** `-10`, **Width** `96`, **Height** `40`. A szövege `0`, **Font Size** `28`, **Alignment** jobb és középső.
+8. A másik gyereke egy **Text - TextMeshPro**, a neve `Label`: Anchor Presets, **Shift** lenyomva: **middle / right**; **Pos X** `-10`, **Width** `96`, **Height** `40`. A szövege `0`, **Font Style** **B**, **Font Size** `28`, **Alignment** jobb és középső.
 
 A script, a neve `CoinCounter`:
 
@@ -11475,7 +11498,7 @@ public class ShardPips : MonoBehaviour
     [SerializeField] private ItemData _shard;
     [SerializeField] private Image[] _pips;
     [SerializeField] private Color _fullColor = Color.white;
-    [SerializeField] private Color _emptyColor = new Color(0.25f, 0.25f, 0.25f, 0.8f);
+    [SerializeField] private Color _emptyColor = new Color(0.4f, 0.4f, 0.45f, 0.9f);
 
     private void OnEnable()
     {
@@ -12715,7 +12738,7 @@ A főmenü külön jelenet: nincs benne pálya, hős és HUD, csak egy vászon.
 A menü mögé az erdő kerül: ugyanaz a hat kép, amelyből a pálya háttere áll (2.4. pont), és mögéjük egy hetedik. A pályán a legtávolabbi fák mögött a kamera háttérszíne látszik; a vásznon ezt is kép adja, a csomag `BACKGROUND` nevű, egyszínű képe. A képek 512 × 288 képpontosak, az arányuk 16:9, tehát éppen kitöltik a vásznat.
 
 4. Jobb gomb a `MenuCanvas` objektumon: **Create Empty**, a neve `Backdrop`. A Rect Transformon kattints az **Anchor Presets** négyzetre, és **Alt** nyomva tartásával válaszd a jobb alsó *stretch / stretch* mezőt (15.3. pont): a `Backdrop` kitölti a vásznat.
-5. Jobb gomb a `Backdrop` objektumon: **UI (Canvas) > Image**. Ez is legyen *stretch / stretch*; a a neve `Background`, a **Source Image** a `BACKGROUND` kép, a **Raycast Target** pipáját vedd ki.
+5. Jobb gomb a `Backdrop` objektumon: **UI (Canvas) > Image**. Ez is legyen *stretch / stretch*; a neve `Background`, a **Source Image** a `BACKGROUND` kép, a **Raycast Target** pipáját vedd ki.
 6. Másold le hatszor (**Ctrl+D**), és cseréld a neveket és a képeket, ebben a sorrendben:
 
 | A Hierarchyben (fentről lefelé) | Source Image |
@@ -14678,14 +14701,14 @@ Két jelenetbe kell, mert a játék kétféleképpen indulhat:
 
 A panelen több sor lesz, egymás alatt. Kezdjük eggyel. Az *Options* panelt a `HUD` prefabban építjük meg, aztán önálló prefabbá tesszük.
 
-1. Nyisd meg a `HUD` prefabot, másold le az `InventoryPanel` objektumot, a másolat neve `OptionsPanel`. A gyökeréről vedd le az **Inventory Panel** componentet, a `Box` gyerekei közül csak a `Title` maradjon meg. A felirata `Options`, a **Pos Y** `390`. A `Box` mérete 1000 × 900.
+1. Nyisd meg a `HUD` prefabot, másold le az `InventoryPanel` objektumot, a másolat neve `OptionsPanel`. A gyökeréről vedd le az **Inventory Panel** componentet, a `Box` gyerekei közül csak a `Title` maradjon meg. A felirata `Options`, a **Pos Y** `390`. A `Box` mérete 1000 × 900, a panel hátterének **A** értéke `217`: a beállítások mögött a játék már ne vonja el a figyelmet.
 2. A `Box` alá **Create Empty**, a neve `MusicRow`, **Pos X** `0`, **Pos Y** `300`, 700 × 56. A gyerekei:
 
 | Objektum | Mi? | Beállítás |
 |---|---|---|
-| `Label` | szöveg | *middle / left* horgony, 200 × 56; balra igazítva, 28, `Music` |
+| `Label` | szöveg | *middle / left* horgony, 200 × 56; balra és függőlegesen középre igazítva, 28, `Music` |
 | `Slider` | **UI (Canvas) > Slider** | középen, **Pos X** `50`, 360 × 24; **Min Value** `0`, **Max Value** `1`; a **Fill Area/Fill** színe `FFC857`, a **Selected Color** narancssárga |
-| `Value` | szöveg | *middle / right* horgony, 100 × 56; jobbra igazítva, 28, `100%` |
+| `Value` | szöveg | *middle / right* horgony, 100 × 56; jobbra és függőlegesen középre igazítva, 28, `100%` |
 
 A horgonyt mindig **Shift** és **Alt** lenyomva állítsd (15.3. pont): így a pivot és a hely is átáll, a felirat pontosan a sor szélére kerül.
 
@@ -14759,14 +14782,14 @@ Balra a `Slider`: **Min Value** 0, **Max Value** 1, alul az **On Value Changed (
 
 A harmadik sor a teljes képernyő kapcsolója.
 
-1. A `Box` alá **Create Empty**, a neve `FullscreenRow`, **Pos Y** `170`, 700 × 56. Bele egy `Label` szöveg (`Fullscreen`) és egy **UI (Canvas) > Toggle**. A Toggle saját `Label` gyerekét töröld, a négyzete 40 × 40, a horgonya *middle / left*, **Pos X** `220`: így egy vonalban van a csúszkák elejével.
+1. A `Box` alá **Create Empty**, a neve `FullscreenRow`, **Pos Y** `170`, 700 × 56. Bele egy `Label` szöveg (`Fullscreen`) és egy **UI (Canvas) > Toggle**. A Toggle saját `Label` gyerekét töröld, a négyzete 40 × 40, a horgonya *middle / left*, **Pos X** `220`: így egy vonalban van a csúszkák elejével. A **Selected Color** itt is a narancssárga `FFC14D`: billentyűzettel ebből látszik, hogy a kapcsoló van kijelölve.
 2. A panel alsó részének objektumai:
 
 | Objektum | Pos X, Pos Y | Mi? |
 |---|---|---|
-| `KeysTitle` | 0, 100 | szöveg: `Keyboard`, 32, félkövér, `FFC857` |
+| `KeysTitle` | 0, 100 | szöveg, 900 × 50: `Keyboard`, 32, félkövér, középre, `FFC857` |
 | `Keys` | 0, −90 | üres objektum, 700 × 320; ide kerülnek a billentyűk (23.6. pont) |
-| `Message` | 0, −285 | szöveg, 24, középre, `6FD3FF`; üres |
+| `Message` | 0, −285 | szöveg, 900 × 40, 24, középre, `6FD3FF`; üres |
 | `ResetButton` | −180, −360 | `MenuButton` prefab, `Reset Keys` |
 | `BackButton` | 180, −360 | `MenuButton` prefab, `Back` |
 
@@ -15984,11 +16007,11 @@ A `StartGame` két ága a fejezet lényege egy metódusban: ha van olvasható me
 1. A `MainMenu` jelenetben másold le a `CreditsPanel` objektumot, a neve `SavesPanel`; a címe `Saves`, a szövegét töröld, a *Back* gombja maradjon.
 2. A panelre **Create Empty**, a neve `SaveRow1`, 900 × 80. A gyerekei két `MenuButton`: `PlayButton` (*middle / left* horgony, 690 × 80, a felirata 30-as) és `DeleteButton` (*middle / right* horgony, 190 × 80, `Delete`).
 3. Tedd rá a `SaveSlotRow` scriptet: **Slot** `1`, a gombok és a feliratok a helyükre, **Panel** a `SavesPanel`. A `PlayButton` eseménye **SaveSlotRow > Choose ()**, a `DeleteButton` eseménye **SaveSlotRow > Delete ()**; mindkettő kap egy második sort is a kattanás hangjával, mint a menü többi gombja (21. fejezet).
-4. Húzd a `Prefabs` mappába (a prefab neve `SaveRow`), és készíts belőle még kettőt: `SaveRow2` (**Slot** `2`), `SaveRow3` (**Slot** `3`), egymás alatt: a három sor **Pos Y** értéke `100`, `0` és `-100`. A **Panel** mezőt mindhárom sornál a jelenetben töltsd ki.
+4. Húzd a `Prefabs` mappába (a prefab neve `SaveRow`), aztán a jelenetbeli sort másold le kétszer (**Ctrl+D**): `SaveRow2` (**Slot** `2`), `SaveRow3` (**Slot** `3`), egymás alatt: a három sor **Pos Y** értéke `100`, `0` és `-100`. A másolatokkal a **Panel** mező és a kattanás sora is átjön. Aki a sorokat a Project ablakból, a prefabból húzza be, annak ezeket újra ki kell töltenie: jelenetbeli objektumra mutatnak, a prefab nem őrzi meg őket.
 
 <p class="figure"><img class="shot" src="img/ch24-row.png" alt="A SaveRow prefab hierarchiája és a Save Slot Row component" width="747"></p>
 
-A `SaveRow` prefab. A **Panel** mező a prefabban üres: jelenetbeli objektumra mutat, ezért a három sornál a jelenetben kell kitölteni.
+A `SaveRow` prefab. A **Panel** mező a prefabban üres: jelenetbeli objektumra mutat, ezért a jelenetbeli sorokon van kitöltve.
 
 5. A `SavesPanel` objektumra a `SavesPanel` script: **Catalog** az `ItemCatalog`, **Rows** a három sor. Végül kapcsold ki a panelt az Inspector tetején.
 
@@ -15996,7 +16019,29 @@ A `SaveRow` prefab. A **Panel** mező a prefabban üres: jelenetbeli objektumra 
 
 A kész panel. A `SavesPanel` szürke, mert ki van kapcsolva: a *Play* gomb nyitja meg.
 
-6. A `MainMenu` script változásai: a **First Level** mező átköltözött a panelre; új mező a **Saves Panel**; a `Play` metódus a panelt nyitja meg; a `ShowMain` ezt is becsukja; az `Update` az **Esc** billentyűre innen is visszalép.
+6. A `MainMenu` script négy helyen változik. A `_firstLevel` mező átköltözött a panelre: töröld, és kerüljön a helyére ez:
+
+```csharp
+    [Tooltip("A mentések panelje (a SavesPanel objektum SavesPanel componente).")]
+    [SerializeField] private SavesPanel _savesPanel;
+```
+
+Az `Update` feltétele: az **Esc** innen is visszalép.
+
+```csharp
+        if (_savesPanel.gameObject.activeSelf || _creditsPanel.activeSelf || _optionsPanel.gameObject.activeSelf)
+        {
+            ShowMain();
+        }
+```
+
+A `ShowMain` első sora ezt a panelt is becsukja:
+
+```csharp
+        _savesPanel.gameObject.SetActive(false);
+```
+
+A `Play` pedig már nem indít, hanem a panelt nyitja meg:
 
 ```csharp
     /// <summary>A Play gomb hívja: megmutatja a mentéseket. A játékot a SavesPanel indítja.</summary>
@@ -16007,6 +16052,10 @@ A kész panel. A `SavesPanel` szürke, mert ki van kapcsolva: a *Play* gomb nyit
         _savesPanel.Open();
     }
 ```
+
+A fájl eleji `using UnityEngine.SceneManagement;` sorra a `MainMenu` scriptben innentől nincs szükség.
+
+7. A `MenuCanvas` objektumon a **Main Menu** component **Saves Panel** mezőjébe húzd be a `SavesPanel` objektumot.
 
 <p class="figure"><img class="shot" src="img/ch24-saves.jpg" alt="A mentések panelje a főmenüben" width="747"></p>
 
@@ -17588,7 +17637,7 @@ Egyetlen új dolog van benne, a `_timer`: egy visszaszámláló, amelyet minden 
 | Objektum | Horgony, hely | Méret | Beállítás |
 |---|---|---|---|
 | `PickupNotice` (**Create Empty**) | alul középen, a pivot is; Pos 0, 40 | 760 × 88 | rajta a `PickupNotice` script |
-| – `Panel` (**Image**) | kitölti a szülőt (*stretch*) | | színe `1B1622`, A `215`; **kikapcsolva** |
+| – `Panel` (**Image**) | kitölti a szülőt (*stretch*) | | színe `1B1522`, A `220`; **kikapcsolva** |
 | – – `Icon` (**Image**) | bal szélen középen; Pos X 16 | 56 × 56 | **Preserve Aspect** |
 | – – `Name` (szöveg) | bal szélen középen; Pos 88, 18 | 650 × 34 | 26, félkövér, színe `FFC857` |
 | – – `Description` (szöveg) | bal szélen középen; Pos 88, −18 | 650 × 34 | 22, fehér |
@@ -17710,7 +17759,7 @@ A `LockedDoor` megvalósítja. A szöveg attól függ, ki áll előtte:
 
 A `PlayerInteract` eddig csak gombnyomáskor nézett körül. A felirathoz folyamatosan tudni kell, van-e valami a hős előtt, ezért a keresés átkerül az `Update` elejére, és az eredményt mások is lekérdezhetik. Itt is `ContactFilter2D` és egyetlen, újra megtöltött lista dolgozik, mint a talajnál. Az `OverlapCircleAll` minden hívásnál új tömböt hoz létre: gombnyomásonként egyszer ez semmi, képkockánként, az egész játék alatt már fölösleges szemét.
 
-A script a `using` sorok és az első három mező után:
+A lista miatt a fájl elejére kell egy `using System.Collections.Generic;` sor. A script az első három mező után:
 
 ```csharp
     private readonly List<Collider2D> _hits = new List<Collider2D>();
@@ -17907,10 +17956,10 @@ Melyik gomb nevét írjuk ki?
 | Objektum | Méret, pivot | Beállítás |
 |---|---|---|
 | `InteractPrompt` (**Create Empty**) | mindegy | rajta az `InteractPrompt` script |
-| – `Panel` (**Image**) | **Pivot** 0.5, 0 | színe `1B1622`, A `215`; **kikapcsolva**; **Horizontal Layout Group**: Padding bal és jobb `16`, fönt és lent `6`; **Content Size Fitter**: mindkettő *Preferred Size* |
+| – `Panel` (**Image**) | **Pivot** 0.5, 0 | színe `1B1522`, A `220`; **kikapcsolva**; **Horizontal Layout Group**: Padding bal és jobb `16`, fönt és lent `6`, **Child Alignment** *Middle Center*, **Control Child Size** mindkét pipája be, **Child Force Expand** mindkettő ki; **Content Size Fitter**: mindkettő *Preferred Size* |
 | – – `Label` (szöveg) | | 26, fehér, középre |
 
-A **Content Size Fitter** akkorára húzza a hátteret, amekkora a szöveg. A `Unlock` rövid, a `Locked. Needs: Iron Key` hosszú, és egyik méretét sem kell beállítanod.
+A **Content Size Fitter** akkorára húzza a hátteret, amekkora a szöveg. Ehhez kell a **Control Child Size** két pipája: ettől kérdezi meg a csoport a szöveget, mekkora helyre van szüksége. Nélküle a szövegdoboz kézzel beállított méretével számolna. A `Unlock` rövid, a `Locked. Needs: Iron Key` hosszú, és egyik méretét sem kell beállítanod.
 
 10. A **Panel** és a **Label** mező kitöltése után nyisd meg az `IronKey` adatlapot, és a **Description** legyen: `Heavy and rusty. It works at a locked gate, not from the bag.` A szürke *Use* gomb mellett most már ott a magyarázat is.
 
@@ -18509,7 +18558,7 @@ Az `Autosave` eddig csak magától mentett. Most más is megkérheti:
 **A prefab.**
 
 1. A `Prefabs` mappában jobb gomb a `Brazier` prefabon, **Create > Prefab Variant**, a neve `Checkpoint`. Nyisd meg.
-2. A [`BrazierCold.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Sprites/BrazierCold.png) képet (a mintaprojektből) tedd az `Assets/_Project/Sprites` mappába a megszokott beállításokkal (**Pixels Per Unit** `16`, **Point**, **None**), és húzd a **Sprite Renderer** **Sprite** mezőjébe.
+2. A [`BrazierCold.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Sprites/BrazierCold.png) képet (a mintaprojektből) tedd az `Assets/_Project/Sprites` mappába a megszokott beállításokkal (**Pixels Per Unit** `16`, **Point**, **None**), a **Pivot** legyen *Bottom*, mint az égő tűz képén (különben félig a talajba süllyed), és húzd a **Sprite Renderer** **Sprite** mezőjébe.
 3. A `Light` és a `Flame` gyereket kapcsold **ki** (a neve melletti négyzettel).
 4. A gyökér **Layer** értéke *Pickup* (csak a gyökéré), mint a kapué: a tűzgolyó átrepül rajta.
 5. **Box Collider 2D**, **Is Trigger** bepipálva, **Offset** `(0, 1)`, **Size** `(1.5, 2)`.
@@ -18621,7 +18670,7 @@ Végül a formátum száma. A 24.7. pontban azt ígértük, hogy a `Version` mez
 | `Level01` | `(69.8, 5)`, a fennsíkon | a pálya fele, két nehéz szakasz között (a 17. fejezet óta üresen vár a helye) |
 | `Level02` | `(59.7, 3)`, a mozgó platform előtt | utána jön a szakadék és a két rönk: innen érdemes újrapróbálni |
 
-Mindkét helyen húzd be a `Level` objektumot az **Autosave** mezőbe.
+Mindkét helyen húzd be a `Level` objektumot az **Autosave** mezőbe. A `Level02` pályán ezen a ponton a 26.7. pont óta egy parázstartó áll: azt töröld, az ellenőrzőpont lép a helyére.
 
 Az ellenőrzőpont helye a pályatervezés egyik legerősebb eszköze. Három szabály:
 
@@ -18838,6 +18887,21 @@ A `Project` ablakban hozz létre egy `Heroes` mappát az `Assets/_Project` alatt
 
 ## 28.3 Kezdőpont
 
+A választást a főmenüben hozza meg a játékos, a hős pedig a pályán jelenik meg: a kettő között jelenetváltás van. Amit át kell vinni rajta, az a `GameSession` dolga (20.5. pont). Kap egy új tulajdonságot, a `HasData` után:
+
+```csharp
+    /// <summary>A kiválasztott hős. Null, ha a pályát a menü nélkül indítottuk: ilyenkor a HeroSpawner dönt.</summary>
+    public static HeroData Hero { get; private set; }
+```
+
+A `Clear` metódus végére pedig egy sort, hogy a következő játék tiszta lappal induljon:
+
+```csharp
+        Hero = null;
+```
+
+Beállítani majd a választópanel fogja (28.5. pont). Aki kiolvassa, az a pálya kezdőpontja. Új script, a neve `HeroSpawner`:
+
 ```csharp
 using Unity.Cinemachine;
 using UnityEngine;
@@ -18994,7 +19058,35 @@ public class HeroPanel : MonoBehaviour
 }
 ```
 
-A `SavesPanel` új játéknál nem indít, hanem továbbad:
+A `GameSession` két metódusa mostantól a hősről is tud. A `StartNew` megkapja, kivel indul a játék:
+
+```csharp
+    /// <summary>Tiszta lappal indul, és megjegyzi, melyik mentésbe írjon, és melyik hőssel játszunk.</summary>
+    public static void StartNew(int saveSlot, HeroData hero)
+    {
+        Clear();
+        SaveSlot = saveSlot;
+        Hero = hero;
+    }
+```
+
+A `Load` pedig egy negyedik paramétert: a hősök listáját, amelyből a mentett hőst visszakeresi. Magát a keresést a 28.6. pontban írjuk bele, addig csak az első sora változik:
+
+```csharp
+    public static void Load(int saveSlot, SaveData data, ItemCatalog catalog, HeroCatalog heroCatalog)
+```
+
+A `SavesPanel` új játéknál nem indít, hanem továbbad. Két új mezője:
+
+```csharp
+    [Tooltip("A választható hősök listája: ebből keressük vissza a mentett hőst.")]
+    [SerializeField] private HeroCatalog _heroCatalog;
+
+    [Tooltip("A hősválasztó panel: üres mentési helynél ez következik.")]
+    [SerializeField] private HeroPanel _heroPanel;
+```
+
+A `StartGame` új változata, és alatta egy új metódus:
 
 ```csharp
     /// <summary>A sorok hívják: folytatja a mentett játékot, üres helynél a hősválasztót nyitja meg.</summary>
@@ -19020,7 +19112,32 @@ A `SavesPanel` új játéknál nem indít, hanem továbbad:
     }
 ```
 
-A `MainMenu` kap egy `_heroPanel` mezőt; a *Cancel* a hősválasztóból a mentésekhez visz vissza, nem a menü elejére.
+A `MainMenu` kap egy mezőt:
+
+```csharp
+    [Tooltip("A hősválasztó panel (a HeroPanel objektum).")]
+    [SerializeField] private GameObject _heroPanel;
+```
+
+A *Cancel* a hősválasztóból a mentésekhez visz vissza, nem a menü elejére. Az `Update` elágazása ezért így alakul:
+
+```csharp
+        if (_heroPanel.activeSelf)
+        {
+            // A hősválasztóból egyet lépünk vissza, nem a menü elejére.
+            Play();
+        }
+        else if (_savesPanel.gameObject.activeSelf || _creditsPanel.activeSelf || _optionsPanel.gameObject.activeSelf)
+        {
+            ShowMain();
+        }
+```
+
+A `Play` és a `ShowMain` metódus elejére pedig egy-egy ugyanolyan sor, hogy a választó ne maradjon nyitva:
+
+```csharp
+        _heroPanel.SetActive(false);
+```
 
 > **Félkész menü.** Amíg a **Hero Panel** mező üres, a főmenü induláskor `UnassignedReferenceException` hibával megáll, és minden panel egyszerre látszik. Ez nem új hiba, csak a munka közepe: építsd meg a panelt, kösd be, és utána indítsd el.
 
@@ -19058,7 +19175,22 @@ A `SaveData` egy sorral bővül:
     public string HeroId = "";
 ```
 
-A régi mentésekben ez a mező nincs benne, tehát üres marad, a `HeroCatalog.Find` pedig ilyenkor az első hőst adja: a régi játékok varázslóval folytatódnak. A formátum számát ezért nem is kellene emelni, mégis érdemes: egy régi játék az új mentést hibátlanul beolvasná, és szó nélkül varázslót adna a harcos helyett. A `Version` most ezt akadályozza meg: emeld eggyel.
+A `GameSession` a mentéskor kiírja, a betöltéskor visszakeresi. A `ToSaveData` metódusban, a `data.Embers` sora után:
+
+```csharp
+        if (Hero != null)
+        {
+            data.HeroId = Hero.Id;
+        }
+```
+
+A `Load` metódusban, a `PlayTime` sora után:
+
+```csharp
+        Hero = heroCatalog.Find(data.HeroId);
+```
+
+A régi mentésekben ez a mező nincs benne, tehát üres marad, a `HeroCatalog.Find` pedig ilyenkor az első hőst adja: a régi játékok varázslóval folytatódnak. A formátum száma (`Version`) ezért marad `2`. Emelni akkor kell, ha a hiányzó vagy az új adatot valaki félreértené (27. fejezet); itt a hiánynak is jó jelentése van.
 
 ## 28.7 Próba: ugyanaz, mégis más
 
@@ -19679,7 +19811,24 @@ Az `AbilityIcon` pedig bekötéskor elkéri:
     }
 ```
 
-Ugyanez a csíknál: a `Mana` új `Bar Color` mezőjét a `ManaBar` a `Bind` metódusában olvassa ki (`_fill.color = _mana.BarColor;`). Három új ikon kell hozzá (`IconSwordCombo`, `IconDash`, `IconGroundSlam`): saját rajzok, a mintaprojekt `Sprites` mappájában vannak. A varázsló három képességénél is töltsd ki az **Icon** mezőt a régi képekkel, különben üres négyzetek lesznek a helyükön.
+Ugyanez a csíknál. A `Mana` új mezője és tulajdonsága:
+
+```csharp
+    [Tooltip("A HUD csíkjának színe ennél a hősnél.")]
+    [SerializeField] private Color _barColor = new Color(0.25f, 0.5f, 0.95f);
+
+    // …
+
+    public Color BarColor => _barColor;
+```
+
+Az alapérték a varázsló eddigi kékje, így nála nincs mit átállítani. A `ManaBar` a `Bind` metódusának végén olvassa ki:
+
+```csharp
+        _fill.color = _mana.BarColor;
+```
+
+Három új ikon kell hozzá (`IconSwordCombo`, `IconDash`, `IconGroundSlam`): saját rajzok, a mintaprojekt `Sprites` mappájában vannak. A varázsló három képességénél is töltsd ki az **Icon** mezőt a régi képekkel, különben üres négyzetek lesznek a helyükön.
 
 <p class="figure"><img class="shot" src="img/ch28-warrior-hud.png" alt="A harcos ütés közben két goblin előtt: sárga csík az életcsík alatt, a képességsávon kard, vetődés és földcsapás" width="700"></p>
 
@@ -19834,7 +19983,7 @@ Hová vezet egy válasz, azt a nyilak mondják meg; a lenti táblázat csak a sz
 - **Az egyik válasznak következménye van.** A lámpás gazdát cserél, és az erdőkerülő ettől kezdve máshonnan indítja a beszélgetést (`After`).
 - **Mindenhonnan van kiút.** Minden dobozból vezet olyan nyíl, amelyhez nem kell semmi.
 
-A szövegek angolul vannak, mint a játék többi felirata. Az adatlapok neve elé a `Ranger_` előtag kerül (`Ranger_Greeting`), mert idővel másnak is lesz köszönése:
+A szövegek angolul vannak, mint a játék többi felirata. Az adatlapok neve elé a `Ranger_` előtag kerül (`Ranger_Greeting`), mert idővel másnak is lesz köszönése. A **Speaker** mező mind a hétnél ugyanaz: `Old Ranger`. A többi:
 
 | Csomópont | Az erdőkerülő mondja | Válaszok |
 |---|---|---|
@@ -20169,6 +20318,8 @@ A `HUD` prefabban:
 | `Speaker` | **Text - TextMeshPro** | `40`, `-24` | 1120 × 48 | 36-os, **Bold**, szín `FFC857` |
 | `Text` | **Text - TextMeshPro** | `40`, `-76` | 1120 × 120 | 30-as, balra fent |
 | `Choices` | **Create Empty** | `40`, `-206` | 1120 × 250 | **Vertical Layout Group** |
+
+   A két szövegen vedd ki a **Raycast Target** pipát (**Extra Settings**): nem kattintunk rájuk.
 
 > **Miért felül?** A legtöbb játékban alul van a párbeszéd, itt viszont eltakarná azt, akivel beszélsz. Számold ki: a kamera 9 unitot lát 1080 képponton, egy unit tehát 120 képpont. A hős talpa nagyjából 240 képponttal van a kép alja fölött, az erdőkerülő feje 450 körül. Egy alulra tett, 480 magas panel mögött mindketten eltűnnének. A felső panel alja 560-nál van.
 
@@ -21064,7 +21215,8 @@ A **Transition Duration** mindenhol `0`: képpontrajznál nincs mit átúsztatni
 | | **Circle Collider 2D** | **Is Trigger** bepipálva, **Offset** `0`, `0`, **Radius** `0.42` |
 | | **Health** | **Max Health** `3`, **Destroy On Death** üres |
 | | **Flying Eye** | az alapértékek; **Player Layer** `Player`, **Touch Damage** a gyerekobjektum |
-| | **Health Sounds**, **Ember Reward** | **Chance** `1`: a szem mindig ad egy töltetet |
+| | **Health Sounds** | **Hurt** `impactSoft_medium_001`, **Death** `impactSoft_heavy_002` (Impact Sounds) |
+| | **Ember Reward** | **Chance** `1`: a szem mindig ad egy töltetet |
 | – `TouchDamage` | layer `EnemyAttack`, **Circle Collider 2D** (trigger, `0.35`), **Damage On Touch** | **Damage** `1` |
 | – `EnemyHealthBar` | a kész prefab | **Pos Y** `0.9` |
 
@@ -21453,8 +21605,9 @@ A hetedik kocka: egy tizedmásodpercig látszik a kard íve, és ekkor sebez.
 | | **Rigidbody 2D** | mint a gobliné: *Dynamic*, **Gravity Scale** `3`, *Continuous*, *Interpolate*, **Freeze Rotation Z** |
 | | **Capsule Collider 2D** | **Offset** (0, 0.85), **Size** (0.75, 1.6); a **Material** üres, mint a goblinnál |
 | | **Health** | **Max Health** `10`, **Destroy On Death** üres |
-| | **Skeleton** | **Detection Offset** (0, 1), **Detection Size** (10, 2.5), **Player Layer** `Player`, **Ground Layer** mint a gobliné; a többi az alapérték |
-| | **Health Sounds**, **Ember Reward**, **Loot Drop** (kettő) | mint a gobliné, saját hangokkal |
+| | **Skeleton** | **Detection Offset** (0, 1), **Detection Size** (10, 2.5), **Player Layer** `Player`, **Ground Layer** mint a gobliné, **Block Sound** `impactMetal_medium_003`; a többi az alapérték |
+| | **Health Sounds** | **Hurt** `impactPlank_medium_002`, **Death** `impactWood_heavy_001`: a csomagban nincs csont, a koppanó fa áll hozzá a legközelebb |
+| | **Ember Reward**, **Loot Drop** (kettő) | mint a gobliné |
 | – `EnemyHealthBar` | a kész prefab | **Pos Y** `2.05` |
 
 Érintésre sebző gyerekobjektuma nincs. A terv szerint a kardja sebez, nem a teste: aki átugorja, és a háta mögött ér földet, annak nem esik baja.
@@ -21722,9 +21875,9 @@ A folyosó alacsony, a terem magas: aki belép, az a tér kinyílásából is é
 | a hős kezdőhelye | (3.5, 0) | |
 | `Checkpoint` (prefab) | (8, 0) | **Autosave**: a `Level` objektum |
 | `ManaPotionPickup`, két `HealthPotionPickup` | (11, 0.6), (12, 0.6), (13, 0.6) | a másodiké: `HealthPotion_B` |
-| `ArenaGate` | (14.5, 0), csukva | **Rigidbody 2D** *Kinematic*, **Box Collider 2D** 1 × 5, **Audio Source**, `ArenaGate` script |
+| `ArenaGate` | (14.5, 0), csukva | layer `Ground`, **Sprite Renderer** `World`, `-1`; **Rigidbody 2D** *Kinematic*, **Box Collider 2D** 1 × 5, **Offset** (0, 2.5); **Audio Source**: `impactMetal_heavy_001`, **Output** *Sfx*, **Play On Awake** üres; `ArenaGate` script |
 | `Platform_Left`, `Platform_Right` | (19, 2), (31, 2) | `PlatformOneWay`, 4 egység széles |
-| `Platform_High` | (25, 4.5) | `PlatformOneWay`, 5 egység széles |
+| `Platform_High` | (25, 4.5) | `PlatformOneWay`, 5 egység széles: a **Sprite Renderer** és a **Box Collider 2D** szélessége is `5` |
 | `Beacon` | (25, 5) | layer `Pickup` |
 | `BossPoints` alatt `Point_1` … `Point_4` | (19, 2.5), (31, 2.5), (22.5, 0), (27.5, 0) | üres objektumok |
 | `MinionPoints` alatt `Point_A`, `Point_B` | (16.5, 0), (33.5, 0) | üres objektumok |
@@ -21928,7 +22081,7 @@ A képe az **Evil Wizard 3** csomagból való (LuizMelo, CC0), a `Projectile` ma
 5. **Enemy Projectile**: **Speed** `8`, **Lifetime** `4`, **Damage** `2`, **Burst Time** `0.35`. A lámpája lila (`9A5CFF`).
 6. Az **Audio Source** **Play On Awake** pipáját vedd ki. A gomba egy spórát lő, és annak jól áll a hang; itt három vagy öt születik ugyanabban a képkockában, és ugyanaz a hang ötször egyszerre csak hangosabb, nem szebb. A lövés hangját a varázsló adja, egyszer.
 
-A `TeleportFlash` prefabot ugyanebből a robbanásból rakjuk össze: **Sprite Renderer** (`Effects`), **Animator** egyetlen, nem ismétlődő clippel, **Scale** (3, 3, 1), alatta egy lila **Spot Light 2D** a `LightFade` scripttel. Eltüntetni a varázsló fogja.
+A `TeleportFlash` prefabot ugyanebből a robbanásból rakjuk össze: **Sprite Renderer** (`Effects`), **Animator** egyetlen, nem ismétlődő clippel, **Scale** (3, 3, 1), alatta egy lila (`9A5CFF`) **Spot Light 2D**, **Intensity** `2.5`, **Radius** `0` és `3`, rajta a `LightFade` script, **Duration** `0.3`. Eltüntetni a varázsló fogja.
 
 ### A legyező
 
@@ -22873,7 +23026,18 @@ A formátum száma (**Version**) marad 2. A 27. fejezetben azért kellett növel
 
 > **Az üres is válasz.** Mielőtt új mezőt teszel egy dokumentumba, döntsd el, mit jelent, ha hiányzik. Ha erre van értelmes válasz, a régi mentések maguktól működnek tovább.
 
-A `Victory` képernyőre is kikerül a szint neve: aki *Hard* fokozaton ért ide, az látni akarja. A `Victory` jelenetben másold le az érmék sorát, a neve legyen `DifficultyLabel`, és húzd be a `VictoryScreen` új **Difficulty Label** mezőjébe. A gomb lejjebb csúszik 50 egységgel.
+A `Victory` képernyőre is kikerül a szint neve: aki *Hard* fokozaton ért ide, az látni akarja. A `Victory` jelenetben másold le az érmék sorát, a neve legyen `DifficultyLabel`, és tedd az eredeti alá; a gomb pedig csússzon lejjebb 50 egységgel. A `VictoryScreen` kap hozzá egy mezőt, a `Start` metódusa pedig egy sort az érmék után:
+
+```csharp
+    [Tooltip("A nehézséget kiíró szöveg.")]
+    [SerializeField] private TMP_Text _difficultyLabel;
+```
+
+```csharp
+        _difficultyLabel.text = $"Difficulty  {GameSession.Difficulty.DisplayName}";
+```
+
+Húzd be az új sort a **Difficulty Label** mezőbe.
 
 <p class="figure"><img class="shot" src="img/ch33-victory.png" alt="A Victory képernyő három sora: Time, Coins és Difficulty Hard" width="340"></p>
 
@@ -23191,7 +23355,7 @@ A módszer egyszerű: a találat pillanatában lelassítjuk a játék óráját,
 
 ### Ki szól, hogy talált?
 
-A sérülésről a `Health` szól, a `Damaged` eseménnyel. A bot találatáról eddig senki. A `PlayerMelee` kap egy eseményt:
+A sérülésről a `Health` szól, a `Damaged` eseménnyel. A bot találatáról eddig senki. A `PlayerMelee` kap egy eseményt, az `Action` miatt pedig a fájl elejére egy `using System;` sort:
 
 ```csharp
     /// <summary>Akkor szól, ha az ütés eltalált valami sebezhetőt. Egy ütésre legfeljebb egyszer.</summary>
@@ -23218,13 +23382,22 @@ A sebzés ciklusa mellé egy jelző kerül:
         }
 ```
 
+Az eseményt itt is egy `On…` kezdetű metódus indítja el, mint a többi scriptben:
+
+```csharp
+    private void OnHitLanded()
+    {
+        HitLanded?.Invoke();
+    }
+```
+
 A neve azért `HitLanded`, és nem egyszerűen `Landed`, mert olyan esemény már van ugyanezen az objektumon: a `PlayerMovement` a földet érést jelzi vele.
 
 Miért nem a cikluson belül szól? Mert egy csapás három ellenséget is érhet, és abból egyetlen megállás kell, nem három.
 
 ### A `GameFlow` új része
 
-Két mező, egy állandó és egy változó:
+Két mező, egy állandó és két változó. A coroutine miatt a fájl elejére kell egy `using System.Collections;` sor is:
 
 ```csharp
     [Header("Megállított pillanat")]
@@ -23239,10 +23412,33 @@ Két mező, egy állandó és egy változó:
     // A megállított pillanatban ilyen gyorsan jár a játék órája. Nem nulla: az a szünet jele.
     private const float StopTimeScale = 0.05f;
 
+    private PlayerMelee _playerMelee;
     private Coroutine _stop;
 ```
 
-A `Bind` metódusban feliratkozunk a két eseményre (az `OnDestroy` metódusban le is), és a kezelőik ugyanazt a metódust hívják, más idővel:
+A `Bind` metódusban feliratkozunk a két eseményre, a `Died` feliratkozása után:
+
+```csharp
+        _playerHealth.Damaged += PlayerHealth_Damaged;
+
+        _playerMelee = player.GetComponent<PlayerMelee>();
+        _playerMelee.HitLanded += PlayerMelee_HitLanded;
+```
+
+Az `OnDestroy` metódusban le is iratkozunk. A `_playerHealth` ágába a `Damaged` sora kerül, a `_playerMelee` pedig saját ágat kap:
+
+```csharp
+            _playerHealth.Damaged -= PlayerHealth_Damaged;
+```
+
+```csharp
+        if (_playerMelee != null)
+        {
+            _playerMelee.HitLanded -= PlayerMelee_HitLanded;
+        }
+```
+
+A két kezelő ugyanazt a metódust hívja, más idővel:
 
 ```csharp
     private void PlayerHealth_Damaged(Vector2 sourcePosition)
@@ -23271,7 +23467,11 @@ A `Bind` metódusban feliratkozunk a két eseményre (az `OnDestroy` metódusban
 
         _stop = StartCoroutine(HoldTime(seconds));
     }
+```
 
+Maga a megállás egy coroutine: lelassít, vár, visszaállít.
+
+```csharp
     private IEnumerator HoldTime(float seconds)
     {
         Time.timeScale = StopTimeScale;
@@ -23330,9 +23530,24 @@ A [`Vignette.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0
 
 1. Import: **Texture Type** *Sprite (2D and UI)*, **Filter Mode** *Bilinear*. Ez kivétel: a többi képünk képpontrajz, ez viszont fény, és négyszeresére nagyítva lépcsős volna.
 2. A `HUD` prefab `DamageFlash` objektumán az **Image > Source Image** mezőbe húzd be. A színe marad.
-3. A **Damage Flash** componenten **Max Alpha** `0.4` (a szélen több kell, mint a teljes képen), **Low Health Ratio** `0.3`, **Low Health Alpha** `0.12`.
+3. A **Damage Flash** componenten **Max Alpha** `0.4` (a szélen több kell, mint a teljes képen). A két új mező, amelyet most írunk hozzá, az alapértékén marad.
 
-A script eddig nullára halványult vissza. Most egy **nyugalmi értékre**, amely többnyire nulla:
+A script eddig nullára halványult vissza. Most egy **nyugalmi értékre**, amely többnyire nulla. A `DamageFlash` két mezővel és egy változóval bővül:
+
+```csharp
+    [Tooltip("Az életerőnek ekkora hányada alatt a jelzés halványan megmarad (a GDD szerint 0.3).")]
+    [SerializeField] private float _lowHealthRatio = 0.3f;
+
+    [Tooltip("Ilyen átlátszatlanul marad meg, amíg kevés az életerő.")]
+    [SerializeField] private float _lowHealthAlpha = 0.12f;
+```
+
+```csharp
+    // Ide halványul vissza: 0, vagy kevés életerőnél a maradó érték.
+    private float _restAlpha;
+```
+
+Az `Update` ezentúl nem a nullához, hanem ehhez közelít:
 
 ```csharp
     private void Update()
@@ -23346,6 +23561,16 @@ A script eddig nullára halványult vissza. Most egy **nyugalmi értékre**, ame
         float step = _maxAlpha / _fadeTime * Time.deltaTime;
         SetAlpha(Mathf.MoveTowards(_alpha, _restAlpha, step));
     }
+```
+
+Hogy mennyi a nyugalmi érték, az életerő minden változásakor számoljuk újra. A feliratkozás a `Bind`, a leiratkozás az `OnDestroy` metódusba kerül, a `Damaged` és a `Died` sora mellé:
+
+```csharp
+        _health.HealthChanged += Health_HealthChanged;
+```
+
+```csharp
+            _health.HealthChanged -= Health_HealthChanged;
 ```
 
 ```csharp
@@ -23371,7 +23596,12 @@ A bájital megivása után a keret ugyanazzal a lassú halványulással tűnik e
 
 ## 34.6 Egy dallam a vereséghez
 
-A győzelem a 32. fejezet óta dallammal jön: négy hang fölfelé. A vereségpanel eddig némán ugrott fel. A `GameFlow` kap egy **Game Over Sound** mezőt, és a `SetState` a vereségnél lejátssza:
+A győzelem a 32. fejezet óta dallammal jön: négy hang fölfelé. A vereségpanel eddig némán ugrott fel. A `GameFlow` kap egy mezőt a többi hangja mellé, és a `SetState` a vereségnél lejátssza:
+
+```csharp
+    [Tooltip("A vereség paneljével együtt szól: rövid, lefelé lépő dallam.")]
+    [SerializeField] private AudioClip _gameOverSound;
+```
 
 ```csharp
         else if (_state == GameState.GameOver)
@@ -23906,7 +24136,7 @@ Egy kiadásban a játék mellett ott van minden, ami egy idegennek kell. A minim
 - **ismert hibák** (ami rossz, de tudsz róla);
 - **kinek a munkája** (készítők, a felhasznált anyagok és a licencük).
 
-Az utolsó nem udvariasság. A játékban van CC BY licencű kép: azt csak a szerző megnevezésével adhatjuk tovább, **a játékkal együtt**, nem csak a repóban. Nálunk ezt a főmenü **Credits** képernyője teljesíti; mielőtt kiadod, vesd össze a `CREDITS.md` tartalmával. Mi is összevetettük: a 28. fejezet óta nyolc csomag jött, és a képernyőn egyik sem volt rajta: Fantasy Warrior, GothicVania Church Pack, Castle Cellar, Impact Sounds, Evil Wizard 2 és 3, Boss Battle Loop, Music Jingles. Ezek CC0 licencűek, tehát nem kötelező megnevezni őket. Mi mégis kiírjuk mindet: aki ingyen odaadta a munkáját, annak ennyi jár. A CC BY viszont a szerző neve mellett a **licenc címét** is kéri minden továbbadott példányban, ezért a fák csomagja alatt ott a `creativecommons.org/licenses/by/3.0`, és a zip fájlba a `CREDITS.md` is belekerül. A hosszabb szöveghez a `CreditsPanel` szövegdoboza 1500 × 760-as lett, a betű 28 helyett 24-es.
+Az utolsó nem udvariasság. A játékban van CC BY licencű kép: azt csak a szerző megnevezésével adhatjuk tovább, **a játékkal együtt**, nem csak a repóban. Nálunk ezt a főmenü **Credits** képernyője teljesíti; mielőtt kiadod, vesd össze a `CREDITS.md` tartalmával. Mi is összevetettük: a 28. fejezet óta nyolc csomag jött, és a képernyőn egyik sem volt rajta: Fantasy Warrior, GothicVania Church Pack, Castle Cellar, Impact Sounds, Evil Wizard 2 és 3, Boss Battle Loop, Music Jingles. Ezek CC0 licencűek, tehát nem kötelező megnevezni őket. Mi mégis kiírjuk mindet: aki ingyen odaadta a munkáját, annak ennyi jár. A CC BY viszont a szerző neve mellett a **licenc címét** is kéri minden továbbadott példányban, ezért a fák csomagja alatt ott a `creativecommons.org/licenses/by/3.0`, és a zip fájlba a `CREDITS.md` is belekerül. A hosszabb szöveghez a `CreditsPanel` szövegdoboza 1500 × 760-as lett, a **Pos Y** `-10`, a betű 28 helyett 24-es.
 
 <p class="figure"><img class="shot" src="img/ch35-credits.png" alt="A Credits képernyő három szakasszal: Art, Audio, Font; alatta a Back gomb" width="520"></p>
 
@@ -24118,7 +24348,7 @@ A `Knob` kapja az **On-Screen Stick** componentet, a többi gomb az **On-Screen 
 
 <p class="figure"><img class="shot" src="img/ch36-touch-controls.jpg" alt="Az első pálya képernyőgombokkal: bal oldalt a kar, jobb alul az ugrás, a botütés, a tűzgolyó, a parázsrobbanás és a kéz gombja, fent a táska és a szünet" width="600"></p>
 
-**A képesség gombja maga az ikonja.** Az `Ability1`, `Ability2` és `Ability3` ne új rajz legyen, hanem a képességsáv egy-egy ikonjának **másolata**, nagyobban. Az `AbilityIcon` a hősből olvas ki mindent (18. és 28. fejezet), és nem érdekli, hányan vannak belőle. Ezért a gombon ott forog a várakozás, elszürkül, ha nincs rá elég mana, a harcosnál pedig kard és vetődés van rajta varázslat helyett. Egyetlen sor kód nélkül.
+**A képesség gombja maga az ikonja.** Az `Ability1`, `Ability2` és `Ability3` ne új rajz legyen, hanem a képességsáv egy-egy ikonjának **másolata**, nagyobban. A háttere legyen ugyanaz a `TouchPlate` kép, mint a többi gombé, az ikon pedig húzódjon beljebb a szélétől, hogy a kör ne vágja le a sarkát. Az `AbilityIcon` a hősből olvas ki mindent (18. és 28. fejezet), és nem érdekli, hányan vannak belőle. Ezért a gombon ott forog a várakozás, elszürkül, ha nincs rá elég mana, a harcosnál pedig kard és vetődés van rajta varázslat helyett. Egyetlen sor kód nélkül.
 
 <p class="figure"><img class="shot" src="img/ch36-touch-warrior.jpg" alt="A harcos a gödörben, a képességgombokon kard, földcsapás és vetődés" width="600"></p>
 
@@ -24821,7 +25051,7 @@ A clipek az `Animations/Huntress` mappába kerülnek. A nagy részük a harcosé
 
 A hangokat tehát az íjásznál is a clipek szólaltatják meg, a 16. fejezet három metódusával: a húzás a „suhintás”, az elengedés a „varázslat” hangját kéri. Hogy ez itt az ideg feszülése és pendülése, azt a prefab dönti el (38.9. pont).
 
-A `Player_Attack` és a két társa mellé az Override Controllerben a `Huntress_Volley`, a `Player_Cast` mellé a `Huntress_Backstep` kerül.
+A `Player_Attack` és a két társa mellé az Override Controllerben a `Huntress_Volley`, a `Player_Cast` mellé a `Huntress_Backstep` kerül. A `Player_Draw` és a `Player_Release` sora akkor jelenik meg, amikor a lenti két állapot már kész: azok párja a `Huntress_Draw` és a `Huntress_Release`.
 
 **Az íjhúzás viszont egyik meglévő állapotba sem fér bele.** Az ütésnek és a varázslásnak fix a hossza: elindul, lejátszódik, visszatér. A húzás addig tart, amíg a játékos fogja a gombot. Ezért a közös `Player` Controller `Actions` rétege két állapottal bővül (a varázslónál és a harcosnál ezek sosem futnak le):
 
@@ -25779,14 +26009,28 @@ A következő pontban a `PlayerMovement` kap egy `RequireComponent` sort is. Ha 
 
 ## 39.4 A mozgás és a támadások
 
-A `PlayerCrouch` nem tudja, hogy a hős talajon áll-e: ezt a `PlayerMovement` számolja ki. Ezért ő szól neki, a talaj vizsgálata után:
+A `PlayerCrouch` nem tudja, hogy a hős talajon áll-e: ezt a `PlayerMovement` számolja ki. Ezért ő szól neki. A `PlayerMovement` osztálya fölé kerül egy `[RequireComponent(typeof(PlayerCrouch))]` sor, a mezők közé és az `Awake` metódusba pedig egy-egy sor:
+
+```csharp
+    private PlayerCrouch _crouch;
+```
+
+```csharp
+        _crouch = GetComponent<PlayerCrouch>();
+```
+
+A `FixedUpdate` metódusban, a talaj vizsgálata után:
 
 ```csharp
         CheckGround();
         _crouch.Refresh(_isGrounded);
 ```
 
-Az ugrás feltétele kap egy harmadik tagot, a sebesség pedig még egy szorzót:
+Az ugrás feltétele kap egy harmadik tagot (csak ott ugorhat el, ahol fel is tud állni), a sebesség pedig még egy szorzót:
+
+```csharp
+        if (_jumpBufferTimer > 0f && _coyoteTimer > 0f && _crouch.CanStand())
+```
 
 ```csharp
         if (_isGrounded)
@@ -25798,7 +26042,7 @@ Az ugrás feltétele kap egy harmadik tagot, a sebesség pedig még egy szorzót
 
 > **Miért nem írja a guggolás is a `GroundSpeedFactor` értékét?** Kényelmes lenne: a mező már megvan. Csakhogy az íj a lövés után `1`-re állítja vissza, és a guggoló íjász onnantól teljes sebességgel futna a gerenda alatt. Egy értéknek **egy gazdája** legyen. Ha ketten akarnak beleszólni, mindkettő kapjon sajátot, és a végén szorozd össze.
 
-**A támadásokhoz egyetlen helyen kell nyúlni.** A 38.4. pontban az ütés, a tűzgolyó és a nyíl helye közös metódusba került. Most ez a metódus kérdezi meg, mennyit veszített a hős a magasságából:
+**A támadásokhoz egyetlen helyen kell nyúlni.** A 38.4. pontban az ütés, a tűzgolyó és a nyíl helye közös metódusba került. Most ez a metódus kérdezi meg, mennyit veszített a hős a magasságából. A `HeroAction` ugyanazt a mezőt és ugyanazt az `Awake`-sort kapja, mint az előbb a `PlayerMovement`; a metódus:
 
 ```csharp
     // Egy pont a hős előtt, világkoordinátában: az eltolás a talpához képest értendő, és arra tükröződik, amerre néz.
@@ -25845,6 +26089,23 @@ Egyik csomagban sincs guggoló mozdulat. Mindhárom hősnél van viszont olyan k
 
 A rács, a PPU és a pivot **pontosan az eredeti lapé**. Ezért nem ugrik meg a kép, amikor a hős leguggol: a talpa minden lapon ugyanott van. Mindhárom csomag CC0, tehát szabad átszabni; a `CREDITS.md` a változtatást is jelzi.
 
+A clipek a hősök meglévő clipjei mellé kerülnek:
+
+| Clip | Képkockák | Samples | Loop Time |
+|---|---|---|---|
+| `Player_Crouch`, `Warrior_Crouch`, `Huntress_Crouch` | 0–1 | 2 | igen |
+| `Player_CrouchWalk`, `Warrior_CrouchWalk`, `Huntress_CrouchWalk` | 3–6 | 5, az íjászé 6 | igen |
+| `Player_CrouchHit`, `Warrior_CrouchHit`, `Huntress_CrouchHit` | 2, három kockányi ideig (a varázslóé négy) | 10 | nem |
+| `Player_CrouchAttack` | 7–13, az utolsó kétszer | 20 | nem |
+| `Player_CrouchCast` | 14, 15, 15, 16, 16, 17, 18, 18 | 16 | nem |
+| `Player_CrouchDraw`, `Player_CrouchRelease` | a `Player_CrouchCast` másolata (Ctrl+D), helyfoglalónak | | |
+| `Warrior_CrouchAttack` | 7, 8, 9, 9, 9, 10, 10 | 14 | nem |
+| `Warrior_CrouchDash` | 5, két kockányi ideig | 10 | nem |
+| `Huntress_CrouchDraw` | 7–10, aztán a 11-es és a 12-es 0,8 és 0,9 másodpercnél | 20 | nem |
+| `Huntress_CrouchRelease` | 13–14 | 10 | nem |
+| `Huntress_CrouchVolley` | 8, 9, 10, 10, 13, 14 | 14 | nem |
+| `Huntress_CrouchBackstep` | 4, két kockányi ideig | 10 | nem |
+
 ### Tizenhárom állapot kétszer?
 
 A közös Controllerben mostanra két réteg, tizenhárom állapot és egy marék nyíl van. Guggolva mindegyikből kellene még egy. Lemásolva ez két gép: minden új nyilat kétszer kellene behúzni, és amelyiket elfelejted, ott a hős guggolva másképp viselkedik.
@@ -25872,7 +26133,7 @@ A varázslónál ez egyszerű, mert mindhárom ütése ugyanott sebez. A harcos 
 
 <p class="figure"><img class="shot" src="img/ch39-warrior-strike.png" alt="A harcos guggolva üt: a kard kék íve a földtől a feje fölé ér" width="440"></p>
 
-A harcos és az íjász Override Controllerében is megjelentek az új sorok: töltsd ki mindet.
+A harcos és az íjász Override Controllerében is megjelentek az új sorok: töltsd ki mindet. A `Player_CrouchCast` párja a `Warrior_CrouchDash` és a `Huntress_CrouchBackstep`, a `Player_CrouchAttack` párja az íjásznál a `Huntress_CrouchVolley`. A harcos nem húz íjat: a `Player_CrouchDraw` és a `Player_CrouchRelease` mellé nála a `Warrior_Crouch` kerül.
 
 ## 39.6 Két hely a pályán
 
@@ -25881,9 +26142,27 @@ A harcos és az íjász Override Controllerében is megjelentek az új sorok: t�
 <p class="figure"><img class="shot" src="img/ch39-crouch-trunk.png" alt="A hős guggolva halad a kidőlt fa alatt; fölötte a Hold DOWN to crouch felirat" width="700"></p>
 
 - **Átugorni is lehet.** A teteje 2,3 uniton van, mindhárom hős több mint hármat ugrik. Aki nem jön rá a guggolásra, az sem akad el, csak az italtól esik el. Új mozdulatot először mindig ott kérj, ahol nem büntet.
-- **A felirat megmondja, mit kell nyomni.** Enélkül a játékos nem találja ki: a billentyűzeten több mint száz gomb van. A `HintZone` script kétsoros: belépéskor megmutatja a feliratot, kilépéskor elrejti.
+- **A felirat megmondja, mit kell nyomni.** Enélkül a játékos nem találja ki: a billentyűzeten több mint száz gomb van. A `HintZone` script egyszerű: belépéskor megmutatja a feliratot, kilépéskor elrejti.
 
 ```csharp
+using UnityEngine;
+
+/// <summary>
+/// Felirat a pálya egy pontján: addig látszik, amíg a hős a zónában áll. Olyan mozdulat megtanítására való,
+/// amelyre a játékos magától nem jönne rá. A felirat egy gyerekobjektum a pályán, nem a HUD-on.
+/// Triggernek beállított collider kell mellé.
+/// </summary>
+[RequireComponent(typeof(Collider2D))]
+public class HintZone : MonoBehaviour
+{
+    [Tooltip("A felirat: ez jelenik meg, amikor a hős belép.")]
+    [SerializeField] private GameObject _label;
+
+    private void Awake()
+    {
+        _label.SetActive(false);
+    }
+
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (other.TryGetComponent(out PlayerMovement _))
@@ -25899,9 +26178,10 @@ A harcos és az íjász Override Controllerében is megjelentek az új sorok: t�
             _label.SetActive(false);
         }
     }
+}
 ```
 
-A felirat nem a HUD része, hanem a pályáé: **3D Object > Text - TextMeshPro**, a `HintZone` objektum gyereke. A szövege `Hold DOWN to crouch`. Szándékosan nem a billentyű nevét írja ki: a *lefelé* a billentyűzeten, a kontrolleren és a telefonon is ugyanaz.
+A felirat nem a HUD része, hanem a pályáé: **3D Object > Text - TextMeshPro**, a `HintZone` objektum gyereke. A szövege `Hold DOWN to crouch`, a helye a zóna fölött (**Pos X** `1.5`, **Pos Y** `3.2`), a doboza 8 × 1, a betű 4-es, középre igazítva; az **Extra Settings** alatt a **Sorting Layer** `Effects`, az **Order in Layer** `10`, különben a fák eltakarják. Szándékosan nem a billentyű nevét írja ki: a *lefelé* a billentyűzeten, a kontrolleren és a telefonon is ugyanaz.
 
 **A második megjutalmaz.** A `Level02` csapóajtajának gödre eddig zsákutca volt három érmével. Most az aljából alacsony járat nyílik jobbra.
 
