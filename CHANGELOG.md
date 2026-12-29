@@ -4,20 +4,22 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
-A fejezeteket sorban végigépítjük a saját kiinduló címkéjükről, kizárólag a szöveg alapján. Ami közben hiányzott vagy nem fordult le, az most a helyén van. A mintaprojekt nem változott.
+## [0.40.2] – 2026-12-29
+
+Az 1–36. és a 38–40. fejezetet végigépítettük, mindegyiket a saját kiinduló állapotából, kizárólag a szöveg alapján. (A 37. fejezetben nincs szerkesztőmunka; a 35. és a 36. fejezet kész csomagjait most nem építettük meg újra.) Ami közben hiányzott vagy nem fordult le, az most a helyén van. A mintaprojekt nem változott. A PDF 696 helyett 700 oldal.
 
 ### Javítva
 
 - 1.7. pont: a repó `main` ággal indul (`git init -b main`), a Git neve és e-mail-címe be van állítva, és a szöveg kiírja a két feltöltő parancsot. A „Ha valami nem megy” táblázat két új sort kapott.
+- 5.2. és 5.4. pont: a halál animációja a 12. fejezetben készül, nem a 11.-ben.
 - 13.6. pont: a `Goblin` elágazásából kikerült a `Hurt` ág, mert a metódusa csak a 13.7. pontban készül el; ott kerül be.
 - 24.6. pont: a `MainMenu` minden változása kódban is szerepel, a **Saves Panel** mező bekötése külön lépés, a második és a harmadik sort a jelenetben kell másolni.
+- 26. fejezet: a Unity 6.7-ben az új **Light 2D** alapból árnyékot vet, ezért a **Shadows** pipáját ki kell venni; eddig a szöveg üresnek írta.
 - 26.13. pont: hiányzott egy `using` sor és a **Horizontal Layout Group** két beállítása.
 - 28.3–28.6. és 28.14. pont: a `GameSession`, a `MainMenu`, a `Mana` és a `ManaBar` változásai kódban. A mentés formátumának száma marad `2`, ahogy a mintaprojektben.
-- 34.4–34.6. pont: a `PlayerMelee`, a `GameFlow` és a `DamageFlash` új mezői, feliratkozásai és `using` sorai kódban.
 - 32.5. pont: a főellenség életcsíkjával létrejövő, felesleges `EventSystem` törlése; e nélkül a Console több ezer figyelmeztetést ír.
 - 33.6. és 39.4. pont: a `VictoryScreen`, a `PlayerMovement` és a `HeroAction` új sorai kódban; a 39.6. pont a teljes `HintZone` scriptet adja.
-- 5.2. és 5.4. pont: a halál animációja a 12. fejezetben készül, nem a 11.-ben.
-- 26. fejezet: a Unity 6.7-ben az új **Light 2D** alapból árnyékot vet, ezért a **Shadows** pipáját ki kell venni; eddig a szöveg üresnek írta.
+- 34.4–34.6. pont: a `PlayerMelee`, a `GameFlow` és a `DamageFlash` új mezői, feliratkozásai és `using` sorai kódban.
 
 ### Változott
 
@@ -437,7 +439,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.40.1...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.40.2...HEAD
+[0.40.2]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.40.1...v0.40.2
 [0.40.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.40...v0.40.1
 [0.40]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39.1...v0.40
 [0.39.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39...v0.39.1
