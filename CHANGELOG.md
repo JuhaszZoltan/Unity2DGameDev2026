@@ -4,6 +4,21 @@ A formátum a [Keep a Changelog](https://keepachangelog.com/) ajánlását köve
 
 ## [Unreleased]
 
+## [0.40.1] – 2026-12-29
+
+A jegyzet tartalma és a mintaprojekt nem változott; a kódok elrendezése igen. A PDF 703 helyett 696 oldal.
+
+### Változott
+
+- A hosszú scripteket darabokban adjuk meg, mindegyik darab után a saját magyarázatával: 8., 11–16., 18–30., 32., 35., 38–40. fejezet. A darabok egymás után a kész fájlt adják. 60 sornál hosszabb kódblokk nincs többé (29 volt).
+- Ami egy már leírt scriptet egy kis változás miatt teljes egészében megismételt, abból csak a változás és a kész fájl linkje maradt: 6.7., 7.7., 11.6., 22.3., 22.8., 28.8. és 40.4. pont.
+- A fejezetek végén link vezet az új és a megváltozott scriptekre, a fejezet címkéjén; a 9., 10., 12–14. és 28–40. fejezet eddig csak a címkét nevezte meg. Az A.2. pont táblázatában mind a 113 script neve a kész fájlra mutat.
+- A letölthető képek és dokumentumok (10., 17., 18., 20., 26., 27., 29., 34., 35. fejezet) neve is link. A GDD linkje a `main` ág helyett a `v0.40` címkére mutat.
+
+### Javítva
+
+- 27.2. és 27.6. pont: a `LevelProgress` két mentő metódusa a `SaveData` új mezői után következik. Az eddigi sorrendben a projekt a 27.2. ponttól a 27.6. pontig nem fordult le.
+
 ## [0.40] – 2026-12-28
 
 ### Hozzáadva
@@ -402,7 +417,8 @@ Az első kiadás: a 0–4. fejezet.
 - `gdd-template.md`: üres game design document sablon a saját projekthez.
 - PDF-építés: `tools/build.sh` (pandoc és Chromium).
 
-[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.40...HEAD
+[Unreleased]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.40.1...HEAD
+[0.40.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.40...v0.40.1
 [0.40]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39.1...v0.40
 [0.39.1]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.39...v0.39.1
 [0.39]: https://github.com/JuhaszZoltan/Unity2DGameDev2026/compare/v0.38...v0.39

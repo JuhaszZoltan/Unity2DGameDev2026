@@ -33,13 +33,14 @@ Licenc: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed
 
 **A mintajáték.** A neve **Cinderwood**: egy varázslótanonc átverekszi magát egy elátkozott erdőn, hogy újra meggyújtsa az őrtorony jelzőtüzét. A játék teljes terve külön dokumentumban van: ez a **GDD** (game design document, játéktervezési dokumentum). Olvasd el az elején: ilyet fogsz írni te is a saját játékodhoz.
 
-A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). A GDD is ott van: [docs/cinderwood-gdd.pdf](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/main/docs/cinderwood-gdd.pdf).
+A játék projektje külön repóban épül, fejezetről fejezetre: [Unity2DCinderwood2026](https://github.com/JuhaszZoltan/Unity2DCinderwood2026). A GDD is ott van: [docs/cinderwood-gdd.pdf](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/docs/cinderwood-gdd.pdf).
 
 **Hogyan használd?**
 
 - A fejezeteket sorban dolgozd fel, a gépnél ülve. Minden lépésnél le van írva, **hol** kell kattintani, és **mit kell látnod** utána.
 - A menüket így jelöljük: **Edit > Project Settings** azt jelenti: az *Edit* menüben a *Project Settings* pont.
 - A jegyzet Unity 6.7 LTS-re (6000.7) készült, a képernyőképek is ezen a verzión. A te gépeden apróságok eltérhetnek. Ahol kép helyett szürke, szaggatott keretes doboz áll, ott a kép később kerül be: a doboz leírja, mit kell látnod.
+- A hosszabb scripteket **darabokban** adjuk meg, mindegyik után a magyarázatával. A darabok egymás után, ugyanabba a fájlba kerülnek; az osztályt záró kapcsos zárójel az utolsó végén áll. Az egész fájl a mintaprojektben van, a neve a jegyzetben link: a fejezetek végén az akkori, az A függelék A.2. pontjában a végső változatra mutat.
 - A **Próbáld ki** feladatoknál változtass meg valamit, és figyeld meg, mi történik. Itt tanulsz a legtöbbet.
 - A fejezet végi **Ellenőrizd** listán menj végig, mielőtt továbblépsz.
 - Ha keresel valamit, és nem tudod, melyik fejezetben van: **A függelék**. Ha hibaüzenetet kaptál, vagy üzenet nélkül nem működik valami: **B függelék**.
@@ -1353,8 +1354,6 @@ git push
 6. **Barlangmennyezet.** A csempelap bal felső sarkában van egy 3 × 3-as, fű nélküli földtömb. Vágd ki `Woods_Dirt` néven (számold ki a Position értékeit; a border mind a négy oldalon 32), és készíts belőle `GroundDirt` néven prefab variantot a `Ground` prefabból.
 7. **Folytasd a pályát** jobbra még legalább 30 mezővel. Tartsd be a GDD szabályait: a hős legfeljebb **3 mező** magasra tud felugrani, legfeljebb **5 mező** széles szakadékot ugrik át, és ahol jár, ott legalább **3 mező** szabad hely kell a feje fölött.
 
-<!-- pdf-page-break -->
-
 ## Ellenőrizd
 
 | | |
@@ -1608,8 +1607,6 @@ git push
 | ☐ | A `Prefabs` mappában ott a `Player` prefab. |
 | ☐ | Meg tudod mondani, mit jelent a Pixels Per Unit, mit a pivot, és miért kapszula a hős collidere. |
 | ☐ | A fejezet állapota commitolva van. |
-
-<!-- pdf-page-break -->
 
 ## Ha valami nem megy
 
@@ -2064,63 +2061,16 @@ Próbáld ki újra: a hős most lecsúszik a fal mentén, és kiesik a pálya al
 
 ## 6.7 A teljes script, a prefab és a commit
 
-A script most így néz ki:
+A script kész. Négy lépésben épült, ezért nézd végig, minden a helyén van-e. A sorrend a fájlban:
 
-```csharp
-using UnityEngine;
-using UnityEngine.InputSystem;
+| Rész | Mi van benne, ebben a sorrendben | Hol írtad |
+|---|---|---|
+| mezők | `_moveSpeed`, `_rigidbody`, `_spriteRenderer`, `_animator`, `_moveAction`, `_moveInput` | 6.2., 6.4., 6.5. |
+| `Awake` | a három `GetComponent`, utána a *Move* akció megkeresése | 6.2., 6.4., 6.5. |
+| `Update` | a bemenet beolvasása és a `_moveInput` kiszámolása; a tükrözés (`flipX`); a `Speed` paraméter | 6.3., 6.4., 6.5. |
+| `FixedUpdate` | a vízszintes sebesség beállítása | 6.2. |
 
-public class PlayerMovement : MonoBehaviour
-{
-    [SerializeField] private float _moveSpeed = 7f;
-
-    private Rigidbody2D _rigidbody;
-    private SpriteRenderer _spriteRenderer;
-    private Animator _animator;
-    private InputAction _moveAction;
-    private float _moveInput;
-
-    private void Awake()
-    {
-        _rigidbody = GetComponent<Rigidbody2D>();
-        _spriteRenderer = GetComponent<SpriteRenderer>();
-        _animator = GetComponent<Animator>();
-        _moveAction = InputSystem.actions.FindAction("Move");
-    }
-
-    private void Update()
-    {
-        float x = _moveAction.ReadValue<Vector2>().x;
-
-        if (Mathf.Abs(x) < 0.2f)
-        {
-            _moveInput = 0f;
-        }
-        else
-        {
-            _moveInput = Mathf.Sign(x);
-        }
-
-        if (_moveInput > 0f)
-        {
-            _spriteRenderer.flipX = false;
-        }
-        else if (_moveInput < 0f)
-        {
-            _spriteRenderer.flipX = true;
-        }
-
-        _animator.SetFloat("Speed", Mathf.Abs(_rigidbody.linearVelocityX));
-    }
-
-    private void FixedUpdate()
-    {
-        _rigidbody.linearVelocityX = _moveInput * _moveSpeed;
-    }
-}
-```
-
-A mintaprojektben ugyanez a script magyarázó megjegyzésekkel szerepel.
+Egyben a mintaprojektben nézheted meg, magyarázó megjegyzésekkel: [`PlayerMovement.cs` a `v0.6` címkén](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.6/Assets/_Project/Scripts/PlayerMovement.cs).
 
 **A prefab.** A script és a súrlódásmentes anyag egyelőre csak a jelenetben álló példányon van meg.
 
@@ -2572,129 +2522,20 @@ A `[Header]` címsort tesz a mező fölé, a `[Tooltip]` szövege pedig akkor je
 
 ## 7.7 A teljes script, a prefab és a commit
 
-```csharp
-using UnityEngine;
-using UnityEngine.InputSystem;
+A `PlayerMovement` sok apró lépésben lett kész. Nézd végig, minden a helyén van-e. A sorrend a fájlban:
 
-public class PlayerMovement : MonoBehaviour
-{
-    [Header("Futás")]
-    [SerializeField] private float _moveSpeed = 7f;
+| Rész | Mi van benne, ebben a sorrendben |
+|---|---|
+| mezők az Inspectorban | **Futás:** `_moveSpeed`; **Ugrás:** `_jumpVelocity`, `_coyoteTime`, `_jumpBufferTime`, `_jumpCutMultiplier`; **Talajérzékelés:** `_groundCheckSize`, `_groundLayer` (mindhárom csoport előtt egy `[Header]`) |
+| privát mezők | a három component, a két akció (`_moveAction`, `_jumpAction`), `_moveInput`, `_isGrounded`, `_coyoteTimer`, `_jumpBufferTimer`, `_jumpCutRequested` |
+| `Awake` | a három `GetComponent`, a *Move* és a *Jump* akció megkeresése |
+| `Update` | az irány; a gombnyomás visszaszámlálója; a gomb elengedése; a tükrözés; a három Animator-paraméter |
+| `FixedUpdate` | a talajérzékelés; a `_coyoteTimer`; a vízszintes sebesség; az ugrás; az ugrás elvágása |
+| `OnDrawGizmosSelected` | a sárga keret |
 
-    [Header("Ugrás")]
-    [SerializeField] private float _jumpVelocity = 13.7f;
-    [SerializeField] private float _coyoteTime = 0.1f;
-    [SerializeField] private float _jumpBufferTime = 0.1f;
-    [SerializeField] private float _jumpCutMultiplier = 0.5f;
+A `_jumpRequested` mező már sehol nem szerepel: a `_jumpBufferTimer` lépett a helyére.
 
-    [Header("Talajérzékelés")]
-    [SerializeField] private Vector2 _groundCheckSize = new Vector2(0.6f, 0.1f);
-    [SerializeField] private LayerMask _groundLayer;
-
-    private Rigidbody2D _rigidbody;
-    private SpriteRenderer _spriteRenderer;
-    private Animator _animator;
-    private InputAction _moveAction;
-    private InputAction _jumpAction;
-
-    private float _moveInput;
-    private bool _isGrounded;
-    private float _coyoteTimer;
-    private float _jumpBufferTimer;
-    private bool _jumpCutRequested;
-
-    private void Awake()
-    {
-        _rigidbody = GetComponent<Rigidbody2D>();
-        _spriteRenderer = GetComponent<SpriteRenderer>();
-        _animator = GetComponent<Animator>();
-        _moveAction = InputSystem.actions.FindAction("Move");
-        _jumpAction = InputSystem.actions.FindAction("Jump");
-    }
-
-    private void Update()
-    {
-        float x = _moveAction.ReadValue<Vector2>().x;
-
-        if (Mathf.Abs(x) < 0.2f)
-        {
-            _moveInput = 0f;
-        }
-        else
-        {
-            _moveInput = Mathf.Sign(x);
-        }
-
-        if (_jumpAction.WasPressedThisFrame())
-        {
-            _jumpBufferTimer = _jumpBufferTime;
-        }
-        else
-        {
-            _jumpBufferTimer -= Time.deltaTime;
-        }
-
-        if (_jumpAction.WasReleasedThisFrame() && _rigidbody.linearVelocityY > 0f)
-        {
-            _jumpCutRequested = true;
-        }
-
-        if (_moveInput > 0f)
-        {
-            _spriteRenderer.flipX = false;
-        }
-        else if (_moveInput < 0f)
-        {
-            _spriteRenderer.flipX = true;
-        }
-
-        _animator.SetFloat("Speed", Mathf.Abs(_rigidbody.linearVelocityX));
-        _animator.SetBool("IsGrounded", _isGrounded);
-        _animator.SetFloat("VelocityY", _rigidbody.linearVelocityY);
-    }
-
-    private void FixedUpdate()
-    {
-        _isGrounded = Physics2D.OverlapBox(transform.position, _groundCheckSize, 0f, _groundLayer) != null;
-
-        if (_isGrounded)
-        {
-            _coyoteTimer = _coyoteTime;
-        }
-        else
-        {
-            _coyoteTimer -= Time.fixedDeltaTime;
-        }
-
-        _rigidbody.linearVelocityX = _moveInput * _moveSpeed;
-
-        if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
-        {
-            _rigidbody.linearVelocityY = _jumpVelocity;
-            _jumpBufferTimer = 0f;
-            _coyoteTimer = 0f;
-        }
-
-        if (_jumpCutRequested)
-        {
-            if (_rigidbody.linearVelocityY > 0f)
-            {
-                _rigidbody.linearVelocityY *= _jumpCutMultiplier;
-            }
-
-            _jumpCutRequested = false;
-        }
-    }
-
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireCube(transform.position, _groundCheckSize);
-    }
-}
-```
-
-A mintaprojektben ugyanez a script magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel szerepel.
+Egyben a mintaprojektben nézheted meg, magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel: [`PlayerMovement.cs` a `v0.7` címkén](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.7/Assets/_Project/Scripts/PlayerMovement.cs).
 
 **A prefab.** A Gravity Scale és a Ground Layer megint csak a jelenetben álló példányon van beállítva.
 
@@ -2738,8 +2579,6 @@ A feladatokban a `Player` példány mezőit írod át, majd vissza. Ha egy mező
 | ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
 | ☐ | El tudod mondani, miért az `Update` figyeli a gombot, és miért a `FixedUpdate` ugrik. |
 | ☐ | A fejezet állapota commitolva van. |
-
-<!-- pdf-page-break -->
 
 ## Ha valami nem megy
 
@@ -3078,7 +2917,9 @@ public class Firebolt : MonoBehaviour
 
 A lövés a hős dolga, de nem a `PlayerMovement` scripté. Az a mozgásért felel, és már így sem rövid. A varázslat külön componentbe kerül: **egy component, egy feladat.** Így később a mozgáshoz nem kell hozzányúlni, ha a varázslat változik, és fordítva.
 
-Új script, a neve `PlayerCaster`:
+Új script, a neve `PlayerCaster`. A hosszabb scripteket innentől **darabokban** adjuk meg, és minden darab után ott a magyarázat. Írd őket egymás alá, ugyanabba az osztályba; az osztályt záró kapcsos zárójel a legutolsó darab végén áll.
+
+Az első darab: a mezők, és az, hogy mikor lő a hős.
 
 ```csharp
 using UnityEngine;
@@ -3110,7 +2951,15 @@ public class PlayerCaster : MonoBehaviour
             _cooldownTimer = _cooldown;
         }
     }
+```
 
+**Cooldown.** A `_cooldownTimer` egy visszaszámláló: minden képkockában levonjuk belőle az eltelt időt (`Time.deltaTime`), és lőni csak akkor lehet, ha nullára vagy az alá ért. Lövéskor visszaáll a `_cooldown` értékére. A **cooldown** (töltési idő) a játékok egyik leggyakoribb fogása: enélkül az nyerne, aki a leggyorsabban tudja verni a gombot.
+
+**Miért az `Update`-ben lövünk?** A 7. fejezet szabálya szerint a bemenetet az `Update` olvassa, a fizikát a `FixedUpdate` mozgatja. A lövésnél nincs mit mozgatni: az `Instantiate` nem fizikai művelet, egyszerűen létrehoz egy objektumot. A gombnyomásra ezért azonnal, ugyanabban a képkockában válaszolhatunk.
+
+A következő darab maga a lövés:
+
+```csharp
     private void Cast()
     {
         Vector3 position = transform.position;
@@ -3131,7 +2980,15 @@ public class PlayerCaster : MonoBehaviour
 
         Instantiate(_fireboltPrefab, position, rotation);
     }
+```
 
+**Honnan indul?** A hős pivotja a talpánál van (4. fejezet), a lövedéknek viszont a keze elől kell indulnia. A `_castOffset` mondja meg, mennyivel előrébb és feljebb: 0,8 unittal a hős előtt, 1 unittal a talpa fölött. Jelöld ki a `Player` objektumot a Scene nézetben: a piros kis kör ezt a pontot mutatja (a gizmo a jobbra néző állást rajzolja ki). Ha a hős balra néz, az X eltolást kivonjuk, nem hozzáadjuk.
+
+**Merre megy?** A `PlayerMovement` a hős irányát a Sprite Renderer `flipX` mezőjében tartja nyilván (6. fejezet); a `PlayerCaster` innen olvassa ki. Jobbra néző hősnél a tűzgolyó forgatás nélkül jön létre, balra nézőnél a Z tengely körül 180 fokkal elforgatva: `Quaternion.Euler(0f, 0f, 180f)`. A `Firebolt` script pedig arra indul, amerre a saját `transform.right` iránya mutat (8.4. pont). A két script így nem is tud egymásról: az egyik elfordítva létrehoz, a másik megy előre.
+
+Végül a gizmo, és az osztály vége:
+
+```csharp
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.red;
@@ -3155,19 +3012,11 @@ Próbáld végig:
 - nyomd meg kétszer gyorsan a gombot: csak egy lövés indul;
 - lőj balra, ahol nincs semmi: a Hierarchyben megjelenik egy `Firebolt(Clone)` sor, és két másodperc múlva eltűnik. (A *(Clone)* utótagot az `Instantiate` teszi a név mögé.)
 
-**Honnan indul?** A hős pivotja a talpánál van (4. fejezet), a lövedéknek viszont a keze elől kell indulnia. A `_castOffset` mondja meg, mennyivel előrébb és feljebb: 0,8 unittal a hős előtt, 1 unittal a talpa fölött. Jelöld ki a `Player` objektumot a Scene nézetben: a piros kis kör ezt a pontot mutatja (a gizmo a jobbra néző állást rajzolja ki). Ha a hős balra néz, az X eltolást kivonjuk, nem hozzáadjuk.
-
-**Merre megy?** A `PlayerMovement` a hős irányát a Sprite Renderer `flipX` mezőjében tartja nyilván (6. fejezet); a `PlayerCaster` innen olvassa ki. Jobbra néző hősnél a tűzgolyó forgatás nélkül jön létre, balra nézőnél a Z tengely körül 180 fokkal elforgatva: `Quaternion.Euler(0f, 0f, 180f)`. A `Firebolt` script pedig arra indul, amerre a saját `transform.right` iránya mutat (8.4. pont). A két script így nem is tud egymásról: az egyik elfordítva létrehoz, a másik megy előre.
-
-**Cooldown.** A `_cooldownTimer` egy visszaszámláló: minden képkockában levonjuk belőle az eltelt időt (`Time.deltaTime`), és lőni csak akkor lehet, ha nullára vagy az alá ért. Lövéskor visszaáll a `_cooldown` értékére. A **cooldown** (töltési idő) a játékok egyik leggyakoribb fogása: enélkül az nyerne, aki a leggyorsabban tudja verni a gombot.
-
-**Miért az `Update`-ben lövünk?** A 7. fejezet szabálya szerint a bemenetet az `Update` olvassa, a fizikát a `FixedUpdate` mozgatja. A lövésnél nincs mit mozgatni: az `Instantiate` nem fizikai művelet, egyszerűen létrehoz egy objektumot. A gombnyomásra ezért azonnal, ugyanabban a képkockában válaszolhatunk.
-
 > **A lövésnek még nincs mozdulata.** A varázsló képei között ott a támadás animációja, de azt a közelharccal együtt, a 12. fejezetben kötjük be: ott tanuljuk meg azt is, hogyan lehet a lövést az animáció egy adott képkockájához igazítani.
 
 ## 8.9 A teljes kép, a prefab és a commit
 
-A fejezet két scriptje a végleges formájában a 8.7. és a 8.8. pontban áll. A mintaprojektben ugyanezek magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel szerepelnek.
+A fejezet két scriptje a végleges formájában a 8.7. és a 8.8. pontban áll. Egyben, magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel a mintaprojekt `v0.8` címkéjén nézheted meg őket: [`Firebolt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.8/Assets/_Project/Scripts/Firebolt.cs) és [`PlayerCaster.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.8/Assets/_Project/Scripts/PlayerCaster.cs).
 
 Ami a fejezetben létrejött:
 
@@ -3226,8 +3075,6 @@ A feladatok egy részében a `Player` példány mezőit írod át. A végén nyi
 | ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
 | ☐ | El tudod mondani, mi a különbség a Dynamic és a Kinematic test, illetve a közönséges és a trigger collider között. |
 | ☐ | A fejezet állapota commitolva van. |
-
-<!-- pdf-page-break -->
 
 ## Ha valami nem megy
 
@@ -3544,6 +3391,8 @@ git push
 
 A változások között ott lesz a `Packages/manifest.json` és a `Packages/packages-lock.json` is: ezek rögzítik, hogy a projekt a Cinemachine csomagot használja.
 
+A kész scriptek megnézhetők a mintaprojektben a `v0.9` címkén. Új: [`CameraFollow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.9/Assets/_Project/Scripts/CameraFollow.cs). Változott: [`ParallaxLayer.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.9/Assets/_Project/Scripts/ParallaxLayer.cs).
+
 ## Próbáld ki
 
 Minden feladat végén állítsd vissza az eredeti értéket.
@@ -3807,7 +3656,7 @@ Eddig a Cinderwoodot építetted, lépésről lépésre. Később saját játék
 
 A terv első változata egyetlen oldal, a neve **one-pager**. A stúdiókban is ezzel kezdődik minden játék: aki egy oldalon nem tudja elmondani, mit akar készíteni, az száz oldalon sem fogja.
 
-1. Nyisd meg a jegyzet repójában a `gdd-template.md` fájlt, és mentsd egy másolatát a saját repód `docs` mappájába `gdd.md` néven.
+1. Nyisd meg a jegyzet repójában a [`gdd-template.md`](https://github.com/JuhaszZoltan/Unity2DGameDev2026/blob/v0.40.1/gdd-template.md) fájlt, és mentsd egy másolatát a saját repód `docs` mappájába `gdd.md` néven.
 2. Töltsd ki az **1. pontját** (One-pager), a többit hagyd üresen:
 
 | Sor | Mit írj bele |
@@ -3822,7 +3671,7 @@ A terv első változata egyetlen oldal, a neve **one-pager**. A stúdiókban is 
 
 3. Mutasd meg az oktatódnak, mielőtt bármit építenél belőle.
 
-Mintának ott a Cinderwood terve (a játék repójában: `docs/cinderwood-gdd.pdf`): az első oldala ugyanez a táblázat, kitöltve.
+Mintának ott a Cinderwood terve (a játék repójában: [`docs/cinderwood-gdd.pdf`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/docs/cinderwood-gdd.pdf)): az első oldala ugyanez a táblázat, kitöltve.
 
 > **Tanács a mérethez (scope):** a leggyakoribb hiba a túl nagy terv. Egy jól irányítható hős, egy pálya, két ellenségtípus és egy főellenség már teljes játék. Amit most egy oldalon ígérsz, azt neked kell megépítened.
 
@@ -3848,6 +3697,8 @@ git push
 ```
 
 A változások között a két törölt script és a `.meta` fájljaik is ott lesznek: a törlés is változás, azt is commitolni kell.
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.10` címkén. Új: [`KillZone.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.10/Assets/_Project/Scripts/KillZone.cs).
 
 ## Próbáld ki
 
@@ -4216,43 +4067,33 @@ Fordítsuk meg. A `Health` ne tudja, ki mit csinál, ha megsérül; csak **jelen
 
 Gondolj a csengőre az iskolában. A csengő nem tudja, ki hallja: megszólal, és kész. A diákok kimennek szünetre, a büfés kinyit, a portás becsukja a kaput. Ha jövőre új büfés jön, a csengőhöz nem kell hozzányúlni.
 
-A `Health` teljes, végleges változata:
+Bővítsük a `Health` scriptet. A fájl tetejére egy új sor kerül:
 
 ```csharp
 using System;
-using UnityEngine;
+```
 
-public class Health : MonoBehaviour, IDamageable
-{
-    [SerializeField] private int _maxHealth = 3;
-    [SerializeField] private float _invulnerableTime = 0f;
-    [SerializeField] private bool _destroyOnDeath = true;
+**`using System;`** Az `Action` típus a .NET `System` névteréből jön, nem a Unityből.
 
-    private int _currentHealth;
-    private float _invulnerableUntil;
+A mezők alá, az `IsDead` elé a két esemény, mellé pedig két olvasható érték:
 
+```csharp
     public event Action<Vector2> Damaged;
     public event Action Died;
 
     public int CurrentHealth => _currentHealth;
     public int MaxHealth => _maxHealth;
-    public bool IsDead => _currentHealth <= 0;
-    public bool IsInvulnerable => Time.time < _invulnerableUntil;
+```
 
-    private void Awake()
-    {
-        _currentHealth = _maxHealth;
-    }
+**`public event Action Died;`** Ez a csengő. Az `event` szó mondja meg, hogy eseményről van szó; az `Action` azt, hogy aki figyel rá, annak egy paraméter nélküli, `void` metódust kell adnia. Az `Action<Vector2>` ugyanez egy `Vector2` paraméterrel: a `Damaged` esemény azt is elárulja, honnan jött a sebzés.
 
-    public void TakeDamage(int amount, Vector2 sourcePosition)
-    {
-        if (IsDead || IsInvulnerable)
-        {
-            return;
-        }
+**A név múlt idejű.** Az esemény arról szól, ami megtörtént: *Damaged* (megsérült), *Died* (meghalt). Nem parancs, hanem hír.
 
-        _currentHealth = Mathf.Max(_currentHealth - amount, 0);
+**`CurrentHealth`, `MaxHealth`.** Kívülről olvasható, de nem írható értékek. Most még senki nem használja őket; az életcsík (15. fejezet) ebből fog rajzolni.
 
+A `TakeDamage` két helyen változik. A halál teendői átköltöznek egy külön metódusba (`Die`), és a végére kerül a sérülés bejelentése:
+
+```csharp
         if (IsDead)
         {
             Die();
@@ -4261,8 +4102,11 @@ public class Health : MonoBehaviour, IDamageable
 
         _invulnerableUntil = Time.time + _invulnerableTime;
         OnDamaged(sourcePosition);
-    }
+```
 
+A `TakeDamage` alá pedig négy új metódus:
+
+```csharp
     public void Kill()
     {
         if (IsDead)
@@ -4293,22 +4137,13 @@ public class Health : MonoBehaviour, IDamageable
     {
         Died?.Invoke();
     }
-}
 ```
 
-**`using System;`** Az `Action` típus a .NET `System` névteréből jön, nem a Unityből.
-
-**`public event Action Died;`** Ez a csengő. Az `event` szó mondja meg, hogy eseményről van szó; az `Action` azt, hogy aki figyel rá, annak egy paraméter nélküli, `void` metódust kell adnia. Az `Action<Vector2>` ugyanez egy `Vector2` paraméterrel: a `Damaged` esemény azt is elárulja, honnan jött a sebzés.
-
-**A név múlt idejű.** Az esemény arról szól, ami megtörtént: *Damaged* (megsérült), *Died* (meghalt). Nem parancs, hanem hír.
+**`Die` és `Kill`.** A halál most két helyről jöhet: a sebzésből, és az új `Kill` metódusból, amely a védett időtől függetlenül, azonnal öl (a 11.7. pontban a `KillZone` hívja). A közös teendő a `Die` metódusba került.
 
 **`Died?.Invoke();`** Így szólal meg a csengő: az `Invoke` sorban meghív mindenkit, aki feliratkozott. A `?.` azért kell, mert ha senki nem iratkozott fel, az esemény értéke `null`, és a sima `.Invoke()` hibát dobna. A ládára senki nem figyel, ott ez a sor egyszerűen nem csinál semmit.
 
 **`OnDamaged`, `OnDied`.** Az eseményt külön kis metódus váltja ki, a neve `On` + az esemény neve. Így a kódban egyetlen helyen dől el, hogyan szól az esemény, és a `TakeDamage` olvasható marad. Kívülről senki nem tudja megszólaltatni: az `event` szó miatt más osztály csak fel- és leiratkozhat.
-
-**`Die` és `Kill`.** A halál most két helyről jöhet: a sebzésből, és az új `Kill` metódusból, amely a védett időtől függetlenül, azonnal öl (a 11.7. pontban a `KillZone` hívja). A közös teendő a `Die` metódusba került.
-
-**`CurrentHealth`, `MaxHealth`.** Kívülről olvasható, de nem írható értékek. Most még senki nem használja őket; az életcsík (15. fejezet) ebből fog rajzolni.
 
 ### A `PlayerMovement` kap egy ajtót
 
@@ -4345,6 +4180,8 @@ Amíg a számláló tart, a `FixedUpdate` nem nyúl a sebességhez: a hőst a l�
 
 ### A hős reakciója: `PlayerHurt`
 
+Új script, a neve `PlayerHurt`. Először a mezők, a componentek megkeresése és a feliratkozás:
+
 ```csharp
 using UnityEngine;
 
@@ -4374,7 +4211,17 @@ public class PlayerHurt : MonoBehaviour
     {
         _health.Damaged -= Health_Damaged;
     }
+```
 
+**Feliratkozás: `+=`.** A `_health.Damaged += Health_Damaged;` sor jelentése: „ha megszólal a `Damaged`, hívd meg az én `Health_Damaged` metódusomat”. Zárójel nincs a metódus neve után: nem meghívjuk, hanem átadjuk.
+
+**Leiratkozás: `-=`.** Amit felvettél, azt add is le. Ha egy objektum megszűnik, de a feliratkozása megmarad, az esemény egy már nem létező objektum metódusát hívná, és hibát kapnál. A szabály egyszerű, és mindig ugyanaz: feliratkozás az `OnEnable` metódusban, leiratkozás az `OnDisable` metódusban. Ezt a Unity akkor hívja, amikor a component be-, illetve kikapcsol (a megszűnés előtt is).
+
+**A feliratkozó neve.** `Health_Damaged`: kinek az eseménye, aláhúzás, melyik esemény. Ránézésre látszik róla, hogy nem mi hívjuk, hanem egy esemény.
+
+Mi történjen, ha megszólal? A hős hátralökődik:
+
+```csharp
     private void Health_Damaged(Vector2 sourcePosition)
     {
         float direction = 1f;
@@ -4387,7 +4234,13 @@ public class PlayerHurt : MonoBehaviour
         Vector2 velocity = new Vector2(direction * _knockbackVelocity.x, _knockbackVelocity.y);
         _movement.Knockback(velocity, _knockbackDuration);
     }
+```
 
+**Az irány.** A lökés a sebzés forrásától **elfelé** visz. Ha a tüske a hőstől jobbra van, a hős balra repül; ezért kellett a `TakeDamage` második paramétere. A `_knockbackVelocity` X értéke a vízszintes, Y értéke a függőleges sebesség: a hős ívben pattan hátra.
+
+És amíg a védett idő tart, villog:
+
+```csharp
     private void Update()
     {
         if (_health.IsInvulnerable)
@@ -4403,14 +4256,6 @@ public class PlayerHurt : MonoBehaviour
 }
 ```
 
-**Feliratkozás: `+=`.** A `_health.Damaged += Health_Damaged;` sor jelentése: „ha megszólal a `Damaged`, hívd meg az én `Health_Damaged` metódusomat”. Zárójel nincs a metódus neve után: nem meghívjuk, hanem átadjuk.
-
-**Leiratkozás: `-=`.** Amit felvettél, azt add is le. Ha egy objektum megszűnik, de a feliratkozása megmarad, az esemény egy már nem létező objektum metódusát hívná, és hibát kapnál. A szabály egyszerű, és mindig ugyanaz: feliratkozás az `OnEnable` metódusban, leiratkozás az `OnDisable` metódusban. Ezt a Unity akkor hívja, amikor a component be-, illetve kikapcsol (a megszűnés előtt is).
-
-**A feliratkozó neve.** `Health_Damaged`: kinek az eseménye, aláhúzás, melyik esemény. Ránézésre látszik róla, hogy nem mi hívjuk, hanem egy esemény.
-
-**Az irány.** A lökés a sebzés forrásától **elfelé** visz. Ha a tüske a hőstől jobbra van, a hős balra repül; ezért kellett a `TakeDamage` második paramétere. A `_knockbackVelocity` X értéke a vízszintes, Y értéke a függőleges sebesség: a hős ívben pattan hátra.
-
 **A villogás.** Amíg a védett idő tart, a script ki-be kapcsolja a Sprite Renderert. A `Time.time / _flashInterval` egész része tizedmásodpercenként eggyel nő; ha páros, a hős látszik, ha páratlan, nem. A villogás így két dolgot mond egyszerre a játékosnak: megsérültél, és most egy kis ideig nem eshet bajod.
 
 1. Mentsd a scripteket, és tedd a `PlayerHurt` scriptet a `Player` objektumra. Az értékek maradhatnak: **Knockback Velocity** (6, 8), **Knockback Duration** 0.2, **Flash Interval** 0.1.
@@ -4424,7 +4269,7 @@ A hős a levegőben a `Player_Jump`, majd a `Player_Fall` mozdulatot mutatja: az
 
 ## 11.7 A halál
 
-Nulla életnél megszólal a `Died` esemény, de még senki nem figyel rá. A hős halálát külön script intézi:
+Nulla életnél megszólal a `Died` esemény, de még senki nem figyel rá. A hős halálát külön script intézi, a neve `PlayerDeath`. Az eleje a `PlayerHurt` mintájára megy: mezők, keresés, feliratkozás.
 
 ```csharp
 using UnityEngine;
@@ -4461,7 +4306,11 @@ public class PlayerDeath : MonoBehaviour
     {
         _health.Died -= Health_Died;
     }
+```
 
+A halál pillanata:
+
+```csharp
     private void Health_Died()
     {
         _movement.enabled = false;
@@ -4474,7 +4323,13 @@ public class PlayerDeath : MonoBehaviour
 
         Invoke(nameof(RestartLevel), _restartDelay);
     }
+```
 
+**Mit csinál a `Health_Died`?** A halott hős nem fut és nem varázsol: a két script `enabled` értéke hamis lesz, ettől nem fut tovább az `Update` és a `FixedUpdate` metódusuk. (Ugyanez a pipa, amelyet az Inspectorban a component neve előtt látsz.) A hős vízszintesen megáll; függőlegesen a gravitáció viszi tovább, hogy a levegőben meghalt hős leessen. Az Animator megáll az utolsó képkockán, a hős pedig elsötétül: a `color` a sprite minden képpontját megszorozza, a sötétszürkétől a figura árnyékszerű lesz. Helykitöltő ez is, amíg a halál mozdulata el nem készül (12. fejezet).
+
+Végül az újraindítás:
+
+```csharp
     private void RestartLevel()
     {
         Scene current = SceneManager.GetActiveScene();
@@ -4483,9 +4338,7 @@ public class PlayerDeath : MonoBehaviour
 }
 ```
 
-**Mit csinál a `Health_Died`?** A halott hős nem fut és nem varázsol: a két script `enabled` értéke hamis lesz, ettől nem fut tovább az `Update` és a `FixedUpdate` metódusuk. (Ugyanez a pipa, amelyet az Inspectorban a component neve előtt látsz.) A hős vízszintesen megáll; függőlegesen a gravitáció viszi tovább, hogy a levegőben meghalt hős leessen. Az Animator megáll az utolsó képkockán, a hős pedig elsötétül: a `color` a sprite minden képpontját megszorozza, a sötétszürkétől a figura árnyékszerű lesz. Helykitöltő ez is, amíg a halál mozdulata el nem készül (12. fejezet).
-
-**Az újraindítás** ismerős: szóról szóra az, amit a 10. fejezetben a `KillZone` scriptbe írtál. Most ide költözik, mert ide tartozik: a pálya nem attól indul újra, hogy valaki leesett, hanem attól, hogy **a hős meghalt**, akármitől.
+Ismerős: szóról szóra az, amit a 10. fejezetben a `KillZone` scriptbe írtál. Most ide költözik, mert ide tartozik: a pálya nem attól indul újra, hogy valaki leesett, hanem attól, hogy **a hős meghalt**, akármitől.
 
 1. Tedd a `PlayerDeath` scriptet a `Player` objektumra. A **Restart Delay** legyen `1`.
 
@@ -4495,7 +4348,7 @@ public class PlayerDeath : MonoBehaviour
 
 ### A `KillZone` leegyszerűsödik
 
-A `KillZone` eddig maga indította újra a pályát. Mostantól csak megöli azt, ami beleesik; a többi a halott dolga. A teljes script:
+A `KillZone` eddig maga indította újra a pályát. Mostantól csak megöli azt, ami beleesik; a többi a halott dolga. Ennyi marad belőle:
 
 ```csharp
 using UnityEngine;
@@ -4530,7 +4383,7 @@ Egy másodperc múlva a pálya újraindul: a hős a kezdőhelyén áll, tíz él
 
 ## 11.8 A teljes kép, a prefab és a commit
 
-A fejezet scriptjeinek végleges formája a 11.2., a 11.4., a 11.6. és a 11.7. pontban áll. A mintaprojektben ugyanezek magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel szerepelnek.
+A fejezet scriptjei darabokban épültek fel; a `Health` a 11.3., a 11.5. és a 11.6. pontban. Egyben, magyarázó megjegyzésekkel és minden mezőn `[Tooltip]` szöveggel a mintaprojekt `v0.11` címkéjén nézheted meg őket: [`IDamageable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.11/Assets/_Project/Scripts/IDamageable.cs), [`Health.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.11/Assets/_Project/Scripts/Health.cs), [`DamageOnTouch.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.11/Assets/_Project/Scripts/DamageOnTouch.cs), [`PlayerHurt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.11/Assets/_Project/Scripts/PlayerHurt.cs), [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.11/Assets/_Project/Scripts/PlayerDeath.cs), [`KillZone.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.11/Assets/_Project/Scripts/KillZone.cs), [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.11/Assets/_Project/Scripts/PlayerMovement.cs).
 
 Ki kivel beszél?
 
@@ -4762,7 +4615,7 @@ Az `Attack` akció a projekt akciókészletében a kezdetektől megvan (bal egé
 
 ## 12.6 A PlayerMelee script
 
-A botütés külön componentbe kerül, ahogy a varázslat is (8. fejezet): **egy component, egy feladat.** Új script, a neve `PlayerMelee`:
+A botütés külön componentbe kerül, ahogy a varázslat is (8. fejezet): **egy component, egy feladat.** Új script, a neve `PlayerMelee`. Az eleje a `PlayerCaster` rokona: mezők, keresés, gombnyomás, cooldown.
 
 ```csharp
 using UnityEngine;
@@ -4798,7 +4651,13 @@ public class PlayerMelee : MonoBehaviour
             _cooldownTimer = _cooldown;
         }
     }
+```
 
+**Az `Update` csak a mozdulatot indítja el.** A gombnyomásra két dolog történik: a `SetTrigger("Attack")` szól az Animatornak, hogy ütés következik, és elindul a cooldown. Sebzés itt nincs. A `SetTrigger` párja a már ismert `SetFloat` és `SetBool`; a paraméter nevét itt is betűre pontosan kell írni.
+
+A találat két metódus. A `Strike` megnézi, kit ért el a bot, és sebez; a `GetAttackPoint` megmondja, hol van a bot hegye:
+
+```csharp
     public void Strike()
     {
         Collider2D[] hits = Physics2D.OverlapCircleAll(GetAttackPoint(), _attackRadius, _hitLayers);
@@ -4828,7 +4687,11 @@ public class PlayerMelee : MonoBehaviour
 
         return point;
     }
+```
 
+Végül a gizmo, és az osztály vége. A következő pontban lesz rá szükség.
+
+```csharp
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.red;
@@ -4842,8 +4705,6 @@ public class PlayerMelee : MonoBehaviour
 3. Play, és nyomd meg a **J** billentyűt.
 
 A varázsló lecsap a botjával, aztán visszaáll. Próbáld ki futás és ugrás közben is. A láda mellett állva viszont hiába ütsz: a ládának semmi baja. Nézzük meg, miért.
-
-**Az `Update` csak a mozdulatot indítja el.** A gombnyomásra két dolog történik: a `SetTrigger("Attack")` szól az Animatornak, hogy ütés következik, és elindul a cooldown. Sebzés itt nincs. A `SetTrigger` párja a már ismert `SetFloat` és `SetBool`; a paraméter nevét itt is betűre pontosan kell írni.
 
 **A találat a `Strike` metódus dolga,** de azt még senki nem hívja meg. A 12.7. pontban megnézzük, mit csinál, a 12.8. pontban pedig azt, ki fogja meghívni.
 
@@ -4874,7 +4735,7 @@ A 13. fejezetben az ellenségek saját layert kapnak, és az is ide kerül majd.
 
 A kör középpontja 1,1 unittal a hős előtt van, a sugara 0,7 unit: nagyjából ott, ahová a terv az ütést kéri. Nem követi pontosan a fehér ívet, és nem is kell. A találati terület (angolul **hitbox**) a játékokban szinte soha nem egyezik a rajzzal: egy kicsit nagyobb, egy kicsit előrébb van, hogy az ütés akkor is találjon, amikor a játékos úgy érzi, találnia kell. Hogy mekkora legyen, azt nem kiszámolni, hanem kipróbálni kell.
 
-**A `_spriteRenderer != null` vizsgálat.** A gizmót a szerkesztő Play mód nélkül is kirajzolja, olyankor pedig az `Awake` még nem futott le, a `_spriteRenderer` üres. A vizsgálat nélkül a Console megtelne hibával, valahányszor kijelölöd a hőst.
+**A `_spriteRenderer != null` vizsgálat** a `GetAttackPoint` metódusban a gizmó miatt kell. A gizmót a szerkesztő Play mód nélkül is kirajzolja, olyankor pedig az `Awake` még nem futott le, a `_spriteRenderer` üres. A vizsgálat nélkül a Console megtelne hibával, valahányszor kijelölöd a hőst.
 
 ## 12.8 Animation Event: a clip szól a scriptnek
 
@@ -5039,6 +4900,8 @@ Ki mit indít el?
 | a hős meghal | `PlayerDeath`: `SetTrigger("Die")` | bármi → `Player_Death` | azonnal (a scriptek kikapcsolnak) |
 
 A Base Layer közben végig teszi a dolgát: a `PlayerMovement` semmit nem tud az új rétegről.
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.12` címkén. Új: [`PlayerMelee.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.12/Assets/_Project/Scripts/PlayerMelee.cs). Változtak: [`PlayerCaster.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.12/Assets/_Project/Scripts/PlayerCaster.cs), [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.12/Assets/_Project/Scripts/PlayerDeath.cs) és [`PlayerHurt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.12/Assets/_Project/Scripts/PlayerHurt.cs).
 
 A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
 
@@ -5346,7 +5209,7 @@ Először csak az első állapot: a goblin sétál, és megfordul, mielőtt lees
 
 A 7. fejezetben a hős talpa alatti keretet a `Physics2D.OverlapBox` vizsgálta. Itt a rokonát használjuk: a `Physics2D.OverlapCircle` egy pont körüli kis körben keres collidert a megadott layeren. Ha talál, visszaadja; ha nem, `null` az eredmény.
 
-Hozd létre a `Goblin` scriptet (`Assets/_Project/Scripts`), és írd bele az első változatot:
+Hozd létre a `Goblin` scriptet (`Assets/_Project/Scripts`), és írd bele az első változatot. A mezők:
 
 ```csharp
 using UnityEngine;
@@ -5373,7 +5236,13 @@ public class Goblin : MonoBehaviour
         _spriteRenderer = GetComponent<SpriteRenderer>();
         _animator = GetComponent<Animator>();
     }
+```
 
+**`_direction`**: `1` jobbra, `-1` balra. Minden, ami iránytól függ (a sebesség, a tükrözés, az érzékelők helye), ezzel a számmal szoroz.
+
+A mozgás és a megfordulás:
+
+```csharp
     private void Update()
     {
         if (IsBlocked(_direction))
@@ -5394,7 +5263,14 @@ public class Goblin : MonoBehaviour
     {
         _body.linearVelocity = new Vector2(_direction * speed, _body.linearVelocity.y);
     }
+```
 
+- **`Move`**: ugyanaz a gondolat, mint a hősnél a 6. fejezetben, csak a bemenet helyén az irány áll. A vízszintes sebességet mi írjuk, a függőlegeset meghagyjuk a gravitációnak. (A hősnél a `linearVelocityX` tulajdonsággal csak az egyik összetevőt írtuk át; itt az egész sebességvektort adjuk meg, a régi függőleges értékkel. A kettő ugyanazt teszi.)
+- **`SetFloat("Speed", …)`**: a 6. fejezet sora. Az Animator ebből tudja, hogy az álló vagy a futó mozdulat kell.
+
+A három érzékelő egyetlen kérdés: el van-e zárva az út ebben az irányban?
+
+```csharp
     private bool IsBlocked(float direction)
     {
         Vector2 position = transform.position;
@@ -5410,7 +5286,13 @@ public class Goblin : MonoBehaviour
 
         return isAtLedge || hasWallAhead;
     }
+```
 
+**`IsBlocked`**: a három érzékelő. A perem feltétele két részből áll: **alattam van talaj, előttem nincs**. Ha csak annyit kérdeznénk, „van előttem talaj?”, a levegőben lévő goblin (például amikor a pályára pottyan, vagy egy ütés a perem fölé löki) minden képkockában megfordulna.
+
+Végül a gizmo, és az osztály vége:
+
+```csharp
     private void OnDrawGizmosSelected()
     {
         Vector2 position = transform.position;
@@ -5423,15 +5305,10 @@ public class Goblin : MonoBehaviour
 }
 ```
 
+Ez a 7. és a 12. fejezetből ismerős. Jelöld ki majd a goblint, és a Scene nézetben megjelenik a három kék kör. Az érzékelők helyét ne fejben számold: nézd meg.
+
 Tedd a scriptet a `Goblin` objektumra, és a **Ground Layer** mezőben pipáld be a **Ground** layert (7. fejezet: *Nothing* mellett a goblin semmit nem lát).
 
-Nézzük a részeit:
-
-- **`_direction`**: `1` jobbra, `-1` balra. Minden, ami iránytól függ (a sebesség, a tükrözés, az érzékelők helye), ezzel a számmal szoroz.
-- **`Move`**: ugyanaz a gondolat, mint a hősnél a 6. fejezetben, csak a bemenet helyén az irány áll. A vízszintes sebességet mi írjuk, a függőlegeset meghagyjuk a gravitációnak. (A hősnél a `linearVelocityX` tulajdonsággal csak az egyik összetevőt írtuk át; itt az egész sebességvektort adjuk meg, a régi függőleges értékkel. A kettő ugyanazt teszi.)
-- **`SetFloat("Speed", …)`**: a 6. fejezet sora. Az Animator ebből tudja, hogy az álló vagy a futó mozdulat kell.
-- **`IsBlocked`**: a három érzékelő. A perem feltétele két részből áll: **alattam van talaj, előttem nincs**. Ha csak annyit kérdeznénk, „van előttem talaj?”, a levegőben lévő goblin (például amikor a pályára pottyan, vagy egy ütés a perem fölé löki) minden képkockában megfordulna.
-- **`OnDrawGizmosSelected`**: a 7. és a 12. fejezetből ismerős. Jelöld ki a goblint, és a Scene nézetben megjelenik a három kék kör. Az érzékelők helyét ne fejben számold: nézd meg.
 
 Play. A goblin futó mozdulattal elsétál a platform széléig, megfordul, elsétál a másikig, megfordul. Nem esik le, és ha falat teszel elé, attól is visszafordul.
 
@@ -5857,6 +5734,8 @@ Próbáld ki újra: szünet, **A**, **J**, **K**. Semmi nem történik. **Esc**:
 
 A `Goblin` script három pontban (13.5–13.7.) épült fel. A részek sorrendje a kész fájlban: az `enum`; a mezők négy csoportban; `Awake`, `OnEnable`, `OnDisable`; `Update` és `FixedUpdate`; a négy állapot metódusa; `ChangeState`, `Move`, `FindPlayer`, `IsBlocked`; a két eseménykezelő; végül az `OnDrawGizmosSelected`. Ha elvesztél a darabok között, a teljes fájl megnézhető a mintaprojektben: [`Goblin.cs` a `v0.13` címkén](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.13/Assets/_Project/Scripts/Goblin.cs).
 
+A kész scriptek megnézhetők a mintaprojektben a `v0.13` címkén. Újak: [`Goblin.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.13/Assets/_Project/Scripts/Goblin.cs) és [`PauseController.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.13/Assets/_Project/Scripts/PauseController.cs).
+
 A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
 
 **A goblin prefabja.** Húzd a `Goblin` objektumot a Hierarchyből az `Assets/_Project/Prefabs` mappába. A következő goblin már egy mozdulat: behúzod a prefabot a pályára.
@@ -6054,7 +5933,7 @@ A tűzgolyó részecskékből állt (8.6. pont), a spóra rajzolt képkockákbó
 
 ### A script
 
-Hozd létre a `Scripts` mappában a `Spore` scriptet:
+Hozd létre a `Scripts` mappában a `Spore` scriptet. Az eleje, benne az indítással:
 
 ```csharp
 using UnityEngine;
@@ -6082,7 +5961,21 @@ public class Spore : MonoBehaviour
 
         Destroy(gameObject, _lifetime);
     }
+```
 
+**`Launch(Vector2 direction)`: a spóra nem tudja, merre megy.** A tűzgolyó a saját forgatásából olvasta ki az irányt (`transform.right`), és a `Start` metódusban magától elindult. Az a megoldás addig kényelmes, amíg a lövedék csak jobbra vagy balra mehet. A spóra bármerre repülhet, ezért az irányt **adatként** kapja attól, aki kilövi: a gomba létrehozza, aztán meghívja rajta a `Launch` metódust. A kerek spórát közben forgatni sem kell.
+
+| | Tűzgolyó | Spóra |
+|---|---|---|
+| Honnan tudja az irányt? | a saját forgatásából (`transform.right`) | paraméterben kapja (`Launch`) |
+| Ki indítja el? | saját maga (`Start`) | aki létrehozta |
+| Mikor jó? | ha a lövedék arra megy, amerre néz | ha a cél bárhol lehet |
+
+**`direction.normalized`.** A `direction` egy nyíl: megmondja, merre van a cél, **és** azt is, milyen messze. Ha ezt szoroznánk a sebességgel, a távoli célra lőtt spóra gyorsabban repülne, mint a közelire lőtt. A `normalized` ugyanabba az irányba mutató, de pontosan **1 hosszú** nyilat ad. Ezt szorozva a sebességgel a spóra mindig 6 unitot tesz meg másodpercenként, akárhol áll a hős. A részletek a 14.7. pontban jönnek, számokkal.
+
+A találat, és az osztály vége:
+
+```csharp
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (_hasHit)
@@ -6104,17 +5997,7 @@ public class Spore : MonoBehaviour
 }
 ```
 
-Az alsó fele ismerős: így talált a tűzgolyó is (11.3. pont). `_hasHit`, hogy egy spóra csak egyszer sebezzen; `TryGetComponent`, hogy csak azt sebezze, ami sebezhető; aztán megáll, lejátssza a szétpukkanást, és annyi idő múlva szűnik meg, amennyi a `Spore_Burst` clip hossza. Az újdonság a közepén van.
-
-**`Launch(Vector2 direction)`: a spóra nem tudja, merre megy.** A tűzgolyó a saját forgatásából olvasta ki az irányt (`transform.right`), és a `Start` metódusban magától elindult. Az a megoldás addig kényelmes, amíg a lövedék csak jobbra vagy balra mehet. A spóra bármerre repülhet, ezért az irányt **adatként** kapja attól, aki kilövi: a gomba létrehozza, aztán meghívja rajta a `Launch` metódust. A kerek spórát közben forgatni sem kell.
-
-| | Tűzgolyó | Spóra |
-|---|---|---|
-| Honnan tudja az irányt? | a saját forgatásából (`transform.right`) | paraméterben kapja (`Launch`) |
-| Ki indítja el? | saját maga (`Start`) | aki létrehozta |
-| Mikor jó? | ha a lövedék arra megy, amerre néz | ha a cél bárhol lehet |
-
-**`direction.normalized`.** A `direction` egy nyíl: megmondja, merre van a cél, **és** azt is, milyen messze. Ha ezt szoroznánk a sebességgel, a távoli célra lőtt spóra gyorsabban repülne, mint a közelire lőtt. A `normalized` ugyanabba az irányba mutató, de pontosan **1 hosszú** nyilat ad. Ezt szorozva a sebességgel a spóra mindig 6 unitot tesz meg másodpercenként, akárhol áll a hős. A részletek a 14.7. pontban jönnek, számokkal.
+Ez ismerős: így talált a tűzgolyó is (11.3. pont). `_hasHit`, hogy egy spóra csak egyszer sebezzen; `TryGetComponent`, hogy csak azt sebezze, ami sebezhető; aztán megáll, lejátssza a szétpukkanást, és annyi idő múlva szűnik meg, amennyi a `Spore_Burst` clip hossza.
 
 **Miért `Awake`, és miért nem `Start`?** A 0. fejezet ábráján az `Awake` és a `Start` egymás alatt állt, és eddig mindegy volt, melyikbe írunk. Most nem az. Az `Instantiate` a visszatérése előtt lefuttatja az új objektum `Awake` metódusát; a `Start` viszont csak később, az objektum első képkockája előtt fut le. A gomba pedig az `Instantiate` után **azonnal** hívja a `Launch` metódust. Ha a `_body` mezőt a `Start` töltené ki, a `Launch` üres mezőt találna, és `NullReferenceException` lenne a vége.
 
@@ -6186,7 +6069,7 @@ Ez a gráf egyben a gomba állapotgépe is. A 14.1. pontban ezt ígértük: nem 
 
 ## 14.6 Észlelés és időzítés
 
-Hozd létre a `SporeMushroom` scriptet. Az első változat észrevesz, a hős felé fordul, és két másodpercenként elindítja a lövő mozdulatot. Spóra még nem lesz.
+Hozd létre a `SporeMushroom` scriptet. Az első változat észrevesz, a hős felé fordul, és két másodpercenként elindítja a lövő mozdulatot. Spóra még nem lesz. A mezők:
 
 ```csharp
 using UnityEngine;
@@ -6211,7 +6094,11 @@ public class SporeMushroom : MonoBehaviour
         _spriteRenderer = GetComponent<SpriteRenderer>();
         _animator = GetComponent<Animator>();
     }
+```
 
+A döntés képkockánként: látom-e a hőst, merre van, és lejárt-e már az idő?
+
+```csharp
     private void Update()
     {
         _shootTimer -= Time.deltaTime;
@@ -6232,7 +6119,15 @@ public class SporeMushroom : MonoBehaviour
             _animator.SetTrigger("Attack");
         }
     }
+```
 
+- **`player.bounds.center`.** A collider `bounds` tulajdonsága a collidert befoglaló téglalap, a `center` ennek a közepe. Azért ezt kérdezzük, és nem a hős `transform.position` értékét, mert a hős pivotja a **talpánál** van: aki oda céloz, az a cipőjére lő. A collider közepe a hős derekánál van.
+- **A gomba a hős felé fordul.** A `flipX` igaz, ha a hős a gombától balra van. Itt egyetlen sor az, amihez a goblinnál `_direction` mező kellett: a gomba nem megy sehová, csak néz.
+- **Az időzítő (`_shootTimer`).** Minden képkockában csökken, akkor is, ha a hős nincs a közelben. Amikor lejár, és a hős a körben van, a gomba megjegyzi a célpontot (`_target`), újrahúzza az órát, és elindítja a mozdulatot. Mivel az óra a játék indulásakor nullán áll, **az első lövés azonnal jön**, amint a hős belép a körbe; a következő két másodperccel később. A `_target` mezőt a következő pontban használjuk.
+
+Hol keres, és honnan lő:
+
+```csharp
     private Collider2D FindPlayer()
     {
         return Physics2D.OverlapCircle(GetShootOrigin(), _detectionRadius, _playerLayer);
@@ -6242,7 +6137,14 @@ public class SporeMushroom : MonoBehaviour
     {
         return (Vector2)transform.position + _shootOffset;
     }
+```
 
+- **A kilövés pontja (`_shootOffset`).** A gomba pivotja a talpánál van, a spóra viszont a kalapjából jön. A `GetShootOrigin` a talphoz hozzáadja az eltolást: 1,1 unittal följebb, a kalap közepén van az a pont, ahonnan a gomba „néz” és lő. Ugyanaz a gondolat, mint a hős **Cast Offset** mezője (8.8. pont).
+- **Az észlelés: `Physics2D.OverlapCircle`.** A goblin téglalappal figyelt (`OverlapBox`), mert csak a saját platformján érdekelte a hős. A gomba minden irányba lő, ehhez kör való: a terv szerint 8 unit sugarú. A hívás visszaadja a körbe lógó első collidert a megadott layerről, vagy `null` értéket, ha nincs ilyen. A layer a `Player`, ezért amit visszakapunk, az csak a hős lehet. Az egyes számú `OverlapCircle` a 12.7. pont `OverlapCircleAll` hívásának testvére: az mindent visszaadott egy tömbben, ennek az első találat is elég.
+
+Végül a gizmo, és az osztály vége: sárgával az észlelés köre, pirossal a kilövés helye.
+
+```csharp
     private void OnDrawGizmosSelected()
     {
         Vector2 origin = GetShootOrigin();
@@ -6256,11 +6158,6 @@ public class SporeMushroom : MonoBehaviour
 }
 ```
 
-- **A kilövés pontja (`_shootOffset`).** A gomba pivotja a talpánál van, a spóra viszont a kalapjából jön. A `GetShootOrigin` a talphoz hozzáadja az eltolást: 1,1 unittal följebb, a kalap közepén van az a pont, ahonnan a gomba „néz” és lő. Ugyanaz a gondolat, mint a hős **Cast Offset** mezője (8.8. pont).
-- **Az észlelés: `Physics2D.OverlapCircle`.** A goblin téglalappal figyelt (`OverlapBox`), mert csak a saját platformján érdekelte a hős. A gomba minden irányba lő, ehhez kör való: a terv szerint 8 unit sugarú. A hívás visszaadja a körbe lógó első collidert a megadott layerről, vagy `null` értéket, ha nincs ilyen. A layer a `Player`, ezért amit visszakapunk, az csak a hős lehet. Az egyes számú `OverlapCircle` a 12.7. pont `OverlapCircleAll` hívásának testvére: az mindent visszaadott egy tömbben, ennek az első találat is elég.
-- **`player.bounds.center`.** A collider `bounds` tulajdonsága a collidert befoglaló téglalap, a `center` ennek a közepe. Azért ezt kérdezzük, és nem a hős `transform.position` értékét, mert a hős pivotja a **talpánál** van: aki oda céloz, az a cipőjére lő. A collider közepe a hős derekánál van.
-- **A gomba a hős felé fordul.** A `flipX` igaz, ha a hős a gombától balra van. Itt egyetlen sor az, amihez a goblinnál `_direction` mező kellett: a gomba nem megy sehová, csak néz.
-- **Az időzítő (`_shootTimer`).** Minden képkockában csökken, akkor is, ha a hős nincs a közelben. Amikor lejár, és a hős a körben van, a gomba megjegyzi a célpontot (`_target`), újrahúzza az órát, és elindítja a mozdulatot. Mivel az óra a játék indulásakor nullán áll, **az első lövés azonnal jön**, amint a hős belép a körbe; a következő két másodperccel később. A `_target` mezőt a következő pontban használjuk.
 
 1. Tedd a scriptet a `SporeMushroom` objektumra, és a **Player Layer** mezőben pipáld be a **Player** layert.
 
@@ -6493,6 +6390,8 @@ Egyetlen mozdulatlan ellenség, és a játékos négy dolgot tanul meg róla an�
 
 A `SporeMushroom` script három pontban (14.6–14.8.) épült fel. A részek sorrendje a kész fájlban: a mezők három csoportban; `Awake`, `OnEnable`, `OnDisable`; `Update`; `ReleaseSpore`; `FindPlayer` és `GetShootOrigin`; a két eseménykezelő közöttük a `ResetColor` metódussal; végül az `OnDrawGizmosSelected`. A teljes fájl megnézhető a mintaprojektben: [`SporeMushroom.cs` a `v0.14` címkén](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.14/Assets/_Project/Scripts/SporeMushroom.cs).
 
+A kész scriptek megnézhetők a mintaprojektben a `v0.14` címkén. Újak: [`Spore.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.14/Assets/_Project/Scripts/Spore.cs) és [`SporeMushroom.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.14/Assets/_Project/Scripts/SporeMushroom.cs).
+
 A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
 
 **A gomba prefabja.** Húzd a `SporeMushroom` objektumot a Hierarchyből az `Assets/_Project/Prefabs` mappába. A `Spore` prefab a 14.4. pont óta ott van.
@@ -6540,8 +6439,6 @@ Minden feladat végén állítsd vissza az eredeti értéket. A próbákhoz a h�
 | ☐ | A Console üres: nincs benne se hiba, se figyelmeztetés. |
 | ☐ | El tudod mondani, hogyan lesz két pontból irány, és miért kell a `normalized`. |
 | ☐ | A fejezet állapota commitolva van. |
-
-<!-- pdf-page-break -->
 
 ## Ha valami nem megy
 
@@ -6919,7 +6816,14 @@ public class DamageFlash : MonoBehaviour
         _health.Damaged -= Health_Damaged;
         _health.Died -= Health_Died;
     }
+```
 
+- **`[RequireComponent(typeof(Image))]`** A script csak `Image` mellett él meg. Ez a sor az osztály fölött azt kéri a Unitytől: ha valaki olyan objektumra teszi a scriptet, amelyen nincs `Image`, tegyen rá egyet, és ne engedje levenni, amíg a script ott van. A `GetComponent<Image>()` így soha nem ad üreset.
+- **Két esemény.** Itt nem a szám érdekel, hanem az, hogy **fájt**. A `Damaged` a túlélt találatnál szól, a `Died` a halálosnál; a kép mindkettőnél felvillan.
+
+A két eseménykezelő ugyanazt teszi, a `SetAlpha` pedig átírja a kép átlátszóságát:
+
+```csharp
     private void Health_Damaged(Vector2 sourcePosition)
     {
         SetAlpha(_maxAlpha);
@@ -6941,6 +6845,8 @@ public class DamageFlash : MonoBehaviour
 }
 ```
 
+**Az alfa a kódban 0 és 1 közötti törtszám.** A színválasztóban 0-tól 255-ig írtad; a `Color` típus mind a négy csatornát 0 és 1 között tárolja. A `0.25f` a színválasztó nyelvén körülbelül 64.
+
 Ez a változat a találatkor vörösre váltja a képet, és úgy is hagyja. A halványítás az `Update` dolga; az `OnDisable` után:
 
 ```csharp
@@ -6956,11 +6862,8 @@ Ez a változat a találatkor vörösre váltja a képet, és úgy is hagyja. A h
     }
 ```
 
-- **`[RequireComponent(typeof(Image))]`** A script csak `Image` mellett él meg. Ez a sor az osztály fölött azt kéri a Unitytől: ha valaki olyan objektumra teszi a scriptet, amelyen nincs `Image`, tegyen rá egyet, és ne engedje levenni, amíg a script ott van. A `GetComponent<Image>()` így soha nem ad üreset.
-- **Két esemény.** Itt nem a szám érdekel, hanem az, hogy **fájt**. A `Damaged` a túlélt találatnál szól, a `Died` a halálosnál; a kép mindkettőnél felvillan.
 - **`Mathf.MoveTowards(honnan, hová, lépés)`** a `honnan` értéket legfeljebb `lépés` nagyságú lépéssel közelíti a `hová` felé, és nem megy túl rajta. A lépés képkockánként `_maxAlpha / _fadeTime * Time.deltaTime`: a teljes út és a rászánt idő hányadosa a sebesség, a `deltaTime` pedig a képkocka hossza. Így az elhalványulás pontosan `_fadeTime` másodpercig tart, akármilyen gyors a gép.
 - **Az `Update` elején a korai kilépés** miatt a script a játék nagy részében semmit nem csinál: ha a kép már átlátszó, nincs mit halványítani.
-- **Az alfa a kódban 0 és 1 közötti törtszám.** A színválasztóban 0-tól 255-ig írtad; a `Color` típus mind a négy csatornát 0 és 1 között tárolja. A `0.25f` a színválasztó nyelvén körülbelül 64.
 
 ### A csapda: a szín másolat
 
@@ -7315,8 +7218,6 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 9. **Fogyó csík.** A csík most ugrik az új értékre. Érd el, hogy gyorsan, de láthatóan **csússzon** oda: a `Refresh` csak egy célértéket jegyezzen meg, és az `Update` a `Mathf.MoveTowards` hívással közelítse felé a `fillAmount` értékét, ahogy a `DamageFlash` az alfát.
 10. **Nehezebb: tartós vörös.** A terv szerint a vörös réteg 30% élet alatt halványan **ott marad**. Egészítsd ki a `DamageFlash` scriptet: az elhalványulás ne nulláig menjen, hanem egy alsó értékig, amely teli életnél `0`, alacsony életnél például `0.08`. Melyik eseményre kell még feliratkoznia?
 
-<!-- pdf-page-break -->
-
 ## Ellenőrizd
 
 | ✓ | Kérdés |
@@ -7655,7 +7556,7 @@ Végül a `FixedUpdate` után a két kiváltó metódus:
 
 ### A `PlayerSounds` script
 
-Hozd létre a `Scripts` mappában a `PlayerSounds` scriptet. Első változat, két hanggal:
+Hozd létre a `Scripts` mappában a `PlayerSounds` scriptet. Első változat, két hanggal; az eleje a szokásos keresés és feliratkozás:
 
 ```csharp
 using UnityEngine;
@@ -7687,7 +7588,14 @@ public class PlayerSounds : MonoBehaviour
         _movement.Jumped -= PlayerMovement_Jumped;
         _movement.Landed -= PlayerMovement_Landed;
     }
+```
 
+- **`AudioClip`** típusú mező: ebbe húzható be a Project ablakból egy hangfájl, ahogy a `Sprite` mezőbe egy kép.
+- **Nincs `using System;`** a fájl elején, szándékosan: a következő pontban a `Random` osztályt használjuk, amelyből a `System` és a `UnityEngine` névtérben is van egy. Ha mindkét `using` ott áll, a fordító nem tudja, melyikre gondolsz (*'Random' is an ambiguous reference*).
+
+Melyik eseményre melyik hang szóljon:
+
+```csharp
     private void PlayerMovement_Jumped()
     {
         Play(_jump);
@@ -7710,10 +7618,8 @@ public class PlayerSounds : MonoBehaviour
 }
 ```
 
-- **`AudioClip`** típusú mező: ebbe húzható be a Project ablakból egy hangfájl, ahogy a `Sprite` mezőbe egy kép.
 - **`PlayOneShot(clip)`** megszólaltatja a kapott clipet a forráson. Az alábbi dobozban látod, miért ezt használjuk, és nem a `Play` metódust.
 - **A `null` vizsgálat.** Ha az Inspectorban egy hang üresen marad, a játék szóljon nélküle, és ne álljon meg hibával. Egy hiányzó hang nem ok arra, hogy a hős ne tudjon ugrani.
-- **Nincs `using System;`** a fájl elején, szándékosan: a következő pontban a `Random` osztályt használjuk, amelyből a `System` és a `UnityEngine` névtérben is van egy. Ha mindkét `using` ott áll, a fordító nem tudja, melyikre gondolsz (*'Random' is an ambiguous reference*).
 
 > **`Play` vagy `PlayOneShot`?** Egy Audio Source egyszerre **egy** clipet tud „játszani” a `Play()` metódussal: azt, amelyik az Audio Generator mezőjében (kódból: a `clip` tulajdonságában) áll. Ha szól, és újra meghívod a `Play()` metódust, a hang **elölről kezdődik**, az előző félbeszakad. Zenéhez ez kell. A `PlayOneShot(clip)` ezzel szemben „rádob” egy hangot a forrásra: nem szakít meg semmit, több is szólhat egymásra, és mindegyik végigmegy. Effektekhez ez kell: a lépés ne vágja el az ugrás hangját. Az ára: az így elindított hangot utólag nem lehet megállítani, és a forrás **Loop** pipája sem hat rá.
 
@@ -7871,7 +7777,7 @@ A **Play On Awake** itt azért nem jó, mert a prefabnak létrejöttekor még ni
 
 ### A `HealthSounds` script
 
-A hős, a goblin, a gomba és a láda közös pontja a `Health` script, amely eseménnyel jelzi a sérülést és a halált. Egyetlen kis script mindegyikre jó:
+A hős, a goblin, a gomba és a láda közös pontja a `Health` script, amely eseménnyel jelzi a sérülést és a halált. Egyetlen kis script mindegyikre jó, a neve `HealthSounds`:
 
 ```csharp
 using UnityEngine;
@@ -7901,7 +7807,14 @@ public class HealthSounds : MonoBehaviour
         _health.Damaged -= Health_Damaged;
         _health.Died -= Health_Died;
     }
+```
 
+- **`OneShotSound _soundPrefab`**: típusos prefabhivatkozás, ahogy a gomba `Spore` mezője (14.7. pont). Az `Instantiate` így rögtön `OneShotSound` típust ad vissza, és a következő sorban hívható a `Play` metódusa; a mezőbe pedig csak olyan prefab húzható, amelyen van ilyen script.
+- Ez megint egy **feliratkozó** a `Health` eseményeire, a `PlayerHurt`, a `Goblin` és a `HealthBar` mellett. A `Health` scripthez megint nem kellett nyúlni.
+
+A két eseménykezelő, és a közös `Play`:
+
+```csharp
     private void Health_Damaged(Vector2 sourcePosition)
     {
         Play(_hurt);
@@ -7925,10 +7838,8 @@ public class HealthSounds : MonoBehaviour
 }
 ```
 
-- **`OneShotSound _soundPrefab`**: típusos prefabhivatkozás, ahogy a gomba `Spore` mezője (14.7. pont). Az `Instantiate` így rögtön `OneShotSound` típust ad vissza, és a következő sorban hívható a `Play` metódusa; a mezőbe pedig csak olyan prefab húzható, amelyen van ilyen script.
 - **A halálos találatnál csak a halál hangja szól.** A `Health` ilyenkor a `Damaged` eseményt nem váltja ki, csak a `Died` eseményt (15.5. pont). Ami a HUD-nál kényelmetlenség volt, az itt jól jön: nem szól egymásra a két hang.
 - **A hang objektuma a jelenet gyökerébe kerül**, nem a haldokló gyerekeként: éppen ez a lényeg. Ha a láda gyereke lenne, vele együtt szűnne meg.
-- Ez megint egy **feliratkozó** a `Health` eseményeire, a `PlayerHurt`, a `Goblin` és a `HealthBar` mellett. A `Health` scripthez megint nem kellett nyúlni.
 
 Tedd rá négy prefabra (**Add Component > Health Sounds**), a **Sound Prefab** mindenhol a `OneShotSound`:
 
@@ -8113,8 +8024,6 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 8. **A beépített rövidítés.** A `HealthSounds` `Play` metódusában az `Instantiate` és a `sound.Play` sor helyére írd ideiglenesen: `AudioSource.PlayClipAtPoint(clip, transform.position);`. Üsd a ládát, és nézd közben az Audio Mixer ablakot: melyik sáv mozdul, és melyik nem? Halkabb vagy hangosabb lett? Mindkettőre megvan a magyarázat a 16.8. pontban.
 9. **Némuljon el a szünetben.** A `SetPaused` metódus elejére írd be: `AudioListener.pause = isPaused;`. Mi történik a zenével a szünet alatt? És a szünet hangjával meg a gombok kattanásával? Keresd meg az Audio Source dokumentációjában az `ignoreListenerPause` tulajdonságot: melyik forráson kellene bekapcsolni, hogy a felület mégis szóljon?
 10. **Nehezebb: beúszó zene.** Írj `MusicFade` scriptet a `Music` objektumra: a `Start` állítsa a forrás `volume` értékét nullára, az `Update` pedig két másodperc alatt vigye fel `1`-re a `Mathf.MoveTowards` hívással, ahogy a `DamageFlash` az alfát. A `Time.deltaTime` helyett használd a `Time.unscaledDeltaTime` értéket. Mi a különbség, és mikor derülne ki, ha a rosszat választod?
-
-<!-- pdf-page-break -->
 
 ## Ellenőrizd
 
@@ -8563,7 +8472,7 @@ A fejezet négy forrásból dolgozik:
 | Wooded Crate (ép és törött láda) | GrumpyDiamond | opengameart.org/content/wooded-crate | CC0 | `WoodCrate.png` |
 | Enviroment decorations (bokrok, fák, kövek, tábori holmi) | CDmir | opengameart.org/content/enviroment-decorations | CC0 | `tree1.png` |
 | Sideview Trees Platformer, Tree Set #1 (négy lombos fa) | hernandack | opengameart.org/content/sideview-trees-platformer | **CC BY 3.0** | `tree-set.png`, `README.txt` |
-| teleportkő, goblinkunyhó | saját rajz | a mintaprojekt `Assets/_Project/Sprites` mappája | saját munka | `TeleportStone.png`, `GoblinHut.png` |
+| teleportkő, goblinkunyhó | saját rajz | a mintaprojekt `Assets/_Project/Sprites` mappája | saját munka | [`TeleportStone.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.17/Assets/_Project/Sprites/TeleportStone.png), [`GoblinHut.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.17/Assets/_Project/Sprites/GoblinHut.png) |
 
 A fák csomagjában `README.txt` áll: a szerző ebben írja le, mit enged. Ez a csomag „papírja”, a képpel együtt a projektbe másoljuk. A `CREDITS.md` új sorai:
 
@@ -9014,8 +8923,6 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 9. **Saját díszlet.** Építs a 86–105. mezők közé egy kis tisztást a `tree1` lap elemeiből: legalább egy előtéri és egy háttérben álló fa, bokrok, kövek, virágok. Fuss át rajta a hőssel: sehol nem lóg ki a csizmája, és sehol nem takarja el egy fa a gombát, amelyik rád lő?
 10. **Nehezebb: mennyit érzek a magasságból?** Állítsd a hat réteg **Vertical Follow** értékét `1`-re, `0.85`-re, `0.7`-re, majd `0.5`-re, és mindegyikkel menj fel a fennsíkra és le a szurdokba. Melyiknél kezd kilógni a kitöltő téglalap színe a rajz alól? Számold ki a 17.13. pont képletével, mekkora lemaradást bír el a 4 unit magas kitöltés, és mekkora **Vertical Follow** tartozik hozzá.
 
-<!-- pdf-page-break -->
-
 ## Ellenőrizd
 
 | ✓ | Kérdés |
@@ -9153,7 +9060,7 @@ A táblában minden szám mellett **(T)** áll: *tunable*, vagyis hangolható. E
 
 A mana ugyanolyan szerepű script, mint a `Health`: **számon tart egy értéket, és szól, ha megváltozott**. Nem tudja, ki költi el, és azt sem, hol látszik.
 
-Hozd létre a `Scripts` mappában a `Mana` scriptet:
+Hozd létre a `Scripts` mappában a `Mana` scriptet. Az eleje a `Health` rokona:
 
 ```csharp
 using System;
@@ -9175,7 +9082,13 @@ public class Mana : MonoBehaviour
     {
         _currentMana = _maxMana;
     }
+```
 
+**A `_currentMana` tört szám (`float`), pedig az ára egész.** A visszatöltődés képkockánként történik: másodpercenként 5 mana hatvan képkockára elosztva képkockánként nagyjából 0,08. Ha a mana egész szám lenne, ezt a nyolc századot nem tudná eltárolni. (A fordító szólna is: a `Mathf.Min` tört eredménye `int` mezőbe csak `(int)` átalakítással fér be, az pedig minden képkockában levágná a törtrészt, és a mana soha nem nőne.) A maximum és az ár maradhat egész: azokat ember írja be.
+
+A visszatöltődés:
+
+```csharp
     private void Update()
     {
         if (_currentMana >= _maxMana)
@@ -9186,7 +9099,16 @@ public class Mana : MonoBehaviour
         _currentMana = Mathf.Min(_currentMana + _regenPerSecond * Time.deltaTime, _maxMana);
         OnManaChanged();
     }
+```
 
+- **A visszatöltődés (regeneration) képlete** a mozgásé a 6. fejezetből: *sebesség × eltelt idő*. Másodpercenként 5 mana, szorozva a képkocka hosszával.
+- **`Mathf.Min(…, _maxMana)`**: a két szám közül a kisebbet adja vissza, így a mana nem nő a maximum fölé. A `Health` a `Mathf.Max` hívással ugyanígy védi a nullát.
+- **Az `Update` elején a korai kilépés** (early return): ha a mana teli van, nincs mit számolni, és az esemény sem szól fölöslegesen.
+- **Az esemény töltődés közben képkockánként szól.** A 15. fejezetben azt mondtuk: ne kérdezzünk képkockánként olyat, ami ritkán változik. Ez nem mond ellent annak: itt az érték **tényleg** képkockánként változik, amíg töltődik, és amint megtelt, az esemény elhallgat.
+
+Végül az, aki elkölti, és az esemény:
+
+```csharp
     public bool TrySpend(int amount)
     {
         if (_currentMana < amount)
@@ -9206,11 +9128,6 @@ public class Mana : MonoBehaviour
 }
 ```
 
-- **A `_currentMana` tört szám (`float`), pedig az ára egész.** A visszatöltődés képkockánként történik: másodpercenként 5 mana hatvan képkockára elosztva képkockánként nagyjából 0,08. Ha a mana egész szám lenne, ezt a nyolc századot nem tudná eltárolni. (A fordító szólna is: a `Mathf.Min` tört eredménye `int` mezőbe csak `(int)` átalakítással fér be, az pedig minden képkockában levágná a törtrészt, és a mana soha nem nőne.) A maximum és az ár maradhat egész: azokat ember írja be.
-- **A visszatöltődés (regeneration) képlete** a mozgásé a 6. fejezetből: *sebesség × eltelt idő*. Másodpercenként 5 mana, szorozva a képkocka hosszával.
-- **`Mathf.Min(…, _maxMana)`**: a két szám közül a kisebbet adja vissza, így a mana nem nő a maximum fölé. A `Health` a `Mathf.Max` hívással ugyanígy védi a nullát.
-- **Az `Update` elején a korai kilépés** (early return): ha a mana teli van, nincs mit számolni, és az esemény sem szól fölöslegesen.
-- **Az esemény töltődés közben képkockánként szól.** A 15. fejezetben azt mondtuk: ne kérdezzünk képkockánként olyat, ami ritkán változik. Ez nem mond ellent annak: itt az érték **tényleg** képkockánként változik, amíg töltődik, és amint megtelt, az esemény elhallgat.
 
 > **A `Try…` minta.** A `TrySpend` nem egyszerűen levon: **megpróbál** levonni, és visszaadja, sikerült-e. A hívónak így nem kell előbb megkérdeznie, van-e elég mana, aztán külön levonnia (két lépés, amelyek közé hiba csúszhat): egyetlen hívás dönt és cselekszik. A mintát ismered: a `TryGetComponent` is megpróbál valamit, és `bool` értékkel felel. A C# könyvtáraiban a `Try` előtag mindig ezt jelenti: *nem dob hibát, ha nem megy, hanem hamisat ad vissza*.
 
@@ -9231,7 +9148,7 @@ Mit kell tudni egy képességről ahhoz, hogy eldöntsük, használható-e most?
 
 Ez mindhárom képességnél ugyanaz a három kérdés, csak a számok mások. Azt viszont, hogy a képesség **mit csinál** (üt, lő, robban), mindegyiknél más kód végzi. A közös részt ezért külön scriptbe tesszük, `Ability` néven, a különbözőt pedig ott hagyjuk, ahol van. A `PlayerCaster` ezután nem azt kérdezi: „letelt-e a visszaszámlálóm?”, hanem azt: „használhatom a képességemet?”
 
-Hozd létre az `Ability` scriptet:
+Hozd létre az `Ability` scriptet. Először a három szám, és amit a képesség magáról tud:
 
 ```csharp
 using System;
@@ -9250,7 +9167,21 @@ public class Ability : MonoBehaviour
     public event Action Denied;
 
     public bool IsOnCooldown => Time.time < _readyTime;
+```
 
+**Időbélyeg a visszaszámláló helyett.** A 8. fejezet cooldownja visszaszámláló volt: egy szám, amelyből minden képkockában levontuk az eltelt időt. Az `Ability` mást csinál: használatkor **felírja, mikor lesz újra kész** (`_readyTime`), utána pedig csak összehasonlít. A `Time.time` a játék órája: a játék indulása óta eltelt másodpercek száma. Ha most 12,3 másodpercnél járunk, és a cooldown 0,5, akkor a `_readyTime` 12,8 lesz, és a képesség addig „várakozik”, amíg az óra ennél kevesebbet mutat.
+
+| | Visszaszámláló | Időbélyeg |
+|---|---|---|
+| Mit tárol? | mennyi van **hátra** | **mikor** telik le |
+| Mit kell tenni képkockánként? | levonni az eltelt időt (`Update` kell) | semmit |
+| Hogyan kérdezed meg, letelt-e? | `timer <= 0f` | `Time.time >= readyTime` |
+
+Az `Ability` scriptnek így nincs `Update` metódusa: ha senki nem kérdezi, semmit nem csinál. A `Time.time` a szünetben megáll (a 13. fejezet óta a szünet a `Time.timeScale` nullázása), a cooldown tehát szünet alatt nem telik.
+
+Két kérdésre kívülről is válasz kell: mennyi van még hátra, és meg tudja-e fizetni a hős?
+
+```csharp
     public float CooldownFraction
     {
         get
@@ -9281,13 +9212,27 @@ public class Ability : MonoBehaviour
             return true;
         }
     }
+```
 
+**Számított tulajdonság.** Eddig a tulajdonságaink egy mezőt adtak vissza (`public int MaxMana => _maxMana;`). A `CooldownFraction` és a `CanAfford` nem tárol semmit: minden lekérdezéskor **kiszámolja** az értékét. Ha a számítás több sor, a `=>` helyett `get` blokkot írunk, és `return` adja vissza az eredményt; kívülről ugyanúgy olvasható, mint egy mező.
+
+A `CooldownFraction` a hátralévő idő **aránya**: közvetlenül a használat után `1`, félidőben `0.5`, a végén `0`. A `Mathf.Clamp01` 0 és 1 közé szorítja, hogy a letelt cooldown ne adjon negatív számot. Ezt az arányt fogja kirajzolni a képességsáv, ugyanúgy, ahogy az életcsík a `fillAmount` számát.
+
+Honnan van meg a `_mana` és az `_embers`?
+
+```csharp
     private void Awake()
     {
         _mana = GetComponentInParent<Mana>();
         _embers = GetComponentInParent<Embers>();
     }
+```
 
+**`GetComponentInParent`.** A `GetComponent` azon a GameObjecten keres, amelyiken a script van. A `GetComponentInParent` ott kezdi, aztán **fölfelé** megy a szülőkön, amíg talál. Az `Ability` a hős egy gyerekobjektumán fog ülni (mindjárt kiderül, miért), a `Mana` és az `Embers` pedig a hősön: ez a hívás találja meg őket. Ha nincs ilyen component (egy képességnek, amely nem kerül manába, nem is kell), a mező `null` marad; a `CanAfford` ezért vizsgálja a `null` értéket is.
+
+És a lényeg: egyetlen hívás dönt, levonja az árat, és elindítja a cooldownt.
+
+```csharp
     public bool TryUse()
     {
         if (IsOnCooldown)
@@ -9322,7 +9267,9 @@ public class Ability : MonoBehaviour
 }
 ```
 
-A script hivatkozik az `Embers` típusra, amely még nem létezik, ezért a Console egyelőre hibát jelez (*The type or namespace name 'Embers' could not be found*). Hozd létre most az `Embers` scriptet is, hogy a projekt leforduljon; a tartalmát a 18.5. pontban beszéljük meg:
+**A `Denied` esemény** akkor szól, amikor a játékos megnyomta a gombot, de nem tudta megfizetni a képességet. Az `Ability` nem tudja, mi történjen ilyenkor: a 18.10. pontban a képességsáv ikonja iratkozik fel rá. Figyeld meg, hogy cooldown közben az esemény **nem** szól: aki gyorsan nyomkodja a gombot, annak ne csipogjon a játék minden második nyomásra. A várakozást az ikon úgyis mutatja majd.
+
+A script hivatkozik az `Embers` típusra, amely még nem létezik, ezért a Console egyelőre hibát jelez (*The type or namespace name 'Embers' could not be found*). Hozd létre most az `Embers` scriptet is, hogy a projekt leforduljon. A `Mana` párja, de ez **tölteteket** számol: a legyőzött ellenségek adják majd (18.5. pont), és egyszerre legfeljebb három lehet.
 
 ```csharp
 using System;
@@ -9344,7 +9291,14 @@ public class Embers : MonoBehaviour
     {
         _currentEmbers = Mathf.Min(_startEmbers, _maxEmbers);
     }
+```
 
+- **Egész szám**, nem tört: töltetből nincs fél.
+- **`_startEmbers`**: ennyivel indul a hős. A terv szerint nullával; a mező arra jó, hogy próbálgatás közben ne kelljen minden indításnál goblint keresni.
+
+Hozzáadás, költés, esemény:
+
+```csharp
     public void Add(int amount)
     {
         int newValue = Mathf.Min(_currentEmbers + amount, _maxEmbers);
@@ -9377,23 +9331,8 @@ public class Embers : MonoBehaviour
 }
 ```
 
-Vissza az `Ability` scripthez; négy új dolog van benne.
-
-**Időbélyeg a visszaszámláló helyett.** A 8. fejezet cooldownja visszaszámláló volt: egy szám, amelyből minden képkockában levontuk az eltelt időt. Az `Ability` mást csinál: használatkor **felírja, mikor lesz újra kész** (`_readyTime`), utána pedig csak összehasonlít. A `Time.time` a játék órája: a játék indulása óta eltelt másodpercek száma. Ha most 12,3 másodpercnél járunk, és a cooldown 0,5, akkor a `_readyTime` 12,8 lesz, és a képesség addig „várakozik”, amíg az óra ennél kevesebbet mutat.
-
-| | Visszaszámláló | Időbélyeg |
-|---|---|---|
-| Mit tárol? | mennyi van **hátra** | **mikor** telik le |
-| Mit kell tenni képkockánként? | levonni az eltelt időt (`Update` kell) | semmit |
-| Hogyan kérdezed meg, letelt-e? | `timer <= 0f` | `Time.time >= readyTime` |
-
-Az `Ability` scriptnek így nincs `Update` metódusa: ha senki nem kérdezi, semmit nem csinál. A `Time.time` a szünetben megáll (a 13. fejezet óta a szünet a `Time.timeScale` nullázása), a cooldown tehát szünet alatt nem telik.
-
-**Számított tulajdonság.** Eddig a tulajdonságaink egy mezőt adtak vissza (`public int MaxMana => _maxMana;`). A `CooldownFraction` és a `CanAfford` nem tárol semmit: minden lekérdezéskor **kiszámolja** az értékét. Ha a számítás több sor, a `=>` helyett `get` blokkot írunk, és `return` adja vissza az eredményt; kívülről ugyanúgy olvasható, mint egy mező. A `CooldownFraction` a hátralévő idő **aránya**: közvetlenül a használat után `1`, félidőben `0.5`, a végén `0`. A `Mathf.Clamp01` 0 és 1 közé szorítja, hogy a letelt cooldown ne adjon negatív számot. Ezt az arányt fogja kirajzolni a képességsáv, ugyanúgy, ahogy az életcsík a `fillAmount` számát.
-
-**`GetComponentInParent`.** A `GetComponent` azon a GameObjecten keres, amelyiken a script van. A `GetComponentInParent` ott kezdi, aztán **fölfelé** megy a szülőkön, amíg talál. Az `Ability` a hős egy gyerekobjektumán fog ülni (mindjárt kiderül, miért), a `Mana` és az `Embers` pedig a hősön: ez a hívás találja meg őket. Ha nincs ilyen component (egy képességnek, amely nem kerül manába, nem is kell), a mező `null` marad; a `CanAfford` ezért vizsgálja a `null` értéket is.
-
-**A `Denied` esemény** akkor szól, amikor a játékos megnyomta a gombot, de nem tudta megfizetni a képességet. Az `Ability` nem tudja, mi történjen ilyenkor: a 18.10. pontban a képességsáv ikonja iratkozik fel rá. Figyeld meg, hogy cooldown közben az esemény **nem** szól: aki gyorsan nyomkodja a gombot, annak ne csipogjon a játék minden második nyomásra. A várakozást az ikon úgyis mutatja majd.
+- **`Add`**: hozzáad, de a `Mathf.Min` a maximumnál megállítja: ami nem fér el, elvész. Ha a szám nem változott (a hős már teli volt), az esemény sem szól.
+- **`TrySpend`**: ugyanaz a minta, mint a mananál.
 
 ### Három képesség, három gyerekobjektum
 
@@ -9568,12 +9507,8 @@ A metódus két scriptben szerepel szóról szóra. Két előfordulásnál ez m�
 
 ## 18.5 Töltetek
 
-A mana azt jutalmazza, aki **kivár**. A töltet azt, aki **harcol**: nem töltődik magától, a legyőzött ellenségek adják, és egyszerre legfeljebb három lehet a hősnél. Az `Embers` scriptet a 18.3. pontban már létrehoztad; most nézzük meg, mi van benne.
+A mana azt jutalmazza, aki **kivár**. A töltet azt, aki **harcol**: nem töltődik magától, a legyőzött ellenségek adják, és egyszerre legfeljebb három lehet a hősnél. Az `Embers` scriptet a 18.3. pontban már megírtad; most kerüljön a hősre, és legyen, aki tölti.
 
-- **Egész szám**, nem tört: töltetből nincs fél.
-- **`_startEmbers`**: ennyivel indul a hős. A terv szerint nullával; a mező arra jó, hogy próbálgatás közben ne kelljen minden indításnál goblint keresni.
-- **`Add`**: hozzáad, de a `Mathf.Min` a maximumnál megállítja: ami nem fér el, elvész. Ha a szám nem változott (a hős már teli volt), az esemény sem szól.
-- **`TrySpend`**: ugyanaz a minta, mint a mananál.
 
 A `Player` prefabon: **Add Component > Embers**. A próbák idejére a **Start Embers** legyen `3`; a fejezet végén visszaírjuk.
 
@@ -9675,7 +9610,7 @@ A `W` és a fel nyíl a `Move` akció kötései között is szerepel (a sablon n
 
 A parázsrobbanás **területi sebzés** (area of effect): nem egy irányba hat, hanem a hős körül mindenkire. A mozdulata nincs, a gombnyomás pillanatában robban: a pánikgombnak azonnal kell hatnia.
 
-A kód nagy részét ismered. A botütés egy kört rajzolt a hős **elé**, és megsebezte, aki belelógott (12. fejezet); a robbanás ugyanezt teszi egy nagyobb körrel a hős **körül**. Hozd létre a `PlayerBurst` scriptet:
+A kód nagy részét ismered. A botütés egy kört rajzolt a hős **elé**, és megsebezte, aki belelógott (12. fejezet); a robbanás ugyanezt teszi egy nagyobb körrel a hős **körül**. Hozd létre a `PlayerBurst` scriptet. Az eleje a másik két képességé:
 
 ```csharp
 using UnityEngine;
@@ -9704,7 +9639,13 @@ public class PlayerBurst : MonoBehaviour
             Burst();
         }
     }
+```
 
+**Az `Update` ugyanaz a mondat**, mint a másik két képességnél: *ha megnyomták, és a képesség használható*. A töltet levonását, a cooldownt és az elutasítást az `Ability` intézi; ez a script csak robbant.
+
+A robbanás, a kör közepe és a gizmo:
+
+```csharp
     private void Burst()
     {
         Vector2 center = GetCenter();
@@ -9736,7 +9677,6 @@ public class PlayerBurst : MonoBehaviour
 }
 ```
 
-- **Az `Update` ugyanaz a mondat**, mint a másik két képességnél: *ha megnyomták, és a képesség használható*. A töltet levonását, a cooldownt és az elutasítást az `Ability` intézi; ez a script csak robbant.
 - **A kör közepe** a hős talpa fölött egy unittal van (`_centerOffset`), nagyjából a mellkasánál: a hős pivotja a talpán van, és a robbanás ne a föld alól induljon.
 - **A sebzés forrása a kör közepe** (`TakeDamage(_damage, center)`). A `Health` és az ellenségek scriptjei ebből a pontból számolják, merre lökődjenek: mindenki a hőstől **távolodva** repül el. A „löki őket” kérést így nem kellett megírni: a 13. fejezet visszalökése megcsinálja.
 - **Ellenség nincs a kódban.** A robbanás mindenkit megsebez, aki `IDamageable`, és a megadott layerek egyikén áll: a ládát is.
@@ -9802,7 +9742,7 @@ A töltetből kevés van, és darabra számít: ezt nem csíkkal, hanem **pötty
 
 A pötty képe saját rajz, 8 × 8 képpont, a neve `Ember.png`. A három képességikonnal együtt a mintaprojekt [`Assets/_Project/Sprites`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.18/Assets/_Project/Sprites) mappájából töltheted le, ahogy a 17. fejezetben a teleportkő és a kunyhó rajzát. (Ha kedved van, rajzolj sajátot: az ikon 16 × 16, a pötty 8 × 8 képpont, átlátszó háttérrel.)
 
-1. Másold a négy képet (`Ember.png`, `IconStaffStrike.png`, `IconFirebolt.png`, `IconEmberBurst.png`) a saját projekted `Assets/_Project/Sprites` mappájába.
+1. Másold a négy képet ([`Ember.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Sprites/Ember.png), [`IconStaffStrike.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Sprites/IconStaffStrike.png), [`IconFirebolt.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Sprites/IconFirebolt.png), [`IconEmberBurst.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.18/Assets/_Project/Sprites/IconEmberBurst.png)) a saját projekted `Assets/_Project/Sprites` mappájába.
 2. Jelöld ki mind a négyet, és az Inspectorban állítsd be, amit a pixel art képeknél szoktunk (2.2. pont): **Texture Type** *Sprite (2D and UI)*, **Sprite Mode** *Single*, **Filter Mode** *Point (no filter)*, **Compression** *None*; **Apply**.
 
 <p class="figure"><img class="shot" src="img/ch18-icons.png" alt="Négy pixel art kép felnagyítva: bot kék kristállyal, jobbra repülő tűzgolyó, sugarasan szétnyíló sárga robbanás, kerek narancssárga parázs" width="560"></p>
@@ -9813,7 +9753,7 @@ A három képességikon (16 × 16 képpont) és a töltet képe (8 × 8). A HUD-
 4. Jobb gomb az `EmberPips` objektumon: **UI (Canvas) > Image**. A neve `Pip1`. Anchor Presets, **Shift** lenyomva: **middle / left**. **Pos X** `6`, **Pos Y** `0`, **Width** és **Height** `32`. **Source Image:** `Ember`. **Raycast Target** ki.
 5. Másold le kétszer (**Ctrl+D**): `Pip2` (**Pos X** `44`) és `Pip3` (**Pos X** `82`).
 
-A script:
+A script, a neve `EmberPips`. Az eleje az életcsíké: mezők, feliratkozás, első kirajzolás.
 
 ```csharp
 using UnityEngine;
@@ -9845,7 +9785,13 @@ public class EmberPips : MonoBehaviour
     {
         Refresh();
     }
+```
 
+**`Image[]`**: tömb típusú mező. Az Inspectorban lista lesz belőle, amelybe a három pötty behúzható (a 16. fejezet lépéshangjai ugyanilyen listában álltak).
+
+A kirajzolás:
+
+```csharp
     private void Refresh()
     {
         for (int i = 0; i < _pips.Length; i++)
@@ -9863,7 +9809,6 @@ public class EmberPips : MonoBehaviour
 }
 ```
 
-- **`Image[]`**: tömb típusú mező. Az Inspectorban lista lesz belőle, amelybe a három pötty behúzható (a 16. fejezet lépéshangjai ugyanilyen listában álltak).
 - **`i < _embers.CurrentEmbers`**: a tömb indexe nullától indul. Két töltetnél a 0. és az 1. pötty világít, a 2. nem.
 - **A szín szorzó.** Az `Image` **Color** értéke megszorozza a kép minden képpontját: fehérrel (csupa 1) a kép a saját színeiben látszik, sötétszürkével majdnem feketére sötétül. Az üres hely így nem tűnik el, hanem a töltet **árnyéka** marad ott, és a játékos látja, hogy oda még fér. A sötét lap ezért kell alá: a puszta háttéren, egy barna földfal előtt a sötét árnyék elveszne.
 
@@ -10121,8 +10066,6 @@ Minden feladat végén állítsd vissza az eredeti értéket.
 9. **Csúszó manacsík.** A tűzgolyó után a kék csík ugrik. Érd el, hogy a fogyás gyorsan, de láthatóan csússzon, a `Mathf.MoveTowards` hívással (a 15. fejezet 9. feladata ugyanezt kérte az életcsíknál). Töltődés közben szükség van rá?
 10. **Nehezebb: töltet a levegőben.** Most a töltet a goblin halálakor azonnal a hősnél van. Készíts `EmberPickup` prefabot (a `Ember` kép, trigger collider), amelyet az `EmberReward` a goblin helyén hoz létre (`Instantiate`), és amelyet a hősnek **fel kell vennie** (`OnTriggerEnter2D`, a `Player` tag vizsgálatával). Melyik változat a jobb játék, és miért? (A 19. fejezet a felvehető tárgyakról szól: ott visszatérünk rá.)
 
-<!-- pdf-page-break -->
-
 ## Ellenőrizd
 
 | ✓ | Kérdés |
@@ -10333,7 +10276,7 @@ public class ItemStack
 - **Konstruktor:** a `new ItemStack(item, 1)` hívásnál fut le, és beállítja a két értéket.
 - **`{ get; }` és `{ get; set; }`** automatikus tulajdonság (auto-property): a fordító maga készíti el mögé a mezőt. Az `Item` csak a konstruktorban kaphat értéket (egy köteg tárgya nem cserélődik ki), a `Count` bármikor változhat.
 
-Most a táska. Új **MonoBehaviour Script**, a neve `Inventory`:
+Most a táska. Új **MonoBehaviour Script**, a neve `Inventory`. A rekeszek, és ahogy kívülről olvasni lehet őket:
 
 ```csharp
 using System;
@@ -10363,7 +10306,14 @@ public class Inventory : MonoBehaviour
 
         return _slots[index];
     }
+```
 
+- **A szerkezet a régi:** számon tart, és eseménnyel szól, ha változott (`Health`, `Mana`, `Embers`). Hogy a változás hol látszik, azt megint a feliratkozó dönti el.
+- **`new ItemStack[_size]`** nyolc rekeszt foglal, és mindegyik értéke `null`. A tömb elemei hivatkozások; amíg nem teszünk beléjük köteget, nem mutatnak semmire. **Az üres rekesz jele a `null`**, ezért kell minden használat előtt megnézni (`stack != null`).
+
+Egy tárgy a táskába kerül:
+
+```csharp
     public bool TryAdd(ItemData item)
     {
         for (int i = 0; i < _slots.Length; i++)
@@ -10390,7 +10340,16 @@ public class Inventory : MonoBehaviour
 
         return false;
     }
+```
 
+- **A `TryAdd` kétszer megy végig a rekeszeken.** Először olyan köteget keres, amelyben már ez a tárgy van, és még fér bele. Csak ha ilyen nincs, akkor kezd új köteget az első üres rekeszben. Ha fordítva csinálná, a második életital új rekeszbe kerülne, hiába van hely az első mellett.
+- **`stack.Item == item`** azt kérdezi, hogy a két hivatkozás **ugyanarra az assetre** mutat-e. Ezért működik a kötegelés: a pálya összes életitala ugyanarra az egy `HealthPotion` adatlapra hivatkozik.
+- **A feltétel sorrendje** megint számít (18.3. pont): a `stack != null` áll elöl. Ha a rekesz üres, a `&&` rövidzára miatt a `stack.Item` már ki sem értékelődik; fordított sorrendben `NullReferenceException` lenne.
+- **Ha a táska tele van,** a `TryAdd` hamisat ad vissza, és semmi nem változik. A hívó dolga eldönteni, mi legyen ilyenkor.
+
+Egy tárgy kikerül belőle:
+
+```csharp
     public bool TryRemove(ItemData item)
     {
         for (int i = 0; i < _slots.Length; i++)
@@ -10431,13 +10390,8 @@ public class Inventory : MonoBehaviour
 }
 ```
 
-- **A szerkezet a régi:** számon tart, és eseménnyel szól, ha változott (`Health`, `Mana`, `Embers`). Hogy a változás hol látszik, azt megint a feliratkozó dönti el.
-- **`new ItemStack[_size]`** nyolc rekeszt foglal, és mindegyik értéke `null`. A tömb elemei hivatkozások; amíg nem teszünk beléjük köteget, nem mutatnak semmire. **Az üres rekesz jele a `null`**, ezért kell minden használat előtt megnézni (`stack != null`).
-- **A `TryAdd` kétszer megy végig a rekeszeken.** Először olyan köteget keres, amelyben már ez a tárgy van, és még fér bele. Csak ha ilyen nincs, akkor kezd új köteget az első üres rekeszben. Ha fordítva csinálná, a második életital új rekeszbe kerülne, hiába van hely az első mellett.
-- **`stack.Item == item`** azt kérdezi, hogy a két hivatkozás **ugyanarra az assetre** mutat-e. Ezért működik a kötegelés: a pálya összes életitala ugyanarra az egy `HealthPotion` adatlapra hivatkozik.
-- **A feltétel sorrendje** megint számít (18.3. pont): a `stack != null` áll elöl. Ha a rekesz üres, a `&&` rövidzára miatt a `stack.Item` már ki sem értékelődik; fordított sorrendben `NullReferenceException` lenne.
-- **`TryRemove` és `RemoveAt`:** az első tárgy szerint keres (a kapu így kér majd kulcsot), a második rekesz szerint vesz ki (a gyorssáv gombja így fogyaszt). A `TryRemove` a `RemoveAt` hívásával végzi el a munkát, hogy a „ha elfogyott, a rekesz kiürül” szabály csak egy helyen legyen leírva.
-- **Ha a táska tele van,** a `TryAdd` hamisat ad vissza, és semmi nem változik. A hívó dolga eldönteni, mi legyen ilyenkor.
+
+**`TryRemove` és `RemoveAt`:** az első tárgy szerint keres (a kapu így kér majd kulcsot), a második rekesz szerint vesz ki (a gyorssáv gombja így fogyaszt). A `TryRemove` a `RemoveAt` hívásával végzi el a munkát, hogy a „ha elfogyott, a rekesz kiürül” szabály csak egy helyen legyen leírva.
 
 1. Nyisd meg a `Player` prefabot, és **Add Component > Inventory**. A **Size** maradjon `8`.
 
@@ -10557,7 +10511,7 @@ HUD
 4. Jobb gomb az `ItemSlot1` objektumon: **UI (Canvas) > Text - TextMeshPro**, a neve `Key`. Anchor Presets, **Shift** lenyomva: **top / left**; **Pos X** `6`, **Pos Y** `-2`, **Width** `24`, **Height** `26`. A szövege `1`, **Font Size** `18`, **Alignment** bal és felső, a színe világosszürke (`CCD1E6`).
 5. Még egy szöveg, a neve `Count`. Anchor Presets, **Shift** lenyomva: **bottom / right**; **Pos X** `-6`, **Pos Y** `2`, **Width** `44`, **Height** `30`. A szövege **üres**, **Font Size** `24`, **Alignment** jobb és alsó, a színe fehér.
 
-A script, a neve `ItemSlotView`:
+A script, a neve `ItemSlotView`. Az eleje:
 
 ```csharp
 using TMPro;
@@ -10590,7 +10544,15 @@ public class ItemSlotView : MonoBehaviour
     {
         Refresh();
     }
+```
 
+- **Ugyanaz a váz, mint a `ManaBar` scripté:** feliratkozik, induláskor egyszer kirajzol, és minden változáskor újra. Ez a rekesz **esemény**re frissül, nem képkockánként: a táska ritkán változik, és amikor változik, szól (a 18.9. pont szabálya).
+- **`_slotIndex`:** a rekesz sorszáma 0-tól indul, ahogy a tömbé. Az `1` billentyűhöz a `0.` rekesz tartozik.
+- **A nézet (view)** szó a nevében azt jelzi, hogy ez a script csak **mutat**: a táskába nem nyúl bele.
+
+A kirajzolás:
+
+```csharp
     private void Refresh()
     {
         ItemStack stack = _inventory.GetSlot(_slotIndex);
@@ -10617,11 +10579,8 @@ public class ItemSlotView : MonoBehaviour
 }
 ```
 
-- **Ugyanaz a váz, mint a `ManaBar` scripté:** feliratkozik, induláskor egyszer kirajzol, és minden változáskor újra. Ez a rekesz **esemény**re frissül, nem képkockánként: a táska ritkán változik, és amikor változik, szól (a 18.9. pont szabálya).
-- **`_slotIndex`:** a rekesz sorszáma 0-tól indul, ahogy a tömbé. Az `1` billentyűhöz a `0.` rekesz tartozik.
 - **A kép innen is az adatlapból jön:** `stack.Item.Icon`. A pályán heverő tárgy és a HUD rekesze ugyanazt az egy mezőt olvassa.
 - **Egyetlen darabnál nincs szám.** A kép maga jelenti az egyet; a „1” felirat csak zaj lenne.
-- **A nézet (view)** szó a nevében azt jelzi, hogy ez a script csak **mutat**: a táskába nem nyúl bele.
 
 6. Az `ItemSlot1` objektumon: **Add Component > Item Slot View.** **Slot Index** `0`, **Icon:** az `Icon` objektum, **Count Label:** a `Count` objektum.
 7. Másold le az `ItemSlot1` objektumot háromszor (**Ctrl+D**):
@@ -10699,7 +10658,7 @@ Gamepad-kötés most nem kerül rájuk: kontrollerrel majd a 22. fejezet táskap
 
 ### A script
 
-Új script a hősre, a neve `PlayerItems`:
+Új script a hősre, a neve `PlayerItems`. A mezők, a keresés, és a négy gomb figyelése:
 
 ```csharp
 using UnityEngine;
@@ -10745,7 +10704,14 @@ public class PlayerItems : MonoBehaviour
             }
         }
     }
+```
 
+- **Négy akció, egy tömb.** Négy külön mező és négy `if` helyett a négy akció egy tömbbe kerül, és ciklus megy végig rajtuk. A név összerakása: `"Item" + (i + 1)`. A zárójel kell: nélküle a `"Item" + i + 1` a nulladik körben `Item01` lenne, mert a szöveghez adott szám szöveggé válik.
+- **A tömb indexe egyben a rekesz sorszáma:** az `Item1` akció a `0.` rekeszt használja.
+
+Mi történik, ha valamelyiket megnyomták?
+
+```csharp
     private void Use(int index)
     {
         ItemStack stack = _inventory.GetSlot(index);
@@ -10775,8 +10741,6 @@ public class PlayerItems : MonoBehaviour
 }
 ```
 
-- **Négy akció, egy tömb.** Négy külön mező és négy `if` helyett a négy akció egy tömbbe kerül, és ciklus megy végig rajtuk. A név összerakása: `"Item" + (i + 1)`. A zárójel kell: nélküle a `"Item" + i + 1` a nulladik körben `Item01` lenne, mert a szöveghez adott szám szöveggé válik.
-- **A tömb indexe egyben a rekesz sorszáma:** az `Item1` akció a `0.` rekeszt használja.
 - **Csak az elhasználható tárgy használható.** A kulcsra a gomb nem hat: azt a zár kéri majd el.
 - **A script a tárgy adataiból dolgozik,** nem a nevéből. Nincs benne `if (item == healthPotion)`. Egy új bájital, amely életet **és** manát is ad, kód nélkül működne: csak ki kell tölteni mindkét mezőt.
 - **Miért két külön sor a két hatás?** Kézenfekvő volna egy feltételbe írni őket: `if (TryHeal(…) || TryRestore(…))`. Csakhogy a `||` is rövidzáras: ha a bal oldal igaz, a jobb oldal **le sem fut**. A kettős bájital életet adna, manát nem. A 18. fejezetben a rövidzár védett meg egy hibától; itt ő maga okozná. Ezért fut le mindkét próba a saját sorában, és a feltétel már csak az eredményüket nézi.
@@ -10953,7 +10917,7 @@ Play: szedd össze az első három érmét. A számláló minden érménél lép
 
 A 17. fejezetben a láda képet kapott, és össze lehet törni, de üres. A terv 5. pontja szerint a láda „rejthet valamit”, a legyőzött ellenség pedig **mindig ad néhány érmét, és néha egy bájitalt**. A számok a hangolótáblában vannak (A.6): 1–3 érme mindig, életital és manaital 15–15% eséllyel.
 
-Ez két külön szabály: az egyik biztos, a másik szerencse dolga. Egy script elég hozzá, ha a szabályt nem a kódba írjuk, hanem a mezőibe. Új script, a neve `LootDrop`:
+Ez két külön szabály: az egyik biztos, a másik szerencse dolga. Egy script elég hozzá, ha a szabályt nem a kódba írjuk, hanem a mezőibe. Új script, a neve `LootDrop`. A mezők és a feliratkozás:
 
 ```csharp
 using UnityEngine;
@@ -10985,7 +10949,15 @@ public class LootDrop : MonoBehaviour
     {
         _health.Died -= Health_Died;
     }
+```
 
+- **A váz az `EmberReward` scripté** (18.5. pont): feliratkozik a `Died` eseményre, és a `Random.value` dönti el, lesz-e jutalom. A különbség az, amit a 18.5. pont megígért: ez a jutalom **a földre esik**, és fel kell venni.
+- **A lista a zsákmánytábla (loot table).** A script egyenlő eséllyel választ az elemei közül, ezért **ami kétszer szerepel benne, az kétszer olyan gyakran esik**. A `[érme, érme, életital, manaital]` listából az esetek felében érme lesz. Ez a súlyozott véletlen legegyszerűbb formája: nem kell hozzá külön mező.
+- **`GameObject[]`, nem `ItemData[]`.** A lista prefabokat tart, így érme és tárgy vegyesen lehet benne: a script nem tudja, és nem is kell tudnia, melyik micsoda.
+
+A sorsolás, és a darabok lerakása:
+
+```csharp
     private void Health_Died()
     {
         if (_drops.Length == 0 || Random.value > _chance)
@@ -11007,11 +10979,8 @@ public class LootDrop : MonoBehaviour
 }
 ```
 
-- **A váz az `EmberReward` scripté** (18.5. pont): feliratkozik a `Died` eseményre, és a `Random.value` dönti el, lesz-e jutalom. A különbség az, amit a 18.5. pont megígért: ez a jutalom **a földre esik**, és fel kell venni.
 - **Három véletlen egymás után.** Az első (`Random.value > _chance`) azt dönti el, esik-e **valami**; a második (`Random.Range(_minCount, _maxCount + 1)`) azt, hogy **hány darab**; a harmadik, darabonként, azt, hogy **mi**. A `Random.Range` egész számokkal a felső határt már nem adja vissza (16. fejezet): ezért kell a `+ 1` a darabszámnál, és ezért jön ki a tömbnél éppen egy érvényes index.
 - **Az 1-es esély tényleg mindig.** A `Random.value` a 0-t és az 1-et is visszaadhatja. Ha a feltétel `>=` volna, akkor 1-es esélynél is kimaradhatna a zsákmány, nagyjából tízmillió esetből egyszer: éppen akkor, amikor a véletlen szám pontosan 1. A `>` mellett ilyen nincs, mert 1-nél nagyobb számot nem kaphatunk. Tízmillióból egy kevésnek hangzik, de mindjárt egy kulcsot bízunk erre a sorra.
-- **A lista a zsákmánytábla (loot table).** A script egyenlő eséllyel választ az elemei közül, ezért **ami kétszer szerepel benne, az kétszer olyan gyakran esik**. A `[érme, érme, életital, manaital]` listából az esetek felében érme lesz. Ez a súlyozott véletlen legegyszerűbb formája: nem kell hozzá külön mező.
-- **`GameObject[]`, nem `ItemData[]`.** A lista prefabokat tart, így érme és tárgy vegyesen lehet benne: a script nem tudja, és nem is kell tudnia, melyik micsoda.
 - **Az `_offset`** fél unittal a GameObject helye fölé teszi a zsákmányt. A goblin pivotja a talpánál van; e nélkül a tárgy félig a földben jelenne meg.
 - **A darabok sorban állnak.** Ha három érme pontosan ugyanoda kerülne, egynek látszana. Az `x` kiszámolja, hová kerül az `i`-edik darab egy vízszintes sorban, amelynek a közepe az `_offset` helye:
 
@@ -11066,7 +11035,7 @@ public interface IInteractable
 
 Egyetlen metódus: „valaki megnyomta előtted a gombot”. A paramétere az, **aki** megnyomta. A kapunak erre szüksége lesz: annak a táskájában keres kulcsot, aki előtte áll.
 
-A hős oldala: új script, a neve `PlayerInteract`:
+A hős oldala: új script, a neve `PlayerInteract`. Az eleje a szokásos gombfigyelés:
 
 ```csharp
 using UnityEngine;
@@ -11092,7 +11061,11 @@ public class PlayerInteract : MonoBehaviour
             Interact();
         }
     }
+```
 
+Mi van előttem, amit meg lehet szólítani?
+
+```csharp
     private void Interact()
     {
         Collider2D[] hits = Physics2D.OverlapCircleAll(GetCenter(), _radius, _layers);
@@ -11138,7 +11111,7 @@ A goblintábor a pálya 32. és 44. mezője között áll, két goblinnal. Eddig
 
 ### A kapu scriptje
 
-Új script, a neve `LockedDoor`:
+Új script, a neve `LockedDoor`. A mezők, és a kapu mozgása:
 
 ```csharp
 using UnityEngine;
@@ -11173,7 +11146,15 @@ public class LockedDoor : MonoBehaviour, IInteractable
 
         transform.position = Vector3.MoveTowards(transform.position, _openPosition, _openSpeed * Time.deltaTime);
     }
+```
 
+- **`: MonoBehaviour, IInteractable`:** a kapu vállalja, hogy van `Interact` metódusa (11. fejezet). Ettől találja meg a hős scriptje.
+- **A kulcs egy `ItemData` mező.** A kapu nem „vaskulcsot” keres, hanem **azt a tárgyat, amelyet az Inspectorban megadtál**. Egy másik kapu más kulcsot kérhet; ehhez elég egy új adatlap.
+- **`Vector3.MoveTowards`** a `Mathf.MoveTowards` (15. fejezet) testvére, pontokkal: a jelenlegi helyről a cél felé lép, legfeljebb a megadott távolságnyit, és soha nem megy túl rajta. Az `Update` minden képkockában közelebb viszi a kaput, amíg oda nem ér; onnantól a hívás már nem mozdít rajta.
+
+És amit az `IInteractable` kér tőle:
+
+```csharp
     public void Interact(GameObject actor)
     {
         if (_isOpen)
@@ -11203,12 +11184,9 @@ public class LockedDoor : MonoBehaviour, IInteractable
 }
 ```
 
-- **`: MonoBehaviour, IInteractable`:** a kapu vállalja, hogy van `Interact` metódusa (11. fejezet). Ettől találja meg a hős scriptje.
-- **A kulcs egy `ItemData` mező.** A kapu nem „vaskulcsot” keres, hanem **azt a tárgyat, amelyet az Inspectorban megadtál**. Egy másik kapu más kulcsot kérhet; ehhez elég egy új adatlap.
 - **A feltétel két fele megint sorrendben áll.** `!TryGetComponent(…) || !TryRemove(…)`: ha a megszólítónak nincs táskája, a `||` rövidzára miatt a `TryRemove` már nem fut le (nem is tudna: az `inventory` ilyenkor `null`). Ha van táska, a `TryRemove` megpróbál kivenni egy kulcsot, és megmondja, sikerült-e. **Kérdez és cselekszik egy lépésben:** nincs külön „van-e kulcs?” és „vedd el a kulcsot”, a kettő között nem tud elromlani semmi.
 - **Ha nincs kulcs, a zár megzörren,** és ennyi. A gombnyomásra van válasz (a 18.10. pont szabálya), a kapu marad.
 - **Nyitáskor három dolog történik:** az `_isOpen` igaz lesz, a script kiszámolja, hová kell jutnia a kapunak, és kikapcsolja a collidert. Az út ettől a pillanattól szabad; a mozgás már csak látvány.
-- **`Vector3.MoveTowards`** a `Mathf.MoveTowards` (15. fejezet) testvére, pontokkal: a jelenlegi helyről a cél felé lép, legfeljebb a megadott távolságnyit, és soha nem megy túl rajta. Az `Update` minden képkockában közelebb viszi a kaput, amíg oda nem ér; onnantól a hívás már nem mozdít rajta.
 - **A kapu a saját hangforrásán szól** (`PlayOneShot`), nem a `OneShotSound` prefabon: ő nem szűnik meg, van ideje végigjátszani a hangját.
 
 ### A kapu prefabja
@@ -11302,7 +11280,7 @@ git commit -m "Chapter 19: items and inventory (potions, coins, loot, locked gat
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben: [`ItemType.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemType.cs), [`ItemData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemData.cs), [`ItemStack.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemStack.cs), [`Inventory.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Inventory.cs), [`ItemPickup.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemPickup.cs), [`ItemSlotView.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemSlotView.cs), [`PlayerItems.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerItems.cs), [`Wallet.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Wallet.cs), [`CoinPickup.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/CoinPickup.cs), [`CoinCounter.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/CoinCounter.cs), [`LootDrop.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/LootDrop.cs), [`IInteractable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/IInteractable.cs), [`PlayerInteract.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerInteract.cs), [`LockedDoor.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/LockedDoor.cs), valamint a módosított [`Health.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Health.cs), [`Mana.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Mana.cs) és [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerDeath.cs) a `v0.19` címkén.
+A kész scriptek megnézhetők a mintaprojektben: [`ItemType.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemType.cs), [`ItemData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemData.cs), [`ItemStack.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemStack.cs), [`Inventory.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Inventory.cs), [`ItemPickup.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemPickup.cs), [`ItemSlotView.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/ItemSlotView.cs), [`PlayerItems.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerItems.cs), [`Wallet.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Wallet.cs), [`CoinPickup.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/CoinPickup.cs), [`CoinCounter.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/CoinCounter.cs), [`LootDrop.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/LootDrop.cs), [`IInteractable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/IInteractable.cs), [`PlayerInteract.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerInteract.cs), [`LockedDoor.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/LockedDoor.cs), valamint a módosított [`Health.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Health.cs), [`Mana.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/Mana.cs), [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/PlayerDeath.cs) és [`EmberReward.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.19/Assets/_Project/Scripts/EmberReward.cs) a `v0.19` címkén.
 
 A fejezet scriptjei a mintaprojektben magyarázó megjegyzésekkel és `[Tooltip]` szövegekkel szerepelnek.
 
@@ -11426,7 +11404,7 @@ A munka sorrendje:
 
 Az előző fejezet 1. feladata azt kérte, hogy készíts negyedik tárgyat **kód nélkül**. Most a terv kér egyet, és ugyanúgy készül.
 
-A három új kép (`RuneShard.png`, `Portal.png`, `PortalGlow.png`) a mintaprojekt `Assets/_Project/Sprites` mappájában van; saját rajzok, a `CREDITS.md` *own work* sorában szerepelnek. Másold át őket a saját projektedbe, vagy rajzolj helyettük sajátot.
+A három új kép ([`RuneShard.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Sprites/RuneShard.png), [`Portal.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Sprites/Portal.png), [`PortalGlow.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.20/Assets/_Project/Sprites/PortalGlow.png)) a mintaprojekt `Assets/_Project/Sprites` mappájában van; saját rajzok, a `CREDITS.md` *own work* sorában szerepelnek. Másold át őket a saját projektedbe, vagy rajzolj helyettük sajátot.
 
 <p class="figure"><img class="shot" src="img/ch20-art.png" alt="A fejezet három új képe felnagyítva: narancssárgán izzó, szürke rúnaszilánk; rúnákkal vésett kőív; és ugyanez a kőív, a belsejében narancssárga örvénnyel" width="560"></p>
 
@@ -11562,7 +11540,7 @@ A kijárat egy kőív. Két állapota van: **sötét**, amíg a hősnél nincs m
 
 ### A script
 
-Új **MonoBehaviour Script**, a neve `ExitPortal`:
+Új **MonoBehaviour Script**, a neve `ExitPortal`. Az első fele azt dönti el, hogy nyitva van-e a kapu:
 
 ```csharp
 using UnityEngine;
@@ -11618,7 +11596,15 @@ public class ExitPortal : MonoBehaviour
         _isReady = ready;
         _glow.SetActive(ready);
     }
+```
 
+- **A kapu is feliratkozó.** Ugyanarra a `Changed` eseményre figyel, mint a szilánkjelző, és ugyanazt kérdezi a táskától (`CountOf`). A kettő nem tud egymásról, és nem is kell tudniuk: a HUD pöttyei és a kapu izzása azért jár mindig együtt, mert **ugyanabból a számból** dolgoznak.
+- **`_glow.SetActive(ready)`.** Az izzás a kapu gyerekobjektuma, amelyet a script ki- és bekapcsol. A `SetActive` az objektum pipája az Inspector tetején: a kikapcsolt objektum nem látszik, és a componentjei nem futnak.
+- **`ready && !_isReady`.** A hang csak a **változás** pillanatában szól: akkor, amikor a kapu az imént még nem volt nyitva, most pedig igen. E nélkül a hang minden olyan alkalommal megszólalna, amikor a táska változik, és a szilánkok megvannak (például ha a nyitott kapu előtt megiszol egy bájitalt).
+
+A második fele az átlépés:
+
+```csharp
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (!_isReady)
@@ -11642,9 +11628,6 @@ public class ExitPortal : MonoBehaviour
 }
 ```
 
-- **A kapu is feliratkozó.** Ugyanarra a `Changed` eseményre figyel, mint a szilánkjelző, és ugyanazt kérdezi a táskától (`CountOf`). A kettő nem tud egymásról, és nem is kell tudniuk: a HUD pöttyei és a kapu izzása azért jár mindig együtt, mert **ugyanabból a számból** dolgoznak.
-- **`_glow.SetActive(ready)`.** Az izzás a kapu gyerekobjektuma, amelyet a script ki- és bekapcsol. A `SetActive` az objektum pipája az Inspector tetején: a kikapcsolt objektum nem látszik, és a componentjei nem futnak.
-- **`ready && !_isReady`.** A hang csak a **változás** pillanatában szól: akkor, amikor a kapu az imént még nem volt nyitva, most pedig igen. E nélkül a hang minden olyan alkalommal megszólalna, amikor a táska változik, és a szilánkok megvannak (például ha a nyitott kapu előtt megiszol egy bájitalt).
 - **Az `OnTriggerEnter2D` nem nézi, ki ért hozzá.** Nem kell: a kapu a `Pickup` layerre kerül, az pedig csak a `Player` layerrel ütközik (19.4. pont). A tűzgolyó átrepül rajta, a goblin nem veszi észre.
 - **A halott hős nem lép át.** A hős teste a halála után még egy másodpercig a pályán marad, mielőtt a jelenet újratöltődik (10. fejezet). Ha éppen a nyitott kapu fölött hal meg, a teste beleesik, és a kapu e vizsgálat nélkül továbbengedné: a következő pályán teli élettel állna. Ez nem kitalált eset: a gépi próbán a kapu fölött megölt hős 0,4 másodperc múlva a második pályán volt. Az `IsDead` a `Health` tulajdonsága (11. fejezet).
 - **A szilánkok elfogynak.** A terv szerint a szilánk a pályához tartozik (*removed when the level ends*): a kapu elveszi őket, mielőtt továbbenged. A `TryRemove` egy darabot vesz ki, ezért hívjuk annyiszor, ahány kell.
@@ -12358,9 +12341,11 @@ A gazda már megvan, csak a neve szűk: a `PauseController` eddig is az időt é
 ### Az átnevezés
 
 1. A Project ablakban jelöld ki a `Scripts/PauseController` scriptet, nyomd meg az **F2** billentyűt, és írd át a nevét: `GameFlow`.
-2. Nyisd meg, és cseréld le a teljes tartalmát az alábbira.
+2. Nyisd meg, és írd át az alábbi hat darab szerint. A nagy része ismerős a 13., a 15. és a 16. fejezetből; ami új vagy más, azt a darabok után magyarázzuk el.
 
 > **A Unityben nevezd át, ne a fájlkezelőben.** A script mellett van egy `PauseController.cs.meta` fájl, benne a script azonosítója (GUID). A jelenetek ezzel az azonosítóval hivatkoznak a scriptre, nem a nevével. Ha a Project ablakban nevezed át a scriptet, a Unity a `.meta` fájlt is vele viszi: a `GameManager` objektumon a component megmarad, a beállított mezőivel együtt. Ha a fájlkezelőben neveznéd át a `.meta` nélkül, a Unity új scriptnek látná, és a `GameManager` componentje helyén *Missing Script* állna.
+
+Az állapotok, és az osztály mezői:
 
 ```csharp
 using UnityEngine;
@@ -12418,7 +12403,13 @@ public class GameFlow : MonoBehaviour
 
     [Tooltip("A játék folytatásakor szól.")]
     [SerializeField] private AudioClip _resumeSound;
+```
 
+- **`enum GameState`** az osztály **előtt**, ugyanabban a fájlban. A goblin `State` felsorolása a `Goblin` osztály belsejében volt, `private`: csak a goblinra tartozott. A játék állapotára később mások is kíváncsiak lehetnek (a `State` tulajdonságon át), ezért kívül áll, és `public`.
+
+A háttérben tartott mezők, és a feliratkozás a hős halálára:
+
+```csharp
     private InputActionMap _playerMap;
     private InputAction _pauseAction;
     private GameState _state = GameState.Playing;
@@ -12446,7 +12437,13 @@ public class GameFlow : MonoBehaviour
         _pausePanel.SetActive(false);
         _gameOverPanel.SetActive(false);
     }
+```
 
+- **A `bool _isPaused` helyén `GameState _state` áll.** Egy `bool` két állapotot tud. Ha a harmadikhoz felvennél mellé egy `_isGameOver` mezőt, a két `bool` négyféle kombinációt adna, és ebből az egyik (szünet **és** vereség egyszerre) éppen az a hiba, amelytől az előbb megijedtünk. Az `enum` értéke mindig pontosan egy.
+
+A játékidő mérése, és a szünet gombja:
+
+```csharp
     private void Update()
     {
         if (_state == GameState.Playing)
@@ -12469,7 +12466,14 @@ public class GameFlow : MonoBehaviour
             // Vereség után a Pause akció nem csinál semmit: onnan csak a panel gombjai visznek tovább.
         }
     }
+```
 
+- **Az `Update` csak két átmenetet enged meg:** `Playing` → `Paused` és vissza. Ez a 21.2. pont táblázatának utolsó oszlopa, kódban.
+- **`GameSession.AddPlayTime`.** A győzelem képernyője játékidőt mutat majd; valakinek mérnie kell. Az méri, aki tudja, mikor megy a játék.
+
+A panelek gombjai ezt a három metódust hívják:
+
+```csharp
     /// <summary>A szünetpanel Resume gombja hívja: folytatja a játékot.</summary>
     public void Resume()
     {
@@ -12493,7 +12497,14 @@ public class GameFlow : MonoBehaviour
     {
         SceneManager.LoadScene(_menuScene);
     }
+```
 
+- **A `Resume` megnézi, hogy tényleg szünet van-e.** A *Resume* gomb csak a szünetpanelen van, tehát ma ez a feltétel mindig igaz. Mégis ott van, mert a metódus `public`: bárki meghívhatja, és egy gazda nem bízhat abban, hogy mindenki jókor szól.
+- **A `QuitToMenu` egyetlen sor,** és az időt nem állítja vissza. Nem is kell: a jelenetváltáskor a `GameManager` megszűnik, és az `OnDestroy` rendet tesz maga után, ahogy a 13. fejezet óta mindig.
+
+A vereség, és az egyetlen hely, ahol állapot változik:
+
+```csharp
     private void PlayerHealth_Died()
     {
         // Előbb lefut a halál mozdulata, csak utána áll meg a játék.
@@ -12538,7 +12549,14 @@ public class GameFlow : MonoBehaviour
             _gameOverFirstButton.Select();
         }
     }
+```
 
+- **`PlayerHealth_Died` és `ShowGameOver`.** A script feliratkozik a hős `Died` eseményére, és a 10. fejezet `Invoke` hívásával egy másodpercet vár: ennyi idő alatt lefut a halál mozdulata. Ha rögtön megállítaná az időt, a hős állva merevedne meg.
+- **A `SetState` az egyetlen hely, ahol állapot változik.** Itt dől el minden, ami az állapotból következik: melyik panel látszik, megy-e az idő, él-e a `Player` akciócsoport, melyik gomb van kijelölve, szól-e hang. A két `SetActive` sorban nincs elágazás: az összehasonlítás eredménye (`true` vagy `false`) maga a paraméter.
+
+Végül a hang, és a takarítás, ahogy a 13. és a 16. fejezetben megírtad:
+
+```csharp
     private void PlaySound(AudioClip clip)
     {
         if (_uiSource == null || clip == null)
@@ -12560,16 +12578,6 @@ public class GameFlow : MonoBehaviour
 }
 ```
 
-A script nagy része ismerős a 13., a 15. és a 16. fejezetből. Ami változott:
-
-- **`enum GameState`** az osztály **előtt**, ugyanabban a fájlban. A goblin `State` felsorolása a `Goblin` osztály belsejében volt, `private`: csak a goblinra tartozott. A játék állapotára később mások is kíváncsiak lehetnek (a `State` tulajdonságon át), ezért kívül áll, és `public`.
-- **A `bool _isPaused` helyén `GameState _state` áll.** Egy `bool` két állapotot tud. Ha a harmadikhoz felvennél mellé egy `_isGameOver` mezőt, a két `bool` négyféle kombinációt adna, és ebből az egyik (szünet **és** vereség egyszerre) éppen az a hiba, amelytől az előbb megijedtünk. Az `enum` értéke mindig pontosan egy.
-- **A `SetState` az egyetlen hely, ahol állapot változik.** Itt dől el minden, ami az állapotból következik: melyik panel látszik, megy-e az idő, él-e a `Player` akciócsoport, melyik gomb van kijelölve, szól-e hang. A két `SetActive` sorban nincs elágazás: az összehasonlítás eredménye (`true` vagy `false`) maga a paraméter.
-- **Az `Update` csak két átmenetet enged meg:** `Playing` → `Paused` és vissza. Ez a 21.2. pont táblázatának utolsó oszlopa, kódban.
-- **A `Resume` megnézi, hogy tényleg szünet van-e.** A *Resume* gomb csak a szünetpanelen van, tehát ma ez a feltétel mindig igaz. Mégis ott van, mert a metódus `public`: bárki meghívhatja, és egy gazda nem bízhat abban, hogy mindenki jókor szól.
-- **`PlayerHealth_Died` és `ShowGameOver`.** A script feliratkozik a hős `Died` eseményére, és a 10. fejezet `Invoke` hívásával egy másodpercet vár: ennyi idő alatt lefut a halál mozdulata. Ha rögtön megállítaná az időt, a hős állva merevedne meg.
-- **`GameSession.AddPlayTime`.** A győzelem képernyője játékidőt mutat majd; valakinek mérnie kell. Az méri, aki tudja, mikor megy a játék.
-- **A `QuitToMenu` egyetlen sor,** és az időt nem állítja vissza. Nem is kell: a jelenetváltáskor a `GameManager` megszűnik, és az `OnDestroy` rendet tesz maga után, ahogy a 13. fejezet óta mindig.
 
 ### A halál már nem tölt újra
 
@@ -12766,7 +12774,7 @@ A **Pos X** mindegyiknél `0`.
 
 ### A script
 
-Új **MonoBehaviour Script**, a neve `MainMenu`:
+Új **MonoBehaviour Script**, a neve `MainMenu`. A mezők, az indulás, és a *Cancel* akció:
 
 ```csharp
 using UnityEngine;
@@ -12824,7 +12832,14 @@ public class MainMenu : MonoBehaviour
             ShowMain();
         }
     }
+```
 
+- **`Application.platform`** megmondja, min fut a játék. A böngészőben futó játék (Web build) nem tudja bezárni a böngésző lapját, ott a *Quit* gomb megtévesztő volna; a terv is azt kéri, hogy tűnjön el.
+- **`"UI/Cancel"`.** Az akció neve előtt az akciócsoporté áll: a `Cancel` a `UI` csoport tagja. Róla a 21.9. pont szól.
+
+A gombok metódusai:
+
+```csharp
     /// <summary>A Play gomb hívja: tiszta lappal indítja az első pályát.</summary>
     public void Play()
     {
@@ -12859,8 +12874,6 @@ public class MainMenu : MonoBehaviour
 - **`Play`: előbb `GameSession.Clear()`, aztán a pálya.** Aki a szünetpanelről tér vissza a menübe, annak a munkamenetében ott maradt az előző játék: az érméi, a táskája, a játékideje. Az új játék tiszta lappal indul. (Az előző fejezet 5. feladata ugyanezt kérte egy gombtól.)
 - **`ShowMain` és `ShowCredits`.** A menü két panelből áll, és mindig pontosan az egyik látszik. A két metódus egymás tükörképe: az egyiket elrejti, a másikat megmutatja, és kijelöli rajta az első gombot. A `Start` is a `ShowMain` metódust hívja, így a jelenet akkor is jól indul, ha a szerkesztőben véletlenül a Credits panelt hagytad bekapcsolva.
 - **`Application.Quit()`** bezárja a játékot. A szerkesztőben **nem történik semmi**: a szerkesztőt nem akarjuk bezárni. Hogy a gomb működik, azt a kész játékban látod majd (a buildről szóló fejezetben).
-- **`Application.platform`** megmondja, min fut a játék. A böngészőben futó játék (Web build) nem tudja bezárni a böngésző lapját, ott a *Quit* gomb megtévesztő volna; a terv is azt kéri, hogy tűnjön el.
-- **`"UI/Cancel"`.** Az akció neve előtt az akciócsoporté áll: a `Cancel` a `UI` csoport tagja. Róla a 21.9. pont szól.
 
 ### Bekötés
 
@@ -13356,17 +13369,9 @@ public class PlayerBinder : MonoBehaviour
 
 ### A `ManaBar`: a minta
 
-Mind a nyolc HUD-script ugyanazt a három változást kapja. A legegyszerűbbön látszik a legjobban:
+Mind a nyolc HUD-script ugyanazt a három változást kapja. A legegyszerűbbön látszik a legjobban; a scriptnek ez a része változik:
 
 ```csharp
-using UnityEngine;
-using UnityEngine.UI;
-
-/// <summary>
-/// Manacsík: a hős manáját mutatja egy kitöltődő képpel (Image, Image Type: Filled).
-/// Ugyanúgy működik, mint az életcsík: a Mana ManaChanged eseményére rajzolja újra magát.
-/// A HUD ManaBar objektumára való.
-/// </summary>
 public class ManaBar : MonoBehaviour, IPlayerBindable
 {
     [Tooltip("A kitöltés képe (Image Type: Filled).")]
@@ -13389,15 +13394,7 @@ public class ManaBar : MonoBehaviour, IPlayerBindable
         }
     }
 
-    private void Mana_ManaChanged()
-    {
-        Refresh();
-    }
-
-    private void Refresh()
-    {
-        _fill.fillAmount = _mana.CurrentMana / _mana.MaxMana;
-    }
+    // A Mana_ManaChanged és a Refresh metódus változatlan.
 }
 ```
 
@@ -13423,42 +13420,8 @@ A minta szerint írd át őket. A táblázat megmondja, melyik mező tűnik el a
 | `HealthBar` | `Health` | `HealthChanged`; van benne egy csavar, lásd lent |
 | `AbilityIcon` | `Ability`, de nem `GetComponent` hívással | `Denied`; lásd lent |
 
-A `CoinCounter` így fest a végén, a másik három sima eset ugyanilyen:
+A táblázat első négy sora szóról szóra a minta: csak a component, a mező és az esemény neve más. Ha elakadsz, vesd össze a sajátodat a kész scriptekkel: [`EmberPips.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/EmberPips.cs), [`ShardPips.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/ShardPips.cs), [`CoinCounter.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/CoinCounter.cs), [`ItemSlotView.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/ItemSlotView.cs) (az utóbbiban már a 22.7. pont `SetSlot` metódusa is benne van).
 
-```csharp
-public class CoinCounter : MonoBehaviour, IPlayerBindable
-{
-    [Tooltip("A számot mutató szöveg.")]
-    [SerializeField] private TMP_Text _label;
-
-    private Wallet _wallet;
-
-    public void Bind(GameObject player)
-    {
-        _wallet = player.GetComponent<Wallet>();
-        _wallet.CoinsChanged += Wallet_CoinsChanged;
-        Refresh();
-    }
-
-    private void OnDestroy()
-    {
-        if (_wallet != null)
-        {
-            _wallet.CoinsChanged -= Wallet_CoinsChanged;
-        }
-    }
-
-    private void Wallet_CoinsChanged()
-    {
-        Refresh();
-    }
-
-    private void Refresh()
-    {
-        _label.text = _wallet.Coins.ToString();
-    }
-}
-```
 
 **A `HealthBar` csavarja.** Ugyanezt a scriptet használja a HUD életcsíkja és az ellenségek feje fölött lebegő csík. Az ellenségnek a **saját** életét kell mutatnia, nem a hősét, és azt nem is kell senkinek átadnia, hiszen a csík a gazdája gyereke:
 
@@ -13486,7 +13449,15 @@ public class CoinCounter : MonoBehaviour, IPlayerBindable
             Refresh();
         }
     }
+```
 
+- **Az `Awake` felfelé keres:** ha a csík fölött van `Health`, az a gazdája. Ezt eddig is tudta (a **Health** mezőt az ellenségeknél üresen hagytad, 15.7. pont), csak most nincs mező, amelyet előbb meg kellene nézni.
+- **A HUD fölött nincs `Health`:** ott az `Awake` nem talál semmit, és a csík vár a `Bind` hívásra.
+- **A `Start` itt megmarad,** az ellenségek miatt: ők nem kapnak `Bind` hívást, és a kezdőállapotot nekik is ki kell rajzolni.
+
+A `Bind`, a leiratkozás, és a két út közös vége:
+
+```csharp
     public void Bind(GameObject player)
     {
         // Akinek már van gazdája (az ellenségek csíkja), annak nem a hős élete kell.
@@ -13514,11 +13485,8 @@ public class CoinCounter : MonoBehaviour, IPlayerBindable
     }
 ```
 
-- **Az `Awake` felfelé keres:** ha a csík fölött van `Health`, az a gazdája. Ezt eddig is tudta (a **Health** mezőt az ellenségeknél üresen hagytad, 15.7. pont), csak most nincs mező, amelyet előbb meg kellene nézni.
-- **A HUD fölött nincs `Health`:** ott az `Awake` nem talál semmit, és a csík vár a `Bind` hívásra.
 - **A `Bind` elején az `if`:** az ellenség csíkja is `HealthBar`, tehát a `PlayerBinder` őt is megtalálja, ha egy jelenetben vannak. Akinek már van gazdája, az nem kéri a hőst. E nélkül minden goblin feje fölött a **hős** élete látszana.
 - **`SetHealth`:** a két út közös vége. Aki megkapta a `Health` hivatkozást, az feliratkozik.
-- **A `Start` itt megmarad,** az ellenségek miatt: ők nem kapnak `Bind` hívást, és a kezdőállapotot nekik is ki kell rajzolni.
 
 **Az `AbilityIcon`.** A hősön három képesség van, három gyerekobjektumon, tehát a `GetComponent` nem elég: meg kell mondani, melyik. Eddig a behúzott hivatkozás mondta meg, most egy sorszám:
 
@@ -13561,7 +13529,7 @@ A `GetComponentsInChildren` mindig fentről lefelé járja be a hierarchiát, ez
         // ...
 ```
 
-A teljes scriptek a fejezet végén lévő linkeken megnézhetők.
+A két kész script: [`HealthBar.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/HealthBar.cs) és [`AbilityIcon.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.22/Assets/_Project/Scripts/AbilityIcon.cs).
 
 ### A `GameFlow` is a hősre vár
 
@@ -13839,7 +13807,7 @@ A panelen nyolc egyforma rekesz lesz, és mind a nyolc ugyanazt tudja, mint a gy
 
 A rekesz prefabja, a következő lépések után: a gomb a saját scriptjének szól
 
-A rekesz scriptje, a neve `InventorySlotButton`:
+A rekesz scriptje, a neve `InventorySlotButton`. A mezők, és amit a panel ad át neki:
 
 ```csharp
 using TMPro;
@@ -13879,7 +13847,13 @@ public class InventorySlotButton : MonoBehaviour, ISelectHandler
         _view.SetSlot(index);
         _view.Bind(player);
     }
+```
 
+- **`Setup`:** a rekeszek futás közben születnek, ezért nincs az Inspectorban behúzott hivatkozásuk a panelre. Aki létrehozza őket, az adja át, amire szükségük van. Ugyanaz a gondolat, mint a `Bind`.
+
+Amit a panel kérhet a rekesztől, és amiről a rekesz szól a panelnek:
+
+```csharp
     /// <summary>A kijelölést erre a rekeszre teszi.</summary>
     public void Select()
     {
@@ -13906,7 +13880,6 @@ public class InventorySlotButton : MonoBehaviour, ISelectHandler
 ```
 
 - **Nem dönt semmiről.** A gomb két dolgot tud: *rám került a kijelölés* és *megnyomtak*. Mindkettőt továbbadja a panelnek a saját sorszámával. Hogy ettől felemelődik-e valami, vagy letevődik, azt a panel tudja, mert csak ő látja mind a nyolcat.
-- **`Setup`:** a rekeszek futás közben születnek, ezért nincs az Inspectorban behúzott hivatkozásuk a panelre. Aki létrehozza őket, az adja át, amire szükségük van. Ugyanaz a gondolat, mint a `Bind`.
 - **`_view.SetSlot(index)`:** az `ItemSlotView` eddig az Inspectorból tudta, hányadik rekeszt mutatja; itt a sorszám is futás közben derül ki. Vedd fel az `ItemSlotView` scriptbe a metódust:
 
 ```csharp
@@ -13959,7 +13932,7 @@ A panel objektumai és a rács. (A *TMP SubMeshUI* sorokat a TextMesh Pro teszi 
 
 ### A script
 
-A neve `InventoryPanel`, és az `InventoryPanel` objektumra való:
+A neve `InventoryPanel`, és az `InventoryPanel` objektumra való. Ez a fejezet leghosszabb scriptje, de négy jól elváló dolga van: rekeszeket **épít**, mutatja a **kijelölt** tárgyat, **cserél**, és **elhasznál**. A mezők:
 
 ```csharp
 using TMPro;
@@ -14008,7 +13981,15 @@ public class InventoryPanel : MonoBehaviour, IPlayerBindable
     private InventorySlotButton[] _slots;
     private int _shownIndex;
     private int _liftedIndex = NoSlot;
+```
 
+Két szám írja le, mi történik éppen a panelen: melyik rekesz adatai látszanak (`_shownIndex`), és melyik van felemelve (`_liftedIndex`).
+
+- **`private const int NoSlot = -1;`:** érvényes sorszám 0-tól 7-ig terjed, tehát a `-1` jelentheti azt, hogy egyik sem. A `const` fordítási idejű állandó: nevet ad a számnak, és nem lehet megváltoztatni. A kódban így nem egy magyarázat nélküli `-1` áll, hanem az, hogy `NoSlot`.
+
+**A hős átvétele** a 22.3. pont mintája szerint megy, csak itt a rekeszeket is el kell készíteni (a `CreateSlots` lejjebb jön):
+
+```csharp
     public void Bind(GameObject player)
     {
         _inventory = player.GetComponent<Inventory>();
@@ -14024,7 +14005,11 @@ public class InventoryPanel : MonoBehaviour, IPlayerBindable
             _inventory.Changed -= Inventory_Changed;
         }
     }
+```
 
+**A kijelölt rekesz.** Amit a `GameFlow` és a rekeszek hívnak:
+
+```csharp
     /// <summary>A GameFlow hívja, miután bekapcsolta a panelt: az első rekesz kapja a kijelölést.</summary>
     public void Open()
     {
@@ -14039,7 +14024,13 @@ public class InventoryPanel : MonoBehaviour, IPlayerBindable
         _shownIndex = index;
         RefreshDetails();
     }
+```
 
+Amelyik rekeszre a kijelölés kerül, az szól (`ShowSlot`), a panel megjegyzi a sorszámát, és kiírja a tárgy nevét, leírását. A *Use* gomb csak akkor nyomható meg, ha a tárgy elhasználható (`interactable`): a kulcsot a kapu kéri, a szilánkot a portál.
+
+**A csere.** Egyetlen gombbal, két megnyomással: az első **felemel**, a második **letesz**. Ehhez elég megjegyezni, melyik rekesz van felemelve.
+
+```csharp
     /// <summary>
     /// A rekeszek hívják, amikor megnyomják őket. Az első megnyomás felemeli a rekesz tartalmát,
     /// a második (akár egy másik rekeszen) leteszi: a két rekesz tartalma helyet cserél.
@@ -14063,7 +14054,13 @@ public class InventoryPanel : MonoBehaviour, IPlayerBindable
         PlaySound(_moveSound);
         _inventory.Swap(from, index);
     }
+```
 
+- **A csere nem mozgat semmit a képernyőn.** A panel csak a táskát kéri meg (`_inventory.Swap`), az `Inventory` szól, hogy változott (`Changed`), és mindenki, aki a rekeszt mutatja, újrarajzolja magát: a panel rekeszei **és** a gyorssáv is. Ezt az eseményt a 19. fejezet óta ismered; most látszik, mennyit ér.
+
+**A használat.** A *Use* gomb metódusa:
+
+```csharp
     /// <summary>A Use gomb hívja: elhasznál egy darabot a felemelt vagy a kijelölt rekeszből.</summary>
     public void Use()
     {
@@ -14083,7 +14080,13 @@ public class InventoryPanel : MonoBehaviour, IPlayerBindable
             _slots[_shownIndex].Select();
         }
     }
+```
 
+A `Use` a felemelt vagy a kijelölt rekeszből fogyaszt, és ha nem sikerült (teli élet), a menü elutasító hangja szól. A végén álló `if` egy kellemetlen apróságot javít. Ha az **utolsó** darab fogyott el, a rekesz üres lett, a *Use* gomb kikapcsolt, és egy kikapcsolt gomb elveszíti a kijelölést. Innen nyíllal és kontrollerrel nem lehetne továbblépni (21.9. pont), ezért visszaadjuk a kijelölést a rekesznek.
+
+**A rekeszek létrehozása:**
+
+```csharp
     private void CreateSlots(GameObject player)
     {
         _slots = new InventorySlotButton[_inventory.Size];
@@ -14101,7 +14104,13 @@ public class InventoryPanel : MonoBehaviour, IPlayerBindable
             _slots[i].Setup(this, i, number, player);
         }
     }
+```
 
+A `Bind` (22.3. pont) megkapja a hőst, és annyi rekeszt készít, ahány a táskában van (`_inventory.Size`). Ha a táska egyszer tízrekeszes lesz, a panelhez nem kell nyúlni. Az `Instantiate(_slotPrefab, _slotParent)` második paramétere a szülő: az új rekesz a `Slots` gyereke lesz, és a rács rögtön helyet ad neki. Mivel a prefabmező típusa `InventorySlotButton`, az `Instantiate` is azt ad vissza, nem kell `GetComponent`.
+
+Két segédmetódus a felemeléshez:
+
+```csharp
     // Megjegyzi, melyik rekesz van felemelve, és csak azon mutatja a jelet.
     private void Lift(int index)
     {
@@ -14124,7 +14133,13 @@ public class InventoryPanel : MonoBehaviour, IPlayerBindable
 
         return _shownIndex;
     }
+```
 
+- **`GetActiveIndex`:** amíg egy rekesz fel van emelve, a név, a leírás és a *Use* gomb **arra** vonatkozik, nem a kijelöltre. Egérrel ez nem tűnne fel. Billentyűzettel viszont a felső sorból a *Use* gombig az alsó soron át vezet az út: ha ott üres rekesz van, a gomb közben kikapcsolna, és a bájitalt soha nem lehetne meginni. Így: **Enter** (felemelem), kétszer le, **Enter** (megiszom). A felületet mindig próbáld végig egér nélkül is, mert az ilyen hiba csak akkor derül ki.
+
+Végül a részletek kiírása, és a hang a 16. fejezetből:
+
+```csharp
     private void Inventory_Changed()
     {
         RefreshDetails();
@@ -14159,20 +14174,6 @@ public class InventoryPanel : MonoBehaviour, IPlayerBindable
 }
 ```
 
-A script hosszú, de négy külön dolog van benne:
-
-**A rekeszek létrehozása.** A `Bind` (22.3. pont) megkapja a hőst, és annyi rekeszt készít, ahány a táskában van (`_inventory.Size`). Ha a táska egyszer tízrekeszes lesz, a panelhez nem kell nyúlni. Az `Instantiate(_slotPrefab, _slotParent)` második paramétere a szülő: az új rekesz a `Slots` gyereke lesz, és a rács rögtön helyet ad neki. Mivel a prefabmező típusa `InventorySlotButton`, az `Instantiate` is azt ad vissza, nem kell `GetComponent`.
-
-**A kijelölt rekesz.** Amelyik rekeszre a kijelölés kerül, az szól (`ShowSlot`), a panel megjegyzi a sorszámát, és kiírja a tárgy nevét, leírását. A *Use* gomb csak akkor nyomható meg, ha a tárgy elhasználható (`interactable`): a kulcsot a kapu kéri, a szilánkot a portál.
-
-**A csere.** Egyetlen gombbal, két megnyomással: az első **felemel**, a második **letesz**. Ehhez elég megjegyezni, melyik rekesz van felemelve.
-
-- **`private const int NoSlot = -1;`:** érvényes sorszám 0-tól 7-ig terjed, tehát a `-1` jelentheti azt, hogy egyik sem. A `const` fordítási idejű állandó: nevet ad a számnak, és nem lehet megváltoztatni. A kódban így nem egy magyarázat nélküli `-1` áll, hanem az, hogy `NoSlot`.
-- **A csere nem mozgat semmit a képernyőn.** A panel csak a táskát kéri meg (`_inventory.Swap`), az `Inventory` szól, hogy változott (`Changed`), és mindenki, aki a rekeszt mutatja, újrarajzolja magát: a panel rekeszei **és** a gyorssáv is. Ezt az eseményt a 19. fejezet óta ismered; most látszik, mennyit ér.
-
-- **`GetActiveIndex`:** amíg egy rekesz fel van emelve, a név, a leírás és a *Use* gomb **arra** vonatkozik, nem a kijelöltre. Egérrel ez nem tűnne fel. Billentyűzettel viszont a felső sorból a *Use* gombig az alsó soron át vezet az út: ha ott üres rekesz van, a gomb közben kikapcsolna, és a bájitalt soha nem lehetne meginni. Így: **Enter** (felemelem), kétszer le, **Enter** (megiszom). A felületet mindig próbáld végig egér nélkül is, mert az ilyen hiba csak akkor derül ki.
-
-**A használat.** A `Use` a felemelt vagy a kijelölt rekeszből fogyaszt, és ha nem sikerült (teli élet), a menü elutasító hangja szól. A végén álló `if` egy kellemetlen apróságot javít. Ha az **utolsó** darab fogyott el, a rekesz üres lett, a *Use* gomb kikapcsolt, és egy kikapcsolt gomb elveszíti a kijelölést. Innen nyíllal és kontrollerrel nem lehetne továbblépni (21.9. pont), ezért visszaadjuk a kijelölést a rekesznek.
 
 A két script most már együtt lefordul: végezd el a 4. és az 5. lépést is.
 
@@ -14243,17 +14244,9 @@ A privát mezőkhöz `private InputAction _inventoryAction;`, az `Awake` végér
         _inventoryAction = InputSystem.actions.FindAction("Inventory");
 ```
 
-A `Start` kikapcsolja az új panelt is: `_inventoryPanel.gameObject.SetActive(false);`. Az `Update` és a `Resume` új változata:
+A `Start` kikapcsolja az új panelt is: `_inventoryPanel.gameObject.SetActive(false);`. Az `Update` eleje, a játékidő mérése marad; a gombokat figyelő fele és a `Resume` viszont megváltozik:
 
 ```csharp
-    private void Update()
-    {
-        if (_state == GameState.Playing)
-        {
-            // Szünet és vereség alatt a Time.deltaTime 0, de így a szándék is látszik: csak a játék ideje számít.
-            GameSession.AddPlayTime(Time.deltaTime);
-        }
-
         if (_pauseAction.WasPressedThisFrame())
         {
             if (_state == GameState.Playing)
@@ -14295,50 +14288,29 @@ A `Start` kikapcsolja az új panelt is: `_inventoryPanel.gameObject.SetActive(fa
 - **`!_playerHealth.IsDead`:** a halál és a vereségpanel közötti egy másodpercben a játék még `Playing` állapotban van. Halott hős ne ihasson bájitalt.
 - **A `Pause` ága `else` lett:** a `Resume` dönti el, mit lehet bezárni. A szünetet és a táskát igen, a vereséget nem.
 
-A `SetState` új változata:
+A `SetState` három helyen bővül. A panelek kapcsolásánál egy sorral:
 
 ```csharp
-    private void SetState(GameState state)
-    {
-        _state = state;
-
-        _pausePanel.SetActive(_state == GameState.Paused);
-        _gameOverPanel.SetActive(_state == GameState.GameOver);
         _inventoryPanel.gameObject.SetActive(_state == GameState.Inventory);
+```
 
-        if (_state == GameState.Playing)
-        {
-            Time.timeScale = 1f;
-            _playerMap.Enable();
-            PlaySound(_resumeSound);
-        }
-        else
-        {
-            // 0-s időskálánál a fizika és az animáció áll, a Time.deltaTime értéke 0.
-            Time.timeScale = 0f;
-            _playerMap.Disable();
+az idő megállítása után, a `_pauseAction.Enable();` sor helyén:
 
+```csharp
             // A Pause és az Inventory akció is a Player csoport tagja: külön visszakapcsoljuk őket,
             // különben ugyanazzal a gombbal nem lehetne kilépni a panelből.
             _pauseAction.Enable();
             _inventoryAction.Enable();
-        }
+```
 
-        if (_state == GameState.Paused)
-        {
-            _firstButton.Select();
-            PlaySound(_pauseSound);
-        }
-        else if (_state == GameState.GameOver)
-        {
-            _gameOverFirstButton.Select();
-        }
+és a metódus végén, a `GameOver` ága után:
+
+```csharp
         else if (_state == GameState.Inventory)
         {
             _inventoryPanel.Open();
             PlaySound(_pauseSound);
         }
-    }
 ```
 
 A `Player` akciócsoport kikapcsolása az `Inventory` akciót is elviszi, ezért a `Pause` mellett ezt is vissza kell kapcsolni: különben a **Tab** kinyitná a táskát, de becsukni nem tudná.
@@ -14578,7 +14550,15 @@ public static class GameSettings
         float volume = Mathf.Max(GetVolume(parameter), SilentVolume);
         mixer.SetFloat(parameter, Mathf.Log10(volume) * 20f);
     }
+```
 
+- **`static class`, de nem tárol semmit.** Ez a különbség a `GameSession` osztályhoz képest: itt nincs statikus mező, csak állandók és metódusok. Az érték mindig a `PlayerPrefs`-ben van. Ami nem tárol, az nem is felejtődhet ott két Play között, ezért itt nem kell `[AutoStaticsCleanup]` (20.8. pont).
+- **`PlayerPrefs.GetFloat(parameter, 1f)`:** a második paraméter az az érték, amelyet akkor kapunk, ha ilyen kulcs még nincs. Az első indításkor ez történik.
+- **`const` a kulcsoknak:** a kulcs szöveg, és egy elírt szövegre senki nem figyelmeztet: a `GetFloat("MusicVolum", 1f)` szó nélkül `1`-et ad, örökké. Ha a kulcs egyetlen helyen van leírva, nem lehet elírni.
+
+Az `ApplyVolume` a 23.3. pontban kap magyarázatot. Az osztály másik fele az átkötött billentyűket kezeli:
+
+```csharp
     /// <summary>Elmenti az átkötött gombokat.</summary>
     public static void SaveBindings()
     {
@@ -14600,10 +14580,7 @@ public static class GameSettings
 }
 ```
 
-- **`static class`, de nem tárol semmit.** Ez a különbség a `GameSession` osztályhoz képest: itt nincs statikus mező, csak állandók és metódusok. Az érték mindig a `PlayerPrefs`-ben van. Ami nem tárol, az nem is felejtődhet ott két Play között, ezért itt nem kell `[AutoStaticsCleanup]` (20.8. pont).
-- **`PlayerPrefs.GetFloat(parameter, 1f)`:** a második paraméter az az érték, amelyet akkor kapunk, ha ilyen kulcs még nincs. Az első indításkor ez történik.
-- **`const` a kulcsoknak:** a kulcs szöveg, és egy elírt szövegre senki nem figyelmeztet: a `GetFloat("MusicVolum", 1f)` szó nélkül `1`-et ad, örökké. Ha a kulcs egyetlen helyen van leírva, nem lehet elírni.
-- Az `ApplyVolume` és a három billentyűs metódus a 23.3. és a 23.6. pontban kap magyarázatot.
+Róluk a 23.6. pontban lesz szó.
 
 > **Mire nem való a `PlayerPrefs`?** Játékállásra nem (nincs benne szerkezet, és nem lehet átmásolni egy másik gépre), titokra pedig végképp nem: bárki megnyithatja és átírhatja. A hangerőnél egyik sem baj.
 
@@ -14889,7 +14866,7 @@ A sablonból maradt köztük az `Enter [Keyboard]`. A terv szerint az ütés a b
     }
 ```
 
-2. Új script, a neve `RebindButton`:
+2. Új script, a neve `RebindButton`. Hosszabb lesz, mint amit vártál: az a néhány sor, amely ténylegesen átköt, a második darabban van, a többi azzal foglalkozik, ami **elromolhat**. A mezők, és ami a sor megjelenésekor és eltűnésekor történik:
 
 ```csharp
 using TMPro;
@@ -14943,7 +14920,13 @@ public class RebindButton : MonoBehaviour
     {
         _keyLabel.text = _action.GetBindingDisplayString(_bindingIndex);
     }
+```
 
+- **Bezárják a panelt várakozás közben.** A `Back` gombra kattintva a sor kikapcsol, a művelet viszont élne tovább, és a pályán megnyomott első billentyűt elnyelné. Az `OnDisable` megszakítja.
+
+**Az átkötés maga:**
+
+```csharp
     /// <summary>A sor gombja hívja: innentől a következő billentyűre várunk.</summary>
     public void StartListening()
     {
@@ -14970,7 +14953,17 @@ public class RebindButton : MonoBehaviour
             .OnCancel(Operation_Canceled)
             .Start();
     }
+```
 
+- **`PerformInteractiveRebinding`:** a bemeneti rendszer művelete. Elindítod, és ő figyel: a következő lenyomott billentyűt ráköti a megadott kötésre. Lánchívással állítod be, mire figyeljen: `WithControlsHavingToMatchPath("<Keyboard>")` billentyűt kér, a `WithCancelingThrough` szerint az **Esc** megszakítja.
+- **`WithControlsExcluding("<Mouse>")`:** az előző sor magában kevés. Az akciókészletben a kötés a `Keyboard&Mouse` sémába tartozik, és a művelet ebből az egeret is felveszi az elfogadott eszközök közé. Nélküle a játékos rákattint egy másik sorra, és a panel azt írja: *LMB is already used by Attack.*
+- **`OnComplete` és `OnCancel`:** a művelet nem rögtön végez, hanem akkor, amikor a játékos megnyom valamit. Ezért nem visszatérési értéke van, hanem két metódust kap, amelyeket majd meghív. Ugyanaz a gondolat, mint a `Died += ...` feliratkozás.
+- **`_action.Disable()`:** bekapcsolt akciót nem lehet átkötni, hibát kapnánk. Utána visszakapcsoljuk, de csak akkor, ha be volt kapcsolva: szünetben a hős akciói ki vannak kapcsolva, és nem a mi dolgunk feléleszteni őket.
+- **Egy másik sorra kattintanak.** Két művelet várna ugyanarra a billentyűre. A panel tudja, vár-e már valaki (`IsListening`).
+
+**A játékos megnyomott egy billentyűt:**
+
+```csharp
     private void Operation_Completed(InputActionRebindingExtensions.RebindingOperation operation)
     {
         string usedBy = FindActionUsingSameKey();
@@ -14999,7 +14992,13 @@ public class RebindButton : MonoBehaviour
 
         _action.ApplyBindingOverride(_bindingIndex, _previousOverride);
     }
+```
 
+- **Foglalt billentyű.** Ha az ugrás és a tűzgolyó is a **K**, a hős minden ugrásnál lő. Átkötés után ezért végignézzük a `Player` csoport többi akcióját, és ha valaki már használja az új billentyűt, visszatesszük a régit, és megmondjuk, ki az. A `RestorePreviousKey` két esetet kezel: ha volt már felülírás, azt teszi vissza; ha eddig az eredeti kötés élt, akkor nincs mit visszatenni, a felülírást kell levenni. Az első változatunk ezt nem vette észre: a `null` útvonaltól az `ApplyBindingOverride` kivételt dobott, és a sor örökre `...` maradt.
+
+**A várakozás vége,** akár sikerült, akár megszakították:
+
+```csharp
     private void Operation_Canceled(InputActionRebindingExtensions.RebindingOperation operation)
     {
         Finish("");
@@ -15019,7 +15018,13 @@ public class RebindButton : MonoBehaviour
         ShowKey();
         _panel.EndListening(message);
     }
+```
 
+- **`_operation.Dispose()`:** a művelet a háttérben olyan memóriát foglal, amelyet a C# szemétgyűjtője nem takarít el. Amin van `Dispose` metódus, azt használat után el kell engedni.
+
+**Melyik kötés?** Két keresés maradt. Az első az akció billentyűs kötését adja meg:
+
+```csharp
     // Egy akciónak több kötése is van (billentyű, egér, kontroller): az első billentyűset írjuk át.
     private int FindKeyboardBinding()
     {
@@ -15034,7 +15039,13 @@ public class RebindButton : MonoBehaviour
         Debug.LogError($"A(z) {_actionName} akciónak nincs billentyűkötése.", this);
         return 0;
     }
+```
 
+Az `Attack` akciónak hat kötése van, a kontrollertől az érintőképernyőig, és csak az egyik billentyű. A `FindKeyboardBinding` az első olyat keresi, amelynek az útvonala `<Keyboard>` szóval kezdődik. Az eredeti útvonalat (`path`) nézi, nem az érvényeset (`effectivePath`), így átkötés után is ugyanazt találja. Ha egy akciónak két billentyűje van (a táska a **Tab** és az **I** billentyűre is nyílik), a panel az elsőt mutatja és írja át, a második marad.
+
+A második azt, hogy ki használja már ugyanezt a billentyűt:
+
+```csharp
     // Megkeresi, melyik másik akció használja ugyanezt a billentyűt. Ha egyik sem, null a válasz.
     private string FindActionUsingSameKey()
     {
@@ -15061,23 +15072,6 @@ public class RebindButton : MonoBehaviour
 }
 ```
 
-Hosszabb, mint amit vártál, és az a három sor, amely ténylegesen átköt, a közepén van. A többi azzal foglalkozik, ami **elromolhat**.
-
-**Az átkötés maga.**
-
-- **`PerformInteractiveRebinding`:** a bemeneti rendszer művelete. Elindítod, és ő figyel: a következő lenyomott billentyűt ráköti a megadott kötésre. Lánchívással állítod be, mire figyeljen: `WithControlsHavingToMatchPath("<Keyboard>")` billentyűt kér, a `WithCancelingThrough` szerint az **Esc** megszakítja.
-- **`WithControlsExcluding("<Mouse>")`:** az előző sor magában kevés. Az akciókészletben a kötés a `Keyboard&Mouse` sémába tartozik, és a művelet ebből az egeret is felveszi az elfogadott eszközök közé. Nélküle a játékos rákattint egy másik sorra, és a panel azt írja: *LMB is already used by Attack.*
-- **`OnComplete` és `OnCancel`:** a művelet nem rögtön végez, hanem akkor, amikor a játékos megnyom valamit. Ezért nem visszatérési értéke van, hanem két metódust kap, amelyeket majd meghív. Ugyanaz a gondolat, mint a `Died += ...` feliratkozás.
-- **`_action.Disable()`:** bekapcsolt akciót nem lehet átkötni, hibát kapnánk. Utána visszakapcsoljuk, de csak akkor, ha be volt kapcsolva: szünetben a hős akciói ki vannak kapcsolva, és nem a mi dolgunk feléleszteni őket.
-- **`_operation.Dispose()`:** a művelet a háttérben olyan memóriát foglal, amelyet a C# szemétgyűjtője nem takarít el. Amin van `Dispose` metódus, azt használat után el kell engedni.
-
-**Ami elromolhat.**
-
-- **Foglalt billentyű.** Ha az ugrás és a tűzgolyó is a **K**, a hős minden ugrásnál lő. Átkötés után ezért végignézzük a `Player` csoport többi akcióját, és ha valaki már használja az új billentyűt, visszatesszük a régit, és megmondjuk, ki az. A `RestorePreviousKey` két esetet kezel: ha volt már felülírás, azt teszi vissza; ha eddig az eredeti kötés élt, akkor nincs mit visszatenni, a felülírást kell levenni. Az első változatunk ezt nem vette észre: a `null` útvonaltól az `ApplyBindingOverride` kivételt dobott, és a sor örökre `...` maradt.
-- **Bezárják a panelt várakozás közben.** A `Back` gombra kattintva a sor kikapcsol, a művelet viszont élne tovább, és a pályán megnyomott első billentyűt elnyelné. Az `OnDisable` megszakítja.
-- **Egy másik sorra kattintanak.** Két művelet várna ugyanarra a billentyűre. A panel tudja, vár-e már valaki (`IsListening`).
-
-**Melyik kötés?** Az `Attack` akciónak hat kötése van, a kontrollertől az érintőképernyőig, és csak az egyik billentyű. A `FindKeyboardBinding` az első olyat keresi, amelynek az útvonala `<Keyboard>` szóval kezdődik. Az eredeti útvonalat (`path`) nézi, nem az érvényeset (`effectivePath`), így átkötés után is ugyanazt találja. Ha egy akciónak két billentyűje van (a táska a **Tab** és az **I** billentyűre is nyílik), a panel az elsőt mutatja és írja át, a második marad.
 
 **A mentés** a `GameSettings` osztályban két sor: a bemeneti rendszer az összes felülírást egyetlen szöveggé alakítja (`SaveBindingOverridesAsJson`), azt a `PlayerPrefs` eltárolja, induláskor pedig a `LoadBindingOverridesFromJson` visszaolvassa. A szöveg formátuma **JSON**: egyszerű, ember által is olvasható adatleírás, a mentés fejezetében részletesen szó lesz róla.
 
@@ -15567,7 +15561,7 @@ Balra az adatlap az új **Id** mezővel, jobbra a katalógus a négy tárggyal.
 
 Hová írjunk? A játék mappájába nem lehet: telepített programnál az gyakran írásvédett. A Unity minden platformon ad egy mappát, amely a miénk, és frissítéskor is megmarad: `Application.persistentDataPath`. Windowson a felhasználó `AppData\LocalLow` mappájában van, a cég és a játék nevével. (A böngészőben futó változatnál a „mappa” a böngésző saját tárolója, és az oldal beállításán múlik, hogy a mentés egy újratöltést túlél-e. A buildről szóló fejezet visszatér rá.)
 
-Új script, a neve `SaveStore`:
+Új script, a neve `SaveStore`. Először a kiírás:
 
 ```csharp
 using System;
@@ -15610,7 +15604,14 @@ public static class SaveStore
             File.Move(temporaryPath, path);
         }
     }
+```
 
+- **`JsonUtility.ToJson(data, true)`:** az objektumból szöveg. A `true` olvasható, behúzott formát kér; a gépnek mindegy, nekünk hibakereséskor nem. Visszafelé a `FromJson<SaveData>`.
+- **Miért előbb ideiglenes fájlba?** Ha közvetlenül a mentés fájljába írnánk, és írás közben leállna a játék, a játékosnak egy fél fájlja maradna, és a régi mentése sem lenne meg. Így mindig van egy ép fájl: vagy a régi, vagy az új. A csere (`File.Replace`) már csak egy pillanat. (Áramszünet ellen ez sem teljes védelem: az adat ilyenkor még a rendszer átmeneti tárában lehet, úton a lemez felé. Ahol ez is számít, ott a `FileStream` `Flush(true)` hívása kéri ki, hogy tényleg a lemezre kerüljön.)
+
+Hol van a fájl? Ezt csak ez a két metódus tudja:
+
+```csharp
     private static string GetFolder()
     {
         return Path.Combine(Application.persistentDataPath, "saves");
@@ -15623,9 +15624,7 @@ public static class SaveStore
 }
 ```
 
-- **`JsonUtility.ToJson(data, true)`:** az objektumból szöveg. A `true` olvasható, behúzott formát kér; a gépnek mindegy, nekünk hibakereséskor nem. Visszafelé a `FromJson<SaveData>`.
 - **`Path.Combine`:** útvonalat rak össze, és tudja, melyik rendszeren melyik elválasztójel kell. Szöveget `+` jellel összefűzni útvonallá: ez az a hiba, amely csak a másik gépen jön elő.
-- **Miért előbb ideiglenes fájlba?** Ha közvetlenül a mentés fájljába írnánk, és írás közben leállna a játék, a játékosnak egy fél fájlja maradna, és a régi mentése sem lenne meg. Így mindig van egy ép fájl: vagy a régi, vagy az új. A csere (`File.Replace`) már csak egy pillanat. (Áramszünet ellen ez sem teljes védelem: az adat ilyenkor még a rendszer átmeneti tárában lehet, úton a lemez felé. Ahol ez is számít, ott a `FileStream` `Flush(true)` hívása kéri ki, hogy tényleg a lemezre kerüljön.)
 
 ### Visszaolvasás
 
@@ -15817,7 +15816,7 @@ A *Play* gomb eddig rögtön indította az első pályát. Mostantól egy panelt
 
 ### Egy sor
 
-A sor scriptje, a neve `SaveSlotRow`:
+A sor scriptje, a neve `SaveSlotRow`. A mezői a sor két gombja és feliratai:
 
 ```csharp
 using TMPro;
@@ -15849,7 +15848,11 @@ public class SaveSlotRow : MonoBehaviour
     [SerializeField] private TMP_Text _deleteLabel;
 
     private bool _isConfirming;
+```
 
+Amit a sor magáról kiír:
+
+```csharp
     /// <summary>Újraolvassa a mentést, és kiírja, mi van benne.</summary>
     public void Refresh()
     {
@@ -15876,7 +15879,14 @@ public class SaveSlotRow : MonoBehaviour
 
         _label.text = $"{_slot}.  {data.LevelName}   {GameSession.FormatTime(data.PlayTime)}   {data.Coins} coins";
     }
+```
 
+- **`Refresh` minden megnyitáskor fájlt olvas.** Három kis fájlnál ez rendben van, és mindig a valóságot mutatja: azt is, ha a játékos kézzel törölt egyet.
+- **Három eset:** nincs fájl, van és olvasható, van és nem olvasható. A harmadikra könnyű nem gondolni.
+
+Amit a játékos tehet vele:
+
+```csharp
     /// <summary>A kijelölést erre a sorra teszi. Ha a mentés nem olvasható, a törlés gombjára.</summary>
     public void Select()
     {
@@ -15913,8 +15923,6 @@ public class SaveSlotRow : MonoBehaviour
 }
 ```
 
-- **`Refresh` minden megnyitáskor fájlt olvas.** Három kis fájlnál ez rendben van, és mindig a valóságot mutatja: azt is, ha a játékos kézzel törölt egyet.
-- **Három eset:** nincs fájl, van és olvasható, van és nem olvasható. A harmadikra könnyű nem gondolni.
 - **A törlés kétszer kér.** Az első megnyomás csak megkérdezi (*Sure?*), a második töröl. Megerősítő ablaknál egyszerűbb, és véletlen kattintás ellen elég.
 
 A script a `SavesPanel` típusra hivatkozik, amely még nem létezik: a Console a következő script elkészültéig hibát jelez, ez most rendben van.
@@ -16554,7 +16562,11 @@ public class SwingingLog : MonoBehaviour
             _direction = -1f;
         }
     }
+```
 
+A lökés a fizika ütemében történik:
+
+```csharp
     private void FixedUpdate()
     {
         // A holtponton a sebesség egy pillanatra nulla: ott az előző irány marad érvényben.
@@ -16637,7 +16649,7 @@ A gombának mindig **ugyanolyan magasra** kell dobnia, különben a pályatervez
 
 Az első sort mi hangoltuk be: addig állítgattuk az erőt, amíg egy unitról esve éppen hat unit lett. A másik két sorban ugyanaz az erő dolgozott.
 
-Az effektor **erőt** ad, és addig, amíg a test a területén van. Aki gyorsabban érkezik, mélyebbre jut, tovább tartózkodik benne, és közben a saját lendületével is küzd: a végeredmény attól függ, honnan jött. Szélnek kiváló, ugródeszkának nem. Ide a sebességet kell megmondani. A script, a neve `BounceMushroom`:
+Az effektor **erőt** ad, és addig, amíg a test a területén van. Aki gyorsabban érkezik, mélyebbre jut, tovább tartózkodik benne, és közben a saját lendületével is küzd: a végeredmény attól függ, honnan jött. Szélnek kiváló, ugródeszkának nem. Ide a sebességet kell megmondani. A script, a neve `BounceMushroom`. A mezői:
 
 ```csharp
 using UnityEngine;
@@ -16666,7 +16678,11 @@ public class BounceMushroom : MonoBehaviour
 
     [Tooltip("A dobás hangja (ugyanezen az objektumon lévő AudioSource).")]
     [SerializeField] private AudioSource _source;
+```
 
+A lapulás és a dobás:
+
+```csharp
     private void Update()
     {
         _visual.localScale = Vector3.MoveTowards(_visual.localScale, Vector3.one, _recoverSpeed * Time.deltaTime);
@@ -17482,7 +17498,7 @@ A táska eddig egy eseményt ismert, a `Changed` nevűt. Az akkor is szól, ha e
 
 3. A `TryAdd` metódusban mindkét helyen, ahol az `OnChanged();` után `return true;` áll, a kettő közé kerül egy sor: `OnItemAdded(item);`. A `Restore` metódushoz **ne** nyúlj: a betöltött mentés nem zsákmány.
 
-4. Új **MonoBehaviour Script**, a neve `PickupNotice`:
+4. Új **MonoBehaviour Script**, a neve `PickupNotice`. A mezők, és a szokásos minta: `Bind`, feliratkozás, leiratkozás (22.3. pont):
 
 ```csharp
 using TMPro;
@@ -17531,7 +17547,13 @@ public class PickupNotice : MonoBehaviour, IPlayerBindable
             _inventory.ItemAdded -= Inventory_ItemAdded;
         }
     }
+```
 
+Az `Action<ItemData>` olyan esemény, amely ad is valamit a feliratkozónak: itt azt a tárgyat, amelyik bekerült. (A `Health` eseményeinél láttál már ilyet.)
+
+Egyetlen új dolog van benne, a `_timer`: egy visszaszámláló, amelyet minden új tárgy újraindít.
+
+```csharp
     private void Update()
     {
         if (_timer <= 0f)
@@ -17560,10 +17582,6 @@ public class PickupNotice : MonoBehaviour, IPlayerBindable
     }
 }
 ```
-
-Az `Action<ItemData>` olyan esemény, amely ad is valamit a feliratkozónak: itt azt a tárgyat, amelyik bekerült. (A `Health` eseményeinél láttál már ilyet.)
-
-A minta a szokásos: `Bind`, feliratkozás, leiratkozás (22.3. pont). Egyetlen új dolog van benne, a `_timer`: egy visszaszámláló, amelyet minden új tárgy újraindít.
 
 5. Nyisd meg a `HUD` prefabot, és hozd létre a `HUD` alatt:
 
@@ -17717,7 +17735,11 @@ A script a `using` sorok és az első három mező után:
     {
         _target = null;
     }
+```
 
+A keresés, minden képkockában:
+
+```csharp
     private void Update()
     {
         _target = FindTarget();
@@ -17745,7 +17767,7 @@ A script a `using` sorok és az első három mező után:
     }
 ```
 
-Végül maga a felirat. Új **MonoBehaviour Script**, a neve `InteractPrompt`:
+Végül maga a felirat. Új **MonoBehaviour Script**, a neve `InteractPrompt`. A mezők és a feliratkozás:
 
 ```csharp
 using TMPro;
@@ -17800,7 +17822,11 @@ public class InteractPrompt : MonoBehaviour, IPlayerBindable
         _interact = player.GetComponent<PlayerInteract>();
         _camera = Camera.main;
     }
+```
 
+A felirat minden képkockában a hős fölé áll, ha van mit kiírni:
+
+```csharp
     private void LateUpdate()
     {
         string prompt = GetPrompt();
@@ -17829,14 +17855,28 @@ public class InteractPrompt : MonoBehaviour, IPlayerBindable
 
         return _interact.Target.GetPrompt(_interact.gameObject);
     }
+```
 
+- **`WorldToScreenPoint`.** A HUD képpontokban mér, a pálya unitokban. A 15. fejezetben az ellenség életcsíkját a világba költöztettük; ott említettük a másik megoldást is, most az következik: a felirat a HUD-on marad, és a kamera számolja át a hős helyét képernyőpontra. A kamera a `LateUpdate` végén mozdul (9. fejezet), ezért kell a 200-as sorszám.
+- **A felirat szövege** minden képkockában újra összeáll, pedig az imént a fölösleges szemétre panaszkodtunk. Itt vállaljuk: csak addig fut, amíg a hős a kapunál áll, cserébe az átkötött gomb neve azonnal jó.
+
+Melyik gomb nevét írjuk ki?
+
+```csharp
     // Egy akciónak eszközönként van kötése: azt keressük meg, amelyik a most használt eszközé.
     private string GetButtonName()
     {
         int index = _action.GetBindingIndex(InputBinding.MaskByGroup(_scheme));
         return _action.GetBindingDisplayString(index);
     }
+```
 
+- **`GetBindingDisplayString`.** A kötés nevét adja vissza, úgy, ahogy az eszközön szerepel: a billentyűzeten `W`, kontrolleren `RB`. (PlayStation-kontrolleren is `RB` lesz, nem `R1`: a kötés minden gamepadre egyformán szól, és a közös nevet írja ki.) Ha a játékos az **Options** panelen átköti a billentyűt, a felirat is az újat írja ki. Ezért nem szabad a gomb nevét a szövegbe beleírni.
+- **`MaskByGroup`.** Az `Interact` akciónak három kötése van: két billentyű és egy kontrollergomb. A csoport (*control scheme*) neve dönti el, melyiket kérjük.
+
+És honnan tudjuk, melyik eszközt használja a játékos?
+
+```csharp
     // A Player akciócsoport bármelyik akciója ideszól: ebből tudjuk, melyik eszköz van a játékos kezében.
     private void PlayerMap_ActionTriggered(InputAction.CallbackContext context)
     {
@@ -17859,11 +17899,8 @@ public class InteractPrompt : MonoBehaviour, IPlayerBindable
 }
 ```
 
-- **`GetBindingDisplayString`.** A kötés nevét adja vissza, úgy, ahogy az eszközön szerepel: a billentyűzeten `W`, kontrolleren `RB`. (PlayStation-kontrolleren is `RB` lesz, nem `R1`: a kötés minden gamepadre egyformán szól, és a közös nevet írja ki.) Ha a játékos az **Options** panelen átköti a billentyűt, a felirat is az újat írja ki. Ezért nem szabad a gomb nevét a szövegbe beleírni.
-- **`MaskByGroup`.** Az `Interact` akciónak három kötése van: két billentyű és egy kontrollergomb. A csoport (*control scheme*) neve dönti el, melyiket kérjük.
+
 - **`actionTriggered`.** Az akciócsoport eseménye: szól, ha a csoport **bármelyik** akciója megmozdul. A `context.control.device` megmondja, milyen eszközről jött. Így elég, ha a játékos kontrollerrel kezd futni, és a felirat már `RB`. A sablonból maradt `Look` akciót kihagyjuk (19.5. pont): az az egér minden mozdulatára szól, és egy meglökött asztaltól is `W`-re váltana a felirat.
-- **A felirat szövege** minden képkockában újra összeáll, pedig az imént a fölösleges szemétre panaszkodtunk. Itt vállaljuk: csak addig fut, amíg a hős a kapunál áll, cserébe az átkötött gomb neve azonnal jó.
-- **`WorldToScreenPoint`.** A HUD képpontokban mér, a pálya unitokban. A 15. fejezetben az ellenség életcsíkját a világba költöztettük; ott említettük a másik megoldást is, most az következik: a felirat a HUD-on marad, és a kamera számolja át a hős helyét képernyőpontra. A kamera a `LateUpdate` végén mozdul (9. fejezet), ezért kell a 200-as sorszám.
 
 9. A `HUD` prefabban, szintén a `PausePanel` elé:
 
@@ -17885,7 +17922,7 @@ A **Content Size Fitter** akkorára húzza a hátteret, amekkora a szöveg. A `U
 
 ## 26.14 Három apróság
 
-**A kapu alja.** Az örvény képe két képponttal a talaj fölött ért véget. A `PortalGlow.png` a mintaprojektben két sorral magasabb lett: másold rá a régire (a neve ugyanaz, így minden hivatkozás megmarad), aztán a `Portal` prefabban a `Glow` **Position Y** értéke legyen `0`.
+**A kapu alja.** Az örvény képe két képponttal a talaj fölött ért véget. A [`PortalGlow.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Sprites/PortalGlow.png) a mintaprojektben két sorral magasabb lett: másold rá a régire (a neve ugyanaz, így minden hivatkozás megmarad), aztán a `Portal` prefabban a `Glow` **Position Y** értéke legyen `0`.
 
 <p class="figure"><img src="img/ch26-glow.png" alt="Két nagyított részlet a kapu aljáról: balra az örvény alatt kilátszik a háttér, jobbra az örvény a talajig ér"></p>
 
@@ -17949,7 +17986,7 @@ git commit -m "Chapter 26: lights and mood, playtest fixes"
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben a `v0.26` címkén. Újak: [`LightFlicker.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFlicker.cs), [`LightFade.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFade.cs), [`InteractPrompt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/InteractPrompt.cs) és [`PickupNotice.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PickupNotice.cs). Módosultak: [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PlayerMovement.cs), [`PlayerInteract.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PlayerInteract.cs), [`IInteractable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/IInteractable.cs), [`LockedDoor.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LockedDoor.cs), [`Inventory.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/Inventory.cs) és [`ExitPortal.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/ExitPortal.cs).
+A kész scriptek megnézhetők a mintaprojektben a `v0.26` címkén. Újak: [`LightFlicker.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFlicker.cs), [`LightFade.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LightFade.cs), [`InteractPrompt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/InteractPrompt.cs) és [`PickupNotice.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PickupNotice.cs). Módosultak: [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PlayerMovement.cs), [`PlayerInteract.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/PlayerInteract.cs), [`IInteractable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/IInteractable.cs), [`LockedDoor.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/LockedDoor.cs), [`Inventory.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/Inventory.cs), [`ExitPortal.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/ExitPortal.cs) és [`ParallaxLayer.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.26/Assets/_Project/Scripts/ParallaxLayer.cs).
 
 ## Próbáld ki
 
@@ -18073,7 +18110,7 @@ Kétféle dolgot kell számon tartani. Ami az ellenőrzőpont **előtt** törté
 
 Ez a mintázat az adatbázisokból ismerős: a függő változásokat egyszerre **véglegesíted** (commit), vagy egyszerre **visszavonod** (rollback). A gitnél is ezt csinálod: a munkafában dolgozol, és a commit az, ami megmarad.
 
-Új script (**Empty C# Script**), a neve `LevelProgress`:
+Új script (**Empty C# Script**), a neve `LevelProgress`. A két lista, és ahogy egy tárgy kérdezi vagy bővíti őket:
 
 ```csharp
 using System.Collections.Generic;
@@ -18110,7 +18147,14 @@ public static partial class LevelProgress
     {
         _pending.Add(id);
     }
+```
 
+- **`HashSet<string>`:** halmaz. Két dologban jobb itt a listánál: egy elem csak egyszer lehet benne, és azt, hogy benne van-e, egy lépésben megmondja, nem végigkeresi. Huszonkét érménél ez mindegy; a szándékot viszont pontosan kifejezi: a sorrend nem számít, csak az, hogy benne van-e.
+- **Külön osztály, nem a `GameSession` része.** Más az élete: a `GameSession` adatai a következő pályára is átmennek, ezek nem.
+
+A véglegesítés, a visszavonás és a tiszta lap:
+
+```csharp
     /// <summary>Véglegesít: ami eddig történt, az megtörtént. Az ellenőrzőpont hívja.</summary>
     public static void Commit(Vector2 position)
     {
@@ -18134,29 +18178,11 @@ public static partial class LevelProgress
         CheckpointPosition = Vector2.zero;
         HasCheckpoint = false;
     }
-
-    /// <summary>Beírja a véglegesített állapotot a mentés dokumentumába.</summary>
-    public static void WriteTo(SaveData data)
-    {
-        data.HasCheckpoint = HasCheckpoint;
-        data.CheckpointPosition = CheckpointPosition;
-        data.Done = new string[_done.Count];
-        _done.CopyTo(data.Done);
-    }
-
-    /// <summary>Visszaolvassa a mentésből. Előtte Clear kell; ezt a GameSession intézi.</summary>
-    public static void ReadFrom(SaveData data)
-    {
-        HasCheckpoint = data.HasCheckpoint;
-        CheckpointPosition = data.CheckpointPosition;
-        _done.UnionWith(data.Done);
-    }
 }
 ```
 
-- **`HashSet<string>`:** halmaz. Két dologban jobb itt a listánál: egy elem csak egyszer lehet benne, és azt, hogy benne van-e, egy lépésben megmondja, nem végigkeresi. Huszonkét érménél ez mindegy; a szándékot viszont pontosan kifejezi: a sorrend nem számít, csak az, hogy benne van-e.
 - **`UnionWith`:** a másik halmaz minden elemét hozzáveszi az elsőhöz.
-- **Külön osztály, nem a `GameSession` része.** Más az élete: a `GameSession` adatai a következő pályára is átmennek, ezek nem.
+
 
 **Mi legyen egy érme neve?** Az első pályán huszonkét érme van, és mindegyiket meg kell tudni különböztetni a többitől, a pálya újratöltése után is. Az objektum maga nem jó azonosítónak, mert újratöltéskor új objektum születik. Kézzel mindegyiknek külön nevet adni lehetne, de a következő `Ctrl+D` után már kettő viselné ugyanazt. Van viszont, ami minden érmének más, és betöltéskor mindig ugyanaz: **a helye**.
 
@@ -18178,7 +18204,7 @@ Miért kerekített egész szám? Tizedes törtet szövegként összehasonlítani
 
 ## 27.3 Amit egyszer lehet
 
-Új script (**MonoBehaviour**), a neve `LevelObject`:
+Új script (**MonoBehaviour**), a neve `LevelObject`. Induláskor megkérdezi a pályát, vele történt-e már valami:
 
 ```csharp
 using UnityEngine;
@@ -18212,7 +18238,15 @@ public class LevelObject : MonoBehaviour
             gameObject.SetActive(false);
         }
     }
+```
 
+- **Awake-ben tűnik el,** még az első képkocka előtt: a játékos nem látja felvillanni.
+- **A `gameObject.scene.isLoaded`** a jelenet betöltése közben hamis, utána igaz. Az elsőként ébredő tárgyakat mi tettük a pályára, a később születetteket a játék (a goblin elejtett kulcsa, érméi). Az utóbbiakról (egy kivétellel, erről mindjárt) nem kell jegyzetet vezetni: újratöltés után úgysincsenek ott. E nélkül a listába kerülne a `CoinPickup(Clone) 2732 44` is, és ha a goblin legközelebb századra ugyanott hal meg, a zsákmánya nem jelenne meg.
+- **Egy beállításon múlik.** A szerkesztőben is azért hamis az `isLoaded`, mert a Play újratölti a jelenetet (**When entering Play Mode**: *Reload Scene only*, 20.8. pont). Ha valaki a jelenet újratöltését is kikapcsolja, minden érme „később születettnek” számít, és csendben egyikre sem emlékszik a pálya. A kész játékban ez nem fordulhat elő.
+
+Aminek életereje van, annál a halál számít; a többiek maguk szólnak:
+
+```csharp
     private void OnEnable()
     {
         if (_health != null)
@@ -18237,7 +18271,13 @@ public class LevelObject : MonoBehaviour
             LevelProgress.MarkDone(_id);
         }
     }
+```
 
+- **A `GetComponent` itt adhat `null` értéket,** és ez rendben van. Az érmének nincs életereje, a ládának van. Amelyiknek van, annál a halál magától számít; ezért nem kellett a `BreakOnDeath` scripthez nyúlni.
+
+Az utolsó két metódus az egyszeri zsákmánnyal is számol:
+
+```csharp
     /// <summary>
     /// Az egyszeri zsákmányt hagyó LootDrop hívja: ennek a tárgynak a felvétele a hordozója azonosítóján számít.
     /// </summary>
@@ -18263,10 +18303,6 @@ public class LevelObject : MonoBehaviour
 }
 ```
 
-- **Awake-ben tűnik el,** még az első képkocka előtt: a játékos nem látja felvillanni.
-- **A `gameObject.scene.isLoaded`** a jelenet betöltése közben hamis, utána igaz. Az elsőként ébredő tárgyakat mi tettük a pályára, a később születetteket a játék (a goblin elejtett kulcsa, érméi). Az utóbbiakról (egy kivétellel, erről mindjárt) nem kell jegyzetet vezetni: újratöltés után úgysincsenek ott. E nélkül a listába kerülne a `CoinPickup(Clone) 2732 44` is, és ha a goblin legközelebb századra ugyanott hal meg, a zsákmánya nem jelenne meg.
-- **Egy beállításon múlik.** A szerkesztőben is azért hamis az `isLoaded`, mert a Play újratölti a jelenetet (**When entering Play Mode**: *Reload Scene only*, 20.8. pont). Ha valaki a jelenet újratöltését is kikapcsolja, minden érme „később születettnek” számít, és csendben egyikre sem emlékszik a pálya. A kész játékban ez nem fordulhat elő.
-- **A `GetComponent` itt adhat `null` értéket,** és ez rendben van. Az érmének nincs életereje, a ládának van. Amelyiknek van, annál a halál magától számít; ezért nem kellett a `BreakOnDeath` scripthez nyúlni.
 - **Eltüntetés, nem átalakítás.** A törött láda roncsa és a földbe süllyedt kapu is csak díszlet; újratöltés után egyszerűen nincsenek ott. Egy script így minden tárgyra jó.
 
 A felvehető tárgyaknak szólniuk kell. A `CoinPickup` és az `ItemPickup` utolsó sora, a `Destroy(gameObject)` elé ugyanaz kerül:
@@ -18353,7 +18389,7 @@ A `Level02` goblinja: az érme minden újrakezdéskor jár, a szilánk egyszer. 
 
 ## 27.4 Az ellenőrzőpont
 
-Új script (**MonoBehaviour**), a neve `Checkpoint`:
+Új script (**MonoBehaviour**), a neve `Checkpoint`. A mezők, és ami a pálya elején történik:
 
 ```csharp
 using UnityEngine;
@@ -18399,7 +18435,14 @@ public class Checkpoint : MonoBehaviour
             LightUp();
         }
     }
+```
 
+- **`GameObject[]`:** a láng és a lámpa két külön gyerekobjektum. A prefab variantban az örökölt gyerekeket nem lehet új szülő alá húzni, csak kikapcsolni; ezért tömb, nem egyetlen közös szülő.
+- **Az `Awake` hibaüzenete** nem dísz. Üres **Autosave** mezővel a tűz kigyullad, gyógyít, és a Retry is ide hoz vissza, mert a `LevelProgress` a memóriában él; csak a fájl nem íródik ki. A játékos másnap venné észre. Az ilyen hibát ne a szerencsére bízd: szóljon a pálya elején, hangosan.
+
+Az érintés:
+
+```csharp
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (_isLit || !other.TryGetComponent(out PlayerSession session))
@@ -18439,9 +18482,7 @@ public class Checkpoint : MonoBehaviour
 }
 ```
 
-- **`GameObject[]`:** a láng és a lámpa két külön gyerekobjektum. A prefab variantban az örökölt gyerekeket nem lehet új szülő alá húzni, csak kikapcsolni; ezért tömb, nem egyetlen közös szülő.
 - **A gyógyítás a mentés előtt van,** de nem számít: az élet nem kerül a mentésbe (20.6. pont). A `Commit` és a `Save` sorrendje viszont számít.
-- **Az `Awake` hibaüzenete** nem dísz. Üres **Autosave** mezővel a tűz kigyullad, gyógyít, és a Retry is ide hoz vissza, mert a `LevelProgress` a memóriában él; csak a fájl nem íródik ki. A játékos másnap venné észre. Az ilyen hibát ne a szerencsére bízd: szóljon a pálya elején, hangosan.
 - **Egyszer gyullad ki.** Ha minden érintés gyógyítana, a hős két ütés között visszafuthatna a tűzhöz.
 
 Az `Autosave` eddig csak magától mentett. Most más is megkérheti:
@@ -18468,7 +18509,7 @@ Az `Autosave` eddig csak magától mentett. Most más is megkérheti:
 **A prefab.**
 
 1. A `Prefabs` mappában jobb gomb a `Brazier` prefabon, **Create > Prefab Variant**, a neve `Checkpoint`. Nyisd meg.
-2. A `BrazierCold.png` képet (a mintaprojektből) tedd az `Assets/_Project/Sprites` mappába a megszokott beállításokkal (**Pixels Per Unit** `16`, **Point**, **None**), és húzd a **Sprite Renderer** **Sprite** mezőjébe.
+2. A [`BrazierCold.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.27/Assets/_Project/Sprites/BrazierCold.png) képet (a mintaprojektből) tedd az `Assets/_Project/Sprites` mappába a megszokott beállításokkal (**Pixels Per Unit** `16`, **Point**, **None**), és húzd a **Sprite Renderer** **Sprite** mezőjébe.
 3. A `Light` és a `Flame` gyereket kapcsold **ki** (a neve melletti négyzettel).
 4. A gyökér **Layer** értéke *Pickup* (csak a gyökéré), mint a kapué: a tűzgolyó átrepül rajta.
 5. **Box Collider 2D**, **Is Trigger** bepipálva, **Offset** `(0, 1)`, **Size** `(1.5, 2)`.
@@ -18534,6 +18575,27 @@ Ha a játékos az ellenőrzőpont után lép ki, holnap is onnan akarja folytatn
 ```
 
 A fájl elejére kell a `using UnityEngine;` sor is, a `Vector2` miatt. A helyet így kétszer nem kell átalakítani: a `JsonUtility` a `Vector2` típust ismeri.
+
+A `LevelProgress` osztály végére két metódus kerül: az egyik beírja a dokumentumba, amit tud, a másik visszaolvassa:
+
+```csharp
+    /// <summary>Beírja a véglegesített állapotot a mentés dokumentumába.</summary>
+    public static void WriteTo(SaveData data)
+    {
+        data.HasCheckpoint = HasCheckpoint;
+        data.CheckpointPosition = CheckpointPosition;
+        data.Done = new string[_done.Count];
+        _done.CopyTo(data.Done);
+    }
+
+    /// <summary>Visszaolvassa a mentésből. Előtte Clear kell; ezt a GameSession intézi.</summary>
+    public static void ReadFrom(SaveData data)
+    {
+        HasCheckpoint = data.HasCheckpoint;
+        CheckpointPosition = data.CheckpointPosition;
+        _done.UnionWith(data.Done);
+    }
+```
 
 A `GameSession` három helyen kap egy-egy sort. A betöltésben a `PlayTime` után (még az üres táska vizsgálata előtt!), a `ToSaveData` metódusban a töltetek után, és a `Clear` végén:
 
@@ -19067,7 +19129,14 @@ public abstract class HeroAction : MonoBehaviour
             return 1f;
         }
     }
+```
 
+- **`abstract`**: ilyen component önmagában nem létezik, az **Add Component** listájában nem is jelenik meg. Csak a leszármazottai kerülhetnek objektumra.
+- **A `[SerializeField] private` mező öröklődik az Inspectorban.** A `PlayerCaster` Inspectorában ott lesz az **Ability** mező, pedig a kódjából kikerült. És mivel a neve nem változott, a prefabban beállított hivatkozás is megmarad.
+
+A másik fele az, amit minden képesség használ:
+
+```csharp
     // A leszármazott felülírhatja, de akkor meg kell hívnia: base.Awake().
     protected virtual void Awake()
     {
@@ -19096,20 +19165,14 @@ public abstract class HeroAction : MonoBehaviour
 }
 ```
 
-- **`abstract`**: ilyen component önmagában nem létezik, az **Add Component** listájában nem is jelenik meg. Csak a leszármazottai kerülhetnek objektumra.
 - **`protected virtual void Awake()`**: a Unity mindig a **legalsó** osztály `Awake` metódusát hívja. Ha a leszármazottnak is van, felülírja az ősét, és a `base.Awake()` sort neki kell leírnia. Ha elfelejted, az `Animator` mező üres marad, és az első ütésnél `NullReferenceException` jön.
-- **A `[SerializeField] private` mező öröklődik az Inspectorban.** A `PlayerCaster` Inspectorában ott lesz az **Ability** mező, pedig a kódjából kikerült. És mivel a neve nem változott, a prefabban beállított hivatkozás is megmarad.
 
-Írd át a három meglévő scriptet: az ősük `HeroAction`, kikerül belőlük az `_ability`, az `_animator`, a `_spriteRenderer` és az `IsFree`; az `_ability.TryUse()` helyén `TryPay()`, az `_animator` helyén `Animator` áll. A `PlayerCaster` így fest:
+Írd át a három meglévő scriptet: az ősük `HeroAction`, kikerül belőlük az `_ability`, az `_animator`, a `_spriteRenderer` és az `IsFree`; az `_ability.TryUse()` helyén `TryPay()`, az `_animator` helyén `Animator` áll. A `PlayerCaster` eleje így fest:
 
 ```csharp
 public class PlayerCaster : HeroAction
 {
-    [Tooltip("A létrehozandó tűzgolyó prefabja (Firebolt).")]
-    [SerializeField] private GameObject _fireboltPrefab;
-
-    [Tooltip("Hol jelenik meg a tűzgolyó a hős talpához képest, ha a hős jobbra néz (unit). Balra nézve az X tükröződik.")]
-    [SerializeField] private Vector2 _castOffset = new Vector2(1.2f, 1.3f);
+    // A _fireboltPrefab és a _castOffset mező változatlan.
 
     private InputAction _castAction;
 
@@ -19129,13 +19192,11 @@ public class PlayerCaster : HeroAction
             Animator.SetTrigger("Cast");
         }
     }
+```
 
-    /// <summary>
-    /// Létrehoz egy tűzgolyót a hős előtt. Nem a kód hívja, hanem a Player_Cast clip Animation Eventje,
-    /// azon a képkockán, amelyiken a varázslat elhagyja a hős kezét.
-    /// </summary>
-    public void ReleaseFirebolt()
-    {
+A `ReleaseFirebolt` metódusban a `flipX` két ága helyett a `Direction` előjele dönt. Az `Instantiate` sor előtt ennyi marad:
+
+```csharp
         Vector3 position = transform.position;
         position.x += Direction * _castOffset.x;
         position.y += _castOffset.y;
@@ -19147,18 +19208,9 @@ public class PlayerCaster : HeroAction
         {
             rotation = Quaternion.Euler(0f, 0f, 180f);
         }
-
-        Instantiate(_fireboltPrefab, position, rotation);
-    }
-
-    // A szerkesztőben megmutatja, hol jelenik meg a tűzgolyó (jobbra néző hősnél).
-    private void OnDrawGizmosSelected()
-    {
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(transform.position + new Vector3(_castOffset.x, _castOffset.y, 0f), 0.1f);
-    }
-}
 ```
+
+A `PlayerMelee` a 28.11. pontban úgyis új alakot kap; a kész másik kettő: [`PlayerCaster.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerCaster.cs) és [`PlayerBurst.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerBurst.cs).
 
 A `PlayerDeath` pedig már nem tudja, hány képessége van a hősnek, és mik azok:
 
@@ -19325,7 +19377,13 @@ public class PlayerMelee : HeroAction
 
     // Igaz, ha a mozdulat már odaért: innentől a gomb azonnal folytatja a sorozatot.
     private bool _isComboOpen;
+```
 
+- **`int[] _damages`**: a tömb hossza egyben a sorozat hossza. A varázslónál egy elem (`2`), a harcosnál három. A mező típusa és neve megváltozott, ezért a `Player` prefabon a régi érték elveszett: nézd meg, hogy az új mezőben egy elem van, és az `2`.
+
+A gomb, a fenti táblázat szerint:
+
+```csharp
     protected override void Awake()
     {
         base.Awake();
@@ -19355,7 +19413,11 @@ public class PlayerMelee : HeroAction
             }
         }
     }
+```
 
+Az első ütés, és a folytatás:
+
+```csharp
     private void StartCombo()
     {
         if (!TryPay())
@@ -19386,7 +19448,14 @@ public class PlayerMelee : HeroAction
         _step++;
         Animator.SetTrigger("Combo");
     }
+```
 
+- **`ResetTrigger`**: a trigger megvárja a sorát (12. és 18. fejezet). Ha a harcost a második ütés előtt találat éri, a beállított `Combo` ott marad, és a **következő** sorozat első ütése azonnal átugrana a másodikra.
+- **Az ár az elején van.** A `TryPay` csak az első ütésnél fut le, tehát a várakozási idő is onnan számít. A sorozat attól jó, hogy nem kell kivárni.
+
+A két metódus, amelyet a clipek hívnak:
+
+```csharp
     /// <summary>
     /// A találat pillanata. Nem a kód hívja, hanem az ütés clipjének Animation Eventje,
     /// azon a képkockán, amelyiken a fegyver lecsap.
@@ -19421,7 +19490,13 @@ public class PlayerMelee : HeroAction
             _isComboOpen = true;
         }
     }
+```
 
+- **`OpenCombo`**: a harcos ütéseinek clipjein ez a második Animation Event, a `Strike` utáni képkockán. A varázsló clipjén nincs ilyen, ezért nála soha nem nyílik meg a folytatás.
+
+És az ütés helye, mint a 12. fejezetben, csak a `Direction` tulajdonsággal:
+
+```csharp
     // Az ütés középpontja világkoordinátában: a hős előtt, arra, amerre néz.
     private Vector2 GetAttackPoint()
     {
@@ -19440,10 +19515,6 @@ public class PlayerMelee : HeroAction
 }
 ```
 
-- **`int[] _damages`**: a tömb hossza egyben a sorozat hossza. A varázslónál egy elem (`2`), a harcosnál három. A mező típusa és neve megváltozott, ezért a `Player` prefabon a régi érték elveszett: nézd meg, hogy az új mezőben egy elem van, és az `2`.
-- **`OpenCombo`**: a harcos ütéseinek clipjein ez a második Animation Event, a `Strike` utáni képkockán. A varázsló clipjén nincs ilyen, ezért nála soha nem nyílik meg a folytatás.
-- **`ResetTrigger`**: a trigger megvárja a sorát (12. és 18. fejezet). Ha a harcost a második ütés előtt találat éri, a beállított `Combo` ott marad, és a **következő** sorozat első ütése azonnal átugrana a másodikra.
-- **Az ár az elején van.** A `TryPay` csak az első ütésnél fut le, tehát a várakozási idő is onnan számít. A sorozat attól jó, hogy nem kell kivárni.
 
 A clipek eseményei:
 
@@ -19665,7 +19736,7 @@ git commit -m "Chapter 28: character select, warrior (combo, dash, animator over
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben a `v0.28` címkén.
+A kész scriptek megnézhetők a mintaprojektben a `v0.28` címkén. Újak: [`HeroAction.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/HeroAction.cs), [`HeroCard.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/HeroCard.cs), [`HeroCatalog.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/HeroCatalog.cs), [`HeroData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/HeroData.cs), [`HeroPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/HeroPanel.cs), [`HeroSpawner.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/HeroSpawner.cs) és [`PlayerDash.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerDash.cs). Változtak: [`Ability.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/Ability.cs), [`AbilityIcon.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/AbilityIcon.cs), [`ExitPortal.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/ExitPortal.cs), [`GameSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/GameSession.cs), [`Health.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/Health.cs), [`MainMenu.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/MainMenu.cs), [`Mana.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/Mana.cs), [`ManaBar.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/ManaBar.cs), [`PlayerBurst.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerBurst.cs), [`PlayerCaster.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerCaster.cs), [`PlayerDeath.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerDeath.cs), [`PlayerHurt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerHurt.cs), [`PlayerMelee.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerMelee.cs), [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/PlayerMovement.cs), [`SaveData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/SaveData.cs) és [`SavesPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.28/Assets/_Project/Scripts/SavesPanel.cs).
 
 ## Próbáld ki
 
@@ -19856,7 +19927,7 @@ A lista elemei a **Label** szövegéről kapják a nevüket: a Unity egy `[Seria
 
 ## 29.4 Az erdőkerülő
 
-Négy új kép kell hozzá, mind saját rajz, a mintaprojekt `Assets/_Project/Sprites` mappájában: `OldRanger.png`, `LanternPost.png`, `LanternLit.png`, `Lantern.png`. A `CREDITS.md` új sora:
+Négy új kép kell hozzá, mind saját rajz, a mintaprojekt `Assets/_Project/Sprites` mappájában: [`OldRanger.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Sprites/OldRanger.png), [`LanternPost.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Sprites/LanternPost.png), [`LanternLit.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Sprites/LanternLit.png), [`Lantern.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Sprites/Lantern.png). A `CREDITS.md` új sora:
 
 ```
 | Old ranger, lantern post, lantern | own work | – | – |
@@ -19919,7 +19990,11 @@ public class Npc : MonoBehaviour, IInteractable
             return _startNode;
         }
     }
+```
 
+Induláskor megkérdezi a pálya emlékezetét, és válaszol a hős gombjára:
+
+```csharp
     private void Awake()
     {
         // Ugyanaz az azonosító és ugyanaz a lista, mint a felvett tárgyaknál. A szereplő viszont nem tűnik el, ha „megtörtént”.
@@ -19939,7 +20014,13 @@ public class Npc : MonoBehaviour, IInteractable
     {
         return "Talk";
     }
+```
 
+- **`GetId`, `IsDone`, `MarkDone`:** a 27. fejezet memóriája, új használattal. A `LevelObject` azt jelentette: „ami megtörtént, az tűnjön el”. Az erdőkerülő nem tűnik el, csak emlékszik. Ezért nem a `LevelObject` componentet kapja, hanem maga kérdezi a listát.
+
+Az átadás:
+
+```csharp
     /// <summary>A hős odaadja a kért tárgyat. A párbeszéd panelje hívja, a megfelelő válasz után.</summary>
     public void Receive(ItemData item, Inventory inventory)
     {
@@ -19971,7 +20052,6 @@ public class Npc : MonoBehaviour, IInteractable
 }
 ```
 
-- **`GetId`, `IsDone`, `MarkDone`:** a 27. fejezet memóriája, új használattal. A `LevelObject` azt jelentette: „ami megtörtént, az tűnjön el”. Az erdőkerülő nem tűnik el, csak emlékszik. Ezért nem a `LevelObject` componentet kapja, hanem maga kérdezi a listát.
 - **Az emlékezet itt is függő,** amíg az ellenőrzőpont nem véglegesíti. Ha az átadás után, de a tűz előtt halsz meg, az egész visszavonódik: a lámpás újra a táborban van, a jutalom nincs nálad, és az öreg nem emlékszik rá. Nincs külön kód hozzá; ugyanaz a szabály, mint az érméknél.
 - **A jutalom mindig elfér.** Teli táskánál a `TryAdd` hamisat adna, és a bájital elveszne. Itt nem lehet teli: a lámpás rekesze két sorral feljebb ürült ki. Ez csak addig igaz, amíg a kért tárgyból egy fér egy rekeszbe (**Max Stack** `1`), és a jutalom egyféle. Ha bármelyiken változtatsz, ezt a sort is gondold át.
 
@@ -20175,7 +20255,11 @@ public class DialogueUI : MonoBehaviour
 
     /// <summary>Akkor szól, amikor a beszélgetés véget ért.</summary>
     public event Action Finished;
+```
 
+A beszélgetés indul, és a játékos választ:
+
+```csharp
     /// <summary>Elindítja a beszélgetést. Az actor a hős: az ő táskája dönti el, mit mondhat.</summary>
     public void Show(Npc npc, GameObject actor)
     {
@@ -20203,7 +20287,11 @@ public class DialogueUI : MonoBehaviour
         PlaySound(_clickSound);
         ShowNode(choice.Next);
     }
+```
 
+Egy csomópont kirajzolása:
+
+```csharp
     private void ShowNode(DialogueNode node)
     {
         _speakerLabel.text = node.Speaker;
@@ -20238,7 +20326,14 @@ public class DialogueUI : MonoBehaviour
             button.Select();
         }
     }
+```
 
+- **`_visibleChoices`:** a csomópontnak négy válasza van, de lehet, hogy most csak kettő látszik. A gomb sorszáma a **látható** válaszok között értendő. Ha a csomópont tömbjéből vennéd elő, a második gomb megnyomása egy olyan választ adna, amely nincs is a képernyőn. Ez a hiba csak akkor jönne elő, ha egy feltételes válasz nem az utolsó helyen áll: könnyű nem észrevenni.
+- **`Destroy` és utána `Instantiate`:** a `Destroy` nem azonnal töröl, hanem a képkocka végén (8. fejezet). Egy pillanatig a régi és az új gombok együtt vannak a `Choices` alatt. A játékos ezt nem látja, de ha a gyerekeket számolnád meg, meglepődnél.
+
+Végül a hang, és a jelzés, hogy vége:
+
+```csharp
     private void PlaySound(AudioClip clip)
     {
         if (_uiSource != null && clip != null)
@@ -20254,8 +20349,6 @@ public class DialogueUI : MonoBehaviour
 }
 ```
 
-- **`_visibleChoices`:** a csomópontnak négy válasza van, de lehet, hogy most csak kettő látszik. A gomb sorszáma a **látható** válaszok között értendő. Ha a csomópont tömbjéből vennéd elő, a második gomb megnyomása egy olyan választ adna, amely nincs is a képernyőn. Ez a hiba csak akkor jönne elő, ha egy feltételes válasz nem az utolsó helyen áll: könnyű nem észrevenni.
-- **`Destroy` és utána `Instantiate`:** a `Destroy` nem azonnal töröl, hanem a képkocka végén (8. fejezet). Egy pillanatig a régi és az új gombok együtt vannak a `Choices` alatt. A játékos ezt nem látja, de ha a gyerekeket számolnád meg, meglepődnél.
 - **A panel nem állítja meg a játékot,** csak szól, ha vége (`Finished`). Megállítani a `GameFlow` joga.
 
 A `DialogueUI` a `DialoguePanel` objektumra kerül. Kösd be a mezőit, a `GameManager` objektum **Game Flow** componentjében pedig a **Dialogue** mezőt.
@@ -20328,7 +20421,7 @@ git commit -m "Chapter 29: dialogue (nodes, choices, npc, lantern quest)"
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben a `v0.29` címkén.
+A kész scriptek megnézhetők a mintaprojektben a `v0.29` címkén. Újak: [`DialogueChoice.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Scripts/DialogueChoice.cs), [`DialogueChoiceButton.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Scripts/DialogueChoiceButton.cs), [`DialogueNode.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Scripts/DialogueNode.cs), [`DialogueUI.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Scripts/DialogueUI.cs), [`Npc.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Scripts/Npc.cs) és [`PlayerTalk.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Scripts/PlayerTalk.cs). Változtak: [`GameFlow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Scripts/GameFlow.cs) és [`IInteractable.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.29/Assets/_Project/Scripts/IInteractable.cs).
 
 ## Próbáld ki
 
@@ -20519,7 +20612,14 @@ public class TileSwapWizard : ScriptableWizard
             wizard._tilemap = Selection.activeGameObject.GetComponent<Tilemap>();
         }
     }
+```
 
+- **`ScriptableWizard`:** a legegyszerűbb saját ablak. A szerializált mezőiből magától rajzol egy űrlapot, ugyanúgy, ahogy az Inspector a componentekből, és tesz alá egy gombot.
+- **`[MenuItem("Tools/Swap Tiles")]`:** a metódus fölé írt attribútum menüpontot készít. A metódusnak statikusnak kell lennie, hiszen a menüre kattintáskor még nincs példány, amelyen hívni lehetne.
+
+Az ablak ellenőrzése és maga a csere:
+
+```csharp
     // A Unity hívja, valahányszor az ablak valamelyik mezője megváltozik.
     private void OnWizardUpdate()
     {
@@ -20539,8 +20639,6 @@ public class TileSwapWizard : ScriptableWizard
 ```
 
 - **Az `Editor` mappa különleges név.** Ami benne van, azt a Unity csak a szerkesztőhöz fordítja le, a kész játékba nem kerül bele. Muszáj is: a `UnityEditor` névtér a kész játékban nem létezik, a build hibával állna le miatta.
-- **`ScriptableWizard`:** a legegyszerűbb saját ablak. A szerializált mezőiből magától rajzol egy űrlapot, ugyanúgy, ahogy az Inspector a componentekből, és tesz alá egy gombot.
-- **`[MenuItem("Tools/Swap Tiles")]`:** a metódus fölé írt attribútum menüpontot készít. A metódusnak statikusnak kell lennie, hiszen a menüre kattintáskor még nincs példány, amelyen hívni lehetne.
 - **`isValid`:** amíg hamis, a gomb szürke. A felhasználó nem tud hibázni, ezért a `OnWizardCreate` metódusban már nem kell ellenőrizni semmit.
 - **`Undo`:** a szerkesztő visszavonása nem magától működik. Aki scriptből nyúl egy objektumhoz, annak előre szólnia kell. Egyetlen sor, és nélküle egy rossz kattintás a pálya elvesztését jelentené.
 
@@ -20696,6 +20794,8 @@ Ugyanaz a hely, ugyanaz a goblin, ugyanaz a bájital. A pálya rajzához nem ny�
 | `PersistentMusic` (módosult) | a `Music` objektumon | pályánként más zenét is enged |
 
 Commit üzenet: `Chapter 30: watchtower look for level 2`.
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.30` címkén. Új: [`TileSwapWizard.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.30/Assets/_Project/Editor/TileSwapWizard.cs). Változott: [`PersistentMusic.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.30/Assets/_Project/Scripts/PersistentMusic.cs).
 
 ## Próbáld ki
 
@@ -21512,6 +21612,8 @@ A kapu előtt mindkettő egyszerre van jelen.
 
 Commit üzenet: `Chapter 31: flying eye and skeleton`.
 
+A kész scriptek megnézhetők a mintaprojektben a `v0.31` címkén. Újak: [`Enemy.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.31/Assets/_Project/Scripts/Enemy.cs), [`FlyingEye.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.31/Assets/_Project/Scripts/FlyingEye.cs), [`IProjectileBlocker.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.31/Assets/_Project/Scripts/IProjectileBlocker.cs), [`Skeleton.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.31/Assets/_Project/Scripts/Skeleton.cs) és [`WalkingEnemy.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.31/Assets/_Project/Scripts/WalkingEnemy.cs). Változtak: [`Firebolt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.31/Assets/_Project/Scripts/Firebolt.cs), [`Goblin.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.31/Assets/_Project/Scripts/Goblin.cs) és [`SporeMushroom.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.31/Assets/_Project/Scripts/SporeMushroom.cs).
+
 ## Próbáld ki
 
 1. **Más pálya.** Írd át a `GetHoverPoint` képletét úgy, hogy a szem körbe repüljön. Mit kell tenni a két szinusszal? És ha nyolcas helyett függőleges ingát szeretnél?
@@ -22146,7 +22248,11 @@ public class ArenaGate : MonoBehaviour
         _closedPosition = transform.position;
         transform.position = _closedPosition + _openOffset;
     }
+```
 
+A záródás:
+
+```csharp
     /// <summary>Lezuhan, és zárva is marad. A csata kezdetén a BossFight hívja.</summary>
     public void Close()
     {
@@ -22422,6 +22528,8 @@ A terv 2.4. pontjának köre bezárult: menü, két pálya, főellenség, győze
 ```
 
 Commit üzenet: `Chapter 32: the Beacon Room`.
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.32` címkén. Újak: [`ArenaGate.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.32/Assets/_Project/Scripts/ArenaGate.cs), [`Beacon.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.32/Assets/_Project/Scripts/Beacon.cs), [`BossFight.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.32/Assets/_Project/Scripts/BossFight.cs), [`BossPhase.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.32/Assets/_Project/Scripts/BossPhase.cs), [`EnemyProjectile.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.32/Assets/_Project/Scripts/EnemyProjectile.cs) és [`EvilWizard.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.32/Assets/_Project/Scripts/EvilWizard.cs). Változtak: [`PersistentMusic.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.32/Assets/_Project/Scripts/PersistentMusic.cs) és [`SporeMushroom.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.32/Assets/_Project/Scripts/SporeMushroom.cs).
 
 ## Próbáld ki
 
@@ -22830,6 +22938,8 @@ Két mérés, amelyből a tervezés közben tanultunk:
 
 Commit üzenet: `Chapter 33: difficulty levels`.
 
+A kész scriptek megnézhetők a mintaprojektben a `v0.33` címkén. Újak: [`DifficultyCatalog.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/DifficultyCatalog.cs), [`DifficultyData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/DifficultyData.cs) és [`DifficultyPicker.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/DifficultyPicker.cs). Változtak: [`EmberReward.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/EmberReward.cs), [`Enemy.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/Enemy.cs), [`EvilWizard.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/EvilWizard.cs), [`FlyingEye.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/FlyingEye.cs), [`GameSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/GameSession.cs), [`Goblin.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/Goblin.cs), [`Health.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/Health.cs), [`HeroPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/HeroPanel.cs), [`LootDrop.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/LootDrop.cs), [`PlayerSession.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/PlayerSession.cs), [`SaveData.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/SaveData.cs), [`SavesPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/SavesPanel.cs), [`Skeleton.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/Skeleton.cs), [`SporeMushroom.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/SporeMushroom.cs) és [`VictoryScreen.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.33/Assets/_Project/Scripts/VictoryScreen.cs).
+
 ## Próbáld ki
 
 1. **Negyedik szint.** Vegyél fel egy *Nightmare* szintet: a hősnek egyetlen életpontja van. Hány scripthez kellett hozzányúlnod?
@@ -23216,7 +23326,7 @@ A 15. fejezet 10. feladatában azt kértük: 30% életerőnél és az alatt a v�
 
 Közben a jelzés képe is változik. Eddig a teljes képernyő vált vörösbe, és egy pillanatra ez jó is volt. De ami tartósan ott marad, az nem takarhatja el azt, amit nézni kell. A játékos a képernyő közepét nézi, a széle szabad: a vörös kerüljön oda.
 
-A `Vignette.png` a mintaprojekt `Sprites` mappájában van. Fehér kép: a közepe átlátszó, a széle felé egyre sűrűbb. Azért fehér, mert a színt az **Image** adja: ugyanez a kép egy másik játékban lehet kék (fagyás) vagy fekete (barlang).
+A [`Vignette.png`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Sprites/Vignette.png) a mintaprojekt `Sprites` mappájában van. Fehér kép: a közepe átlátszó, a széle felé egyre sűrűbb. Azért fehér, mert a színt az **Image** adja: ugyanez a kép egy másik játékban lehet kék (fagyás) vagy fekete (barlang).
 
 1. Import: **Texture Type** *Sprite (2D and UI)*, **Filter Mode** *Bilinear*. Ez kivétel: a többi képünk képpontrajz, ez viszont fény, és négyszeresére nagyítva lépcsős volna.
 2. A `HUD` prefab `DamageFlash` objektumán az **Image > Source Image** mezőbe húzd be. A színe marad.
@@ -23327,6 +23437,8 @@ A 0,08-ból azért lesz 0,083, mert a coroutine csak képkockák határán tud t
 **A CREDITS.md** új sorai: a `Vignette.png` saját munka; a `jingles_HIT11` a Kenney *Music Jingles* csomagjából való (CC0), a csomag sora a 32. fejezet óta megvan.
 
 Commit üzenet: `Chapter 34: game feel`.
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.34` címkén. Új: [`ScreenShake.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Scripts/ScreenShake.cs). Változtak: [`DamageFlash.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Scripts/DamageFlash.cs), [`GameFlow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Scripts/GameFlow.cs), [`GameSettings.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Scripts/GameSettings.cs), [`OptionsPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Scripts/OptionsPanel.cs), [`PlayerHurt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Scripts/PlayerHurt.cs), [`PlayerMelee.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Scripts/PlayerMelee.cs) és [`RebindButton.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.34/Assets/_Project/Scripts/RebindButton.cs).
 
 ## Próbáld ki
 
@@ -23695,9 +23807,11 @@ A gyári oldalban ez a sor megjegyzésként van benne, tehát ki van kapcsolva. 
 
 Kipróbáltuk: tényleg ennyi az egész, a mentés az újratöltés után is megvan. A gyári oldalon a kép 960 × 600-as, vagyis 16 : 10, és fölötte ott a Unity fejléce. Ha ez nem zavar, itt meg is állhatsz.
 
-**Saját lap.** A mintaprojekt oldala nem másolat, hanem saját: 58 sor, sötét háttér, töltőcsík, semmi más. Ugyanott van a helye, és ugyanúgy kell kiválasztani. A fájlt Visual Studióval vagy VS Code-dal hozd létre: a Jegyzettömb szívesen ment `index.html.txt` néven, és a Windows a végét nem mutatja.
+**Saját lap.** A mintaprojekt oldala nem másolat, hanem saját: 58 sor, sötét háttér, töltőcsík, semmi más. Ugyanott van a helye, és ugyanúgy kell kiválasztani; a kész fájl a mintaprojektben: [`index.html`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.35/Assets/WebGLTemplates/Cinderwood/index.html). A fájlt Visual Studióval vagy VS Code-dal hozd létre: a Jegyzettömb szívesen ment `index.html.txt` néven, és a Windows a végét nem mutatja.
 
 <p class="figure"><img class="shot" src="img/ch35-web-loading.png" alt="A saját sablon betöltés közben: sötét háttér, alul vékony, egyharmadáig megtelt narancssárga töltőcsík" width="420"></p>
+
+A lap feje a kinézet:
 
 ```html
 <!DOCTYPE html>
@@ -23717,6 +23831,11 @@ Kipróbáltuk: tényleg ennyi az egész, a mentés az újratöltés után is meg
     .bar { width: 0; height: 100%; background: #f5b342; }
   </style>
 </head>
+```
+
+A törzse a vászon, a töltőcsík és az indítás:
+
+```html
 <body>
   <canvas class="game" id="game" tabindex="-1"></canvas>
   <div class="loading"><div class="bar"></div></div>
@@ -23854,6 +23973,8 @@ git add .
 git commit -m "Chapter 35: build and release (Windows, Web)"
 git push
 ```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.35` címkén. Változott: [`GameFlow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.35/Assets/_Project/Scripts/GameFlow.cs).
 
 ## Próbáld ki
 
@@ -24295,6 +24416,8 @@ git add .
 git commit -m "Chapter 36: Android port (touch controls, platform switch, safe area)"
 git push
 ```
+
+A kész scriptek megnézhetők a mintaprojektben a `v0.36` címkén. Újak: [`PlatformSwitch.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.36/Assets/_Project/Scripts/PlatformSwitch.cs) és [`SafeArea.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.36/Assets/_Project/Scripts/SafeArea.cs). Változtak: [`GameFlow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.36/Assets/_Project/Scripts/GameFlow.cs), [`InteractPrompt.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.36/Assets/_Project/Scripts/InteractPrompt.cs), [`OptionsPanel.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.36/Assets/_Project/Scripts/OptionsPanel.cs) és [`SettingsLoader.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.36/Assets/_Project/Scripts/SettingsLoader.cs).
 
 ## Próbáld ki
 
@@ -24754,7 +24877,7 @@ A tűzgolyó egyenes vonalban, állandó sebességgel repül. A nyíl más:
 | Merre néz a képe? | amerre kilőtték | **amerre éppen halad** |
 | Falnál | szétrobban | **beleáll**, és ott marad |
 
-A script első fele a repülés:
+A script első fele a repülés. A mezői:
 
 ```csharp
 using UnityEngine;
@@ -24787,7 +24910,11 @@ public class Arrow : MonoBehaviour
 
     // Igaz, ha a nyíl már eltalált valamit: onnantól nem fordul, és nem sebez újra.
     private bool _hasHit;
+```
 
+Az indítás, és a fordulás a pálya mentén:
+
+```csharp
     // Awake, nem Start: a Launch hívásakor a Start még nem futott le, az Awake már igen.
     private void Awake()
     {
@@ -24930,6 +25057,8 @@ Eddig minden képesség egy gombnyomás volt. Az íjnál a **nyomva tartás idej
 | elengedi | lő; a sebesség és a sebzés a húzás idejétől függ |
 | közben megsebzik | a lövés elmarad, a mana elveszett |
 
+A script neve `PlayerBow`. A mezői:
+
 ```csharp
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -24972,7 +25101,11 @@ public class PlayerBow : HeroAction
 
     // Hány másodperce húzza.
     private float _drawTime;
+```
 
+A lenyomás, és ami mindig megszakítja a húzást (sérülés, a script kikapcsolása):
+
+```csharp
     protected override void Awake()
     {
         base.Awake();
@@ -25011,7 +25144,11 @@ public class PlayerBow : HeroAction
         _movement.GroundSpeedFactor = 0f;
         Animator.SetBool("IsDrawing", true);
     }
+```
 
+Amíg húzza:
+
+```csharp
     private void ContinueDrawing()
     {
         _drawTime += Time.deltaTime;
@@ -25031,7 +25168,13 @@ public class PlayerBow : HeroAction
             StopDrawing();
         }
     }
+```
 
+**A gomb pillanata és állapota.** A húzást a `WasPressedThisFrame` indítja: ez egyetlen képkockáig igaz. A befejezésnél viszont **nem** a `WasReleasedThisFrame` áll, hanem az `IsPressed` tagadása. Miért? A hősnek 0,2 másodperc kell, amíg az ideghez illeszti a nyilat. Aki csak koppint a gombon, az 0,08 másodpercnél elengedi: a pillanat elmúlt, mielőtt lőni lehetne, és a hős örökre húzva maradna. Az `IsPressed` a 0,2. másodpercben is meg tudja mondani, hogy a gomb már nincs lenyomva.
+
+Maga a lövés, és a húzás vége:
+
+```csharp
     private void Shoot()
     {
         // 0: éppen csak felhúzta, 1: egészen. A kettő között arányosan.
@@ -25069,8 +25212,6 @@ public class PlayerBow : HeroAction
     }
 }
 ```
-
-**A gomb pillanata és állapota.** A húzást a `WasPressedThisFrame` indítja: ez egyetlen képkockáig igaz. A befejezésnél viszont **nem** a `WasReleasedThisFrame` áll, hanem az `IsPressed` tagadása. Miért? A hősnek 0,2 másodperc kell, amíg az ideghez illeszti a nyilat. Aki csak koppint a gombon, az 0,08 másodpercnél elengedi: a pillanat elmúlt, mielőtt lőni lehetne, és a hős örökre húzva maradna. Az `IsPressed` a 0,2. másodpercben is meg tudja mondani, hogy a gomb már nincs lenyomva.
 
 **Két arány.** A `Mathf.InverseLerp(0.2f, 0.8f, idő)` azt mondja meg, *hol tart* az idő a két szám között: 0,2-nél `0`, 0,5-nél `0.5`, 0,8-tól `1`, és ennél több sosem lesz. A `Mathf.Lerp(12f, 24f, arány)` a fordítottja: az arányból csinál értéket. Egymás után a kettő az időt sebességre fordítja:
 
@@ -25312,7 +25453,7 @@ git commit -m "Chapter 38: huntress (charged bow, arrows, backstep, volley)"
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben a `v0.38` címkén.
+A kész scriptek megnézhetők a mintaprojektben a `v0.38` címkén. Újak: [`Arrow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/Arrow.cs), [`PlayerBow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/PlayerBow.cs) és [`PlayerVolley.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/PlayerVolley.cs). Változtak: [`EnemyProjectile.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/EnemyProjectile.cs), [`GameFlow.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/GameFlow.cs), [`HeroAction.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/HeroAction.cs), [`PlayerCaster.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/PlayerCaster.cs), [`PlayerDash.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/PlayerDash.cs), [`PlayerMelee.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/PlayerMelee.cs) és [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.38/Assets/_Project/Scripts/PlayerMovement.cs).
 
 ## Próbáld ki
 
@@ -25416,6 +25557,8 @@ A `-0,71` és a `-0,34` között bármi megteszi; mi `0.6`-ot választottunk. Ha
 
 ## 39.3 A script
 
+A neve `PlayerCrouch`. A mezők:
+
 ```csharp
 using System.Collections.Generic;
 using UnityEngine;
@@ -25465,7 +25608,11 @@ public class PlayerCrouch : MonoBehaviour
 
     // Ide kerülnek a fej fölött talált colliderek. Egyetlen lista van, a keresés minden lépésben újratölti.
     private readonly List<Collider2D> _ceilingHits = new List<Collider2D>();
+```
 
+Amit a többi script kérdezhet tőle:
+
+```csharp
     /// <summary>Igaz, amíg a hős guggol.</summary>
     public bool IsCrouching { get; private set; }
 
@@ -25496,7 +25643,11 @@ public class PlayerCrouch : MonoBehaviour
             return 0f;
         }
     }
+```
 
+Az indulás és a döntés:
+
+```csharp
     private void Awake()
     {
         _collider = GetComponent<CapsuleCollider2D>();
@@ -25528,7 +25679,13 @@ public class PlayerCrouch : MonoBehaviour
             SetCrouching(false);
         }
     }
+```
 
+**Miért nem az `Update` olvassa a gombot?** A 7. fejezet óta szabály, hogy a bemenetet az `Update` olvassa, mert a `FixedUpdate` elszalaszthat egy képkockáig tartó gombnyomást. Itt viszont nem *pillanatot* keresünk (`WasPressedThisFrame`), hanem *állapotot*: le van-e nyomva most. Az állapotot nem lehet elszalasztani. Ugyanaz a különbség, mint az íjnál (38.6. pont).
+
+**Van hely a fejem fölött?**
+
+```csharp
     /// <summary>Van-e elég hely a hős feje fölött ahhoz, hogy álljon. Aki már áll, annak mindig van.</summary>
     public bool CanStand()
     {
@@ -25556,7 +25713,22 @@ public class PlayerCrouch : MonoBehaviour
 
         return true;
     }
+```
 
+A `CanStand` azt a téglalapot vizsgálja, amelyet a hős *csak állva* foglal el.
+
+<p class="figure"><img src="img/ch39-can-stand.png" alt="Oldalnézet egy fatörzs alatt: a guggoló kapszula kitöltve, az álló kapszula szaggatott vonallal, a kettő közötti téglalap piros, mert belelóg a törzsbe" width="620"></p>
+
+- **A `HeightLoss` a kulcs.** Ennyit veszít a kapszula, ilyen magas a vizsgált téglalap, és ennyivel kerülnek lejjebb a támadások. Egy szám, három helyen.
+- **Keskenyebb, mint a hős.** A `WallGap` miatt a téglalap 0,1 unittal keskenyebb a kapszulánál. Aki a falnak támaszkodva guggol, annak a kapszulája hozzáér a falhoz; egy ugyanolyan széles téglalap is beleérne, és a script a *falat* nézné mennyezetnek. Ugyanezért keskenyebb a talajérzékelő téglalapja is (7.4. pont). A mi első változatunkból ez kimaradt: zárt kapu, magas fal vagy két egymásra tett láda mellett a hős guggolva ragadt, és ugrani sem tudott. A méréseink nem fogták meg: kilencven helyen próbáltuk a felállást, de a hős egyiknél sem feszült a falnak.
+- **Az egyirányú platform nem mennyezet.** Alulról át lehet rajta ugrani, tehát fel is lehet állni alatta. Az ilyen collideren be van pipálva a **Used By Effector**, ezt nézi a script.
+- **Aki áll, annak mindig van helye.** A metódus eleje ezzel tér vissza, így az ugrás előtt a `PlayerMovement` is nyugodtan megkérdezheti.
+
+**Mi történne nélküle?** Kipróbáltuk: a `CanStand` mindig `true` értéket adott. A kidőlt fa alatt a gombot elengedve a hős feláll, a feje eltűnik a rönkben, a lába pedig 0,04 unittal a talajba süllyed. A fizika *nem* löki ki: két fal közé szorítva nincs hová tolnia. Ez a rosszabbik fajta hiba, mert nem látványos, csak rossz.
+
+Végül maga az összehúzódás:
+
+```csharp
     private void SetCrouching(bool isCrouching)
     {
         if (isCrouching == IsCrouching)
@@ -25583,8 +25755,6 @@ public class PlayerCrouch : MonoBehaviour
 }
 ```
 
-**Miért nem az `Update` olvassa a gombot?** A 7. fejezet óta szabály, hogy a bemenetet az `Update` olvassa, mert a `FixedUpdate` elszalaszthat egy képkockáig tartó gombnyomást. Itt viszont nem *pillanatot* keresünk (`WasPressedThisFrame`), hanem *állapotot*: le van-e nyomva most. Az állapotot nem lehet elszalasztani. Ugyanaz a különbség, mint az íjnál (38.6. pont).
-
 **Az átméretezés.** Ha a kapszula 0,4 unittal alacsonyabb, a közepét **0,2-vel** lejjebb kell tenni, hogy az alja a helyén maradjon:
 
 | | Magasság | Offset Y | Alja | Teteje |
@@ -25593,17 +25763,6 @@ public class PlayerCrouch : MonoBehaviour
 | Guggol | 1,3 | 0,7125 | 0,0625 | 1,3625 |
 
 Aki csak a magasságot írja át, annál a kapszula a közepe felé húzódik össze: a hős guggoláskor 0,2 unitot zuhan, felálláskor pedig a talajba lóg.
-
-**Van hely a fejem fölött?** A `CanStand` azt a téglalapot vizsgálja, amelyet a hős *csak állva* foglal el.
-
-<p class="figure"><img src="img/ch39-can-stand.png" alt="Oldalnézet egy fatörzs alatt: a guggoló kapszula kitöltve, az álló kapszula szaggatott vonallal, a kettő közötti téglalap piros, mert belelóg a törzsbe" width="620"></p>
-
-- **A `HeightLoss` a kulcs.** Ennyit veszít a kapszula, ilyen magas a vizsgált téglalap, és ennyivel kerülnek lejjebb a támadások. Egy szám, három helyen.
-- **Keskenyebb, mint a hős.** A `WallGap` miatt a téglalap 0,1 unittal keskenyebb a kapszulánál. Aki a falnak támaszkodva guggol, annak a kapszulája hozzáér a falhoz; egy ugyanolyan széles téglalap is beleérne, és a script a *falat* nézné mennyezetnek. Ugyanezért keskenyebb a talajérzékelő téglalapja is (7.4. pont). A mi első változatunkból ez kimaradt: zárt kapu, magas fal vagy két egymásra tett láda mellett a hős guggolva ragadt, és ugrani sem tudott. A méréseink nem fogták meg: kilencven helyen próbáltuk a felállást, de a hős egyiknél sem feszült a falnak.
-- **Az egyirányú platform nem mennyezet.** Alulról át lehet rajta ugrani, tehát fel is lehet állni alatta. Az ilyen collideren be van pipálva a **Used By Effector**, ezt nézi a script.
-- **Aki áll, annak mindig van helye.** A metódus eleje ezzel tér vissza, így az ugrás előtt a `PlayerMovement` is nyugodtan megkérdezheti.
-
-**Mi történne nélküle?** Kipróbáltuk: a `CanStand` mindig `true` értéket adott. A kidőlt fa alatt a gombot elengedve a hős feláll, a feje eltűnik a rönkben, a lába pedig 0,04 unittal a talajba süllyed. A fizika *nem* löki ki: két fal közé szorítva nincs hová tolnia. Ez a rosszabbik fajta hiba, mert nem látványos, csak rossz.
 
 ### A prefabon
 
@@ -25806,7 +25965,7 @@ git commit -m "Chapter 39: crouch (resized collider, headroom check, synced anim
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben a `v0.39.1` címkén.
+A kész scriptek megnézhetők a mintaprojektben a `v0.39.1` címkén. Újak: [`HintZone.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.39.1/Assets/_Project/Scripts/HintZone.cs) és [`PlayerCrouch.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.39.1/Assets/_Project/Scripts/PlayerCrouch.cs). Változtak: [`HeroAction.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.39.1/Assets/_Project/Scripts/HeroAction.cs) és [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.39.1/Assets/_Project/Scripts/PlayerMovement.cs).
 
 ## Próbáld ki
 
@@ -25992,7 +26151,7 @@ hős  →  CameraTarget (a mi szabályaink)  →  FollowCamera (Cinemachine)  �
 
 A módszer neve *platform snapping*: a kamera nem a hőshöz, hanem ahhoz a szinthez igazodik, amelyen a hős áll. Nem mi találtuk ki: Itay Keren angol nyelvű összefoglalója ([Scroll Back](https://www.gamedeveloper.com/design/scroll-back-the-theory-and-practice-of-cameras-in-side-scrollers)) régi és új játékok kameráit mutatja be mozgóképekkel, ezzel együtt.
 
-Készíts új scriptet `CameraTarget` néven:
+Készíts új scriptet `CameraTarget` néven. A mezői a négy szabály számai:
 
 ```csharp
 using Unity.Cinemachine;
@@ -26035,7 +26194,13 @@ public class CameraTarget : MonoBehaviour
 
     [Tooltip("Ugyanez eséskor. Kisebb, hogy a kép ne maradjon le a zuhanó hős mögött.")]
     [SerializeField] private float _fallSmoothTime = 0.15f;
+```
 
+**A `[DefaultExecutionOrder(50)]`.** A 9.6. pont sorszámai folytatódnak: 50 a célpont, 100 a Cinemachine Brain, 200 a háttér. Mindhárom a `LateUpdate`-ben fut, és mindegyik az előző eredményéből dolgozik. A sor nélkül (0) is jó volna a sorrend, így viszont le is van írva, hogy számít.
+
+Amit a script két képkocka között megjegyez:
+
+```csharp
     private PlayerMovement _movement;
     private PlayerCrouch _crouch;
 
@@ -26052,7 +26217,13 @@ public class CameraTarget : MonoBehaviour
 
     // Hamis, amíg a pont nem került a hőshöz: az első képkockában odaugrik, utána már csak siklik.
     private bool _isPlaced;
+```
 
+**A két magasság.** A `_groundHeight` az a talaj, amelyen a hős utoljára állt. A `_level` az, amihez a kép igazodik. Amíg a hős áll vagy ugrál, a kettő ugyanaz. Eséskor szétválnak: a `_level` a hőssel zuhan, a `_groundHeight` ott marad, ahonnan leesett, és a különbségükből tudjuk, mennyit esett eddig. Egy egyunitos lépcsőről lelépve ezért alig néz lejjebb a kép, egy szakadék szélén pedig két unittal.
+
+A hős átvétele, és ami minden képkockában történik:
+
+```csharp
     /// <summary>Megadja, melyik hőst kövesse a kamera. A HeroSpawner hívja, amikor a hős megszületik.</summary>
     public void SetHero(GameObject hero)
     {
@@ -26089,7 +26260,11 @@ public class CameraTarget : MonoBehaviour
         float height = Mathf.SmoothDamp(transform.position.y, target, ref _velocity, smoothTime);
         transform.position = new Vector2(hero.x, height);
     }
+```
 
+Az első képkocka külön eset:
+
+```csharp
     // Az első képkocka: a hős most született meg, a pálya elején vagy egy ellenőrzőponton. Ide ugrani kell, nem odasiklani.
     private void Place(Vector2 hero)
     {
@@ -26102,7 +26277,13 @@ public class CameraTarget : MonoBehaviour
         // A Cinemachine is felejtse el, hol volt a kamera az előző képkockában: így csillapítás nélkül áll a helyére.
         _camera.PreviousStateIsValid = false;
     }
+```
 
+A hős nem mindig a pálya elején születik: *Retry* után az ellenőrzőponton kezd, akár 60 unittal odébb. Ide a célpontnak **ugrania** kell, nem odasiklania; ezt végzi a `Place` metódus. Ennyi viszont még kevés, mert a Cinemachine is emlékszik arra, hol volt a kamera az előző képkockában, és onnan kezdené a követést. A `PreviousStateIsValid = false` sorral szólunk neki: felejtse el, és számolja ki a helyét elölről. Ezért kell a scriptnek a kamera is.
+
+Melyik szinthez igazodjon a kép?
+
+```csharp
     // Eldönti, melyik szinthez igazodjon a kép. Igazat ad vissza, ha a hős az utolsó talaja alá esik.
     private bool UpdateLevel(float heroHeight)
     {
@@ -26128,7 +26309,13 @@ public class CameraTarget : MonoBehaviour
 
         return false;
     }
+```
 
+**Miért nem a `Landed` esemény?** A `PlayerMovement` szól, amikor a hős földet ér, és elsőre kézenfekvő volna erre feliratkozni. Csakhogy a mozgó platformon a hős végig a talajon van, közben emelkedik: nincs földet érés, a szint mégis változik. A kérdés nem az, *mikor* ért földet, hanem az, hogy *most* a talajon van-e. Ehhez állapot kell, nem esemény.
+
+Végül: mennyivel nézzen lejjebb?
+
+```csharp
     // Mennyivel nézzen lejjebb a kép (unit)?
     private float GetLookDown(bool isFalling)
     {
@@ -26157,14 +26344,6 @@ public class CameraTarget : MonoBehaviour
 }
 ```
 
-**A két magasság.** A `_groundHeight` az a talaj, amelyen a hős utoljára állt. A `_level` az, amihez a kép igazodik. Amíg a hős áll vagy ugrál, a kettő ugyanaz. Eséskor szétválnak: a `_level` a hőssel zuhan, a `_groundHeight` ott marad, ahonnan leesett, és a különbségükből tudjuk, mennyit esett eddig. Egy egyunitos lépcsőről lelépve ezért alig néz lejjebb a kép, egy szakadék szélén pedig két unittal.
-
-**Miért nem a `Landed` esemény?** A `PlayerMovement` szól, amikor a hős földet ér, és elsőre kézenfekvő volna erre feliratkozni. Csakhogy a mozgó platformon a hős végig a talajon van, közben emelkedik: nincs földet érés, a szint mégis változik. A kérdés nem az, *mikor* ért földet, hanem az, hogy *most* a talajon van-e. Ehhez állapot kell, nem esemény.
-
-**Az első képkocka.** A hős nem mindig a pálya elején születik: *Retry* után az ellenőrzőponton kezd, akár 60 unittal odébb. Ide a célpontnak **ugrania** kell, nem odasiklania; ezt végzi a `Place` metódus. Ennyi viszont még kevés, mert a Cinemachine is emlékszik arra, hol volt a kamera az előző képkockában, és onnan kezdené a követést. A `PreviousStateIsValid = false` sorral szólunk neki: felejtse el, és számolja ki a helyét elölről. Ezért kell a scriptnek a kamera is.
-
-**A `[DefaultExecutionOrder(50)]`.** A 9.6. pont sorszámai folytatódnak: 50 a célpont, 100 a Cinemachine Brain, 200 a háttér. Mindhárom a `LateUpdate`-ben fut, és mindegyik az előző eredményéből dolgozik. A sor nélkül (0) is jó volna a sorrend, így viszont le is van írva, hogy számít.
-
 ### Két régi script
 
 A `PlayerMovement` eddig csak az Animatornak mondta el, hogy a hős a talajon van-e. A `GroundSpeedFactor` property alá írd be:
@@ -26181,48 +26360,20 @@ A `PlayerMovement` eddig csak az Animatornak mondta el, hogy a hős a talajon va
     }
 ```
 
-A `HeroSpawner` eddig a hőst adta oda a kamerának. Most a célpontnak adja oda, a kamera pedig nem változik futás közben:
+A `HeroSpawner` eddig a hőst adta oda a kamerának. Most a célpontnak adja oda, a kamera pedig nem változik futás közben. A `_camera` mező helyére ez kerül:
 
 ```csharp
-using UnityEngine;
-
-/// <summary>
-/// A pálya kezdőpontja: ide teszi a kiválasztott hőst, és megadja a kamera célpontjának.
-/// A pályákon a kész hős helyére kerül.
-/// </summary>
-// A többi script az Awake és a Start metódusában már keresheti a hőst, ezért ennek kell elsőként lefutnia.
-[DefaultExecutionOrder(-100)]
-public class HeroSpawner : MonoBehaviour
-{
-    [Tooltip("Ő jön, ha a pályát közvetlenül a szerkesztőből indítjuk, menü nélkül.")]
-    [SerializeField] private HeroData _defaultHero;
-
     [Tooltip("Ez a pont megy a hőssel, a FollowCamera pedig ezzel a ponttal (CameraTarget).")]
     [SerializeField] private CameraTarget _cameraTarget;
-
-    private void Awake()
-    {
-        HeroData hero = GameSession.Hero;
-
-        if (hero == null)
-        {
-            hero = _defaultHero;
-        }
-
-        GameObject player = Instantiate(hero.Prefab, transform.position, Quaternion.identity);
-        _cameraTarget.SetHero(player);
-    }
-
-    // A Scene nézetben is látszódjon, honnan indul a hős.
-    private void OnDrawGizmos()
-    {
-        Gizmos.color = Color.yellow;
-        Gizmos.DrawWireCube(transform.position + Vector3.up, new Vector3(1f, 2f, 0f));
-    }
-}
 ```
 
-A `using Unity.Cinemachine;` sor el is tűnt: a script már nem tud arról, milyen kamera van a jelenetben.
+Az `Awake` utolsó sora pedig, a `_camera.Follow = player.transform;` helyén:
+
+```csharp
+        _cameraTarget.SetHero(player);
+```
+
+A `using Unity.Cinemachine;` sor el is tűnhet: a script már nem tud arról, milyen kamera van a jelenetben.
 
 ### A jelenetekben
 
@@ -26341,7 +26492,7 @@ git commit -m "Chapter 40: camera follows the ground level, looks down when crou
 git push
 ```
 
-A kész scriptek megnézhetők a mintaprojektben a `v0.40` címkén.
+A kész scriptek megnézhetők a mintaprojektben a `v0.40` címkén. Új: [`CameraTarget.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/CameraTarget.cs). Változtak: [`HeroSpawner.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HeroSpawner.cs) és [`PlayerMovement.cs`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerMovement.cs).
 
 ## Próbáld ki
 
@@ -26500,164 +26651,164 @@ A szám a pontot jelenti: a 7.4 a 7. fejezet negyedik pontja.
 
 ## A.2 Script szerint
 
-A mintaprojekt 113 scriptje. A **Fejezet** oszlopban az első szám az, ahol a script született; zárójelben azok, ahol később változott. A kész alakja tehát az **utolsó** felsorolt fejezetben van. A **Kell hozzá** oszlop a projekt többi scriptje közül azokat sorolja fel, amelyeket név szerint használ.
+A mintaprojekt 113 scriptje. A **Fejezet** oszlopban az első szám az, ahol a script született; zárójelben azok, ahol később változott. A kész alakja tehát az **utolsó** felsorolt fejezetben van. A nevek a kész fájlokra mutatnak a mintaprojektben (`v0.40` címke). A **Kell hozzá** oszlop a projekt többi scriptje közül azokat sorolja fel, amelyeket név szerint használ.
 
 **A hős**
 
 | Script | Fejezet | Mire való? | Kell hozzá |
 |------------------------|---------------|----------------------------------|----------------------------------|
-| `PlayerMovement` | 6 (7, 11, 16, 25, 26, 28, 38, 39, 40) | Futás, ugrás, talajérzékelés, fordulás | `PlayerCrouch` |
-| `PlayerCrouch` | 39 | Guggolás: alacsonyabb kapszula, felállás csak szabad hely alatt | – |
-| `PlayerDash` | 28 (38) | Vetődés vagy hátraugrás, közben sebezhetetlen | `Health`, `HeroAction`, `PlayerMovement` |
-| `HeroAction` | 28 (38, 39) | A képességek közös alapja | `Ability`, `PlayerCrouch` |
-| `PlayerCaster` | 8 (12, 18, 28, 38) | Varázslás: lövedék az Animation Event pillanatában | `HeroAction` |
-| `PlayerMelee` | 12 (18, 28, 34, 38) | Közelharc, egy vagy több összefűzött ütés | `HeroAction`, `IDamageable` |
-| `PlayerBurst` | 18 (28) | Mindenkit sebez a hős körül | `HeroAction`, `IDamageable` |
-| `PlayerBow` | 38 | Íj: minél tovább húzod, annál erősebb | `Arrow`, `Health`, `HeroAction`, `PlayerMovement` |
-| `PlayerVolley` | 38 | Több nyíl egyszerre, legyezőben | `Arrow`, `HeroAction` |
-| `Ability` | 18 (28) | Egy képesség ára és várakozási ideje | `Embers`, `Mana` |
-| `Mana` | 18 (19, 28) | Magától visszatöltődő erőforrás | – |
-| `Embers` | 18 (20) | Töltetek: harccal szerezhető erőforrás | – |
-| `PlayerHurt` | 11 (12, 28, 34) | Reakció a sérülésre: mozdulat, hátralökés, villogás | `Health`, `PlayerMovement`, `ScreenShake` |
-| `PlayerDeath` | 11 (12, 18, 19, 21, 28) | A hős halála: az irányítás kikapcsol | `Health`, `HeroAction`, `PlayerInteract`, `PlayerItems`, `PlayerMovement` |
-| `PlayerSounds` | 16 | A mozgás és a támadás hangjai | `PlayerMovement` |
+| [`PlayerMovement`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerMovement.cs) | 6 (7, 11, 16, 25, 26, 28, 38, 39, 40) | Futás, ugrás, talajérzékelés, fordulás | `PlayerCrouch` |
+| [`PlayerCrouch`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerCrouch.cs) | 39 | Guggolás: alacsonyabb kapszula, felállás csak szabad hely alatt | – |
+| [`PlayerDash`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerDash.cs) | 28 (38) | Vetődés vagy hátraugrás, közben sebezhetetlen | `Health`, `HeroAction`, `PlayerMovement` |
+| [`HeroAction`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HeroAction.cs) | 28 (38, 39) | A képességek közös alapja | `Ability`, `PlayerCrouch` |
+| [`PlayerCaster`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerCaster.cs) | 8 (12, 18, 28, 38) | Varázslás: lövedék az Animation Event pillanatában | `HeroAction` |
+| [`PlayerMelee`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerMelee.cs) | 12 (18, 28, 34, 38) | Közelharc, egy vagy több összefűzött ütés | `HeroAction`, `IDamageable` |
+| [`PlayerBurst`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerBurst.cs) | 18 (28) | Mindenkit sebez a hős körül | `HeroAction`, `IDamageable` |
+| [`PlayerBow`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerBow.cs) | 38 | Íj: minél tovább húzod, annál erősebb | `Arrow`, `Health`, `HeroAction`, `PlayerMovement` |
+| [`PlayerVolley`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerVolley.cs) | 38 | Több nyíl egyszerre, legyezőben | `Arrow`, `HeroAction` |
+| [`Ability`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Ability.cs) | 18 (28) | Egy képesség ára és várakozási ideje | `Embers`, `Mana` |
+| [`Mana`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Mana.cs) | 18 (19, 28) | Magától visszatöltődő erőforrás | – |
+| [`Embers`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Embers.cs) | 18 (20) | Töltetek: harccal szerezhető erőforrás | – |
+| [`PlayerHurt`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerHurt.cs) | 11 (12, 28, 34) | Reakció a sérülésre: mozdulat, hátralökés, villogás | `Health`, `PlayerMovement`, `ScreenShake` |
+| [`PlayerDeath`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerDeath.cs) | 11 (12, 18, 19, 21, 28) | A hős halála: az irányítás kikapcsol | `Health`, `HeroAction`, `PlayerInteract`, `PlayerItems`, `PlayerMovement` |
+| [`PlayerSounds`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerSounds.cs) | 16 | A mozgás és a támadás hangjai | `PlayerMovement` |
 
 **Élet és sebzés**
 
 | Script | Fejezet | Mire való? | Kell hozzá |
 |------------------------|---------------|----------------------------------|----------------------------------|
-| `IDamageable` | 11 | Szerződés: amit meg lehet sebezni | – |
-| `Health` | 11 (15, 19, 28, 33) | Életerő, védett idő, események | `IDamageable` |
-| `HealthSounds` | 16 | Hang sérüléskor és halálkor | `Health`, `OneShotSound` |
-| `DamageOnTouch` | 11 | Sebzi, aki hozzáér (tüske) | `IDamageable` |
-| `KillZone` | 10 (11) | Azonnali halál a pálya alatt | `Health` |
-| `IProjectileBlocker` | 31 | Szerződés: ami meg tudja állítani a lövedéket | – |
-| `Firebolt` | 8 (11, 31) | A hős egyenesen repülő lövedéke | `IDamageable`, `IProjectileBlocker` |
-| `Arrow` | 38 | Ívben repülő nyíl | `IDamageable`, `IProjectileBlocker`, `OneShotSound` |
-| `EnemyProjectile` | 14 (32, 38) | Egy ellenség lövedéke | `IDamageable` |
-| `BreakOnDeath` | 17 | Halálkor törött képre vált (láda) | `Health` |
+| [`IDamageable`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/IDamageable.cs) | 11 | Szerződés: amit meg lehet sebezni | – |
+| [`Health`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Health.cs) | 11 (15, 19, 28, 33) | Életerő, védett idő, események | `IDamageable` |
+| [`HealthSounds`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HealthSounds.cs) | 16 | Hang sérüléskor és halálkor | `Health`, `OneShotSound` |
+| [`DamageOnTouch`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DamageOnTouch.cs) | 11 | Sebzi, aki hozzáér (tüske) | `IDamageable` |
+| [`KillZone`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/KillZone.cs) | 10 (11) | Azonnali halál a pálya alatt | `Health` |
+| [`IProjectileBlocker`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/IProjectileBlocker.cs) | 31 | Szerződés: ami meg tudja állítani a lövedéket | – |
+| [`Firebolt`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Firebolt.cs) | 8 (11, 31) | A hős egyenesen repülő lövedéke | `IDamageable`, `IProjectileBlocker` |
+| [`Arrow`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Arrow.cs) | 38 | Ívben repülő nyíl | `IDamageable`, `IProjectileBlocker`, `OneShotSound` |
+| [`EnemyProjectile`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/EnemyProjectile.cs) | 14 (32, 38) | Egy ellenség lövedéke | `IDamageable` |
+| [`BreakOnDeath`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/BreakOnDeath.cs) | 17 | Halálkor törött képre vált (láda) | `Health` |
 
 **Ellenségek**
 
 | Script | Fejezet | Mire való? | Kell hozzá |
 |------------------------|---------------|----------------------------------|----------------------------------|
-| `Enemy` | 31 (33) | Minden ellenség közös alapja | `GameSession`, `Health` |
-| `WalkingEnemy` | 31 | A talajon járók közös alapja: járőr, perem, fal | `Enemy` |
-| `Goblin` | 13 (17, 31, 33) | Üldöz és üt | `WalkingEnemy` |
-| `SporeMushroom` | 14 (31, 32, 33) | Egy helyben áll és lő | `Enemy`, `EnemyProjectile`, `Health` |
-| `FlyingEye` | 31 (33) | Lebeg és lecsap | `Enemy` |
-| `Skeleton` | 31 (33) | Kard és pajzs | `Health`, `IDamageable`, `IProjectileBlocker`, `OneShotSound`, `WalkingEnemy` |
-| `EvilWizard` | 32 (33) | A főellenség: coroutine-forgatókönyv | `BossPhase`, `Enemy`, `EnemyProjectile`, `Health` |
-| `BossPhase` | 32 | A főellenség egy szakaszának számai | – |
-| `BossFight` | 32 | A csata rendezője: kapu, kamera, zene | `ArenaGate`, `Beacon`, `EvilWizard`, `Health`, `PersistentMusic` |
-| `ArenaGate` | 32 | A küzdőtér kapuja | – |
-| `Beacon` | 32 | A jelzőtűz, a játék vége | `IInteractable`, `LevelProgress`, `PlayerSession` |
-| `EmberReward` | 18 (19, 33) | Töltetet ad a hősnek, ha meghal | `Embers`, `GameSession`, `Health` |
-| `LootDrop` | 19 (27, 33) | Zsákmány a listából, eséllyel | `GameSession`, `Health`, `LevelObject`, `LevelProgress` |
+| [`Enemy`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Enemy.cs) | 31 (33) | Minden ellenség közös alapja | `GameSession`, `Health` |
+| [`WalkingEnemy`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/WalkingEnemy.cs) | 31 | A talajon járók közös alapja: járőr, perem, fal | `Enemy` |
+| [`Goblin`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Goblin.cs) | 13 (17, 31, 33) | Üldöz és üt | `WalkingEnemy` |
+| [`SporeMushroom`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/SporeMushroom.cs) | 14 (31, 32, 33) | Egy helyben áll és lő | `Enemy`, `EnemyProjectile`, `Health` |
+| [`FlyingEye`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/FlyingEye.cs) | 31 (33) | Lebeg és lecsap | `Enemy` |
+| [`Skeleton`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Skeleton.cs) | 31 (33) | Kard és pajzs | `Health`, `IDamageable`, `IProjectileBlocker`, `OneShotSound`, `WalkingEnemy` |
+| [`EvilWizard`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/EvilWizard.cs) | 32 (33) | A főellenség: coroutine-forgatókönyv | `BossPhase`, `Enemy`, `EnemyProjectile`, `Health` |
+| [`BossPhase`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/BossPhase.cs) | 32 | A főellenség egy szakaszának számai | – |
+| [`BossFight`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/BossFight.cs) | 32 | A csata rendezője: kapu, kamera, zene | `ArenaGate`, `Beacon`, `EvilWizard`, `Health`, `PersistentMusic` |
+| [`ArenaGate`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ArenaGate.cs) | 32 | A küzdőtér kapuja | – |
+| [`Beacon`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Beacon.cs) | 32 | A jelzőtűz, a játék vége | `IInteractable`, `LevelProgress`, `PlayerSession` |
+| [`EmberReward`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/EmberReward.cs) | 18 (19, 33) | Töltetet ad a hősnek, ha meghal | `Embers`, `GameSession`, `Health` |
+| [`LootDrop`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/LootDrop.cs) | 19 (27, 33) | Zsákmány a listából, eséllyel | `GameSession`, `Health`, `LevelObject`, `LevelProgress` |
 
 **Tárgyak és beszélgetés**
 
 | Script | Fejezet | Mire való? | Kell hozzá |
 |------------------------|---------------|----------------------------------|----------------------------------|
-| `ItemData` | 19 (22, 24) | Egy tárgyfajta adatlapja (ScriptableObject) | `ItemType` |
-| `ItemType` | 19 | A tárgyak fajtái (enum) | – |
-| `ItemStack` | 19 | Egy rekesz tartalma: tárgy és darabszám | `ItemData` |
-| `Inventory` | 19 (20, 22, 26) | A táska rekeszei | `ItemData`, `ItemStack` |
-| `ItemCatalog` | 24 | Az összes tárgy listája, a mentéshez | `ItemData` |
-| `ItemPickup` | 19 (27) | Felvehető tárgy | `Inventory`, `ItemData`, `LevelObject`, `OneShotSound` |
-| `PlayerItems` | 19 (22) | Tárgyhasználat a gyorssávról | `Health`, `Inventory`, `ItemData`, `ItemStack`, `ItemType`, `Mana` |
-| `Wallet` | 19 (20) | Erszény | – |
-| `CoinPickup` | 19 (27) | Felvehető érme | `LevelObject`, `OneShotSound`, `Wallet` |
-| `IInteractable` | 19 (26, 29) | Szerződés: amivel az Interact gombra történik valami | – |
-| `PlayerInteract` | 19 (26) | Megkeresi, mi van a hős közelében | `IInteractable` |
-| `LockedDoor` | 19 (26, 27) | Kulccsal nyíló kapu | `IInteractable`, `Inventory`, `ItemData`, `LevelObject` |
-| `Npc` | 29 | Beszélő szereplő, kéréssel és jutalommal | `DialogueNode`, `IInteractable`, `Inventory`, `ItemData`, `LevelProgress`, `PlayerTalk` |
-| `PlayerTalk` | 29 | Közvetít a szereplő és a panel között | `Npc` |
-| `DialogueNode` | 29 | A beszélgetés egy csomópontja (ScriptableObject) | `DialogueChoice` |
-| `DialogueChoice` | 29 | Egy válasz: felirat, feltétel, folytatás | `DialogueNode`, `Inventory`, `ItemData` |
-| `DialogueUI` | 29 | A párbeszéd panelje | `DialogueChoice`, `DialogueChoiceButton`, `DialogueNode`, `Inventory`, `Npc` |
-| `DialogueChoiceButton` | 29 | Egy válasz gombja | `DialogueUI` |
+| [`ItemData`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ItemData.cs) | 19 (22, 24) | Egy tárgyfajta adatlapja (ScriptableObject) | `ItemType` |
+| [`ItemType`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ItemType.cs) | 19 | A tárgyak fajtái (enum) | – |
+| [`ItemStack`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ItemStack.cs) | 19 | Egy rekesz tartalma: tárgy és darabszám | `ItemData` |
+| [`Inventory`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Inventory.cs) | 19 (20, 22, 26) | A táska rekeszei | `ItemData`, `ItemStack` |
+| [`ItemCatalog`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ItemCatalog.cs) | 24 | Az összes tárgy listája, a mentéshez | `ItemData` |
+| [`ItemPickup`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ItemPickup.cs) | 19 (27) | Felvehető tárgy | `Inventory`, `ItemData`, `LevelObject`, `OneShotSound` |
+| [`PlayerItems`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerItems.cs) | 19 (22) | Tárgyhasználat a gyorssávról | `Health`, `Inventory`, `ItemData`, `ItemStack`, `ItemType`, `Mana` |
+| [`Wallet`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Wallet.cs) | 19 (20) | Erszény | – |
+| [`CoinPickup`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/CoinPickup.cs) | 19 (27) | Felvehető érme | `LevelObject`, `OneShotSound`, `Wallet` |
+| [`IInteractable`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/IInteractable.cs) | 19 (26, 29) | Szerződés: amivel az Interact gombra történik valami | – |
+| [`PlayerInteract`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerInteract.cs) | 19 (26) | Megkeresi, mi van a hős közelében | `IInteractable` |
+| [`LockedDoor`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/LockedDoor.cs) | 19 (26, 27) | Kulccsal nyíló kapu | `IInteractable`, `Inventory`, `ItemData`, `LevelObject` |
+| [`Npc`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Npc.cs) | 29 | Beszélő szereplő, kéréssel és jutalommal | `DialogueNode`, `IInteractable`, `Inventory`, `ItemData`, `LevelProgress`, `PlayerTalk` |
+| [`PlayerTalk`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerTalk.cs) | 29 | Közvetít a szereplő és a panel között | `Npc` |
+| [`DialogueNode`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DialogueNode.cs) | 29 | A beszélgetés egy csomópontja (ScriptableObject) | `DialogueChoice` |
+| [`DialogueChoice`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DialogueChoice.cs) | 29 | Egy válasz: felirat, feltétel, folytatás | `DialogueNode`, `Inventory`, `ItemData` |
+| [`DialogueUI`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DialogueUI.cs) | 29 | A párbeszéd panelje | `DialogueChoice`, `DialogueChoiceButton`, `DialogueNode`, `Inventory`, `Npc` |
+| [`DialogueChoiceButton`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DialogueChoiceButton.cs) | 29 | Egy válasz gombja | `DialogueUI` |
 
 **A pálya**
 
 | Script | Fejezet | Mire való? | Kell hozzá |
 |------------------------|---------------|----------------------------------|----------------------------------|
-| `CameraTarget` | 40 | A pont, amelyet a kamera követ: a talajszinthez igazodik | `PlayerCrouch`, `PlayerMovement` |
-| `ParallaxLayer` | 2 (9, 17) | Háttérréteg, amely a kamerával részben együtt mozog | – |
-| `MovingPlatform` | 25 | Két pont között ingázó platform | – |
-| `SwingingLog` | 25 | Életben tartja a rönk lengését | – |
-| `BounceMushroom` | 25 | Ugrasztó gomba | – |
-| `LightFlicker` | 26 | Lobogó fény | – |
-| `LightFade` | 26 | Kialvó felvillanás | – |
-| `LevelObject` | 27 | Olyan tárgy, amellyel egyszer történhet valami | `Health`, `LevelProgress`, `LootDrop` |
-| `LevelProgress` | 27 | Mi történt már meg ezen a pályán | `SaveData` |
-| `Checkpoint` | 27 | Ellenőrzőpont | `Autosave`, `Health`, `LevelProgress`, `PlayerSession` |
-| `ExitPortal` | 20 (26, 27, 28) | A pálya kijárata | `Health`, `IPlayerBindable`, `Inventory`, `ItemData`, `LevelProgress`, `PlayerSession` |
-| `HintZone` | 39 | Felirat a pálya egy pontján | `PlayerMovement` |
-| `HeroSpawner` | 28 (40) | Kezdőpont: ide kerül a választott hős | `CameraTarget`, `GameSession`, `HeroData` |
+| [`CameraTarget`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/CameraTarget.cs) | 40 | A pont, amelyet a kamera követ: a talajszinthez igazodik | `PlayerCrouch`, `PlayerMovement` |
+| [`ParallaxLayer`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ParallaxLayer.cs) | 2 (9, 17) | Háttérréteg, amely a kamerával részben együtt mozog | – |
+| [`MovingPlatform`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/MovingPlatform.cs) | 25 | Két pont között ingázó platform | – |
+| [`SwingingLog`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/SwingingLog.cs) | 25 | Életben tartja a rönk lengését | – |
+| [`BounceMushroom`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/BounceMushroom.cs) | 25 | Ugrasztó gomba | – |
+| [`LightFlicker`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/LightFlicker.cs) | 26 | Lobogó fény | – |
+| [`LightFade`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/LightFade.cs) | 26 | Kialvó felvillanás | – |
+| [`LevelObject`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/LevelObject.cs) | 27 | Olyan tárgy, amellyel egyszer történhet valami | `Health`, `LevelProgress`, `LootDrop` |
+| [`LevelProgress`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/LevelProgress.cs) | 27 | Mi történt már meg ezen a pályán | `SaveData` |
+| [`Checkpoint`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Checkpoint.cs) | 27 | Ellenőrzőpont | `Autosave`, `Health`, `LevelProgress`, `PlayerSession` |
+| [`ExitPortal`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ExitPortal.cs) | 20 (26, 27, 28) | A pálya kijárata | `Health`, `IPlayerBindable`, `Inventory`, `ItemData`, `LevelProgress`, `PlayerSession` |
+| [`HintZone`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HintZone.cs) | 39 | Felirat a pálya egy pontján | `PlayerMovement` |
+| [`HeroSpawner`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HeroSpawner.cs) | 28 (40) | Kezdőpont: ide kerül a választott hős | `CameraTarget`, `GameSession`, `HeroData` |
 
 **HUD és panelek**
 
 | Script | Fejezet | Mire való? | Kell hozzá |
 |------------------------|---------------|----------------------------------|----------------------------------|
-| `IPlayerBindable` | 22 | Szerződés: amelyik felületelemnek a hősre van szüksége | – |
-| `PlayerBinder` | 22 | Megkeresi a hőst, és szétosztja a felületnek | `IPlayerBindable` |
-| `UISceneLoader` | 22 | A pálya mellé betölti a felület jelenetét | – |
-| `HealthBar` | 15 (22) | Életcsík (a hősé és az ellenségeké) | `Health`, `IPlayerBindable` |
-| `ManaBar` | 18 (22, 28) | Manacsík | `IPlayerBindable`, `Mana` |
-| `EmberPips` | 18 (22) | Töltetjelző | `Embers`, `IPlayerBindable` |
-| `ShardPips` | 20 (22) | Szilánkjelző | `IPlayerBindable`, `Inventory`, `ItemData` |
-| `CoinCounter` | 19 (22) | Érmeszámláló | `IPlayerBindable`, `Wallet` |
-| `AbilityIcon` | 18 (22, 28) | Egy képesség ikonja a várakozással | `Ability`, `IPlayerBindable` |
-| `DamageFlash` | 15 (22, 34) | Vörös képernyőszél | `Health`, `IPlayerBindable` |
-| `ItemSlotView` | 19 (22) | Egy rekesz képe és darabszáma | `IPlayerBindable`, `Inventory`, `ItemStack` |
-| `InventoryPanel` | 22 | A táska panelje | `IPlayerBindable`, `Inventory`, `InventorySlotButton`, `ItemStack`, `ItemType`, `PlayerItems` |
-| `InventorySlotButton` | 22 | A táskapanel egy rekesze | `InventoryPanel`, `ItemSlotView` |
-| `PickupNotice` | 26 | Üzenet az új tárgyról | `IPlayerBindable`, `Inventory`, `ItemData` |
-| `InteractPrompt` | 26 (36) | Gombjelzés a hős feje fölött | `IPlayerBindable`, `PlayerInteract` |
-| `SafeArea` | 36 | A telefon kivágásait kikerülő terület | – |
-| `PlatformSwitch` | 36 | Más objektumok telefonon és számítógépen | – |
+| [`IPlayerBindable`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/IPlayerBindable.cs) | 22 | Szerződés: amelyik felületelemnek a hősre van szüksége | – |
+| [`PlayerBinder`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerBinder.cs) | 22 | Megkeresi a hőst, és szétosztja a felületnek | `IPlayerBindable` |
+| [`UISceneLoader`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/UISceneLoader.cs) | 22 | A pálya mellé betölti a felület jelenetét | – |
+| [`HealthBar`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HealthBar.cs) | 15 (22) | Életcsík (a hősé és az ellenségeké) | `Health`, `IPlayerBindable` |
+| [`ManaBar`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ManaBar.cs) | 18 (22, 28) | Manacsík | `IPlayerBindable`, `Mana` |
+| [`EmberPips`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/EmberPips.cs) | 18 (22) | Töltetjelző | `Embers`, `IPlayerBindable` |
+| [`ShardPips`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ShardPips.cs) | 20 (22) | Szilánkjelző | `IPlayerBindable`, `Inventory`, `ItemData` |
+| [`CoinCounter`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/CoinCounter.cs) | 19 (22) | Érmeszámláló | `IPlayerBindable`, `Wallet` |
+| [`AbilityIcon`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/AbilityIcon.cs) | 18 (22, 28) | Egy képesség ikonja a várakozással | `Ability`, `IPlayerBindable` |
+| [`DamageFlash`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DamageFlash.cs) | 15 (22, 34) | Vörös képernyőszél | `Health`, `IPlayerBindable` |
+| [`ItemSlotView`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ItemSlotView.cs) | 19 (22) | Egy rekesz képe és darabszáma | `IPlayerBindable`, `Inventory`, `ItemStack` |
+| [`InventoryPanel`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/InventoryPanel.cs) | 22 | A táska panelje | `IPlayerBindable`, `Inventory`, `InventorySlotButton`, `ItemStack`, `ItemType`, `PlayerItems` |
+| [`InventorySlotButton`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/InventorySlotButton.cs) | 22 | A táskapanel egy rekesze | `InventoryPanel`, `ItemSlotView` |
+| [`PickupNotice`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PickupNotice.cs) | 26 | Üzenet az új tárgyról | `IPlayerBindable`, `Inventory`, `ItemData` |
+| [`InteractPrompt`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/InteractPrompt.cs) | 26 (36) | Gombjelzés a hős feje fölött | `IPlayerBindable`, `PlayerInteract` |
+| [`SafeArea`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/SafeArea.cs) | 36 | A telefon kivágásait kikerülő terület | – |
+| [`PlatformSwitch`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlatformSwitch.cs) | 36 | Más objektumok telefonon és számítógépen | – |
 
 **Menük, beállítások, mentés**
 
 | Script | Fejezet | Mire való? | Kell hozzá |
 |------------------------|---------------|----------------------------------|----------------------------------|
-| `GameFlow` | 21 (22, 23, 29, 34, 35, 36, 38) | A játék állapotai: ki állítja meg az időt | `DialogueUI`, `GameSession`, `Health`, `IPlayerBindable`, `Inventory`, `InventoryPanel`, `Npc`, `OptionsPanel`, `PlayerMelee`, `PlayerTalk` |
-| `MainMenu` | 21 (23, 24, 28) | A főmenü gombjai | `OptionsPanel`, `SavesPanel` |
-| `VictoryScreen` | 21 (24, 33) | A győzelem képernyője | `GameSession` |
-| `HeroPanel` | 28 (33) | A hősválasztó | `DifficultyPicker`, `HeroCard`, `HeroData`, `SavesPanel` |
-| `HeroCard` | 28 | Egy hős kártyája | `HeroData`, `HeroPanel` |
-| `HeroData` | 28 | Egy hős adatlapja (ScriptableObject) | – |
-| `HeroCatalog` | 28 | A választható hősök listája | `HeroData` |
-| `DifficultyPicker` | 33 | A nehézség gombja | `DifficultyCatalog`, `DifficultyData` |
-| `DifficultyData` | 33 | Egy szint adatlapja: három szorzó | – |
-| `DifficultyCatalog` | 33 | A nehézségi szintek listája | `DifficultyData` |
-| `OptionsPanel` | 23 (34, 36) | A beállítások panelje | `GameSettings`, `RebindButton` |
-| `VolumeSlider` | 23 | Egy hangerő csúszkája | `GameSettings` |
-| `RebindButton` | 23 (34) | Billentyű átkötése | `GameSettings`, `OptionsPanel` |
-| `GameSettings` | 23 (34) | A beállítások a PlayerPrefsben | – |
-| `SettingsLoader` | 23 (36) | Induláskor érvényre juttatja őket | `GameSettings` |
-| `GameSession` | 20 (21, 24, 27, 28, 33) | Amit a hős a pályák között visz | `DifficultyCatalog`, `DifficultyData`, `Embers`, `HeroCatalog`, `HeroData`, `ItemCatalog`, `ItemData`, `ItemStack`, `LevelProgress`, `SaveData` |
-| `PlayerSession` | 20 (27, 33) | Híd a hős és a megőrzött adatok között | `Embers`, `GameSession`, `Health`, `Inventory`, `LevelProgress`, `Wallet` |
-| `SaveData` | 24 (27, 28, 33) | A mentés dokumentuma | – |
-| `SaveStore` | 24 (27) | A mentések JSON-fájljai | `SaveData` |
-| `Autosave` | 24 (27) | Automatikus mentés | `GameSession`, `SaveStore` |
-| `SavesPanel` | 24 (28, 33) | A mentések panelje | `DifficultyCatalog`, `DifficultyData`, `GameSession`, `HeroCatalog`, `HeroData`, `HeroPanel`, `ItemCatalog`, `SaveData`, `SaveSlotRow`, `SaveStore` |
-| `SaveSlotRow` | 24 | Egy mentés sora | `GameSession`, `SaveData`, `SaveStore`, `SavesPanel` |
+| [`GameFlow`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/GameFlow.cs) | 21 (22, 23, 29, 34, 35, 36, 38) | A játék állapotai: ki állítja meg az időt | `DialogueUI`, `GameSession`, `Health`, `IPlayerBindable`, `Inventory`, `InventoryPanel`, `Npc`, `OptionsPanel`, `PlayerMelee`, `PlayerTalk` |
+| [`MainMenu`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/MainMenu.cs) | 21 (23, 24, 28) | A főmenü gombjai | `OptionsPanel`, `SavesPanel` |
+| [`VictoryScreen`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/VictoryScreen.cs) | 21 (24, 33) | A győzelem képernyője | `GameSession` |
+| [`HeroPanel`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HeroPanel.cs) | 28 (33) | A hősválasztó | `DifficultyPicker`, `HeroCard`, `HeroData`, `SavesPanel` |
+| [`HeroCard`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HeroCard.cs) | 28 | Egy hős kártyája | `HeroData`, `HeroPanel` |
+| [`HeroData`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HeroData.cs) | 28 | Egy hős adatlapja (ScriptableObject) | – |
+| [`HeroCatalog`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/HeroCatalog.cs) | 28 | A választható hősök listája | `HeroData` |
+| [`DifficultyPicker`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DifficultyPicker.cs) | 33 | A nehézség gombja | `DifficultyCatalog`, `DifficultyData` |
+| [`DifficultyData`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DifficultyData.cs) | 33 | Egy szint adatlapja: három szorzó | – |
+| [`DifficultyCatalog`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/DifficultyCatalog.cs) | 33 | A nehézségi szintek listája | `DifficultyData` |
+| [`OptionsPanel`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/OptionsPanel.cs) | 23 (34, 36) | A beállítások panelje | `GameSettings`, `RebindButton` |
+| [`VolumeSlider`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/VolumeSlider.cs) | 23 | Egy hangerő csúszkája | `GameSettings` |
+| [`RebindButton`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/RebindButton.cs) | 23 (34) | Billentyű átkötése | `GameSettings`, `OptionsPanel` |
+| [`GameSettings`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/GameSettings.cs) | 23 (34) | A beállítások a PlayerPrefsben | – |
+| [`SettingsLoader`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/SettingsLoader.cs) | 23 (36) | Induláskor érvényre juttatja őket | `GameSettings` |
+| [`GameSession`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/GameSession.cs) | 20 (21, 24, 27, 28, 33) | Amit a hős a pályák között visz | `DifficultyCatalog`, `DifficultyData`, `Embers`, `HeroCatalog`, `HeroData`, `ItemCatalog`, `ItemData`, `ItemStack`, `LevelProgress`, `SaveData` |
+| [`PlayerSession`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PlayerSession.cs) | 20 (27, 33) | Híd a hős és a megőrzött adatok között | `Embers`, `GameSession`, `Health`, `Inventory`, `LevelProgress`, `Wallet` |
+| [`SaveData`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/SaveData.cs) | 24 (27, 28, 33) | A mentés dokumentuma | – |
+| [`SaveStore`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/SaveStore.cs) | 24 (27) | A mentések JSON-fájljai | `SaveData` |
+| [`Autosave`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Autosave.cs) | 24 (27) | Automatikus mentés | `GameSession`, `SaveStore` |
+| [`SavesPanel`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/SavesPanel.cs) | 24 (28, 33) | A mentések panelje | `DifficultyCatalog`, `DifficultyData`, `GameSession`, `HeroCatalog`, `HeroData`, `HeroPanel`, `ItemCatalog`, `SaveData`, `SaveSlotRow`, `SaveStore` |
+| [`SaveSlotRow`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/SaveSlotRow.cs) | 24 | Egy mentés sora | `GameSession`, `SaveData`, `SaveStore`, `SavesPanel` |
 
 **Hang, kép, eszközök**
 
 | Script | Fejezet | Mire való? | Kell hozzá |
 |------------------------|---------------|----------------------------------|----------------------------------|
-| `OneShotSound` | 16 | Hang, amely túléli a gazdáját | – |
-| `PersistentMusic` | 20 (30, 32) | Zene, amely nem szakad meg | – |
-| `ScreenShake` | 34 | Képernyőrázkódás | `GameSettings` |
-| `Spinner` | 1 | Az első script: forgás | – |
-| `TileSwapWizard` | 30 | Szerkesztőablak: csempék cseréje | – |
+| [`OneShotSound`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/OneShotSound.cs) | 16 | Hang, amely túléli a gazdáját | – |
+| [`PersistentMusic`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/PersistentMusic.cs) | 20 (30, 32) | Zene, amely nem szakad meg | – |
+| [`ScreenShake`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/ScreenShake.cs) | 34 | Képernyőrázkódás | `GameSettings` |
+| [`Spinner`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Scripts/Spinner.cs) | 1 | Az első script: forgás | – |
+| [`TileSwapWizard`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/Assets/_Project/Editor/TileSwapWizard.cs) | 30 | Szerkesztőablak: csempék cseréje | – |
 
 ## A.3 Mit vigyél át a saját játékodba?
 
-A mintaprojekt kódja szabadon felhasználható (MIT licenc): a `LICENSE` fájl szövegét kell mellé tenned, és a `CREDITS.md` fájlodban megemlítened, honnan van. A képek és a hangok más licencűek; azokat a mintaprojekt `CREDITS.md` fájlja sorolja fel, egyenként.
+A mintaprojekt kódja szabadon felhasználható (MIT licenc): a [`LICENSE`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/LICENSE) fájl szövegét kell mellé tenned, és a `CREDITS.md` fájlodban megemlítened, honnan van. A képek és a hangok más licencűek; azokat a mintaprojekt [`CREDITS.md`](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/blob/v0.40/CREDITS.md) fájlja sorolja fel, egyenként.
 
 Mielőtt másolsz, nézd meg a **Kell hozzá** oszlopot, és menj végig a láncon. A `PlayerCaster` a `HeroAction` scriptet kéri, az az `Ability` és a `PlayerCrouch` scriptet, az `Ability` pedig a `Mana` és az `Embers` scriptet. Ez hat fájl, és a prefabon ott van még a lövedék scriptje: a `Firebolt`, az `IDamageable` és az `IProjectileBlocker`. Összesen kilenc fájl egy tűzgolyóért. Kétféleképpen járhatsz el:
 
