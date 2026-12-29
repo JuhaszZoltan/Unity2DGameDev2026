@@ -22033,6 +22033,8 @@ A négy **Rect Transform** egymás mellett.
 
 A vászon tehát a varázsló **gyereke**, pedig a képernyőn látszik. A *Screen Space - Overlay* vászon helyét és méretét a Unity a képernyőhöz igazítja, a szülője helye nem számít. Ha a varázsló megszűnik, a csíkja vele megy.
 
+**Nézd meg a Hierarchyt:** ha a vásznat a jobb gombos menüből vetted fel, a pálya jelenetében megjelent egy `EventSystem` is. A Unity azért teszi oda, mert ebben a jelenetben nem talált ilyet; nem tudja, hogy játék közben a `UI` jelenettel érkezik egy. **Töröld ki**, különben kettő lesz belőle, és a Console minden képkockában figyelmeztet.
+
 ## 32.6 A lövedék
 
 ### Ami már megvan
@@ -22719,6 +22721,7 @@ A kész scriptek megnézhetők a mintaprojektben a `v0.32` címkén. Újak: [`Ar
 | A kamera nem vált | az `ArenaCamera` **Priority** értéke kisebb, mint a `FollowCamera` objektumé |
 | A csata zenéje nem indul el, ha egyenesen a `Boss` jelenetet indítod | nincs `Music` objektum a jelenetben |
 | A gomba **Spore Prefab** mezője kiürült | a scriptet a fájlkezelőben nevezted át, és a `.meta` fájl a régi néven maradt |
+| *There are 2 event systems in the scene*, több ezer sor | a `BossCanvas` felvételekor létrejött `EventSystem` bent maradt a pályán: töröld (32.5. pont) |
 | A győzelem után nem lehet meggyújtani a tüzet | a `Beacon` layere nem `Pickup`, vagy a rendező **Beacon** mezője üres |
 
 **Állapot a fejezet végén:** a projekt ebben az állapotban: [Unity2DCinderwood2026, `v0.32` címke](https://github.com/JuhaszZoltan/Unity2DCinderwood2026/tree/v0.32).
@@ -24325,7 +24328,7 @@ ujj  →  On-Screen Button  →  <Gamepad>/buttonSouth  →  Jump akció  →  P
 
 1. Az `InputSystem_Actions` ablakban az `Attack` akció alól töröld a **Tap [Touchscreen]** kötést, és mentsd (**Save Asset**).
 2. A `UI` jelenet `HUD` prefabjában **Create Empty**, a neve `TouchControls`, a horgonya *stretch*, minden széle `0`. A Hierarchyben a `PausePanel` **elé** kerüljön, hogy a panelek eltakarják.
-3. A gyerekei, felirat helyett ikonnal (a mintaprojektben hét saját rajz, `Sprites/Touch`):
+3. A gyerekei, felirat helyett ikonnal (a mintaprojektben hét saját rajz, `Sprites/Touch`). Ezek nem pixelképek, ezért a **Filter Mode** náluk maradjon *Bilinear*, a **Sprite Mode** pedig legyen *Single*:
 
 | Objektum | Sarok | **Pos X**, **Pos Y** | Méret | **Control Path** |
 |---|---|---|---|---|
@@ -24350,7 +24353,7 @@ A `Knob` kapja az **On-Screen Stick** componentet, a többi gomb az **On-Screen 
 
 <p class="figure"><img class="shot" src="img/ch36-touch-controls.jpg" alt="Az első pálya képernyőgombokkal: bal oldalt a kar, jobb alul az ugrás, a botütés, a tűzgolyó, a parázsrobbanás és a kéz gombja, fent a táska és a szünet" width="600"></p>
 
-**A képesség gombja maga az ikonja.** Az `Ability1`, `Ability2` és `Ability3` ne új rajz legyen, hanem a képességsáv egy-egy ikonjának **másolata**, nagyobban. A háttere legyen ugyanaz a `TouchPlate` kép, mint a többi gombé, az ikon pedig húzódjon beljebb a szélétől, hogy a kör ne vágja le a sarkát. Az `AbilityIcon` a hősből olvas ki mindent (18. és 28. fejezet), és nem érdekli, hányan vannak belőle. Ezért a gombon ott forog a várakozás, elszürkül, ha nincs rá elég mana, a harcosnál pedig kard és vetődés van rajta varázslat helyett. Egyetlen sor kód nélkül.
+**A képesség gombja maga az ikonja.** Az `Ability1`, `Ability2` és `Ability3` ne új rajz legyen, hanem a képességsáv egy-egy ikonjának **másolata**, nagyobban. A háttere legyen ugyanaz a `TouchPlate` kép, mint a többi gombé, az ikon pedig húzódjon beljebb a szélétől, hogy a kör ne vágja le a sarkát. A várakozást mutató `Cooldown` gyerek is a `TouchPlate` képet kapja, és töltse ki az egész gombot, különben egy négyzet sötétül el a körön. Az `AbilityIcon` a hősből olvas ki mindent (18. és 28. fejezet), és nem érdekli, hányan vannak belőle. Ezért a gombon ott forog a várakozás, elszürkül, ha nincs rá elég mana, a harcosnál pedig kard és vetődés van rajta varázslat helyett. Egyetlen sor kód nélkül.
 
 <p class="figure"><img class="shot" src="img/ch36-touch-warrior.jpg" alt="A harcos a gödörben, a képességgombokon kard, földcsapás és vetődés" width="600"></p>
 
